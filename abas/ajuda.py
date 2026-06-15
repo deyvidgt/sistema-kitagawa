@@ -1,0 +1,571 @@
+# -*- coding: utf-8 -*-
+"""
+ajuda.py — Central de Ajuda do Sistema Kitagawa v2026.6
+
+O conteúdo de cada seção está em docs/ajuda/*.md — um arquivo por seção.
+Este módulo carrega os arquivos em tempo de importação e monta o dicionário
+SECOES. Para editar qualquer seção, edite apenas o .md correspondente —
+sem necessidade de reiniciar o servidor ou alterar código Python.
+"""
+
+import logging
+import os
+import streamlit as st
+from datetime import date
+from pathlib import Path
+try:
+    from utils.download_utils import download_button as _st_download_button
+except ImportError:
+    from download_utils import download_button as _st_download_button
+
+# ─────────────────────────────────────────────────────────────────────────────
+# LOCALIZAÇÃO DOS ARQUIVOS DE CONTEÚDO
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Detecta o caminho dos .md com fallback em múltiplos locais:
+#   1. programa/docs/ajuda/      (estrutura Windows do projeto)
+#   2. pasta do próprio ajuda.py  (sandbox / testes)
+#   3. raiz do projeto           (compatibilidade legada)
+def _resolver_docs_dir() -> Path:
+    import sys
+
+    # Quando rodando como executável PyInstaller:
+    # - sys.frozen = True
+    # - sys._MEIPASS = pasta _internal/ com os arquivos empacotados
+    # Os .md foram adicionados com --add-data "*.md;." → ficam em _MEIPASS/
+    if getattr(sys, "frozen", False):
+        meipass = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+        candidatos = [
+            meipass / "docs" / "ajuda",
+            meipass,                          # .md na raiz do _internal/
+            Path(sys.executable).parent,      # .md na pasta do exe
+        ]
+    else:
+        aqui = Path(__file__).parent          # .../programa/ (ou .../abas/)
+        raiz = aqui.parent if aqui.name == "abas" else aqui
+        candidatos = [
+            raiz / "docs" / "ajuda",
+            aqui,
+            raiz,
+        ]
+
+    for c in candidatos:
+        if c.is_dir() and any(c.glob("*.md")):
+            return c
+    return candidatos[0]  # fallback
+
+_DOCS_DIR = _resolver_docs_dir()
+
+
+def _ler_md(filename: str) -> str:
+    """Lê um arquivo .md da pasta docs/ajuda/. Retorna string vazia se não existir."""
+    path = _DOCS_DIR / filename
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return f"_Arquivo `docs/ajuda/{filename}` não encontrado._"
+    except Exception as e:
+        return f"_Erro ao carregar `{filename}`: {e}_"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# GRUPOS E SEÇÕES
+# ─────────────────────────────────────────────────────────────────────────────
+
+GRUPOS = {
+    "🚀 Início Rápido": [
+        "🚀 Primeiros Passos",
+        "🔑 Login e Usuários",
+    ],
+    "🕐 Ponto": [
+        "✏️ Registrar Ponto",
+        "📱 QR Ponto",           # sub-aba dentro de Registrar Ponto
+        "📄 Relatórios de Ponto",
+    ],
+    "👥 Colaboradores": [
+        # Funcionários contém sub-abas: Cadastro, Crachá, Histórico de Atividades, Histórico Salarial
+        "👥 Funcionários",
+        "🏷️ Crachá",
+        "📜 Histórico de Atividades",
+        "💰 Histórico Salarial",
+        "📁 Arquivo Digital",
+        "📋 Escala",
+        "🏖️ Férias",
+        "📅 Feriados",
+    ],
+    "💰 Financeiro": [
+        "📅 Fechamento de Mês",
+        "💰 Pagamentos e Trabalhistas",
+        "🏦 Guia do FGTS",
+        "📊 Comparativo de Folha",
+        "🏭 Custo por Equipe",
+        "⏱️ Banco de Horas",
+        ],
+    "🩺 RH": [
+        "🩺 Atestados",
+        "⚠️ Ocorrências",
+        "🦺 EPI",
+        "🚗 CNH",
+        "📋 Ordem de Serviço",
+        "🎓 Cursos NR",
+        "📋 PGRTR / PCMSO / LTCAT",
+        "🔥 Burnout",
+        "🎂 Aniversariantes",
+        "💬 Alertas de Férias (WhatsApp)",
+    ],
+    "📊 Análise": [
+        "📊 Dashboard e Alertas",
+        "📉 Absenteísmo",
+        "📈 Produtividade",
+        # IA Avançada contém sub-abas: Faltas, Turnover, Sazonalidade, CID, Previsão ML
+        "🤖 IA Avançada",
+        "🤖 Previsão ML",
+    ],
+    "🌾 Operacional": [
+        "🌾 Período Operacional",
+        # WhatsApp contém sub-aba: Convocação de Urgência
+        "💬 WhatsApp",
+        "🚨 Convocação de Urgência",
+        "🌿 Ambiental",
+    ],
+    "⚙️ Sistema": [
+        # Configurações contém sub-aba: Recuperação de Emergência
+        "⚙️ Configurações e Backup",
+        "🚑 Recuperação de Emergência",
+        "🔍 Auditoria",
+        "🧮 Regras de Cálculo",
+        "📋 Tabelas INSS e IRRF",
+        "❓ Perguntas Frequentes",
+    ],
+}
+
+TODAS_SECOES = [s for grupo in GRUPOS.values() for s in grupo]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MAPA: título da seção → arquivo .md
+# ─────────────────────────────────────────────────────────────────────────────
+
+_SECAO_PARA_ARQUIVO = {
+    "🚀 Primeiros Passos":          "Primeiros_Passos.md",
+    "🔑 Login e Usuários":          "Login_e_Usuários.md",
+    "✏️ Registrar Ponto":           "Registrar_Ponto.md",
+    "📱 QR Ponto":                  "QR_Ponto.md",
+    "📄 Relatórios de Ponto":       "Relatórios_de_Ponto.md",
+    "👥 Funcionários":              "Funcionários.md",
+    "🏷️ Crachá":                    "Crachá.md",
+    "📁 Arquivo Digital":           "Arquivo_Digital.md",
+    "📋 Escala":                    "Escala.md",
+    "🏖️ Férias":                    "Férias.md",
+    "📅 Feriados":                  "Feriados.md",
+    "📅 Fechamento de Mês":         "Fechamento_de_Mês.md",
+    "💰 Pagamentos e Trabalhistas": "Pagamentos_e_Trabalhistas.md",
+    "⏱️ Banco de Horas":            "Banco_de_Horas.md",
+    "💰 Histórico Salarial":        "Histórico_Salarial.md",
+    "📊 Comparativo de Folha":      "Comparativo_Folha.md",
+    "🏭 Custo por Equipe":          "Custo_por_Equipe.md",
+    "🎂 Aniversariantes":           "Aniversariantes.md",
+    "💬 Alertas de Férias (WhatsApp)": "Alertas_WhatsApp.md",
+    "🩺 Atestados":                 "Atestados.md",
+    "⚠️ Ocorrências":               "Ocorrências.md",
+    "🦺 EPI":                       "EPI.md",
+    "🎓 Cursos NR":                 "Cursos_NR.md",
+    "📋 PGRTR / PCMSO / LTCAT":     "PGRTR_PCMSO_LTCAT.md",
+    "🔥 Burnout":                   "Burnout.md",
+    "📊 Dashboard e Alertas":       "Dashboard_e_Alertas.md",
+    "📉 Absenteísmo":               "Absenteísmo.md",
+    "🤖 IA Avançada":               "IA_Avançada.md",
+    "📈 Produtividade":             "Produtividade.md",
+    "📜 Histórico de Atividades":   "Histórico_de_Atividades.md",
+    "🤖 Previsão ML":               "Previsão_ML.md",
+    "⚙️ Configurações e Backup":    "Configurações_e_Backup.md",
+    "🚑 Recuperação de Emergência": "Recuperação_de_Emergência.md",
+    "🔍 Auditoria":                 "Auditoria.md",
+    "💬 WhatsApp":                  "WhatsApp.md",
+    "🚨 Convocação de Urgência":    "Convocação_de_Urgência.md",
+    "🧮 Regras de Cálculo":         "Regras_de_Cálculo.md",
+    "📋 Tabelas INSS e IRRF":       "Tabelas_INSS_e_IRRF.md",
+    "❓ Perguntas Frequentes":      "Perguntas_Frequentes.md",
+    "🌾 Período Operacional":        "Período_Operacional.md",
+    # Novos módulos
+    "🚗 CNH":                        "CNH.md",
+    "📋 Ordem de Serviço":           "Ordem_de_Serviço.md",
+    "🏦 Guia do FGTS":              "Guia_do_FGTS.md",
+    "🌿 Ambiental":                  "Ambiental.md",
+}
+
+# Carrega todos os conteúdos uma única vez na importação do módulo.
+# Em desenvolvimento o Streamlit detecta mudanças nos .md via file watcher
+# e faz hot-reload automaticamente sem necessidade de restart.
+SECOES: dict[str, str] = {
+    titulo: _ler_md(arquivo)
+    for titulo, arquivo in _SECAO_PARA_ARQUIVO.items()
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# NAVEGAÇÃO: seção → aba do app
+# ─────────────────────────────────────────────────────────────────────────────
+
+SECAO_PARA_ABA = {
+    # Abas diretas no menu
+    "✏️ Registrar Ponto":           "Registrar Ponto",
+    "📱 QR Ponto":                  "Registrar Ponto",  # sub-aba
+    "📄 Relatórios de Ponto":       "Relatórios de Ponto",
+    "👥 Funcionários":              "Funcionários",
+    "📁 Arquivo Digital":           "Funcionários",   # sub-aba dentro de Funcionários
+    "📋 Escala":                    "Escala",
+    "🏖️ Férias":                    "Férias",
+    "📅 Feriados":                  "Feriados",
+    "📅 Fechamento de Mês":         "Fechamento de Mês",
+    "💰 Pagamentos e Trabalhistas": "Pagamentos e Trabalhistas",
+    "⏱️ Banco de Horas":            "Banco de Horas",
+    "📊 Comparativo de Folha":      "Pagamentos e Trabalhistas",  # sub-aba
+    "🏭 Custo por Equipe":          "Custo por Equipe",
+    "🎂 Aniversariantes":           "Início",
+    "💬 Alertas de Férias (WhatsApp)": "Férias",
+    "🩺 Atestados":                 "Atestados",
+    "⚠️ Ocorrências":               "Ocorrências",
+    "🦺 EPI":                       "EPI",
+    "🎓 Cursos NR":                 "Cursos NR",
+    "📋 PGRTR / PCMSO / LTCAT":     "PGRTR / PCMSO / LTCAT",
+    "🔥 Burnout":                   "Burnout",
+    "📊 Dashboard e Alertas":       "Dashboard",
+    "📉 Absenteísmo":               "Absenteísmo",
+    "📈 Produtividade":             "Produtividade",
+    "🔍 Auditoria":                 "Auditoria",
+    "🌾 Período Operacional":        "Período Operacional",
+
+    # Sub-abas dentro de Funcionários
+    "🏷️ Crachá":                    "Funcionários",   # aba 🪪 Crachá dentro de Funcionários
+    "📜 Histórico de Atividades":   "Funcionários",   # aba 📜 Histórico de Atividades dentro de Funcionários
+    "💰 Histórico Salarial":        "Funcionários",   # aba 💰 Histórico Salarial dentro de Funcionários
+
+    # Sub-abas dentro de WhatsApp
+    "💬 WhatsApp":                  "WhatsApp",
+    "🚨 Convocação de Urgência":    "WhatsApp",       # aba 🚨 Convocação de Urgência dentro de WhatsApp
+
+    # Sub-abas dentro de IA Avançada
+    "🤖 IA Avançada":               "IA Avançada",
+    "🤖 Previsão ML":               "IA Avançada",    # aba 🤖 Previsão ML dentro de IA Avançada
+
+    # Sub-abas dentro de Configurações
+    "⚙️ Configurações e Backup":    "Configurações",
+    "🚑 Recuperação de Emergência": "Configurações",  # aba 🚑 Recuperação de Emergência dentro de Configurações
+    # Novos módulos
+    "🚗 CNH":                        "CNH",
+    "📋 Ordem de Serviço":           "Ordem de Serviço",
+    "🏦 Guia do FGTS":              "Guia do FGTS",
+    "🌿 Ambiental":                  "Ambiental",
+}
+
+# Dica adicional para seções que ficam dentro de sub-abas
+_SECAO_HINT = {
+    "🏷️ Crachá":                    "Funcionários → aba 🪪 Crachá",
+    "📁 Arquivo Digital":           "Funcionários → aba 📁 Arquivo Digital",
+    "📜 Histórico de Atividades":   "Funcionários → aba 📜 Histórico de Atividades",
+    "💰 Histórico Salarial":        "Funcionários → aba 💰 Histórico Salarial",
+    "🚨 Convocação de Urgência":    "WhatsApp → aba 🚨 Convocação de Urgência",
+    "🤖 Previsão ML":               "IA Avançada → aba 🤖 Previsão ML",
+    "🚑 Recuperação de Emergência": "Configurações → aba 🚑 Recuperação de Emergência",
+    "📱 QR Ponto":                   "Registrar Ponto → aba 📱 QR Ponto",
+    "📊 Comparativo de Folha":        "Pagamentos e Trabalhistas → aba 📊 Comparativo de Folha",
+    "🏭 Custo por Equipe":            "Pagamentos e Trabalhistas → Comparativo de Folha → sub-aba 🏭 Por Equipe",
+    "🎂 Aniversariantes":             "🏠 Início → seção de Alertas do Sistema",
+    "💬 Alertas de Férias (WhatsApp)":"🏖️ Férias → seção inferior 💬 Alertas de Férias",
+}
+
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# BUSCA NO CONTEÚDO
+# ─────────────────────────────────────────────────────────────────────────────
+
+import re as _re
+import unicodedata as _unicodedata
+logger = logging.getLogger(__name__)
+
+
+def _normalizar(texto: str) -> str:
+    """Remove acentos e caixa para comparação accent-insensitive."""
+    return (
+        _unicodedata.normalize("NFKD", texto)
+        .encode("ASCII", "ignore")
+        .decode()
+        .lower()
+    )
+
+
+def _highlight(texto: str, termo: str) -> str:
+    """
+    Marca todas as ocorrências de `termo` no texto com <mark>.
+    Blocos de código (entre ```) são preservados sem alteração.
+    """
+    _MARK = (
+        '<mark style="background:#FFF176;color:#111;border-radius:3px;'
+        'padding:1px 4px;font-weight:600">{}</mark>'
+    )
+    partes = _re.split(r"(```.*?```)", texto, flags=_re.DOTALL)
+    resultado = []
+    for parte in partes:
+        if parte.startswith("```"):
+            resultado.append(parte)           # bloco de código — não alterar
+        else:
+            hl = _re.sub(
+                _re.escape(termo),
+                lambda m: _MARK.format(m.group()),
+                parte,
+                flags=_re.IGNORECASE,
+            )
+            resultado.append(hl)
+    return "".join(resultado)
+
+
+def _extrair_trechos(conteudo: str, termo: str, max_trechos: int = 3) -> list:
+    """
+    Retorna até `max_trechos` trechos de texto contendo o termo.
+    A extração respeita parágrafos (separados por linha em branco).
+    Parágrafos longos são aparados ao redor da primeira ocorrência.
+    """
+    termo_lower = termo.lower()
+    paragrafos = [p.strip() for p in conteudo.split("\n\n") if p.strip()]
+    trechos = []
+
+    for paragrafo in paragrafos:
+        if len(trechos) >= max_trechos:
+            break
+        if termo_lower not in paragrafo.lower():
+            continue
+
+        if len(paragrafo) <= 450:
+            trechos.append(paragrafo)
+        else:
+            # Parágrafo grande: retorna linhas ao redor da ocorrência
+            linhas = paragrafo.split("\n")
+            for i, linha in enumerate(linhas):
+                if termo_lower in linha.lower():
+                    ini = max(0, i - 1)
+                    fim = min(len(linhas), i + 4)
+                    trecho = "\n".join(linhas[ini:fim]).strip()
+                    if ini > 0:
+                        trecho = "…\n" + trecho
+                    if fim < len(linhas):
+                        trecho = trecho + "\n…"
+                    trechos.append(trecho)
+                    break   # um trecho por parágrafo longo
+
+    return trechos
+
+
+def _buscar(termo: str) -> tuple:
+    """
+    Busca `termo` em todos os SECOES.
+    Retorna (resultados, modo) onde:
+      resultados = lista de (secao, n_ocorrencias, trechos)
+      modo       = 'exato' | 'accent' | 'nenhum'
+    """
+    termo_lower = termo.lower()
+    resultados = []
+
+    for secao, conteudo in SECOES.items():
+        n = conteudo.lower().count(termo_lower)
+        if n > 0:
+            resultados.append((secao, n, _extrair_trechos(conteudo, termo_lower)))
+
+    if resultados:
+        resultados.sort(key=lambda x: x[1], reverse=True)
+        return resultados, "exato"
+
+    # Fallback accent-insensitive: normaliza termo e conteúdo
+    termo_norm = _normalizar(termo)
+    for secao, conteudo in SECOES.items():
+        conteudo_norm = _normalizar(conteudo)
+        n = conteudo_norm.count(termo_norm)
+        if n > 0:
+            # Extrai trechos do conteúdo original (com acentos)
+            trechos = _extrair_trechos(conteudo, termo_norm)
+            resultados.append((secao, n, trechos))
+
+    resultados.sort(key=lambda x: x[1], reverse=True)
+    return resultados, ("accent" if resultados else "nenhum")
+
+
+def _exibir_resultados_busca(termo: str) -> None:
+    """Exibe os resultados da busca com highlight, contagem e navegação."""
+
+    resultados, modo = _buscar(termo)
+
+    if not resultados:
+        st.warning(f"Nenhum resultado para **\"{termo}\"**.")
+        st.info(
+            "💡 Tente: `horas extras`, `backup`, `feriado`, `holerite`, "
+            "`rescisão`, `INSS`, `importar`, `atestado`."
+        )
+        return
+
+    total_ocorrencias = sum(r[1] for r in resultados)
+    total_secoes = len(resultados)
+    termo_exibir = termo
+
+    # Cabeçalho de resultados
+    col_r1, col_r2 = st.columns([3, 1])
+    with col_r1:
+        if modo == "accent":
+            st.info(
+                f"🔍 Busca aproximada (sem acentos): **{total_ocorrencias}** ocorrência(s) "
+                f"em **{total_secoes}** seção(ões) para \"{termo}\""
+            )
+        else:
+            st.success(
+                f"✅ **{total_ocorrencias}** ocorrência(s) em **{total_secoes}** "
+                f"seção(ões) para \"{termo}\""
+            )
+    with col_r2:
+        if st.button("✕ Nova busca", key="ajuda_nova_busca", use_container_width=True):
+            st.session_state["_ajuda_gen"] = st.session_state.get("_ajuda_gen", 0) + 1
+            st.rerun()
+
+    st.markdown("")
+
+    # Exibe cada seção encontrada
+    auto_expand = total_secoes <= 3
+    for secao, n_ocorrencias, trechos in resultados:
+        label_plural = "ocorrência" if n_ocorrencias == 1 else "ocorrências"
+        with st.expander(
+            f"📌 {secao} — {n_ocorrencias} {label_plural}",
+            expanded=auto_expand,
+        ):
+            if trechos:
+                for i, trecho in enumerate(trechos):
+                    # Highlight: tenta com o termo original, depois com normalizado
+                    hl_termo = termo if modo == "exato" else _normalizar(termo)
+                    trecho_hl = _highlight(trecho, hl_termo)
+                    st.markdown(trecho_hl, unsafe_allow_html=True)
+                    if i < len(trechos) - 1:
+                        st.markdown(
+                            "<hr style='margin:6px 0;border:none;border-top:"
+                            "1px solid var(--border-color,#e0e0e0)'>",
+                            unsafe_allow_html=True,
+                        )
+                if n_ocorrencias > len(trechos) * 1:
+                    st.caption(
+                        f"↑ mostrando {len(trechos)} de {n_ocorrencias} ocorrência(s) — "
+                        "abra a seção completa para ver todas."
+                    )
+            else:
+                st.caption("(trecho não disponível — abra a seção completa)")
+
+            # Botão de navegação para a seção completa
+            if st.button(
+                f"📖 Abrir seção completa",
+                key=f"busca_ir_{secao}",
+                use_container_width=True,
+            ):
+                st.session_state["ajuda_secao_sel"] = secao
+                st.session_state["_ajuda_gen"] = st.session_state.get("_ajuda_gen", 0) + 1
+                st.rerun()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PONTO DE ENTRADA
+# ─────────────────────────────────────────────────────────────────────────────
+
+def aba_ajuda() -> None:
+    """Central de Ajuda com navegação por botões — conteúdo carregado de docs/ajuda/."""
+
+    try:
+        from utils.ui_estilo import cabecalho_pagina, divisor_secao
+    except ImportError:
+        from ui_estilo import cabecalho_pagina, divisor_secao
+    cabecalho_pagina("Central de Ajuda — Sistema Kitagawa", subtitulo="Manual completo · v2026.5 · Suporte: Deyvid Gustavo — (34) 99774-8166", icone="📖")
+
+    # ── Busca ──────────────────────────────────────────────────────────────
+    # Padrão oficial Streamlit para resetar text_input:
+    # nunca escrever na chave do widget após render — usa geração incremental.
+    _gen = st.session_state.get("_ajuda_gen", 0)
+    _widget_key = f"ajuda_busca_{_gen}"
+
+    col_inp, col_clr = st.columns([5, 1])
+    with col_inp:
+        termo = st.text_input(
+            "🔍 Buscar no manual",
+            placeholder="Ex.: horas extras, férias, backup, rescisão, holerite, INSS…",
+            key=_widget_key,
+        ).strip().lower()
+    with col_clr:
+        tem_termo = bool(st.session_state.get(_widget_key, "").strip())
+        st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+        if tem_termo:
+            if st.button("✕ Limpar", key="ajuda_limpar", use_container_width=True):
+                st.session_state["_ajuda_gen"] = _gen + 1
+                st.rerun()
+
+    if termo:
+        _exibir_resultados_busca(termo)
+        return
+
+    st.markdown("")
+
+    # ── Layout: navegação à esquerda, conteúdo à direita ──────────────────
+    col_nav, col_conteudo = st.columns([1, 3], gap="large")
+
+    with col_nav:
+        st.markdown("#### Seções")
+
+        secao_atual = st.session_state.get("ajuda_secao_sel", TODAS_SECOES[0])
+
+        for grupo, secoes in GRUPOS.items():
+            st.markdown(
+                f"<div style='font-size:11px;font-weight:700;text-transform:uppercase;"
+                f"letter-spacing:.06em;color:#6b8aaa;margin:12px 0 4px;'>{grupo}</div>",
+                unsafe_allow_html=True,
+            )
+            for s in secoes:
+                if st.button(s, key=f"nav_{s}", use_container_width=True):
+                    st.session_state["ajuda_secao_sel"] = s
+                    secao_atual = s
+                    st.rerun()
+
+        st.divider()
+
+        # Link para ir para a aba real
+        aba_real = SECAO_PARA_ABA.get(secao_atual)
+        if aba_real:
+            hint = _SECAO_HINT.get(secao_atual)
+            if hint:
+                st.info(f"📍 Esta funcionalidade fica dentro de: **{hint}**")
+            label_btn = f"➡️ Ir para: {hint or aba_real}"
+            if st.button(
+                label_btn,
+                key="btn_ir_aba",
+                use_container_width=True,
+                type="primary",
+                help=f"Abre '{aba_real}' no menu lateral" + (f" e selecione a sub-aba indicada" if hint else ""),
+            ):
+                st.session_state["_navegar_para_aba"] = aba_real
+                st.rerun()
+
+        # Download do manual
+        try:
+            from config import Config as _Cfg
+            _guia = _Cfg.paths.ROOT_DIR / "GUIA_RAPIDO.md"
+        except Exception:
+            # __file__ está em  programa/abas/ajuda.py  →  .parent = abas/
+            # GUIA_RAPIDO.md está em  programa/  →  .parent.parent
+            _guia = Path(__file__).parent.parent / "GUIA_RAPIDO.md"
+
+        if _guia.exists():
+            _st_download_button(
+                "📥 Baixar Guia Rápido (.md)",
+                data=_guia.read_bytes(),
+                file_name=f"Manual_Kitagawa_{date.today().strftime('%Y%m%d')}.md",
+                mime="text/markdown",
+                use_container_width=True,
+                help="Guia rápido em formato Markdown (abra no VS Code, Obsidian ou qualquer editor de texto)",
+            )
+
+    with col_conteudo:
+        secao_atual = st.session_state.get("ajuda_secao_sel", TODAS_SECOES[0])
+        conteudo = SECOES.get(secao_atual, "")
+        if conteudo:
+            st.markdown(conteudo)
+        else:
+            st.info("Selecione uma seção no menu à esquerda.")

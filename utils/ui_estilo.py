@@ -143,6 +143,13 @@ _KIT_COMPONENTS = """
     color: var(--kit-muted);
     margin-top: var(--kit-space-1);
 }
+/* ── card_metrica — variantes de status ─────────────────────────────── */
+.kit-card-metric[data-status="ok"] { border-left-color: var(--kit-success); }
+.kit-card-metric[data-status="ok"] .kit-card-value { color: var(--kit-success); }
+.kit-card-metric[data-status="alerta"] { border-left-color: var(--kit-warning); }
+.kit-card-metric[data-status="alerta"] .kit-card-value { color: var(--kit-warning); }
+.kit-card-metric[data-status="perigo"] { border-left-color: var(--kit-danger); }
+.kit-card-metric[data-status="perigo"] .kit-card-value { color: var(--kit-danger); }
 /* ── divisor_secao ──────────────────────────────────────────────────────── */
 .kit-divider {
     display: flex;
@@ -205,12 +212,22 @@ def cabecalho_pagina(titulo: str, subtitulo: str = "", icone: str = "") -> None:
     )
 
 
-def card_metrica(label: str, valor: str, delta: str = "", icone: str = "") -> None:
-    """Card HTML de métrica. Use st.metric() nativo quando possível."""
+def card_metrica(
+    label: str,
+    valor: str,
+    delta: str = "",
+    icone: str = "",
+    status: str = "",
+) -> None:
+    """Card HTML de métrica. Use st.metric() nativo quando possível.
+
+    status: "" (neutro/azul) | "ok" (verde) | "alerta" (laranja) | "perigo" (vermelho)
+    """
     _icone = f'<span style="margin-right:4px">{icone}</span>' if icone else ""
     _delta = f'<div class="kit-card-delta">{delta}</div>' if delta else ""
+    _status_attr = f' data-status="{status}"' if status else ""
     st.markdown(
-        f"""<div class="kit-card-metric">
+        f"""<div class="kit-card-metric"{_status_attr}>
 <div class="kit-card-label">{_icone}{label}</div>
 <div class="kit-card-value">{valor}</div>
 {_delta}
