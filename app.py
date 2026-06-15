@@ -1,0 +1,1333 @@
+# -*- coding: utf-8 -*-
+import streamlit as st
+try:
+    from utils.download_utils import exibir_erro as _exibir_erro
+except ImportError:
+    def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
+import pandas as pd
+import sys
+import os
+import socket
+from pathlib import Path
+from typing import Union, Optional  # ✅ FIX: Substituído 'str | Path' e 'str | None' (Python 3.10+) por Union / Optional (3.7+)
+from PIL import Image
+
+# Garante que o diretório do projeto esteja no path (apenas uma vez)
+_caminho_projeto = os.path.dirname(os.path.abspath(__file__))
+if _caminho_projeto not in sys.path:
+    sys.path.insert(0, _caminho_projeto)
+
+# --- Carrega logo antes do set_page_config para usá-la como favicon ---
+_logo_path_early = Path(os.path.abspath(__file__)).parent / "logo.png"
+_page_icon: Union[str, Image.Image] = "🎯"
+if _logo_path_early.exists():
+    try:
+        _page_icon = Image.open(_logo_path_early)
+    except Exception:
+        pass  # fallback silencioso para o emoji
+
+# --- DEVE SER O PRIMEIRO COMANDO STREAMLIT ---
+st.set_page_config(
+    page_title="Sistema Kitagawa",
+    page_icon=_page_icon,
+    layout="wide"
+)
+
+import random
+import logging
+import warnings
+
+
+class _SuppressWinError10054(logging.Filter):
+    """Suprime ConnectionResetError WinError 10054 — ruído do asyncio no Windows."""
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        return not (
+            "WinError 10054" in msg
+            or "ConnectionResetError" in msg
+            or "_call_connection_lost" in msg
+            or "SHUT_RDWR" in msg
+        )
+
+
+# Aplicar filtro no logger asyncio (gerado pelo Windows Proactor)
+logging.getLogger("asyncio").addFilter(_SuppressWinError10054())
+
+import streamlit.components.v1 as _stcv1
+
+# Suprimir deprecation warning de st.components.v1.html
+warnings.filterwarnings(
+    "ignore",
+    message=".*st.components.v1.html.*will be removed.*",
+    category=DeprecationWarning,
+)
+
+# Logger do módulo
+logger = logging.getLogger(__name__)
+
+# ── Monkey-patch: st.download_button → wrapper exe-compatível ─────────────────
+# Corrige 31 chamadas diretas de st.download_button espalhadas pelo código.
+# Quando rodando como executável (KITAGAWA_EXE=1 ou sys.frozen), o pywebview
+# bloqueia st.download_button nativo; o wrapper usa os.startfile() em vez disso.
+# Em modo navegador, download_button() delega de volta ao st.download_button original.
+try:
+    from utils.download_utils import download_button as _kit_dl_btn, _is_exe as _kit_is_exe
+    if _kit_is_exe():
+        st.download_button = _kit_dl_btn
+        logger.info("app.py: st.download_button → wrapper exe-compatível ativo")
+except Exception as _e_dl:
+    logger.warning("app.py: falha ao aplicar monkey-patch de download: %s", _e_dl)
+
+try:
+    from streamlit_option_menu import option_menu
+except ImportError:
+    st.error("Dependência ausente: streamlit-option-menu. Execute: pip install streamlit-option-menu")
+    st.stop()
+
+# ── Lazy loaders das abas — importados apenas quando a aba é acessada ──────────
+# Caminhos diretos baseados na estrutura real do projeto (sem fallback).
+# abas/ → home, registro, dashboard, relatorios, configuracoes, ajuda,
+#          escala, ferias, whatsapp, feriados
+# utils/ → dashboard_alertas, funcionarios, importar
+
+def aba_home():
+    from abas.home import aba_home as _fn
+    return _fn()
+
+def aba_registro():
+    from abas.registro import aba_registro as _fn
+    return _fn()
+
+def aba_dashboard():
+    from abas.dashboard import aba_dashboard as _fn
+    return _fn()
+
+def aba_alertas():
+    from utils.dashboard_alertas import aba_alertas as _fn
+    return _fn()
+
+def aba_relatorios():
+    from abas.relatorios import aba_relatorios as _fn
+    return _fn()
+
+def aba_funcionarios():
+    from utils.funcionarios import aba_funcionarios as _fn
+    return _fn()
+
+def aba_configuracoes():
+    from abas.configuracoes import aba_configuracoes as _fn
+    return _fn()
+
+def aba_ajuda():
+    from abas.ajuda import aba_ajuda as _fn
+    return _fn()
+
+def aba_escala():
+    from abas.escala import aba_escala as _fn
+    return _fn()
+
+def aba_ferias():
+    from abas.ferias import aba_ferias as _fn
+    return _fn()
+
+def aba_whatsapp():
+    from abas.whatsapp import aba_whatsapp as _fn
+    return _fn()
+
+def aba_feriados():
+    from abas.feriados import aba_feriados as _fn
+    return _fn()
+
+def aba_uniformes():
+    from utils.uniformes import aba_uniformes as _fn
+    return _fn()
+
+def aba_rescisao():
+    from abas.rescisao import aba_rescisao as _fn
+    return _fn()
+
+def aba_compliance():
+    from abas.compliance import aba_compliance as _fn
+    return _fn()
+
+def importar_da_planilha(*a, **kw):
+    from utils.importar import importar_da_planilha as _fn
+    return _fn(*a, **kw)
+from utils.auth import exigir_login, logout, nivel_acesso, usuario_logado, pode_acessar_aba  # noqa: E402
+
+# Backup automático diário às 02:00 — thread daemon, 1× por processo
+try:
+    from utils.backup_scheduler import iniciar_scheduler_backup as _iniciar_bk_auto
+    _iniciar_bk_auto()
+except Exception:
+    pass
+
+# ── QR Ponto ──────────────────────────────────────────────────────────────────
+
+# ── Feature 1: Fechamento de mês ──────────────────────────────────────────────
+
+# ── Períodos operacionais (Safra / Entressafra / Manutenção) ──────────────────
+
+# ── Feature 6: Produtividade por equipe (import lazy dentro de _aba_produtividade) ──
+
+from utils.audit import audit  # noqa: E402
+from utils.qrponto import processar_qr_se_presente  # noqa: E402 — necessário no boot (antes do login)
+
+from datetime import datetime, date  # ✅ restaurado — necessário em toda a lógica de app.py
+
+
+
+# ── Alertas críticos — cache de nível de módulo (fora de main para evitar
+#    entradas de cache órfãs a cada rerun do Streamlit) ──────────────────────
+try:
+    from utils.dashboard_alertas import GeradorAlertasRH as _GeradorAlertasRH
+    _ALERTAS_DISPONIVEL = True
+except Exception:
+    _GeradorAlertasRH = None  # type: ignore[assignment,misc]
+    _ALERTAS_DISPONIVEL = False
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _contar_alertas_criticos() -> tuple:
+    """Conta e retorna alertas críticos/altos. Cacheado 5 min no nível do módulo."""
+    if not _ALERTAS_DISPONIVEL or _GeradorAlertasRH is None:
+        return 0, []
+    g = _GeradorAlertasRH()
+    g.gerar_todos_alertas()
+    criticos = [a for a in g.alertas if a.severidade in ("CRÍTICA", "ALTA")]
+    return len(criticos), [(a.funcionario, a.mensagem) for a in criticos[:5]]
+
+
+def _aba_produtividade():
+    """Feature 6 — Relatório de produtividade por equipe."""
+    from abas.relatorios_extra import secao_produtividade_equipe
+    # ✅ FIX: st.header removido — secao_produtividade_equipe já exibe o título,
+    # causando duplicação visível na aba Produtividade.
+    secao_produtividade_equipe()
+
+# Imports de utilitários KITAGAWA (padronizados)
+from utils.db import init_db, migrar_banco, get_connection  # noqa: E402
+from utils.migrations import inicializar_banco_otimizado    # noqa: E402
+try:
+    from utils.migrations_runner import executar_migracoes_sequenciais as _executar_migracoes
+    _USAR_RUNNER = True
+except ImportError:
+    _USAR_RUNNER = False
+from utils.cache import get_funcionarios_cached, invalidar   # noqa: E402
+
+from utils.calculos import JORNADA_PADRAO  # noqa: E402  (após sys.path configurado)
+from config import Config, OCRConfig
+
+# Inicializa diretórios e logging uma única vez por processo
+Config.initialize()
+
+# --- INICIALIZAÇÃO DO BANCO (único guard por sessão) ---
+# Ordem obrigatória: init_db → migrar_banco → inicializar_banco_otimizado → cache.
+# init_db cria as tabelas base; migrar_banco adiciona colunas novas;
+# inicializar_banco_otimizado executa migrações versionadas (schema_version).
+if "db_inicializado" not in st.session_state:
+    try:
+        init_db()
+        migrar_banco()
+        inicializar_banco_otimizado()
+        try:
+            from utils.migrations_runner import executar_migracoes_sequenciais
+            try:
+                from utils.db_core import get_connection as _gc_mig
+            except ImportError:
+                from db_core import get_connection as _gc_mig
+            with _gc_mig() as _conn_mig:
+                executar_migracoes_sequenciais(_conn_mig)
+        except Exception as _e_mig:
+            logger.warning("migrations_runner: %s", _e_mig)
+        st.session_state.db_inicializado = True
+        logger.info("Banco de dados inicializado com sucesso.")
+    except Exception as _e_init:
+        st.session_state.db_inicializado = False
+        logger.error("Erro ao inicializar banco: %s", _e_init)
+        _exibir_erro(_e_init, "App")
+
+# Carrega funcionários do cache (st.cache_data — retorna pd.DataFrame)
+try:
+    df_funcionarios = get_funcionarios_cached("ativo")
+    st.session_state.funcionarios_cache = df_funcionarios
+except Exception as e:
+    _exibir_erro(e, "App")
+    df_funcionarios = pd.DataFrame()
+    st.session_state.funcionarios_cache = df_funcionarios
+
+# Inicialização de outros estados
+if "excel_pronto" not in st.session_state:
+    st.session_state.excel_pronto = False
+
+if "final_buffer" not in st.session_state:
+    st.session_state.final_buffer = None
+
+hoje = date.today()
+
+# --- SISTEMA DE BACKUP UNIFICADO ---
+if "backup_realizado" not in st.session_state:
+    try:
+        from utils.backup import BackupManager
+        manager = BackupManager()
+        if manager.backup_automatico_diario():
+            st.session_state.backup_realizado = True
+            logger.info("Rotina de backup automático verificada/executada com sucesso.")
+        else:
+            st.session_state.backup_realizado = False  # ✅ FIX: Define estado mesmo em falha
+            logger.warning("O sistema de backup automático reportou uma falha.")
+    except Exception as e:
+        st.session_state.backup_realizado = False  # ✅ FIX: Define estado no except
+        logger.error("Erro crítico ao inicializar sistema de backup: %s", e)
+
+
+def processar_pasta_folhas(pasta: Union[str, Path], funcionario: str = "Maria Santos"):
+    """Processa imagens em lote de uma pasta — não é executado automaticamente.
+
+    Suporta todos os formatos definidos em OCRConfig.IMAGEM_TIPOS_ACEITOS
+    (.png, .jpg, .jpeg) em qualquer capitalização. Os arquivos são ordenados
+    pelo nome para garantir processamento determinístico.
+    """
+    pasta_path = Path(pasta)
+    resultados = []
+
+    # Coleta caminhos únicos para todos os formatos aceitos (case-insensitive)
+    _exts_aceitas = {e.lower() for e in OCRConfig.IMAGEM_TIPOS_ACEITOS}
+    imagens = sorted(
+        p for p in pasta_path.iterdir()
+        if p.is_file() and p.suffix.lower() in _exts_aceitas
+    )
+
+    if not imagens:
+        logger.warning(
+            "Nenhuma imagem encontrada em '%s'. Formatos aceitos: %s",
+            pasta_path, list(_exts_aceitas),
+        )
+
+    for imagem in imagens:
+        logger.info("Processando: %s", imagem.name)
+        resultado = processar_folha_ponto(image_path=str(imagem), nome_funcionario=funcionario)
+        logger.info("  Salvos: %d", resultado.get("registros_salvos", 0))
+        resultados.append({"arquivo": imagem.name, "resultado": resultado})
+
+    return resultados
+
+
+# --- INICIALIZAÇÃO DE ESTADOS ---
+if "conf_limpar_f" not in st.session_state:
+    st.session_state.conf_limpar_f = False
+if "conf_limpar_p" not in st.session_state:
+    st.session_state.conf_limpar_p = False
+
+def processar_foto_ponto(imagem_upload, debug=False):
+    from utils.ocr_ponto_melhorado import OCRProcessor  # lazy — evita falha de import se Tesseract ausente
+    # ✅ FIX: try/finally garante liberação de recursos mesmo em exceção
+    ocr = OCRProcessor()
+    try:
+        preprocessed = ocr.preprocess_image(imagem_upload, debug=debug)
+        return ocr.extract_text(preprocessed)
+    finally:
+        del ocr
+
+
+def preparar_download_db():
+    try:
+        db_path = Config.db.get_db_path()
+        if db_path.exists():
+            with open(db_path, "rb") as f:
+                return f.read()
+    except Exception as e:
+        _exibir_erro(e, "App")
+    return None
+
+
+def processar_escala_excel(df_excel, mes, ano) -> tuple[int, int]:
+    """Insere registros de ponto gerados pela escala Excel.
+
+    Returns:
+        (inseridos, ignorados) — ignorados são dias que já existiam no banco
+        (UNIQUE nome+data) e foram pulados pelo OR IGNORE.
+    """
+    from calendar import monthrange as _monthrange
+    inseridos = 0
+    ignorados = 0
+    # ✅ FIX Bug 5: usa horários definidos no Config em vez de hardcode "07:00"/"17:00"
+    _entrada_str = Config.schedule.ENTRADA_STR   # "08:00"
+    _saida_str   = Config.schedule.SAIDA_STR     # "17:00"
+    _horas_dia   = Config.schedule.HORAS_DIA_PADRAO  # 8.0
+    try:
+        _, max_dias_mes = _monthrange(ano, mes)  # ✅ FIX: limita ao nº real de dias do mês
+        with get_connection() as temp_conn:
+            for _, row in df_excel.iterrows():
+                nome = row["Funcionário"]
+                dias_trabalhados = row.get("Dias Trabalhados", 0)
+                if pd.notna(dias_trabalhados) and dias_trabalhados > 0:
+                    dias_validos = min(int(dias_trabalhados), max_dias_mes)
+                    for dia in range(1, dias_validos + 1):
+                        data_ponto = f"{ano}-{mes:02d}-{dia:02d}"
+                        cursor = temp_conn.execute(
+                            """
+                            INSERT OR IGNORE INTO registros (nome, data, entrada, saida, normal)
+                            VALUES (?, ?, ?, ?, ?)
+                        """,  # ✅ FIX Bug: OR IGNORE evita duplicatas se a planilha for reimportada
+                            (nome, data_ponto, _entrada_str, _saida_str, _horas_dia),
+                        )
+                        # rowcount == 0 → linha ignorada (já existia)
+                        if cursor.rowcount > 0:
+                            inseridos += 1
+                        else:
+                            ignorados += 1
+            # commit omitido — get_connection() já faz commit ao sair do bloco with
+    except Exception as e:
+        logger.error("Erro ao processar escala Excel: %s", e)
+    finally:
+        # ✅ FIX: invalidar cache de registros para que relatórios/dashboard
+        # exibam os dados recém-inseridos sem aguardar o TTL de 5 min.
+        try:
+            invalidar("registros")
+        except Exception:
+            pass
+    logger.info(
+        "processar_escala_excel %02d/%d — inseridos=%d ignorados=%d",
+        mes, ano, inseridos, ignorados,
+    )
+    return inseridos, ignorados
+
+
+def carregar_funcionarios():
+    try:
+        with get_connection() as conn:
+            query = "SELECT nome FROM funcionarios ORDER BY nome"
+            df = pd.read_sql(query, conn)
+            return df["nome"].tolist()
+    except Exception as e:
+        _exibir_erro(e, "App")
+        return []
+
+
+# --- CONFIGURAÇÃO DA PÁGINA ---
+try:
+    import ctypes
+    myappid = "Kitagawa"
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+except Exception:
+    pass  # API exclusiva do Windows — falha silenciosa esperada em outros SOs
+
+# Tenta carregar a logo com segurança — usa caminho absoluto relativo ao script
+_logo_path = Path(__file__).parent / "logo.png"  # ✅ FIX: Caminho absoluto, não depende do CWD
+if _logo_path.exists():
+    try:
+        img_logo = Image.open(_logo_path)
+    except Exception:
+        img_logo = None  # ✅ FIX: proteção contra arquivo corrompido
+else:
+    img_logo = None
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def get_ip() -> str:
+    """Retorna IP local da máquina. Resultado é cacheado por 5 minutos."""
+    # ✅ FIX: context manager garante fechamento mesmo se socket() lançar exceção
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(('8.8.8.8', 1))
+            return s.getsockname()[0]
+    except Exception:
+        return '127.0.0.1'
+
+
+# --- MENSAGEM ALEATÓRIA DE BOAS-VINDAS ---
+# Sorteada aqui (nível de módulo) para ser estável entre reruns.
+# O st.toast() é disparado dentro de main(), após a autenticação,
+# para não exibir a mensagem na tela de login/setup.
+if "boas_vindas" not in st.session_state:
+    st.session_state.boas_vindas = random.choice(Config.ui.MENSAGENS_BOAS_VINDAS)
+
+# --- DARK MODE AUTOMÁTICO POR HORÁRIO ---
+# Aplica tema escuro das 18h às 6h automaticamente.
+# Só atua se o usuário ainda não escolheu um tema manualmente nesta sessão
+# (flag "_tema_manual" impede sobrescrever a preferência explícita do usuário).
+if "_tema_kitagawa" not in st.session_state:
+    try:
+        from datetime import datetime as _dt_tema
+        _hora_atual = _dt_tema.now().hour
+        _modo_noturno = _hora_atual >= 18 or _hora_atual < 6
+        st.session_state["_tema_kitagawa"] = "🌙 Escuro" if _modo_noturno else "🌞 Claro"
+        st.session_state["_tema_auto"] = True   # marcado como automático
+        logger.debug(
+            "dark mode automático: hora=%dh → tema='%s'",
+            _hora_atual, st.session_state["_tema_kitagawa"],
+        )
+    except Exception as _e_tema_auto:
+        logger.debug("dark mode automático: falhou — %s", _e_tema_auto)
+        st.session_state.setdefault("_tema_kitagawa", "🌞 Claro")
+
+# --- SISTEMA DE NOTIFICAÇÕES AUTOMÁTICAS ---
+# ✅ FIX: movido para dentro de main() — antes ficava no nível de módulo,
+# disparando os toasts na tela de login antes do usuário autenticar.
+
+# --- HEALTH CHECK AUTOMÁTICO DE STARTUP ---
+if "saude_sistema" not in st.session_state:
+    try:
+        from utils.health import verificar_saude_sistema
+        st.session_state.saude_sistema = verificar_saude_sistema()
+        _status = st.session_state.saude_sistema.get("status", "ok")
+        if _status == "error":
+            logger.error("Health check: sistema com erros críticos.")
+        elif _status == "warning":
+            logger.warning("Health check: sistema com avisos.")
+        else:
+            logger.info("Health check: sistema saudável.")
+    except Exception as _e_health:
+        logger.warning("Health check não disponível: %s", _e_health)
+        st.session_state.saude_sistema = {"status": "unknown", "checks": []}
+
+
+def main():
+    # ── CSS global de layout ──────────────────────────────────────────────
+    st.markdown("""
+    <style>
+    /* ── Sidebar: largura inicial configurável via CSS var ── */
+    :root { --sidebar-w: 260px; }
+
+    /* Sidebar aberta */
+    section[data-testid="stSidebar"][aria-expanded="true"],
+    section[data-testid="stSidebar"]:not([aria-expanded="false"]) {
+        min-width: var(--sidebar-w) !important;
+        max-width: var(--sidebar-w) !important;
+        width:     var(--sidebar-w) !important;
+        position: relative !important;
+        overflow: visible !important;
+        transition: width .18s, min-width .18s, max-width .18s;
+    }
+
+    /* ── SIDEBAR COLAPSADA — remove do fluxo e main preenche a tela ── */
+    section[data-testid="stSidebar"][aria-expanded="false"] {
+        min-width: 0 !important;
+        max-width: 0 !important;
+        width:     0 !important;
+        overflow:  hidden !important;
+        transition: width .18s, min-width .18s, max-width .18s;
+    }
+
+    /* CSS :has() — Chrome 105+, Edge 105+, Firefox 121+, Safari 15.4+ */
+    .stApp:has(section[data-testid="stSidebar"][aria-expanded="false"])
+        section[data-testid="stMain"] {
+        margin-left: 0 !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        flex: 1 1 100vw !important;
+    }
+
+    /* ── Alça de resize (borda direita da sidebar) ── */
+    #kit-resize-handle {
+        position: fixed;
+        top: 0;
+        width: 6px;
+        height: 100vh;
+        cursor: col-resize;
+        z-index: 9999;
+        background: transparent;
+        transition: background .2s;
+    }
+    #kit-resize-handle:hover,
+    #kit-resize-handle.dragging {
+        background: rgba(77,166,255,.4);
+    }
+
+    /* ── Botão de colapso do Streamlit — sempre visível ── */
+    [data-testid="collapsedControl"] {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        z-index: 9998 !important;
+    }
+
+    /* ── Container principal ── */
+    .block-container,
+    [data-testid="stMainBlockContainer"] {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding-left: 1.2rem !important;
+        padding-right: 1.2rem !important;
+        padding-top: 0.8rem !important;
+        padding-bottom: 1rem !important;
+    }
+    section[data-testid="stMain"] {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        overflow-x: hidden !important;
+        transition: width .18s, margin-left .18s;
+    }
+    .stApp > div:first-child {
+        display: flex !important;
+        flex-direction: row !important;
+        min-height: 100vh !important;
+        width: 100vw !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    # ── JS: resize handle + preenche tela quando sidebar colapsa ──────────
+    _stcv1.html("""
+    <script>
+    (function() {
+        var MIN_W = 180, MAX_W = 480, STORE_KEY = 'kit_sidebar_w';
+
+        /* ── Aplica largura via CSS var no documento pai ── */
+        function setWidth(w) {
+            w = Math.max(MIN_W, Math.min(MAX_W, w));
+            window.parent.document.documentElement.style.setProperty('--sidebar-w', w + 'px');
+            try { localStorage.setItem(STORE_KEY, w); } catch(e) {}
+        }
+
+        /* ── Restaura largura salva ── */
+        function restoreWidth() {
+            try {
+                var saved = parseInt(localStorage.getItem(STORE_KEY));
+                if (saved >= MIN_W && saved <= MAX_W) setWidth(saved);
+            } catch(e) {}
+        }
+
+        /* ── Cria / posiciona a alça de resize ── */
+        function setupHandle() {
+            var doc = window.parent.document;
+            var sidebar = doc.querySelector('[data-testid="stSidebar"]');
+            if (!sidebar) return;
+
+            var handle = doc.getElementById('kit-resize-handle');
+            if (!handle) {
+                handle = doc.createElement('div');
+                handle.id = 'kit-resize-handle';
+                doc.body.appendChild(handle);
+            }
+
+            /* Posiciona a alça na borda direita da sidebar */
+            function reposHandle() {
+                var rect = sidebar.getBoundingClientRect();
+                handle.style.left = (rect.right - 3) + 'px';
+                /* Esconde quando sidebar está colapsada */
+                handle.style.display = rect.width < 60 ? 'none' : 'block';
+            }
+            reposHandle();
+
+            /* ── Arrastar para redimensionar ── */
+            var dragging = false, startX = 0, startW = 0;
+
+            handle.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                dragging = true;
+                handle.classList.add('dragging');
+                startX = e.clientX;
+                startW = sidebar.getBoundingClientRect().width;
+                doc.body.style.userSelect = 'none';
+                doc.body.style.cursor = 'col-resize';
+            });
+
+            doc.addEventListener('mousemove', function(e) {
+                if (!dragging) return;
+                var newW = startW + (e.clientX - startX);
+                setWidth(newW);
+                reposHandle();
+            });
+
+            doc.addEventListener('mouseup', function() {
+                if (!dragging) return;
+                dragging = false;
+                handle.classList.remove('dragging');
+                doc.body.style.userSelect = '';
+                doc.body.style.cursor = '';
+                reposHandle();
+            });
+
+            /* Reposiciona no resize da janela */
+            window.parent.addEventListener('resize', reposHandle);
+
+            /* Observa mudanças na sidebar (colapso/expansão do Streamlit) */
+            var obs = new MutationObserver(reposHandle);
+            obs.observe(sidebar, { attributes: true, attributeFilter: ['style','class'] });
+        }
+
+        /* ── Quando sidebar colapsa / expande: main preenche / volta ── */
+        function watchCollapse() {
+            var doc = window.parent.document;
+            var sidebar = doc.querySelector('[data-testid="stSidebar"]');
+            if (!sidebar) return;
+
+            /* ÚNICA fonte de verdade: aria-expanded
+               NÃO verificar transform (está em animação ao expandir)
+               O CSS cuida da sidebar; este JS só ajusta o stMain (fallback p/ :has()) */
+            function collapsed() {
+                return sidebar.getAttribute('aria-expanded') === 'false';
+            }
+
+            function applyFill() {
+                var main = doc.querySelector('section[data-testid="stMain"]');
+                if (!main) return;
+                if (collapsed()) {
+                    main.style.setProperty('margin-left', '0',     'important');
+                    main.style.setProperty('width',       '100vw', 'important');
+                    main.style.setProperty('max-width',   '100vw', 'important');
+                    main.style.setProperty('flex',        '1 1 100vw', 'important');
+                } else {
+                    /* Remove todos os overrides — volta ao CSS padrão */
+                    main.style.removeProperty('margin-left');
+                    main.style.removeProperty('width');
+                    main.style.removeProperty('max-width');
+                    main.style.removeProperty('flex');
+                }
+                /* Reposiciona a alça de resize */
+                var handle = doc.getElementById('kit-resize-handle');
+                if (handle) {
+                    var rect = sidebar.getBoundingClientRect();
+                    handle.style.display = collapsed() ? 'none' : 'block';
+                    handle.style.left    = (rect.right - 3) + 'px';
+                }
+            }
+
+            applyFill(); // checagem inicial
+
+            /* Observer apenas em aria-expanded — não style/class (evita loop) */
+            var obs2 = new MutationObserver(applyFill);
+            obs2.observe(sidebar, {
+                attributes: true,
+                attributeFilter: ['aria-expanded'],
+            });
+        }
+
+        function init() {
+            restoreWidth();
+            setupHandle();
+            watchCollapse();
+        }
+
+        /* Aguarda Streamlit renderizar a sidebar */
+        var tries = 0;
+        var timer = setInterval(function() {
+            if (window.parent.document.querySelector('[data-testid="stSidebar"]')) {
+                clearInterval(timer);
+                init();
+            } else if (++tries > 30) {
+                clearInterval(timer);
+            }
+        }, 200);
+    })();
+    </script>
+    """, height=0)
+
+    # ── Estilos CSS globais — aplicados em TODAS as abas ─────────────────
+    try:
+        from utils.ui_estilo import aplicar_estilos
+        aplicar_estilos()
+    except Exception:
+        pass  # tema indisponível (primeiro carregamento ou import faltando)
+
+    # ── Busca rápida — sidebar ────────────────────────────────────────────
+    # CSS para estilizar o campo e os resultados da busca
+    st.sidebar.markdown("""
+    <style>
+    /* ── campo de busca ── */
+    div[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
+        border-radius: 20px !important;
+        border: 1.5px solid rgba(100,130,180,0.30) !important;
+        padding-left: 14px !important;
+        font-size: 13px !important;
+        transition: border-color .2s, box-shadow .2s !important;
+    }
+    div[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
+        border-color: #1d74e7 !important;
+        box-shadow: 0 0 0 3px rgba(29,116,231,.15) !important;
+    }
+    /* ── cabeçalho de seção dos resultados ── */
+    .bs-sec {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .7px;
+        text-transform: uppercase;
+        color: #6b8aaa;
+        margin: 8px 0 4px;
+        padding: 0 2px;
+    }
+    /* ── card de resultado ── */
+    .bs-card {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 10px;
+        border-radius: 9px;
+        border: 0.5px solid rgba(100,130,180,0.18);
+        background: var(--background-color, #fff);
+        margin-bottom: 4px;
+        cursor: pointer;
+    }
+    .bs-card:hover { border-color: #1d74e7; background: rgba(29,116,231,.05); }
+    .bs-ico { font-size: 14px; flex-shrink: 0; }
+    .bs-txt { flex: 1; min-width: 0; }
+    .bs-nome { font-size: 12px; font-weight: 600;
+                color: var(--text-color,#1a2a3a);
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bs-sub  { font-size: 10px; color: #7a90a8; margin-top: 1px; }
+    .bs-arr  { font-size: 11px; color: #1d74e7; flex-shrink: 0; }
+    /* ── sem resultado ── */
+    .bs-empty {
+        text-align: center; font-size: 12px; color: #94a3b8;
+        padding: 10px 0 6px;
+    }
+    /* ── esconde o label do input ── */
+    div[data-testid="stSidebar"] div[data-testid="stTextInput"] label { display: none !important; }
+    </style>
+    """, unsafe_allow_html=True)
+
+    # Campo de busca
+    st.sidebar.markdown(
+        "<div style='font-size:11px;font-weight:600;color:#6b8aaa;"
+        "letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;"
+        "display:flex;justify-content:space-between;align-items:center;'>"
+        "<span>🔍 Busca rápida</span>"
+        "<span style='font-size:10px;background:rgba(100,130,180,.12);"
+        "border:1px solid rgba(100,130,180,.25);border-radius:4px;"
+        "padding:1px 5px;letter-spacing:0;color:#8aa;font-weight:500;'>"
+        "Ctrl+B</span>&nbsp;<span title='Esc limpa o campo' "
+        "style='font-size:.7em;opacity:.6'>· Esc</span></div>",
+        unsafe_allow_html=True,
+    )
+    _termo_busca = st.sidebar.text_input(
+        "busca",
+        placeholder="Aba, funcionário, matrícula...",
+        key="busca_rapida_sidebar",
+        label_visibility="collapsed",
+    )
+    # ── Ctrl+B: foca o campo de busca da sidebar ─────────────────────────
+    _stcv1.html("""
+    <script>
+    (function() {
+        function _focarBusca(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+                e.preventDefault();
+                e.stopPropagation();
+                var sidebar = window.parent.document.querySelector(
+                    '[data-testid="stSidebar"]'
+                );
+                if (!sidebar) return;
+                var input = sidebar.querySelector('input[type="text"]');
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+            }
+        }
+        // Garante que não duplica o listener a cada rerun do Streamlit
+        window.parent.document.removeEventListener('keydown', _focarBusca, true);
+        window.parent.document.addEventListener('keydown', _focarBusca, true);
+        // Esc: limpa e desfoca o campo de busca
+        function _limparBusca(e) {
+            if (e.key === 'Escape') {
+                var sidebar = window.parent.document.querySelector('[data-testid="stSidebar"]');
+                if (!sidebar) return;
+                var input = sidebar.querySelector('input[type="text"]');
+                if (input && input === window.parent.document.activeElement) {
+                    input.value = '';
+                    input.blur();
+                    input.dispatchEvent(new Event('input', {bubbles: true}));
+                }
+            }
+        }
+        window.parent.document.removeEventListener('keydown', _limparBusca, true);
+        window.parent.document.addEventListener('keydown', _limparBusca, true);
+    })();
+    """, height=0)
+
+    if _termo_busca and len(_termo_busca.strip()) >= 2:
+        import unicodedata as _ud
+
+        def _norm(s: str) -> str:
+            return (
+                _ud.normalize("NFD", str(s or "").lower())
+                .encode("ascii", errors="ignore")
+                .decode()
+            )
+
+        _q = _norm(_termo_busca)
+
+        # ── ícones por aba ─────────────────────────────────────────────────
+        _ABA_ICO = {
+            "Início": "🏠", "Registrar Ponto": "✏️", "QR Ponto": "📱",
+            "Escala": "📋", "Funcionários": "👥", "Dashboard": "📊",
+            "Alertas": "🔔", "Relatórios de Ponto": "📄", "Absenteísmo": "📉",
+            "Pagamentos e Trabalhistas": "💰", "Fechamento de Mês": "📅",
+            "Produtividade": "📈", "Banco de Horas": "🏦", "Férias": "☀️",
+            "Atestados": "❤️", "Ocorrências": "⚠️", "Período Operacional": "🗓️",
+            "WhatsApp": "💬", "Feriados": "🎉", "Configurações": "⚙️",
+            "Auditoria": "🛡️", "Ajuda": "📖",
+            "Cursos NR": "🎓",
+            "PGRTR / PCMSO / LTCAT": "🩺",
+            "Uniformes": "👕",
+            "Calculadora de Rescisão": "🧮",
+            "Compliance SST": "✅",
+        }
+
+        # ── Mapa de abas com palavras-chave ───────────────────────────────
+        _ABAS_KW = {
+            "Início":                   "inicio home principal painel bem vindo",
+            "Registrar Ponto":          "ponto registrar batida entrada saida horario",
+            "QR Ponto":                 "qr qrcode celular mobile scanner",
+            "Escala":                   "escala turno folga calendario plantao revezamento",
+            "Funcionários":             "funcionario colaborador cadastro admissao cpf matricula ficha demitido",
+            "Dashboard":                "dashboard grafico kpi indicador estatistica resumo metricas",
+            "Alertas":                  "alerta notificacao critico aviso pendente alarme urgente",
+            "Relatórios de Ponto":      "relatorio espelho horas historico exportar",
+            "Absenteísmo":              "absenteismo falta ausencia atraso taxa",
+            "IA Avançada":              "ia inteligencia artificial previsao faltas atrasos padrao turnover rotatividade sazonalidade cid ocupacional risco desligamento analytics",
+            "Arquivo Digital":           "arquivo digital documento funcionario pdf rg cpf ctps aso atestado contrato epi certidao",
+            "Ficha do Funcionário":      "ficha funcionario pasta digital documentos aso epi cursos ocorrencias historico arquivo disco",
+            "Burnout":                   "burnout esgotamento fadiga risco saude mental stress sobrecarga indicador alerta score",
+            "Pagamentos e Trabalhistas":"holerite pagamento salario decimo 13 ferias rescisao inss irrf fgts trabalhista",
+            "Fechamento de Mês":        "fechamento mes exportar excel contabil dre consolidado",
+            "Produtividade":            "produtividade desempenho performance equipe ranking eficiencia",
+            "Banco de Horas":           "banco horas saldo extras compensacao debito credito",
+            "Férias":                   "ferias licenca descanso periodo aquisitivo gozo agendar",
+            "Atestados":                "atestado medico afastamento cid doenca laudo licenca",
+            "EPI":                      "epi equipamento protecao individual nr6 ca capacete luva oculos bota uniforme",
+            "Ocorrências":              "ocorrencia advertencia disciplinar suspensao falta termo boletinho acidente",
+            "Período Operacional":      "periodo safra entressafra manutencao operacional ciclo",
+            "WhatsApp":                 "whatsapp mensagem notificacao zap wpp enviar",
+            "Feriados":                 "feriado data comemorativa nacional municipal estadual calendario",
+            "Configurações":            "configuracao sistema backup usuario senha tema aparencia menu settings",
+            "Auditoria":                "auditoria log historico alteracao rastreio acesso trilha",
+            "Ajuda":                    "ajuda manual tutorial documentacao suporte como usar help duvida",
+            "Cursos NR":                "curso treinamento nr norma regulamentadora nr1 nr6 nr7 nr11 nr12 nr17 nr23 nr26 nr31 nr35 certificado carga horaria vencimento validade reciclagem seguranca trabalho",
+            "PGRTR / PCMSO / LTCAT":   "pcmso pgrtr ltcat programa controle medico saude ocupacional gerenciamento riscos laudo tecnico ambiental aso exame periodico admissional demissional medico crm nr7 nr9 sst vigencia vencimento funcao cargo periodicidade",
+            "CNH":                      "cnh carteira habilitacao motorista categoria validade vencimento renovacao habilitado dirigir veiculo caminhao onibus tratorista driver",
+            "Guia do FGTS":             "fgts guia gfd deposito recolhimento mensal competencia vencimento trabalhadores empregador caixa economica federal boleto pix digital relatorio detalhe",
+            "Ordem de Serviço":         "ordem servico os nr1 seguranca medicina trabalho epi proibicao risco funcao obra assinatura admissao mudanca funcao mte portaria",
+            "Ambiental":                "ambiental embalagem agrotóxico devoluçao logistica reversa kit mitigacao foto comprovante ibama mapa lei agrotóxicos",
+            "Uniformes":                "uniforme roupa vestimenta camisa calca bota bone macacao colete entrega tamanho renovacao nr31",
+            "Calculadora de Rescisão":  "rescisao calcular verba trabalhista aviso previo ferias 13 salario demissao pedido justa causa acordo fgts multa inss irrf",
+            "Compliance SST":           "compliance sst vencimento cnh nr epi ca certificado ferias pendente auditoria semaforo",
+        }
+
+        # Pontua abas
+        _res_abas = []
+        for _aba, _kw in _ABAS_KW.items():
+            _score = 0
+            _aba_n = _norm(_aba)
+            if _q == _aba_n:
+                _score = 100
+            elif _aba_n.startswith(_q):
+                _score = 80
+            elif _q in _aba_n:
+                _score = 70
+            else:
+                for _w in _kw.split():
+                    if _q in _norm(_w):
+                        _score = max(_score, 50)
+                        break
+            if _score > 0:
+                _res_abas.append((_score, _aba))
+        _res_abas.sort(reverse=True)
+
+        # Pontua funcionários
+        _res_funcs = []
+        try:
+            _df_s = get_funcionarios_cached("ativo")
+            if not _df_s.empty:
+                for _, _fr in _df_s.iterrows():
+                    _nn = _norm(str(_fr.get("nome", "")))
+                    _nm = _norm(str(_fr.get("matricula", "") or ""))
+                    _nf = _norm(str(_fr.get("funcao", "") or ""))
+                    _score = 0
+                    if _q in _nn:
+                        _score = 90 if _nn.startswith(_q) else 70
+                    elif _q in _nm or _q in _nf:
+                        _score = 50
+                    if _score > 0:
+                        _res_funcs.append((_score, str(_fr["nome"]),
+                                           str(_fr.get("funcao", "") or ""),
+                                           str(_fr.get("equipe", "") or "")))
+        except Exception:
+            pass
+        _res_funcs.sort(reverse=True)
+
+        total = len(_res_abas) + len(_res_funcs)
+
+        with st.sidebar:
+            if total == 0:
+                st.markdown(
+                    f"<div class='bs-empty'>Nenhum resultado para<br>"
+                    # ✅ FIX XSS: html.escape() previne injeção de HTML via campo de busca
+                    f"<b>{__import__('html').escape(str(_termo_busca))}</b></div>",
+                    unsafe_allow_html=True,
+                )
+            else:
+                # ── Abas ──────────────────────────────────────────────────
+                if _res_abas:
+                    st.markdown("<div class='bs-sec'>📂 Abas</div>",
+                                unsafe_allow_html=True)
+                    for _, _aba in _res_abas[:5]:
+                        _ico = _ABA_ICO.get(_aba, "▪️")
+                        # Card visual + botão invisível por cima
+                        st.markdown(
+                            f"<div class='bs-card'>"
+                            f"<span class='bs-ico'>{_ico}</span>"
+                            f"<span class='bs-txt'>"
+                            f"<div class='bs-nome'>{_aba}</div>"
+                            f"</span>"
+                            f"<span class='bs-arr'>›</span>"
+                            f"</div>",
+                            unsafe_allow_html=True,
+                        )
+                        if st.button(
+                            _aba, key=f"_bs_aba_{_aba}",
+                            use_container_width=True,
+                            help=f"Ir para {_aba}",
+                        ):
+                            st.session_state["_navegar_para_aba"] = _aba
+                            st.rerun()
+
+                # ── Funcionários ──────────────────────────────────────────
+                if _res_funcs:
+                    st.markdown("<div class='bs-sec'>👤 Funcionários</div>",
+                                unsafe_allow_html=True)
+                    for _, _fn, _ff, _fe in _res_funcs[:4]:
+                        _sub_parts = [p for p in [_ff[:20] if _ff else "", _fe[:12] if _fe else ""] if p]
+                        _sub = " · ".join(_sub_parts) if _sub_parts else "Ativo"
+                        st.markdown(
+                            f"<div class='bs-card'>"
+                            f"<span class='bs-ico'>👤</span>"
+                            f"<span class='bs-txt'>"
+                            f"<div class='bs-nome'>{_fn}</div>"
+                            f"<div class='bs-sub'>{_sub}</div>"
+                            f"</span>"
+                            f"<span class='bs-arr'>›</span>"
+                            f"</div>",
+                            unsafe_allow_html=True,
+                        )
+                        if st.button(
+                            _fn, key=f"_bs_func_{_fn}",
+                            use_container_width=True,
+                            help=f"Ver ficha de {_fn}",
+                        ):
+                            st.session_state["func_selecionado_busca"] = _fn
+                            st.session_state["navegar_para_funcionarios"] = True
+                            st.rerun()
+
+        st.sidebar.markdown("<hr style='margin:6px 0;opacity:.15'>",
+                            unsafe_allow_html=True)
+
+
+    # ── Navegacao: aba direta (via session_state) — tratada em _navegar_para abaixo
+
+    # ── Boas-vindas (apenas após autenticação bem-sucedida) ───────────────
+    # ✅ FIX: movido do nível de módulo para cá — não aparece mais na tela de login.
+    # A flag garante que o toast seja exibido somente no primeiro rerun pós-login.
+    if not st.session_state.get("_boas_vindas_exibido"):
+        st.toast(st.session_state.get("boas_vindas", ""), icon="👋")
+        st.session_state["_boas_vindas_exibido"] = True
+
+    # ── Notificações automáticas (só após login) ──────────────────────────
+    # ✅ FIX: movido do nível de módulo — antes disparava toasts na tela de login.
+    if not st.session_state.get("notificacoes_verificadas"):
+        try:
+            from utils.notificacoes import NotificacaoManager
+            _notif_manager = NotificacaoManager()
+            _notif_manager.verificar_todos()
+            st.session_state.notificacoes_verificadas = True
+        except Exception as _e_notif:
+            logger.warning("Sistema de notificações não disponível: %s", _e_notif)
+
+    # ── Notificações push desktop ─────────────────────────────────────────
+    if not st.session_state.get("_push_notif_done"):
+        st.session_state["_push_notif_done"] = True
+        try:
+            from utils.notificacao_desktop import (
+                notificar_aniversarios,
+                notificar_alertas_criticos,
+            )
+            import threading as _th
+            # Roda em background para não atrasar o carregamento
+            _th.Thread(target=notificar_aniversarios, daemon=True).start()
+            _th.Thread(target=notificar_alertas_criticos, daemon=True).start()
+        except Exception as _e_push:
+            logger.debug("Push notifications: %s", _e_push)
+
+    # ── Menu de navegação lateral ─────────────────────────────────────────
+    _default_idx = 0
+    _navegar_para = None
+    if st.session_state.get("navegar_para_funcionarios"):
+        _navegar_para = "Funcionários"
+        st.session_state.pop("navegar_para_funcionarios", None)
+    # ✅ Atalhos da Central de Ajuda também podem solicitar navegação
+    if st.session_state.get("_navegar_para_aba"):
+        _navegar_para = st.session_state.pop("_navegar_para_aba")
+    _navegar_para_final = _navegar_para  # guarda para sobrescrever escolha após o menu
+
+    # ── Filtra menu pelo nível de acesso e ordem customizada ──────────────────
+    try:
+        from utils.menu_config import carregar_ordem_menu, construir_opcoes_e_icones
+        _ordem_salva = carregar_ordem_menu()
+        _OPCOES, _ICONS = construir_opcoes_e_icones(_ordem_salva, pode_acessar_fn=pode_acessar_aba)
+    except Exception as _e_menu:
+        logger.warning("menu_config indisponível, usando ordem padrão: %s", _e_menu)
+        # Fallback: ordem padrão hardcoded (idêntica à original)
+        _TODAS_OPCOES = [
+            "Início", "Escala", "Registrar Ponto", "QR Ponto",
+            "Funcionários", "Dashboard", "Alertas", "---",
+            "Relatórios de Ponto", "Absenteísmo", "Pagamentos e Trabalhistas",
+            "Fechamento de Mês", "Produtividade", "---",
+            "Banco de Horas", "Férias", "Atestados", "Ocorrências",
+            "EPI", "Uniformes", "Cursos NR", "PGRTR / PCMSO / LTCAT", "---",
+            "Compliance SST", "Calculadora de Rescisão", "---",
+            "Período Operacional", "---",
+            "WhatsApp", "Feriados", "Configurações", "Auditoria", "Ajuda",
+        ]
+        _TODAS_ICONS = [
+            "house", "clipboard", "pencil-square", "qr-code",
+            "people", "bar-chart", "bell", "",
+            "file-earmark-text", "graph-down-arrow", "cash-coin",
+            "calendar-check", "graph-up-arrow", "",
+            "piggy-bank", "sun", "heart-pulse", "exclamation-triangle",
+            "shield", "shirt", "mortarboard", "clipboard2-pulse", "",
+            "check-circle", "calculator", "",
+            "sun", "",
+            "whatsapp", "calendar3", "gear", "shield-check", "book",
+        ]
+        _OPCOES = []
+        _ICONS  = []
+        for opt, ico in zip(_TODAS_OPCOES, _TODAS_ICONS):
+            if opt == "---":
+                if _OPCOES and _OPCOES[-1] != "---":
+                    _OPCOES.append("---")
+                    _ICONS.append("")
+            elif pode_acessar_aba(opt):
+                _OPCOES.append(opt)
+                _ICONS.append(ico)
+        while _OPCOES and _OPCOES[-1] == "---":
+            _OPCOES.pop()
+            _ICONS.pop()
+
+    # ── Calcula índice inicial dinamicamente (evita hardcode frágil) ──────
+    if _navegar_para and _navegar_para in _OPCOES:
+        _default_idx = _OPCOES.index(_navegar_para)
+    else:
+        _default_idx = 0
+
+    with st.sidebar:
+        # ── Cabeçalho ─────────────────────────────────────────────────────
+        if img_logo is not None:
+            st.image(img_logo, width=290)
+        else:
+            st.markdown("# 🎯")
+        st.markdown("### Kitagawa")
+        st.caption(f"📅 {hoje.strftime('%d/%m/%Y')}")
+
+        # ── Usuário logado + logout ────────────────────────────────────────
+        _nivel_label = "🔐 Gestor" if nivel_acesso() == "gestor" else "👤 Operador"
+        st.caption(f"{_nivel_label} · **{usuario_logado()}**")
+        if st.button("🚪 Sair", key="btn_logout_sidebar", use_container_width=True,
+                     help="Encerrar sessão"):
+            logout()
+
+        st.divider()
+
+        # ── FEATURE 2: Badge de alertas críticos ──────────────────────────
+        try:
+            n_alertas, top_alertas = _contar_alertas_criticos()
+            if n_alertas > 0:
+                cor_badge = "#c0392b" if n_alertas >= 3 else "#e67e22"
+                st.markdown(
+                    f"""<div style='background:{cor_badge};color:white;border-radius:8px;
+                        padding:.5rem .75rem;margin-bottom:.5rem;font-size:.85rem;font-weight:600'>
+                        🚨 {n_alertas} alerta{"s" if n_alertas > 1 else ""} pendente{"s" if n_alertas > 1 else ""}
+                    </div>""",
+                    unsafe_allow_html=True,
+                )
+                with st.expander("Ver alertas", expanded=False):
+                    for func, msg in top_alertas:
+                        st.caption(f"• **{func}**: {msg}")
+                    if n_alertas > 5:
+                        st.caption(f"… e mais {n_alertas - 5}. Veja o Dashboard.")
+        except Exception:
+            pass  # alertas sidebar — falha silenciosa intencional
+
+        escolha = option_menu(
+            menu_title=None,
+            options=_OPCOES,
+            icons=_ICONS,
+            default_index=_default_idx,
+            orientation="vertical",
+            styles={
+                "container": {
+                    "padding": "0",
+                    "background-color": "transparent",
+                },
+                "icon": {
+                    "font-size": "17px",
+                    "margin-right": "8px",
+                },
+                "nav-link": {
+                    "font-size": "15px",
+                    "text-align": "left",
+                    "padding": "10px 14px",
+                    "border-radius": "7px",
+                    "--hover-color": "rgba(0,0,0,0.05)",
+                },
+                "nav-link-selected": {
+                    "background-color": "#ff4b4b",
+                    "color": "white",
+                    "font-weight": "500",
+                },
+                "separator": {
+                    "margin": "4px 0",
+                    "border-color": "rgba(128,128,128,0.2)",
+                },
+            },
+        )
+
+        # ── Busca rápida foi movida para o topo direito ───────────────────
+        st.divider()
+        if st.button("📂 Abrir pasta Downloads", use_container_width=True,
+                     key="btn_abrir_exports",
+                     help="Abre a pasta exports/ onde os PDFs e Excel são salvos"):
+            try:
+                import os as _os
+                _exp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "exports")
+                _os.makedirs(_exp, exist_ok=True)
+                _os.startfile(_exp)
+            except Exception:
+                st.info("Pasta: `exports/` ao lado do executável")
+
+        if st.button("🔄 Sincronizar Pontos", use_container_width=True,
+                     key="btn_sync_google",
+                     help="Importa batidas do Google Forms"):
+            with st.spinner("Sincronizando..."):
+                try:
+                    from utils.automacao_google import atualizar_pontos_nuvem
+                    novos = atualizar_pontos_nuvem()
+                    if novos > 0:
+                        st.success(f"✅ {novos} registro(s) importado(s)!")
+                        invalidar("registros")
+                    else:
+                        st.info("Nenhum registro novo encontrado.")
+                except Exception as _e_sync:
+                    _exibir_erro(_e_sync, "App")
+
+        if st.button("🔌 Diagnosticar Google", use_container_width=True,
+                     key="btn_diag_google",
+                     help="Testa conexão e mostra colunas, nomes e erros detalhados"):
+            from utils.automacao_google import testar_conexao_google_forms
+            testar_conexao_google_forms()
+
+        if st.button("📱 Sincronizar App de Ponto", use_container_width=True,
+                     key="btn_sync_app_ponto",
+                     help="Envia lista de funcionários ativos para o app de ponto offline"):
+            with st.spinner("Enviando funcionários para o app de ponto..."):
+                try:
+                    from utils.sincronizar_funcionarios_ponto import sincronizar
+                    resultado = sincronizar(forcar=True)
+                    if resultado["ok"]:
+                        st.success(resultado["mensagem"])
+                    else:
+                        st.error(resultado["mensagem"])
+                except Exception as _e_sync_ponto:
+                    _exibir_erro(_e_sync_ponto, "App")
+
+        if st.button("🏥 Saúde do Sistema", use_container_width=True,
+                     key="btn_saude_sistema_main"):
+            from utils.health import verificar_saude_sistema
+            st.session_state.saude_sistema = verificar_saude_sistema()
+
+        _saude = st.session_state.get("saude_sistema", {})
+        if _saude:
+            _icone_saude = {"ok": "✅", "warning": "⚠️", "error": "❌", "unknown": "❓"}
+            st.write(f"{_icone_saude.get(_saude['status'], '❓')} {_saude['status'].upper()}")
+            for check in _saude.get("checks", []):
+                icon = _icone_saude.get(check["status"], "❓")
+                st.caption(f"{icon} {check['nome']}: {check['mensagem']}")
+
+        # ── Rodapé: links de rede ─────────────────────────────────────────
+        st.divider()
+        _status_saude = st.session_state.get("saude_sistema", {}).get("status", "ok")
+        _icone_rodape = {"ok": "🟢", "warning": "🟡", "error": "🔴"}.get(_status_saude, "⚪")
+        _ip_local = get_ip()  # uma única chamada — resultado cacheado 5 min
+        st.caption(f"{_icone_rodape} Sistema · [localhost:8501](http://localhost:8501)")
+        st.caption(f"📶 [rede: {_ip_local}:8501](http://{_ip_local}:8501)")
+        st.caption("💻 Sistema Kitagawa · desenvolvido por DGT 2026")
+
+    # ── Roteamento ────────────────────────────────────────────────────────
+    def _lazy(modulo: str, funcao: str):
+        """Carrega o módulo só quando a aba for acessada — reduz tempo de boot."""
+        def _fn():
+            import importlib
+            mod = importlib.import_module(f"utils.{modulo}")
+            return getattr(mod, funcao)()
+        return _fn
+
+    _ROTAS = {
+        # ── Abas sempre necessárias (carregadas no boot) ──────────────────
+        "Início":                  aba_home,
+        "Registrar Ponto":         aba_registro,
+        "Dashboard":               aba_dashboard,
+        "Alertas":                 aba_alertas,
+        "Relatórios de Ponto":     aba_relatorios,
+        "Funcionários":            aba_funcionarios,
+        "Configurações":           aba_configuracoes,
+        "Auditoria":               audit.renderizar_aba_auditoria,
+        "Ajuda":                   aba_ajuda,
+        # ── Abas com lazy import (carregadas só quando acessadas) ─────────
+        "Absenteísmo":             _lazy("relatorio_absenteismo",  "aba_absenteismo"),
+        "IA Avançada":             _lazy("analytics_ia_avancado",  "aba_ia_avancada"),
+        "Arquivo Digital":         _lazy("arquivo_digital",        "aba_arquivo_digital"),
+        "Ficha do Funcionário":    _lazy("arquivo_digital",        "aba_arquivo_digital"),
+        "Burnout":                 _lazy("burnout_detector",       "aba_burnout"),
+        "Pagamentos e Trabalhistas": _lazy("decimo_terceiro",      "aba_decimo_terceiro"),
+        "Fechamento de Mês":       _lazy("fechamento_mes",         "aba_fechamento_mes"),
+        "Produtividade":           _aba_produtividade,
+        "Escala":                  aba_escala,
+        "Banco de Horas":          _lazy("banco_horas",            "aba_banco_horas"),
+        "Férias":                  aba_ferias,
+        "Atestados":               _lazy("atestados",              "aba_atestados"),
+        "EPI":                     _lazy("epi",                    "aba_epi"),
+        "Cursos NR":               _lazy("cursos_nr",              "aba_cursos_nr"),
+        "PGRTR / PCMSO / LTCAT":   _lazy("pcmso",                  "aba_pcmso"),
+        "Ocorrências":             _lazy("ocorrencias",            "aba_ocorrencias"),
+        "CNH":                     _lazy("cnh",                    "aba_cnh"),
+        "Ordem de Serviço":        _lazy("ordem_servico",          "aba_ordem_servico"),
+        "Guia do FGTS":            _lazy("guia_fgts",              "aba_guia_fgts"),
+        "Ambiental":               _lazy("ambiental",              "aba_ambiental"),
+        "CAGED":                    _lazy("caged",                  "aba_caged"),
+        "Período Operacional":     _lazy("periodo_empresa",        "aba_periodo_operacional"),
+        "WhatsApp":                aba_whatsapp,
+        "Feriados":                aba_feriados,
+        "Uniformes":               aba_uniformes,
+        "Calculadora de Rescisão": aba_rescisao,
+        "Compliance SST":          aba_compliance,
+    }
+
+    # Se houve pedido de navegação programática, sobrescrever o que o menu retornou
+    if _navegar_para_final and _navegar_para_final in _ROTAS:
+        escolha = _navegar_para_final
+
+    # Tratamento especial: busca global deve preencher o campo antes de renderizar
+    if escolha == "Funcionários" and "func_selecionado_busca" in st.session_state:
+        st.session_state["busca_funcionario"] = st.session_state.pop("func_selecionado_busca")
+
+    fn = _ROTAS.get(escolha)
+    if fn:
+        fn()
+    elif escolha and escolha != "---":
+        st.warning(f"Aba '{escolha}' não encontrada.")
+
+
+
+
+# Processa batida QR antes de qualquer auth/render (funciona sem login no celular)
+processar_qr_se_presente()
+
+# ─────────────────────────────────────────────────────────────────────────────
+# AUTENTICAÇÃO — deve ser chamado ANTES de qualquer renderização do app.
+# Para desativar o login, comente a linha abaixo e reinicie.
+# ─────────────────────────────────────────────────────────────────────────────
+exigir_login()
+
+# O Streamlit executa o script diretamente
+main()
