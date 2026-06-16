@@ -1196,10 +1196,7 @@ def main():
     # ── Fonte de verdade: aba selecionada ────────────────────────────────
     _menu_escolha = st.session_state.get("_menu_escolha", "Início")
 
-    def _on_menu_change(key: str) -> None:
-        """Callback option_menu: atualiza fonte de verdade ao usuário clicar."""
-        st.session_state["_menu_escolha"] = st.session_state[key]
-
+    # _MENU_STYLES mantido para o fallback option_menu plano
     _MENU_STYLES = {
         "container": {"padding": "0", "background-color": "transparent"},
         "icon": {"font-size": "15px", "margin-right": "8px"},
@@ -1219,6 +1216,27 @@ def main():
     }
 
     with st.sidebar:
+        # CSS: botões de navegação compactos no sidebar
+        st.markdown(
+            """<style>
+            section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
+                background: transparent !important; border: none !important;
+                box-shadow: none !important; color: inherit !important;
+                text-align: left !important; padding: 4px 10px !important;
+                font-size: 13.5px !important; border-radius: 7px !important;
+                min-height: 0 !important;
+            }
+            section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
+                background: rgba(0,0,0,0.07) !important; border: none !important;
+            }
+            section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
+                text-align: left !important; padding: 4px 10px !important;
+                font-size: 13.5px !important; border-radius: 7px !important;
+                min-height: 0 !important;
+            }
+            </style>""",
+            unsafe_allow_html=True,
+        )
         # ── Cabeçalho ─────────────────────────────────────────────────────
         if img_logo is not None:
             st.image(img_logo, width=290)
@@ -1292,31 +1310,25 @@ def main():
         # ── Categorias colapsáveis ────────────────────────────────────────
         if _menu_agrupado:
             for _cat_nome, _cat_emoji, _cat_itens in _menu_agrupado:
-                _is_active_cat = _menu_escolha in _cat_itens or (
-                    bool(_navegar_para_final) and _navegar_para_final in _cat_itens
+                _destino_cat = _navegar_para_final if _navegar_para_final else None
+                _is_active_cat = (
+                    _menu_escolha in _cat_itens
+                    or (bool(_destino_cat) and _destino_cat in _cat_itens)
                 )
-                _cat_key = f"_omenu_{_cat_nome}"
-                _cat_icons = [_icone_de(i) for i in _cat_itens]
-
-                # manual_select só ao navegar programaticamente para esta categoria
-                _manual_idx = None
-                if _navegar_para_final and _navegar_para_final in _cat_itens:
-                    _manual_idx = _cat_itens.index(_navegar_para_final)
-
-                with st.expander(
-                    f"{_cat_emoji} {_cat_nome}",
-                    expanded=bool(_is_active_cat),
-                ):
-                    option_menu(
-                        menu_title=None,
-                        options=_cat_itens,
-                        icons=_cat_icons,
-                        default_index=0,
-                        key=_cat_key,
-                        manual_select=_manual_idx,
-                        on_change=_on_menu_change,
-                        styles=_MENU_STYLES,
-                    )
+                with st.expander(f"{_cat_emoji} {_cat_nome}", expanded=_is_active_cat):
+                    for _item in _cat_itens:
+                        _ativo = (
+                            (_menu_escolha == _item and not _destino_cat)
+                            or (_destino_cat == _item)
+                        )
+                        if st.button(
+                            _item,
+                            key=f"_nav_{_item}",
+                            use_container_width=True,
+                            type="primary" if _ativo else "secondary",
+                        ):
+                            st.session_state["_menu_escolha"] = _item
+                            st.rerun()
         else:
             # Fallback: menu plano único (quando construir_menu_agrupado falha)
             _fb_idx = _OPCOES.index(_navegar_para) if (
