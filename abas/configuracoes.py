@@ -720,6 +720,46 @@ atendendo ~35 colaboradores com cobertura de SST, folha, FGTS, ponto e CAGED.
         pass  # Tabela ainda não existe — ok
 
 
+def _tab_favoritos() -> None:
+    """Aba de gerenciamento de favoritos do menu lateral."""
+    try:
+        from utils.menu_config import (
+            ABAS_MENU, carregar_favoritos, salvar_favoritos, alternar_favorito,
+        )
+        from utils.auth import usuario_logado as _usr_logado
+    except ImportError:
+        st.error("menu_config indisponível."); return
+
+    _usr = _usr_logado() or "default"
+    favs = carregar_favoritos(_usr)
+
+    st.markdown("#### ⭐ Meus Favoritos")
+    st.caption(
+        "Fixe até **5 módulos** para acesso rápido no topo do menu lateral. "
+        "Clique no ⭐ para adicionar ou remover."
+    )
+
+    if favs:
+        st.info(f"Favoritos ativos ({len(favs)}/5): " + " · ".join(f"**{f}**" for f in favs))
+    else:
+        st.info("Nenhum favorito configurado. Marque módulos abaixo.")
+
+    st.markdown("---")
+
+    # Lista todas as abas com toggle
+    _nomes_validos = [nome for nome, _ in ABAS_MENU if nome not in ("Início", "Configurações", "Ajuda")]
+    for _nome in _nomes_validos:
+        _eh_fav = _nome in favs
+        _icone  = "⭐" if _eh_fav else "☆"
+        _desab  = not _eh_fav and len(favs) >= 5
+        _col_n, _col_b = st.columns([5, 1])
+        _col_n.markdown(f"{'**' if _eh_fav else ''}{_nome}{'**' if _eh_fav else ''}")
+        _help = "Remover dos favoritos" if _eh_fav else ("Limite de 5 favoritos atingido" if _desab else "Adicionar aos favoritos")
+        if _col_b.button(_icone, key=f"_fav_tog_{_nome}", disabled=_desab, help=_help):
+            alternar_favorito(_nome, _usr)
+            st.rerun()
+
+
 def aba_configuracoes() -> None:
     """Orquestrador principal da aba de Configurações."""
     try:
@@ -730,13 +770,14 @@ def aba_configuracoes() -> None:
 
     _aplicar_tema_css()
 
-    tab_usr, tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_sobre = st.tabs([
+    tab_usr, tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_fav, tab_sobre = st.tabs([
         "👤 Usuários",
         "🎨 Aparência",
         "⚖️ Legais",
         "💾 Banco de Dados",
         "🛠️ Manutenção",
         "🚑 Recuperação de Emergência",
+        "⭐ Favoritos",
         "ℹ️ Sobre o Sistema",
     ])
 
@@ -758,6 +799,9 @@ def aba_configuracoes() -> None:
     with tab_rec:
         from utils.recuperacao_emergencia import aba_recuperacao_emergencia
         aba_recuperacao_emergencia()
+
+    with tab_fav:
+        _tab_favoritos()
 
 
     with tab_sobre:

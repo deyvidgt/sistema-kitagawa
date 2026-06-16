@@ -479,7 +479,8 @@ def _desenhar_frente_lote(pdf, x: float, y: float, nome: str, cargo: str,
             pdf.image(io.BytesIO(foto_bytes), x=FX, y=FY, w=22, h=26)
             pdf.set_draw_color(*_CINZA_LN); pdf.set_line_width(0.2)
             pdf.rect(FX, FY, 22, 26); foto_ok = True
-        except Exception: pass
+        except Exception as _ep:
+            logger.warning("cracha: falha ao renderizar foto no PDF: %s", _ep)
     if not foto_ok:
         pdf.set_fill_color(*_CINZA_BG); pdf.rect(FX, FY, 22, 26, "FD")
         pdf.set_fill_color(180,185,195)

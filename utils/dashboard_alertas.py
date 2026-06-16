@@ -444,13 +444,56 @@ class GeradorAlertasRH:
             logger.warning("verificar_backup: %s", e)
             return 0
 
+    def verificar_ferias_atrasadas_330(self) -> int:
+        """Alerta funcionários que não tiram férias há mais de 330 dias (risco de dobra)."""
+        try:
+            try:
+                from utils.db_helpers import obter_nome_coluna_funcionario as _col_fn
+                _col_fer = _col_fn("ferias")
+            except Exception:
+                _col_fer = "nome_funcionario"
+            with get_connection() as conn:
+                df = pd.read_sql(f"""
+                    SELECT f.nome, MAX(fer.data_fim) AS ultima_ferias
+                    FROM funcionarios f
+                    LEFT JOIN ferias fer ON fer.{_col_fer} = f.nome
+                    WHERE (f.status IS NULL OR UPPER(TRIM(f.status)) = 'ATIVO')
+                    GROUP BY f.nome
+                    HAVING ultima_ferias IS NOT NULL
+                """, conn)
+            count = 0
+            for _, row in df.iterrows():
+                try:
+                    ultima = pd.to_datetime(row["ultima_ferias"]).date()
+                    dias_sem = (self.hoje - ultima).days
+                    if dias_sem > 330:
+                        self.alertas.append(AlertaRH(
+                            tipo="FÉRIAS_330_DIAS",
+                            severidade="CRÍTICA" if dias_sem > 365 else "ALTA",
+                            funcionario=row["nome"],
+                            mensagem=(
+                                f"Sem férias há {dias_sem} dias "
+                                f"(última: {ultima.strftime('%d/%m/%Y')}). Risco de vencimento/dobra."
+                            ),
+                            data_referencia=ultima,
+                            acao_sugerida="Agendar férias com urgência",
+                        ))
+                        count += 1
+                except Exception:
+                    continue
+            return count
+        except Exception as e:
+            logger.error("verificar_ferias_atrasadas_330: %s", e)
+            return 0
+
     def gerar_todos_alertas(self) -> List[AlertaRH]:
         """Executa todas as verificações e retorna lista de alertas"""
         self.alertas = []
-        
+
         logger.info("Gerando alertas do sistema...")
-        
+
         self.verificar_ferias_pendentes()
+        self.verificar_ferias_atrasadas_330()
         self.verificar_experiencias_vencendo()
         self.verificar_aniversariantes()
         self.verificar_horas_extras_excessivas()

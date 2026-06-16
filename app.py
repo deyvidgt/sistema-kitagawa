@@ -837,6 +837,108 @@ def main():
     })();
     """, height=0)
 
+    # ── Tour guiado (primeira vez) + atalhos Alt+H/F/D/R ─────────────────
+    _stcv1.html("""
+    <script>
+    (function() {
+        var _doc = window.parent.document;
+
+        // ── Alt+H → Início | Alt+F → Funcionários | Alt+D → Dashboard | Alt+R → Registrar Ponto ──
+        function _altNav(e) {
+            if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            var _map = { h: 'Início', f: 'Funcionários', d: 'Dashboard', r: 'Registrar Ponto' };
+            var dest = _map[e.key.toLowerCase()];
+            if (!dest) return;
+            e.preventDefault();
+            // Preenche o campo de busca com o destino para acionar navegação
+            var sidebar = _doc.querySelector('[data-testid="stSidebar"]');
+            if (!sidebar) return;
+            var input = sidebar.querySelector('input[type="text"]');
+            if (!input) return;
+            var setter = Object.getOwnPropertyDescriptor(
+                window.parent.HTMLInputElement.prototype, 'value'
+            ).set;
+            setter.call(input, dest);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
+        }
+        _doc.removeEventListener('keydown', _altNav, true);
+        _doc.addEventListener('keydown', _altNav, true);
+
+        // ── Tour guiado — exibido uma vez por navegador ───────────────────
+        var TOUR_KEY = 'kit_tour_v1_concluido';
+        function _tourDone() {
+            try { return localStorage.getItem(TOUR_KEY) === '1'; } catch(e) { return true; }
+        }
+        function _fecharTour() {
+            try { localStorage.setItem(TOUR_KEY, '1'); } catch(e) {}
+            var o = _doc.getElementById('kit-tour-overlay');
+            if (o) o.remove();
+        }
+
+        if (_tourDone()) return;
+
+        var _passos = [
+            { t: '👋 Bem-vindo ao Sistema Kitagawa!',
+              d: 'Este tour rápido mostrará as principais funcionalidades. Clique em Próximo para continuar ou Pular Tour para fechar.' },
+            { t: '🔍 Busca Rápida (Ctrl+B)',
+              d: 'Pressione <b>Ctrl+B</b> para abrir a busca rápida e encontrar qualquer módulo ou funcionário pelo nome.' },
+            { t: '⭐ Favoritos',
+              d: 'Fixe até 5 módulos favoritos em <b>Configurações → Favoritos</b> para acesso rápido no topo do menu lateral.' },
+            { t: '🏠 Página Inicial',
+              d: 'A página Início mostra alertas críticos, aniversários do dia e atalhos para todos os módulos. Use <b>🎛️ Personalizar Início</b> na barra lateral para escolher quais seções exibir.' },
+            { t: '⌨️ Atalhos de Teclado',
+              d: '<b>Ctrl+B</b>: busca rápida · <b>Esc</b>: limpar busca<br><b>Alt+H</b>: Início · <b>Alt+F</b>: Funcionários<br><b>Alt+D</b>: Dashboard · <b>Alt+R</b>: Registrar Ponto' },
+        ];
+        var _passo = 0;
+
+        function _renderTour() {
+            var o = _doc.getElementById('kit-tour-overlay');
+            if (!o) {
+                o = _doc.createElement('div');
+                o.id = 'kit-tour-overlay';
+                o.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;'
+                    + 'background:rgba(0,0,0,.55);z-index:99999;display:flex;'
+                    + 'align-items:center;justify-content:center;'
+                    + 'font-family:-apple-system,BlinkMacSystemFont,sans-serif';
+                _doc.body.appendChild(o);
+            }
+            var p = _passos[_passo];
+            o.innerHTML = '<div style="background:#fff;border-radius:16px;padding:32px;'
+                + 'max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center">'
+                + '<div style="font-size:1.25rem;font-weight:700;color:#1a3a5c;margin-bottom:12px">' + p.t + '</div>'
+                + '<div style="font-size:.92rem;color:#444;margin-bottom:24px;line-height:1.65">' + p.d + '</div>'
+                + '<div style="display:flex;gap:10px;justify-content:center">'
+                + '<button id="kt-pular" style="padding:9px 18px;border:1px solid #ccc;background:#f5f5f5;'
+                +     'border-radius:8px;cursor:pointer;font-size:.85rem">Pular Tour</button>'
+                + (_passo > 0 ? '<button id="kt-ant" style="padding:9px 18px;border:1px solid #ccc;'
+                +     'background:#fff;border-radius:8px;cursor:pointer;font-size:.85rem">← Anterior</button>' : '')
+                + '<button id="kt-prox" style="padding:9px 18px;background:#1d74e7;color:#fff;border:none;'
+                +     'border-radius:8px;cursor:pointer;font-size:.9rem;font-weight:600">'
+                + (_passo < _passos.length - 1 ? 'Próximo →' : '✓ Concluir') + '</button>'
+                + '</div>'
+                + '<div style="margin-top:14px;font-size:.72rem;color:#aaa">'
+                + (_passo + 1) + ' / ' + _passos.length + '</div></div>';
+            _doc.getElementById('kt-pular').onclick = _fecharTour;
+            var antBtn = _doc.getElementById('kt-ant');
+            if (antBtn) antBtn.onclick = function() { _passo--; _renderTour(); };
+            _doc.getElementById('kt-prox').onclick = function() {
+                if (_passo < _passos.length - 1) { _passo++; _renderTour(); }
+                else { _fecharTour(); }
+            };
+        }
+
+        var _tries = 0;
+        var _ti = setInterval(function() {
+            if (_doc.querySelector('[data-testid="stSidebar"]') || ++_tries > 20) {
+                clearInterval(_ti);
+                if (!_tourDone()) _renderTour();
+            }
+        }, 600);
+    })();
+    </script>
+    """, height=0)
+
     if _termo_busca and len(_termo_busca.strip()) >= 2:
         import unicodedata as _ud
 
@@ -863,7 +965,14 @@ def main():
             "PGRTR / PCMSO / LTCAT": "🩺",
             "Uniformes": "👕",
             "Calculadora de Rescisão": "🧮",
+            "CAT": "🚨",
             "Compliance SST": "✅",
+            "Advertências": "📋",
+            "Onboarding": "🧭",
+            "Afastamentos": "🏥",
+            "Folha Mensal": "💼",
+            "PPP": "📜",
+            "Tabelas Legais": "📑",
         }
 
         # ── Mapa de abas com palavras-chave ───────────────────────────────
@@ -904,6 +1013,13 @@ def main():
             "Uniformes":                "uniforme roupa vestimenta camisa calca bota bone macacao colete entrega tamanho renovacao nr31",
             "Calculadora de Rescisão":  "rescisao calcular verba trabalhista aviso previo ferias 13 salario demissao pedido justa causa acordo fgts multa inss irrf",
             "Compliance SST":           "compliance sst vencimento cnh nr epi ca certificado ferias pendente auditoria semaforo",
+            "CAT":                      "cat acidente trabalho comunicacao inss lesao obito afastamento tipico trajeto doenca ocupacional",
+            "Advertências":             "advertencia suspensao disciplinar formal termo escrito verbal clt 474 482 falta comportamento reincidencia",
+            "Onboarding":               "onboarding integracao novo funcionario checklist admissao documentos epi treinamento crachá acesso boas vindas",
+            "Afastamentos":             "afastamento inss auxilio doenca b31 b91 maternidade paternidade licenca cid protocolo beneficio previdencia",
+            "Folha Mensal":             "folha mensal pagamento processamento automatizado proventos descontos liquido inss irrf fgts holerite competencia",
+            "PPP":                      "ppp perfil profissiografico previdenciario in inss 128 riscos epi aso historico ocupacional demissao aposentadoria especial",
+            "Tabelas Legais":           "tabelas legais inss irrf aliquota faixa salario minimo teto competencia vigencia legislacao 2026",
         }
 
         # Pontua abas
@@ -1051,65 +1167,56 @@ def main():
             logger.debug("Push notifications: %s", _e_push)
 
     # ── Menu de navegação lateral ─────────────────────────────────────────
-    _default_idx = 0
     _navegar_para = None
     if st.session_state.get("navegar_para_funcionarios"):
         _navegar_para = "Funcionários"
         st.session_state.pop("navegar_para_funcionarios", None)
-    # ✅ Atalhos da Central de Ajuda também podem solicitar navegação
     if st.session_state.get("_navegar_para_aba"):
         _navegar_para = st.session_state.pop("_navegar_para_aba")
-    _navegar_para_final = _navegar_para  # guarda para sobrescrever escolha após o menu
+    _navegar_para_final = _navegar_para
 
-    # ── Filtra menu pelo nível de acesso e ordem customizada ──────────────────
+    # ── Carrega configuração e grupos ────────────────────────────────────
     try:
-        from utils.menu_config import carregar_ordem_menu, construir_opcoes_e_icones
-        _ordem_salva = carregar_ordem_menu()
+        from utils.menu_config import (
+            carregar_ordem_menu,
+            construir_menu_agrupado,
+            construir_opcoes_e_icones,
+            _icone_de,
+        )
+        _ordem_salva   = carregar_ordem_menu()
+        _menu_agrupado = construir_menu_agrupado(_ordem_salva, pode_acessar_fn=pode_acessar_aba)
         _OPCOES, _ICONS = construir_opcoes_e_icones(_ordem_salva, pode_acessar_fn=pode_acessar_aba)
     except Exception as _e_menu:
-        logger.warning("menu_config indisponível, usando ordem padrão: %s", _e_menu)
-        # Fallback: ordem padrão hardcoded (idêntica à original)
-        _TODAS_OPCOES = [
-            "Início", "Escala", "Registrar Ponto", "QR Ponto",
-            "Funcionários", "Dashboard", "Alertas", "---",
-            "Relatórios de Ponto", "Absenteísmo", "Pagamentos e Trabalhistas",
-            "Fechamento de Mês", "Produtividade", "---",
-            "Banco de Horas", "Férias", "Atestados", "Ocorrências",
-            "EPI", "Uniformes", "Cursos NR", "PGRTR / PCMSO / LTCAT", "---",
-            "Compliance SST", "Calculadora de Rescisão", "---",
-            "Período Operacional", "---",
-            "WhatsApp", "Feriados", "Configurações", "Auditoria", "Ajuda",
-        ]
-        _TODAS_ICONS = [
-            "house", "clipboard", "pencil-square", "qr-code",
-            "people", "bar-chart", "bell", "",
-            "file-earmark-text", "graph-down-arrow", "cash-coin",
-            "calendar-check", "graph-up-arrow", "",
-            "piggy-bank", "sun", "heart-pulse", "exclamation-triangle",
-            "shield", "shirt", "mortarboard", "clipboard2-pulse", "",
-            "check-circle", "calculator", "",
-            "sun", "",
-            "whatsapp", "calendar3", "gear", "shield-check", "book",
-        ]
-        _OPCOES = []
-        _ICONS  = []
-        for opt, ico in zip(_TODAS_OPCOES, _TODAS_ICONS):
-            if opt == "---":
-                if _OPCOES and _OPCOES[-1] != "---":
-                    _OPCOES.append("---")
-                    _ICONS.append("")
-            elif pode_acessar_aba(opt):
-                _OPCOES.append(opt)
-                _ICONS.append(ico)
-        while _OPCOES and _OPCOES[-1] == "---":
-            _OPCOES.pop()
-            _ICONS.pop()
+        logger.warning("menu_config indisponível: %s", _e_menu)
+        _menu_agrupado = []
+        _OPCOES = ["Início"]
+        _ICONS  = ["house"]
+        def _icone_de(n: str) -> str: return "circle"  # noqa: E731
 
-    # ── Calcula índice inicial dinamicamente (evita hardcode frágil) ──────
-    if _navegar_para and _navegar_para in _OPCOES:
-        _default_idx = _OPCOES.index(_navegar_para)
-    else:
-        _default_idx = 0
+    # ── Fonte de verdade: aba selecionada ────────────────────────────────
+    _menu_escolha = st.session_state.get("_menu_escolha", "Início")
+
+    def _on_menu_change(key: str) -> None:
+        """Callback option_menu: atualiza fonte de verdade ao usuário clicar."""
+        st.session_state["_menu_escolha"] = st.session_state[key]
+
+    _MENU_STYLES = {
+        "container": {"padding": "0", "background-color": "transparent"},
+        "icon": {"font-size": "15px", "margin-right": "8px"},
+        "nav-link": {
+            "font-size": "13.5px",
+            "text-align": "left",
+            "padding": "5px 12px",
+            "border-radius": "7px",
+            "--hover-color": "rgba(0,0,0,0.05)",
+        },
+        "nav-link-selected": {
+            "background-color": "#ff4b4b",
+            "color": "white",
+            "font-weight": "500",
+        },
+        "separator": {"margin": "4px 0", "border-color": "rgba(128,128,128,0.2)"},
+    }
 
     with st.sidebar:
         # ── Cabeçalho ─────────────────────────────────────────────────────
@@ -1129,7 +1236,7 @@ def main():
 
         st.divider()
 
-        # ── FEATURE 2: Badge de alertas críticos ──────────────────────────
+        # ── Badge de alertas críticos ──────────────────────────────────────
         try:
             n_alertas, top_alertas = _contar_alertas_criticos()
             if n_alertas > 0:
@@ -1147,94 +1254,138 @@ def main():
                     if n_alertas > 5:
                         st.caption(f"… e mais {n_alertas - 5}. Veja o Dashboard.")
         except Exception:
-            pass  # alertas sidebar — falha silenciosa intencional
+            pass
 
-        escolha = option_menu(
-            menu_title=None,
-            options=_OPCOES,
-            icons=_ICONS,
-            default_index=_default_idx,
-            orientation="vertical",
-            styles={
-                "container": {
-                    "padding": "0",
-                    "background-color": "transparent",
-                },
-                "icon": {
-                    "font-size": "17px",
-                    "margin-right": "8px",
-                },
-                "nav-link": {
-                    "font-size": "15px",
-                    "text-align": "left",
-                    "padding": "10px 14px",
-                    "border-radius": "7px",
-                    "--hover-color": "rgba(0,0,0,0.05)",
-                },
-                "nav-link-selected": {
-                    "background-color": "#ff4b4b",
-                    "color": "white",
-                    "font-weight": "500",
-                },
-                "separator": {
-                    "margin": "4px 0",
-                    "border-color": "rgba(128,128,128,0.2)",
-                },
-            },
-        )
+        # ── Favoritos ─────────────────────────────────────────────────────
+        try:
+            from utils.menu_config import carregar_favoritos as _carregar_favs
+            _favs = _carregar_favs(usuario_logado() or "default")
+            if _favs:
+                st.markdown(
+                    "<div style='font-size:10px;font-weight:700;color:#e6b800;"
+                    "letter-spacing:.6px;text-transform:uppercase;margin-bottom:3px'>"
+                    "⭐ Favoritos</div>",
+                    unsafe_allow_html=True,
+                )
+                for _fav_nome in _favs:
+                    if st.button(
+                        _fav_nome, key=f"_fav_{_fav_nome}",
+                        use_container_width=True, help=f"Favorito: {_fav_nome}",
+                    ):
+                        st.session_state["_navegar_para_aba"] = _fav_nome
+                        st.rerun()
+                st.divider()
+        except Exception:
+            pass
 
-        # ── Busca rápida foi movida para o topo direito ───────────────────
+        # ── Início (item fixo no topo) ─────────────────────────────────────
+        _inicio_ativo = (_menu_escolha == "Início" and not _navegar_para_final)
+        if st.button(
+            "🏠  Início",
+            key="_nav_inicio",
+            use_container_width=True,
+            type="primary" if _inicio_ativo else "secondary",
+        ):
+            st.session_state["_menu_escolha"] = "Início"
+            st.rerun()
+
+        # ── Categorias colapsáveis ────────────────────────────────────────
+        if _menu_agrupado:
+            for _cat_nome, _cat_emoji, _cat_itens in _menu_agrupado:
+                _is_active_cat = _menu_escolha in _cat_itens or (
+                    bool(_navegar_para_final) and _navegar_para_final in _cat_itens
+                )
+                _cat_key = f"_omenu_{_cat_nome}"
+                _cat_icons = [_icone_de(i) for i in _cat_itens]
+
+                # manual_select só ao navegar programaticamente para esta categoria
+                _manual_idx = None
+                if _navegar_para_final and _navegar_para_final in _cat_itens:
+                    _manual_idx = _cat_itens.index(_navegar_para_final)
+
+                with st.expander(
+                    f"{_cat_emoji} {_cat_nome}",
+                    expanded=bool(_is_active_cat),
+                ):
+                    option_menu(
+                        menu_title=None,
+                        options=_cat_itens,
+                        icons=_cat_icons,
+                        default_index=0,
+                        key=_cat_key,
+                        manual_select=_manual_idx,
+                        on_change=_on_menu_change,
+                        styles=_MENU_STYLES,
+                    )
+        else:
+            # Fallback: menu plano único (quando construir_menu_agrupado falha)
+            _fb_idx = _OPCOES.index(_navegar_para) if (
+                _navegar_para and _navegar_para in _OPCOES
+            ) else 0
+            _fb_escolha = option_menu(
+                menu_title=None,
+                options=_OPCOES,
+                icons=_ICONS,
+                default_index=_fb_idx,
+                orientation="vertical",
+                styles=_MENU_STYLES,
+            )
+            st.session_state["_menu_escolha"] = _fb_escolha
+
         st.divider()
-        if st.button("📂 Abrir pasta Downloads", use_container_width=True,
-                     key="btn_abrir_exports",
-                     help="Abre a pasta exports/ onde os PDFs e Excel são salvos"):
-            try:
-                import os as _os
-                _exp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "exports")
-                _os.makedirs(_exp, exist_ok=True)
-                _os.startfile(_exp)
-            except Exception:
-                st.info("Pasta: `exports/` ao lado do executável")
 
-        if st.button("🔄 Sincronizar Pontos", use_container_width=True,
-                     key="btn_sync_google",
-                     help="Importa batidas do Google Forms"):
-            with st.spinner("Sincronizando..."):
+        # ── Ações do sistema ─────────────────────────────────────────────
+        with st.expander("⚙️ Ações do sistema", expanded=False):
+            if st.button("📂 Abrir pasta Downloads", use_container_width=True,
+                         key="btn_abrir_exports",
+                         help="Abre a pasta exports/ onde os PDFs e Excel são salvos"):
                 try:
-                    from utils.automacao_google import atualizar_pontos_nuvem
-                    novos = atualizar_pontos_nuvem()
-                    if novos > 0:
-                        st.success(f"✅ {novos} registro(s) importado(s)!")
-                        invalidar("registros")
-                    else:
-                        st.info("Nenhum registro novo encontrado.")
-                except Exception as _e_sync:
-                    _exibir_erro(_e_sync, "App")
+                    import os as _os
+                    _exp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "exports")
+                    _os.makedirs(_exp, exist_ok=True)
+                    _os.startfile(_exp)
+                except Exception:
+                    st.info("Pasta: `exports/` ao lado do executável")
 
-        if st.button("🔌 Diagnosticar Google", use_container_width=True,
-                     key="btn_diag_google",
-                     help="Testa conexão e mostra colunas, nomes e erros detalhados"):
-            from utils.automacao_google import testar_conexao_google_forms
-            testar_conexao_google_forms()
+            if st.button("🔄 Sincronizar Pontos", use_container_width=True,
+                         key="btn_sync_google",
+                         help="Importa batidas do Google Forms"):
+                with st.spinner("Sincronizando..."):
+                    try:
+                        from utils.automacao_google import atualizar_pontos_nuvem
+                        novos = atualizar_pontos_nuvem()
+                        if novos > 0:
+                            st.success(f"✅ {novos} registro(s) importado(s)!")
+                            invalidar("registros")
+                        else:
+                            st.info("Nenhum registro novo encontrado.")
+                    except Exception as _e_sync:
+                        _exibir_erro(_e_sync, "App")
 
-        if st.button("📱 Sincronizar App de Ponto", use_container_width=True,
-                     key="btn_sync_app_ponto",
-                     help="Envia lista de funcionários ativos para o app de ponto offline"):
-            with st.spinner("Enviando funcionários para o app de ponto..."):
-                try:
-                    from utils.sincronizar_funcionarios_ponto import sincronizar
-                    resultado = sincronizar(forcar=True)
-                    if resultado["ok"]:
-                        st.success(resultado["mensagem"])
-                    else:
-                        st.error(resultado["mensagem"])
-                except Exception as _e_sync_ponto:
-                    _exibir_erro(_e_sync_ponto, "App")
+            if st.button("🔌 Diagnosticar Google", use_container_width=True,
+                         key="btn_diag_google",
+                         help="Testa conexão e mostra colunas, nomes e erros detalhados"):
+                from utils.automacao_google import testar_conexao_google_forms
+                testar_conexao_google_forms()
 
-        if st.button("🏥 Saúde do Sistema", use_container_width=True,
-                     key="btn_saude_sistema_main"):
-            from utils.health import verificar_saude_sistema
-            st.session_state.saude_sistema = verificar_saude_sistema()
+            if st.button("📱 Sincronizar App de Ponto", use_container_width=True,
+                         key="btn_sync_app_ponto",
+                         help="Envia lista de funcionários ativos para o app de ponto offline"):
+                with st.spinner("Enviando funcionários para o app de ponto..."):
+                    try:
+                        from utils.sincronizar_funcionarios_ponto import sincronizar
+                        resultado = sincronizar(forcar=True)
+                        if resultado["ok"]:
+                            st.success(resultado["mensagem"])
+                        else:
+                            st.error(resultado["mensagem"])
+                    except Exception as _e_sync_ponto:
+                        _exibir_erro(_e_sync_ponto, "App")
+
+            if st.button("🏥 Saúde do Sistema", use_container_width=True,
+                         key="btn_saude_sistema_main"):
+                from utils.health import verificar_saude_sistema
+                st.session_state.saude_sistema = verificar_saude_sistema()
 
         _saude = st.session_state.get("saude_sistema", {})
         if _saude:
@@ -1244,14 +1395,17 @@ def main():
                 icon = _icone_saude.get(check["status"], "❓")
                 st.caption(f"{icon} {check['nome']}: {check['mensagem']}")
 
-        # ── Rodapé: links de rede ─────────────────────────────────────────
+        # ── Rodapé ────────────────────────────────────────────────────────
         st.divider()
         _status_saude = st.session_state.get("saude_sistema", {}).get("status", "ok")
         _icone_rodape = {"ok": "🟢", "warning": "🟡", "error": "🔴"}.get(_status_saude, "⚪")
-        _ip_local = get_ip()  # uma única chamada — resultado cacheado 5 min
+        _ip_local = get_ip()
         st.caption(f"{_icone_rodape} Sistema · [localhost:8501](http://localhost:8501)")
         st.caption(f"📶 [rede: {_ip_local}:8501](http://{_ip_local}:8501)")
         st.caption("💻 Sistema Kitagawa · desenvolvido por DGT 2026")
+
+    # ── Lê escolha após sidebar (on_change já atualizou _menu_escolha) ──────
+    escolha = st.session_state.get("_menu_escolha", "Início")
 
     # ── Roteamento ────────────────────────────────────────────────────────
     def _lazy(modulo: str, funcao: str):
@@ -1300,12 +1454,22 @@ def main():
         "Feriados":                aba_feriados,
         "Uniformes":               aba_uniformes,
         "Calculadora de Rescisão": aba_rescisao,
+        "CAT":                     _lazy("cat",                "aba_cat"),
         "Compliance SST":          aba_compliance,
+        "Aprovações":              _lazy("aprovacao",          "aba_aprovacoes"),
+        "Organograma":             _lazy("organograma",        "aba_organograma"),
+        "Advertências":            _lazy("advertencia",        "aba_advertencias"),
+        "Onboarding":              _lazy("onboarding",         "aba_onboarding"),
+        "Afastamentos":            _lazy("afastamentos",       "aba_afastamentos"),
+        "Folha Mensal":            _lazy("folha_mensal",       "aba_folha_mensal"),
+        "PPP":                     _lazy("ppp",                "aba_ppp"),
+        "Tabelas Legais":          _lazy("tabelas_legais_ui",  "aba_tabelas_legais"),
     }
 
-    # Se houve pedido de navegação programática, sobrescrever o que o menu retornou
+    # Navegação programática override (favoritos, busca global, atalhos)
     if _navegar_para_final and _navegar_para_final in _ROTAS:
         escolha = _navegar_para_final
+        st.session_state["_menu_escolha"] = _navegar_para_final
 
     # Tratamento especial: busca global deve preencher o campo antes de renderizar
     if escolha == "Funcionários" and "func_selecionado_busca" in st.session_state:

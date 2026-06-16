@@ -53,6 +53,10 @@ _STATUS_POR_TEMA: dict[str, str] = {
     "🌙 Escuro":         _KIT_STATUS_ESCURO,
     "🏭 Kitagawa Azul":  _KIT_STATUS_CLARO,
     "🌿 Kitagawa Verde": _KIT_STATUS_VERDE,
+    "☕ Solarized":       _KIT_STATUS_CLARO,
+    "🌊 Oceano":          _KIT_STATUS_ESCURO,
+    "🌅 Pôr do Sol":      _KIT_STATUS_CLARO,
+    "🖤 Midnight":        _KIT_STATUS_ESCURO,
 }
 
 # ─── Tokens fixos (independentes de tema) ────────────────────────────────────

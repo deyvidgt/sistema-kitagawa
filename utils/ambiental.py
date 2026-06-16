@@ -274,7 +274,7 @@ def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> No
             with _zf.ZipFile(_buf, "w", _zf.ZIP_DEFLATED) as _zobj:
                 for _a in imgs:
                     try: _zobj.write(_a["caminho"], arcname=_a["nome"])
-                    except Exception: pass
+                    except Exception as _ez: logger.warning("ambiental: falha ao zipar %s: %s", _a.get("nome"), _ez)
             st.download_button(
                 f"⬇️ Exportar {len(imgs)} foto(s) em ZIP",
                 data=_buf.getvalue(),
