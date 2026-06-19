@@ -1,0 +1,457 @@
+# -*- coding: utf-8 -*-
+"""
+utils/storage_drive.py — Armazenamento durável para Streamlit Cloud
+====================================================================
+
+Em produção (Streamlit Cloud), usa Google Drive via OAuth2.
+Em dev (sem credenciais), cai para filesystem local — suíte de testes
+continua funcionando sem alterações.
+
+Credenciais via st.secrets (ou variáveis de ambiente como fallback):
+    GOOGLE_DRIVE_CLIENT_ID      — OAuth2 client_id
+    GOOGLE_DRIVE_CLIENT_SECRET  — OAuth2 client_secret
+    GOOGLE_DRIVE_REFRESH_TOKEN  — refresh token permanente (não expira)
+    GDRIVE_FOLDER_ID            — ID da pasta raiz no Drive
+
+Caminho lógico (sempre com "/" como separador):
+    "uploads/ASO (admissional)/joao.pdf"
+    "exports/Folha de Ponto/jan2026.pdf"
+    "exports/funcionarios/Joao Silva/ASO/aso_admissional.pdf"
+"""
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+from typing import Optional
+
+logger = logging.getLogger(__name__)
+
+# ── cache de serviço e pastas (por sessão) ───────────────────────────────────
+_service_cache = None
+_pasta_cache: dict[str, str] = {}   # "parent_id/nome" → drive_folder_id
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CREDENCIAIS
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _obter_secrets() -> Optional[dict]:
+    """Retorna dict com credenciais Drive ou None se não configuradas."""
+    # 1. st.secrets (Streamlit Cloud)
+    try:
+        import streamlit as st
+        s = st.secrets
+        client_id = s.get("GOOGLE_DRIVE_CLIENT_ID")
+        client_secret = s.get("GOOGLE_DRIVE_CLIENT_SECRET")
+        refresh_token = s.get("GOOGLE_DRIVE_REFRESH_TOKEN")
+        folder_id = s.get("GDRIVE_FOLDER_ID")
+        if (isinstance(client_id, str) and client_id
+                and isinstance(refresh_token, str) and refresh_token
+                and isinstance(folder_id, str) and folder_id):
+            return {
+                "client_id": client_id,
+                "client_secret": client_secret or "",
+                "refresh_token": refresh_token,
+                "folder_id": folder_id,
+            }
+    except Exception:
+        pass
+    # 2. variáveis de ambiente (dev / CI)
+    client_id = os.environ.get("GOOGLE_DRIVE_CLIENT_ID")
+    refresh_token = os.environ.get("GOOGLE_DRIVE_REFRESH_TOKEN")
+    folder_id = os.environ.get("GDRIVE_FOLDER_ID")
+    if client_id and refresh_token and folder_id:
+        return {
+            "client_id": client_id,
+            "client_secret": os.environ.get("GOOGLE_DRIVE_CLIENT_SECRET", ""),
+            "refresh_token": refresh_token,
+            "folder_id": folder_id,
+        }
+    return None
+
+
+def _modo_drive() -> bool:
+    """True se credenciais Google Drive estão disponíveis."""
+    return _obter_secrets() is not None
+
+
+def _raiz_local() -> Path:
+    """Raiz local do projeto (mesma lógica de uploads_paths.py)."""
+    try:
+        from utils.uploads_paths import _raiz_projeto
+    except ImportError:
+        try:
+            from uploads_paths import _raiz_projeto
+        except ImportError:
+            return Path(os.getcwd())
+    return _raiz_projeto()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SERVIÇO GOOGLE DRIVE
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _obter_creds():
+    """Retorna Credentials OAuth2 refreadas ou None."""
+    secrets = _obter_secrets()
+    if secrets is None:
+        return None
+    try:
+        from google.oauth2.credentials import Credentials
+        from google.auth.transport.requests import Request
+        creds = Credentials(
+            token=None,
+            refresh_token=secrets["refresh_token"],
+            token_uri="https://oauth2.googleapis.com/token",
+            client_id=secrets["client_id"],
+            client_secret=secrets["client_secret"],
+            scopes=["https://www.googleapis.com/auth/drive"],
+        )
+        creds.refresh(Request())
+        return creds
+    except Exception as exc:
+        logger.error("storage_drive: credenciais inválidas: %s", exc)
+        return None
+
+
+def _get_service():
+    """Retorna serviço Drive (lazy, singleton por processo) ou None."""
+    global _service_cache
+    if _service_cache is not None:
+        return _service_cache
+    creds = _obter_creds()
+    if creds is None:
+        return None
+    try:
+        from googleapiclient.discovery import build
+        _service_cache = build("drive", "v3", credentials=creds)
+        return _service_cache
+    except Exception as exc:
+        logger.error("storage_drive: falha ao criar serviço Drive: %s", exc)
+        return None
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# NAVEGAÇÃO DE PASTAS NO DRIVE
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _obter_ou_criar_pasta(service, nome: str, parent_id: str) -> str:
+    """ID da subpasta `nome` dentro de `parent_id`, criando se necessário."""
+    cache_key = f"{parent_id}/{nome}"
+    if cache_key in _pasta_cache:
+        return _pasta_cache[cache_key]
+    nome_esc = nome.replace("'", "\\'")
+    q = (
+        f"name='{nome_esc}' and '{parent_id}' in parents "
+        "and mimeType='application/vnd.google-apps.folder' and trashed=false"
+    )
+    resp = service.files().list(q=q, fields="files(id)", pageSize=1).execute()
+    files = resp.get("files", [])
+    if files:
+        fid = files[0]["id"]
+    else:
+        meta = {
+            "name": nome,
+            "mimeType": "application/vnd.google-apps.folder",
+            "parents": [parent_id],
+        }
+        fid = service.files().create(body=meta, fields="id").execute()["id"]
+    _pasta_cache[cache_key] = fid
+    return fid
+
+
+def _navegar_pastas(service, partes_pasta: list[str], root_id: str) -> str:
+    """Navega a hierarquia de pastas (criando se necessário) e retorna ID final."""
+    parent_id = root_id
+    for parte in partes_pasta:
+        parent_id = _obter_ou_criar_pasta(service, parte, parent_id)
+    return parent_id
+
+
+def _buscar_arquivo(service, nome: str, parent_id: str) -> Optional[str]:
+    """Drive fileId de `nome` em `parent_id`, ou None se não encontrado."""
+    nome_esc = nome.replace("'", "\\'")
+    q = f"name='{nome_esc}' and '{parent_id}' in parents and trashed=false"
+    resp = service.files().list(q=q, fields="files(id)", pageSize=1).execute()
+    files = resp.get("files", [])
+    return files[0]["id"] if files else None
+
+
+def _parsear_caminho(caminho_logico: str) -> tuple[list[str], str]:
+    """Retorna (lista_de_pastas, nome_arquivo) a partir do caminho lógico."""
+    partes = caminho_logico.replace("\\", "/").strip("/").split("/")
+    return partes[:-1], partes[-1]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# API PÚBLICA
+# ─────────────────────────────────────────────────────────────────────────────
+
+def salvar(caminho_logico: str, dados: bytes) -> bool:
+    """
+    Salva `dados` no caminho lógico (Drive em produção, local em dev).
+
+    Args:
+        caminho_logico: e.g. "uploads/ASO (admissional)/joao.pdf"
+        dados: bytes do arquivo
+
+    Returns:
+        True se salvo com sucesso.
+    """
+    if _modo_drive():
+        return _salvar_drive(caminho_logico, dados)
+    return _salvar_local(caminho_logico, dados)
+
+
+def ler(caminho_logico: str) -> Optional[bytes]:
+    """
+    Lê arquivo do caminho lógico (Drive em produção, local em dev).
+
+    Returns:
+        Bytes do arquivo ou None se não encontrado.
+    """
+    if _modo_drive():
+        return _ler_drive(caminho_logico)
+    return _ler_local(caminho_logico)
+
+
+def listar(prefixo: str = "") -> list[dict]:
+    """
+    Lista arquivos com o prefixo dado.
+
+    Returns:
+        Lista de dicts: {nome, caminho_logico, tamanho, fonte ('drive'|'local')}
+    """
+    if _modo_drive():
+        return _listar_drive(prefixo)
+    return _listar_local(prefixo)
+
+
+def existe(caminho_logico: str) -> bool:
+    """True se o arquivo existe."""
+    if _modo_drive():
+        return _existe_drive(caminho_logico)
+    return _existe_local(caminho_logico)
+
+
+def remover(caminho_logico: str) -> bool:
+    """Remove o arquivo. Retorna True se bem-sucedido (incluindo inexistente)."""
+    if _modo_drive():
+        return _remover_drive(caminho_logico)
+    return _remover_local(caminho_logico)
+
+
+def sync_se_disponivel(caminho_local: Path, conteudo: bytes, raiz: Optional[Path] = None) -> None:
+    """
+    Sincroniza um arquivo já escrito localmente para o Drive.
+
+    Usado pelos save helpers de uploads_manager e ambiental para garantir
+    durabilidade imediata no Streamlit Cloud. No-op se Drive não configurado.
+    Falha silenciosa — nunca interrompe o fluxo de upload.
+    """
+    if not _modo_drive():
+        return
+    try:
+        _raiz = raiz if raiz is not None else _raiz_local()
+        rel = str(caminho_local.relative_to(_raiz)).replace(os.sep, "/")
+        _salvar_drive(rel, conteudo)
+    except Exception as exc:
+        logger.warning("storage_drive: sync: %s", exc)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# IMPLEMENTAÇÃO LOCAL (fallback dev / testes)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _salvar_local(caminho_logico: str, dados: bytes) -> bool:
+    dest = _raiz_local() / Path(caminho_logico)
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(dados)
+        return True
+    except Exception as exc:
+        logger.error("storage_drive: escrita local: %s", exc)
+        return False
+
+
+def _ler_local(caminho_logico: str) -> Optional[bytes]:
+    dest = _raiz_local() / Path(caminho_logico)
+    if not dest.exists():
+        return None
+    try:
+        return dest.read_bytes()
+    except Exception as exc:
+        logger.error("storage_drive: leitura local: %s", exc)
+        return None
+
+
+def _listar_local(prefixo: str = "") -> list[dict]:
+    raiz = _raiz_local()
+    base = raiz / prefixo if prefixo else raiz
+    resultado: list[dict] = []
+    if not base.exists():
+        return resultado
+    for p in sorted(base.rglob("*")):
+        if p.is_file() and not p.name.startswith("."):
+            try:
+                rel = str(p.relative_to(raiz)).replace(os.sep, "/")
+                resultado.append({
+                    "nome": p.name,
+                    "caminho_logico": rel,
+                    "tamanho": p.stat().st_size,
+                    "fonte": "local",
+                })
+            except Exception:
+                pass
+    return resultado
+
+
+def _existe_local(caminho_logico: str) -> bool:
+    return (_raiz_local() / Path(caminho_logico)).is_file()
+
+
+def _remover_local(caminho_logico: str) -> bool:
+    dest = _raiz_local() / Path(caminho_logico)
+    try:
+        if dest.exists():
+            dest.unlink()
+        return True
+    except Exception as exc:
+        logger.error("storage_drive: remoção local: %s", exc)
+        return False
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# IMPLEMENTAÇÃO GOOGLE DRIVE
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _salvar_drive(caminho_logico: str, dados: bytes) -> bool:
+    service = _get_service()
+    if service is None:
+        logger.warning("storage_drive: Drive indisponível; salvando localmente")
+        return _salvar_local(caminho_logico, dados)
+    try:
+        secrets = _obter_secrets()
+        root_id = secrets["folder_id"]
+        pastas, nome_arquivo = _parsear_caminho(caminho_logico)
+        parent_id = _navegar_pastas(service, pastas, root_id)
+
+        from googleapiclient.http import MediaInMemoryUpload
+        media = MediaInMemoryUpload(dados, resumable=False)
+
+        fid = _buscar_arquivo(service, nome_arquivo, parent_id)
+        if fid:
+            service.files().update(fileId=fid, media_body=media).execute()
+        else:
+            meta = {"name": nome_arquivo, "parents": [parent_id]}
+            service.files().create(body=meta, media_body=media).execute()
+        return True
+    except Exception as exc:
+        logger.error("storage_drive: upload Drive falhou: %s", exc)
+        return False
+
+
+def _ler_drive(caminho_logico: str) -> Optional[bytes]:
+    service = _get_service()
+    if service is None:
+        return _ler_local(caminho_logico)
+    try:
+        import io
+        from googleapiclient.http import MediaIoBaseDownload
+        secrets = _obter_secrets()
+        root_id = secrets["folder_id"]
+        pastas, nome_arquivo = _parsear_caminho(caminho_logico)
+        parent_id = _navegar_pastas(service, pastas, root_id)
+        fid = _buscar_arquivo(service, nome_arquivo, parent_id)
+        if fid is None:
+            return None
+        buf = io.BytesIO()
+        req = service.files().get_media(fileId=fid)
+        dl = MediaIoBaseDownload(buf, req)
+        done = False
+        while not done:
+            _, done = dl.next_chunk()
+        return buf.getvalue()
+    except Exception as exc:
+        logger.error("storage_drive: download Drive: %s", exc)
+        return None
+
+
+def _listar_drive(prefixo: str = "") -> list[dict]:
+    service = _get_service()
+    if service is None:
+        return _listar_local(prefixo)
+    try:
+        secrets = _obter_secrets()
+        root_id = secrets["folder_id"]
+        if prefixo:
+            partes = prefixo.replace("\\", "/").strip("/").split("/")
+            parent_id = _navegar_pastas(service, partes, root_id)
+        else:
+            parent_id = root_id
+        return _listar_drive_recursivo(service, parent_id, prefixo.strip("/"))
+    except Exception as exc:
+        logger.error("storage_drive: listar Drive: %s", exc)
+        return []
+
+
+def _listar_drive_recursivo(service, folder_id: str, caminho_base: str) -> list[dict]:
+    resultado: list[dict] = []
+    page_token = None
+    while True:
+        params: dict = {
+            "q": f"'{folder_id}' in parents and trashed=false",
+            "fields": "nextPageToken, files(id, name, size, mimeType)",
+            "pageSize": 100,
+        }
+        if page_token:
+            params["pageToken"] = page_token
+        resp = service.files().list(**params).execute()
+        for f in resp.get("files", []):
+            path = f"{caminho_base}/{f['name']}".lstrip("/")
+            if f["mimeType"] == "application/vnd.google-apps.folder":
+                resultado.extend(_listar_drive_recursivo(service, f["id"], path))
+            else:
+                resultado.append({
+                    "nome": f["name"],
+                    "caminho_logico": path,
+                    "tamanho": int(f.get("size", 0)),
+                    "fonte": "drive",
+                })
+        page_token = resp.get("nextPageToken")
+        if not page_token:
+            break
+    return resultado
+
+
+def _existe_drive(caminho_logico: str) -> bool:
+    service = _get_service()
+    if service is None:
+        return _existe_local(caminho_logico)
+    try:
+        secrets = _obter_secrets()
+        root_id = secrets["folder_id"]
+        pastas, nome_arquivo = _parsear_caminho(caminho_logico)
+        parent_id = _navegar_pastas(service, pastas, root_id)
+        return _buscar_arquivo(service, nome_arquivo, parent_id) is not None
+    except Exception:
+        return False
+
+
+def _remover_drive(caminho_logico: str) -> bool:
+    service = _get_service()
+    if service is None:
+        return _remover_local(caminho_logico)
+    try:
+        secrets = _obter_secrets()
+        root_id = secrets["folder_id"]
+        pastas, nome_arquivo = _parsear_caminho(caminho_logico)
+        parent_id = _navegar_pastas(service, pastas, root_id)
+        fid = _buscar_arquivo(service, nome_arquivo, parent_id)
+        if fid:
+            service.files().delete(fileId=fid).execute()
+        return True
+    except Exception as exc:
+        logger.error("storage_drive: remover Drive: %s", exc)
+        return False

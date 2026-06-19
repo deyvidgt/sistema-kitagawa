@@ -1,0 +1,28 @@
+venv\Scripts\activate
+pip install pytest --break-system-packages
+pip install -r requirements-dev.txt
+pytest -v
+
+pytest
+
+pip install pyinstaller
+pip install pywebview
+pyinstaller --onefile --windowed --icon=logo.ico --name="KITAGAWA" --add-data "logo.png;." launcher.py
+
+pip install pyinstaller
+pip install pywebview
+pip install pytest --break-system-packages
+pyinstaller --onefile --windowed ^
+ --icon=logo.ico ^
+ --name="KITAGAWA" ^
+ --add-data "logo.png;." ^
+ --hidden-import=webview.platforms.winforms ^
+ --collect-all webview ^
+ --clean ^
+ launcher.py
+
+python -c "import secrets; print(secrets.token_hex(32))"
+KITAGAWA_SECRET = "1fab513cd7fe4fcbd8219dee3fc222493cb3255e091d0cd8e20df414ca0efeac"
+
+
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"

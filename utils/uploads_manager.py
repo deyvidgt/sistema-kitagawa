@@ -49,6 +49,40 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+# ── Drive sync (lazy import — no-op se storage_drive não disponível) ──────────
+_sd_module = None
+_sd_checked = False
+
+
+def _get_sd():
+    """Retorna o módulo storage_drive ou None se não disponível."""
+    global _sd_module, _sd_checked
+    if _sd_checked:
+        return _sd_module
+    _sd_checked = True
+    try:
+        import utils.storage_drive as _m
+        _sd_module = _m
+    except ImportError:
+        try:
+            import storage_drive as _m
+            _sd_module = _m
+        except ImportError:
+            pass
+    return _sd_module
+
+
+def _sync_drive(caminho_local: Path, conteudo: bytes) -> None:
+    """Sincroniza arquivo local para o Drive. Falha silenciosa."""
+    sd = _get_sd()
+    if sd is None:
+        return
+    try:
+        sd.sync_se_disponivel(caminho_local, conteudo, _raiz_projeto())
+    except Exception as exc:
+        logger.warning("uploads_manager: drive sync: %s", exc)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # ESTRUTURA DE PASTAS
 # ─────────────────────────────────────────────────────────────────────────────
@@ -325,6 +359,7 @@ def salvar_arquivo_disco(
     try:
         caminho.write_bytes(conteudo)
         logger.info("uploads_manager: salvo '%s'", caminho)
+        _sync_drive(caminho, conteudo)
         return caminho
     except Exception as exc:
         logger.error("uploads_manager.salvar_arquivo_disco: %s", exc)
@@ -448,6 +483,7 @@ def salvar_em_pasta_global(
         "uploads_manager: arquivo salvo em pasta global '%s': %s",
         nome_pasta, destino.name,
     )
+    _sync_drive(destino, conteudo)
     return destino
 
 
@@ -795,6 +831,7 @@ def salvar_no_funcionario(
     try:
         caminho.write_bytes(conteudo)
         logger.info("uploads_manager: funcionario '%s' → '%s'", nome, caminho)
+        _sync_drive(caminho, conteudo)
         return caminho
     except Exception as exc:
         logger.error("uploads_manager.salvar_no_funcionario: %s", exc)

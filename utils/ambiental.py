@@ -96,6 +96,17 @@ def salvar_ambiental(
             dest = pasta / f"{stem}_{i}{ext}"; i += 1
 
     dest.write_bytes(conteudo)
+    # Sync para Drive (no-op se Drive não configurado)
+    try:
+        try:
+            from utils.storage_drive import sync_se_disponivel as _ds
+            from utils.uploads_paths import _raiz_projeto as _rp
+        except ImportError:
+            from storage_drive import sync_se_disponivel as _ds
+            from uploads_paths import _raiz_projeto as _rp
+        _ds(dest, conteudo, _rp())
+    except Exception as _e:
+        logger.warning("ambiental: drive sync: %s", _e)
     logger.info("ambiental: arquivo salvo em %s/%s: %s", "AMBIENTAL", subpasta, dest.name)
     return dest
 

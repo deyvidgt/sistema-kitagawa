@@ -98,4 +98,15 @@ python-barcode>=0.15.1
 # ── Busca web sem API key (chatbot RH — perguntas gerais) ────────────────────
 duckduckgo-search>=6.0
 
+# ── Banco remoto Turso (libSQL) — Streamlit Cloud ────────────────────────────
+# Compatível com dialeto SQLite. Ativado quando TURSO_DATABASE_URL e
+# TURSO_AUTH_TOKEN estão em st.secrets; sem essas chaves, sqlite3 local é usado.
+libsql>=0.1.0
+
+# ── Google Drive — persistência de uploads/exports no Streamlit Cloud ─────────
+# Credenciais OAuth via st.secrets (GOOGLE_DRIVE_*). Sem secrets → filesystem local.
+google-api-python-client>=2.100.0
+google-auth>=2.23.0
+google-auth-oauthlib>=1.1.0
+
 pytest

@@ -97,33 +97,10 @@ def _hora_valida(valor: Any) -> bool:
 # =====================================================
 
 
-@contextmanager
-def get_connection() -> Iterator[sqlite3.Connection]:
-    """Context manager para conexões seguras com o banco.
-
-    Usa caminho absoluto via Config.db.get_db_path() para garantir que o banco
-    seja encontrado independentemente do diretório de trabalho atual (CWD).
-
-    Yields:
-        sqlite3.Connection: conexão aberta com o banco de dados.
-    """
-    _db_path = str(Config.db.get_db_path())
-    conn = sqlite3.connect(_db_path, timeout=30, check_same_thread=False)
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA foreign_keys = ON;")
-
-    try:
-        yield conn
-        conn.commit()
-    except Exception as e:
-        conn.rollback()
-        logging.error("Erro na transação: %s", e)
-        raise
-    finally:
-        # Alternar WAL→DELETE a cada fechamento causava checkpoint forçado,
-        # queda de performance e risco de "database is locked" em múltiplas conexões.
-        # O SQLite gerencia arquivos -wal e -shm automaticamente quando necessário.
-        conn.close()
+# get_connection() é definido em db_core.py (sem imports internos → sem ciclo).
+# Re-exportado aqui para que `from utils.db import get_connection` continue
+# funcionando sem alteração em nenhum outro módulo.
+from utils.db_core import get_connection  # noqa: F401, E402
 
 
 # =====================================================
@@ -295,19 +272,22 @@ def migrar_banco() -> None:
 def init_db() -> None:
     """Inicializa o banco de dados criando todas as tabelas necessárias.
 
-    Esta função apenas garante que o schema existe. Para operar com dados
-    use sempre `get_connection()` (context manager seguro).
+    Usa get_connection() para que funcione tanto com SQLite local quanto com
+    Turso (libSQL remoto). PRAGMAs de arquivo (WAL) são gerenciados dentro
+    do context manager e ignorados silenciosamente em modo remoto.
     """
-    # ✅ FIX: timeout=30 adicionado — sem timeout, connect() bloqueia indefinidamente
-    # se outro processo tiver o banco com lock exclusivo (ex: backup em andamento).
-    conn = sqlite3.connect(
-        str(Config.db.get_db_path()),
-        timeout=Config.db.TIMEOUT,
-        check_same_thread=False,
-    )
-    conn.execute("PRAGMA journal_mode=WAL;")  # ✅ FIX: Habilita WAL para consistência
-    c = conn.cursor()
+    try:
+        with get_connection() as conn:
+            c = conn.cursor()
+            _init_db_schema(conn, c)
+            logging.info("Estrutura base do banco criada!")
+    except Exception as e:
+        logging.error("Erro ao inicializar banco: %s", e)
+        raise
 
+
+def _init_db_schema(conn, c) -> None:
+    """Executa todos os CREATE TABLE e INSERT de configurações padrão."""
     try:
         # ---------------- CONFIGURAÇÕES ----------------
         c.execute("""
@@ -535,19 +515,10 @@ def init_db() -> None:
                 (chave, valor, descricao, tipo),
             )
 
-        conn.commit()
-        logging.info("Estrutura base do banco criada!")
-
     except Exception as e:
-        logging.error("Erro ao inicializar banco: %s", e)
+        logging.error("Erro ao criar schema: %s", e)
         raise
-    finally:
-        conn.close()
-
-    # ✅ FIX: migrar_banco() removida daqui — chamada duplicada.
-    # A sequência canônica está em app.py: init_db() → migrar_banco() → inicializar_banco_otimizado().
-    # Manter aqui causava dupla execução a cada startup, adicionando latência desnecessária.
-    # (migrar_banco é idempotente, logo sem risco de corrupção — mas é desperdício evitável.)
+    # commit e close são gerenciados por get_connection() — não chamar aqui.
 
 
 

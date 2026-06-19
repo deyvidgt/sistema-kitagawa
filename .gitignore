@@ -79,9 +79,13 @@ temp_ocr_*.jpg
 # ── Arquivos de configuração local do Streamlit ──────────────
 # config.toml PODE ser versionado (não contém segredos)
 # secrets.toml NUNCA deve ser versionado (já listado acima)
+# secrets.toml.example DEVE ser versionado (template sem valores reais)
+!.streamlit/secrets.toml.example
 
 _internal/
 .agents/
+.claude/
 backups/
 .easyocr/
 .cache/
+*.exe

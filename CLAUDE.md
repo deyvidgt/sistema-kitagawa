@@ -1,0 +1,425 @@
+# CLAUDE.md — Sistema Kitagawa
+
+Regras de comportamento para este projeto. Leia antes de qualquer implementação.
+
+---
+
+## 1. Pensar antes de codar
+
+**Não assuma. Não esconda confusão. Exponha tradeoffs.**
+
+- Declare assunções explicitamente. Se incerto, pergunte.
+- Se há múltiplas interpretações, apresente-as — não escolha em silêncio.
+- Se existe uma abordagem mais simples, diga. Questione quando necessário.
+- Se algo não está claro, pare. Nomeie o que está confuso. Pergunte.
+
+## 2. Simplicidade primeiro
+
+**Mínimo de código que resolve o problema. Nada especulativo.**
+
+- Nenhuma feature além do que foi pedido.
+- Nenhuma abstração para código de uso único.
+- Nenhuma "flexibilidade" que não foi solicitada.
+- Nenhum tratamento de erro para cenários impossíveis.
+- Se você escreveu 200 linhas e poderia ser 50, reescreva.
+
+## 3. Mudanças cirúrgicas
+
+**Toque apenas o necessário. Limpe apenas a própria bagunça.**
+
+- Não "melhore" código adjacente, comentários ou formatação.
+- Não refatore coisas que não estão quebradas.
+- Mantenha o estilo existente, mesmo que você faria diferente.
+- Se notar código morto não relacionado, mencione — não delete.
+- Remova apenas imports/variáveis que AS SUAS mudanças tornaram desnecessários.
+
+## 4. Execução orientada a objetivos
+
+**Defina critérios de sucesso. Execute até verificar.**
+
+Para tarefas de múltiplos passos, declare um plano breve:
+```
+1. [Passo] → verificar: [checagem]
+2. [Passo] → verificar: [checagem]
+```
+Após cada mudança significativa: `pytest tests/ --tb=short -q`.
+
+---
+
+## Stack técnica
+
+| Item | Valor |
+|------|-------|
+| Framework UI | Streamlit **1.40.0** |
+| Banco | SQLite com WAL mode |
+| Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
+| Python | 3.11+ |
+| Testes | pytest — baseline **0 falhas / 3912 passando** |
+| Versão migrations | `4.2` — definida em `config.py` como `MIGRATION_VERSION` |
+
+---
+
+## Regras do banco de dados
+
+- **Coluna de salário**: `salario_base` (nunca `salario` — não existe em produção).
+  Sempre use `COALESCE(salario_base, 0)` em queries.
+- Schema versionado via tabela `schema_version` em `migrations.py`.
+- `migrations.py` é **monolítico por design** — nunca divida.
+- Flag `_migracoes_executadas` em `migrations.py` impede re-execução.
+- **Migração 3.7** (2026-06-13): 6 índices de performance adicionados via `migrar_para_3_7()`.
+- **Migração 3.8** (2026-06-13): tabelas de uniformes adicionadas via `migrar_para_3_8()` — `catalogo_uniformes` (id, nome, tipo, tamanho, cor, custo, ativo) e `entrega_uniforme` (id, funcionario_nome, uniforme_id, data_entrega, quantidade, condicao, observacoes). Ao criar nova migração, incrementar `MIGRATION_VERSION` e `SCHEMA_VERSION` em `config.py`.
+- **Migração 3.9** (2026-06-15): fluxo de aprovação adicionado via `migrar_para_3_9()` — tabela `solicitacoes_aprovacao` (id, tipo, funcionario, gestor, status, dados_json, observacao, criado_em, resolvido_em) + coluna `gestor_direto TEXT` em `funcionarios`. Tipos: `ferias|hora_extra|abono_falta|troca_escala`. Status: `pendente|aprovado|rejeitado`. 3 índices: `idx_aprov_status`, `idx_aprov_funcionario`, `idx_aprov_gestor`.
+- **Identificadores SQL**: `_validar_identificador()` em `utils/db.py` protege `PRAGMA table_info` e `ALTER TABLE ADD COLUMN` de injeção via concatenação. Nunca concatenar nomes de tabela/coluna sem passar por essa função. Tipos SQL válidos: `_TIPOS_SQL_VALIDOS` (frozenset).
+- **PRAGMA foreign_keys**: ativado em `get_connection()` de `db_core.py`. FKs são enforçadas em toda conexão nova.
+- **Backfill transacional**: `migrar_banco()` usa `SAVEPOINT _backfill` — rollback atômico se qualquer UPDATE do backfill falhar.
+
+## Regras de imports
+
+Todo import de `utils.*` em módulos de produção deve usar o padrão try/except:
+
+```python
+try:
+    from utils.modulo import funcao
+except ImportError:
+    from modulo import funcao
+```
+
+## Regras do Streamlit 1.40.0
+
+APIs que **NÃO existem** nesta versão — não use:
+- `st.button(width=...)` / `st.download_button(width=...)` — use `use_container_width=True`
+- `st.dataframe(width='stretch')` — use `use_container_width=True`
+- `st.columns(gap=...)` com valores inválidos
+- `st.html(unsafe_allow_javascript=True)` — parâmetro não existe; use `st.components.v1.html(html, height=0)` (roda em iframe → JS deve usar `window.parent.location` em vez de `window.location`)
+- `st.text_area(height=N)` com `N < 68` — mínimo é 68px; usar valor menor levanta `StreamlitAPIException`
+- Expanders aninhados dentro de outros expanders (`StreamlitAPIException: Expanders may not be nested`); substituir o inner por `st.markdown("**título**")`
+
+## Regras de testes
+
+- **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
+- O baseline é **0 falhas / 3832 passando** — qualquer saída com falhas é regressão. Os 27 `ERROR at teardown`, 17 `skipped` e 4 `xfailed` são pré-existentes e não são regressões.
+- Quando um teste usa `_src()` para ler o fonte de um módulo e o módulo foi dividido em `*_ui.py`, atualize `_src()` para incluir ambos os arquivos.
+- `_resolve_src()` nos testes deve buscar em `utils/` e `abas/` além da raiz — arquivos de produção vivem em subdirs.
+- `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat (nunca como `utils.sincronizar_funcionarios_ponto`). Monkeypatch deve usar `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca a string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
+
+---
+
+## Arquitetura — Padrões estabelecidos
+
+### Facade pattern (lazy import)
+
+Módulos grandes com UI pesada são divididos em:
+- `modulo.py` — constantes, lógica de DB, funções públicas puras + **stub facade**
+- `modulo_ui.py` — toda a camada Streamlit (widgets, seções, `aba_*`)
+
+O stub em `modulo.py`:
+```python
+def aba_exemplo() -> None:
+    """Facade — implementação em utils/modulo_ui.py."""
+    try:
+        from utils.modulo_ui import aba_exemplo as _fn
+    except ImportError:
+        from modulo_ui import aba_exemplo as _fn
+    _fn()
+```
+
+**Módulos já divididos (não redivida):**
+
+| Original | UI extraída | O que ficou no original |
+|----------|-------------|------------------------|
+| `uploads_manager.py` | `ficha_funcionario.py` | Tudo exceto `widget_ficha_funcionario` e `widget_painel_360` |
+| `cursos_nr.py` | `cursos_nr_ui.py` | Constantes + DB helpers + `alertas_cursos_nr` |
+| `ocorrencias.py` | `ocorrencias_ui.py` | Re-exports de `ocorrencias_db`/`ocorrencias_pdf` + stub |
+
+### Cache de queries
+
+Use `@st.cache_data(ttl=N, show_spinner=False)` para funções que só leem o banco:
+
+```python
+@st.cache_data(ttl=120, show_spinner=False)
+def listar_treinamentos(...) -> pd.DataFrame:
+    ...
+```
+
+TTLs recomendados:
+- Dados que mudam frequentemente (registros do dia): **60–120s**
+- Dados de cadastro (funcionários, EPIs): **300s**
+- Dados climáticos / externos: **1800s**
+
+**Funções já com cache — não adicione duplicado:**
+- `_contar_alertas_criticos()` em `app.py` → ttl=300
+- `get_ip()` em `app.py` → ttl=300
+- `_buscar_clima()` em `abas/dashboard.py` → ttl=1800
+- `_aniversariantes_mes()` em `abas/dashboard.py` → ttl=300
+- `listar_treinamentos()` em `utils/cursos_nr.py` → ttl=120
+- `listar_nomes_funcionarios_ativos()` em `utils/cache.py` → ttl=300
+- Múltiplas funções em `abas/dashboard_dados.py`
+
+### Padrão `_exibir_erro`
+
+Todo módulo que realiza IO (banco, arquivos, PDF) deve importar o helper com fallback inline:
+
+```python
+try:
+    from utils.download_utils import exibir_erro as _exibir_erro
+except ImportError:
+    def _exibir_erro(e, ctx="operação", **kw):
+        st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
+```
+
+Chamada: `_exibir_erro(e, ctx="salvar o funcionário")`.  
+Quando o `except` não captura a exceção (ex: `pcmso.py` com try interno), use mensagem específica + "Verifique os logs do sistema."
+
+### Confirmação de ação destrutiva
+
+Padrão obrigatório para qualquer deleção permanente:
+
+```python
+st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+confirmar = st.checkbox("Confirmar exclusão ...", key="chave_unica_conf")
+if st.button("🗑️ Remover", key="chave_unica_btn", type="secondary", disabled=not confirmar):
+    # executar deleção
+```
+
+O botão fica desabilitado até o checkbox ser marcado — elimina clique acidental.
+
+### Classe `_KitagawaPDF`
+
+PDFs de relatórios usam `_KitagawaPDF.criar()` em `utils/cursos_nr.py` como fábrica FPDF com cabeçalho e rodapé padrão Kitagawa. Ao criar novos PDFs no módulo, use este factory em vez de subclassear FPDF diretamente. Padrão geral: nunca definir classes dentro de funções — move para nível de módulo com prefixo `_`.
+
+### Módulos que NÃO devem ser divididos
+
+- `app.py` — já usa `_lazy()` pattern internamente
+- `utils/migrations.py` — monolítico por design, cada migração é autocontida
+
+---
+
+## Estrutura de arquivos relevante
+
+```
+programa/
+├── app.py                      # Entrada principal; usa _lazy() para carregar abas
+├── config.py                   # Configurações centralizadas
+├── api/
+│   ├── main.py                 # FastAPI REST API (port 8001, X-API-Key auth)
+│   └── run.py                  # uvicorn startup helper
+├── abas/
+│   ├── dashboard.py            # Inclui _aniversariantes_mes() cacheada
+│   ├── dashboard_dados.py      # Múltiplas queries cacheadas
+│   ├── compliance.py           # Dashboard SST/compliance
+│   └── rescisao.py             # Calculadora de rescisão
+└── utils/
+    ├── db.py                   # get_connection() — única forma de acessar SQLite
+    ├── migrations.py           # Schema + migrações (monolítico)
+    ├── cache.py                # get_funcionarios_cached(), listar_nomes_funcionarios_ativos(), invalidar()
+    ├── uploads_manager.py      # Stubs: widget_ficha_funcionario, widget_painel_360
+    ├── ficha_funcionario.py    # UI: ficha digital + painel 360° do funcionário
+    ├── cursos_nr.py            # DB/lógica NR + stub aba_cursos_nr
+    ├── cursos_nr_ui.py         # UI: seções e aba de cursos NR
+    ├── ocorrencias.py          # Re-exports + stub aba_ocorrencias
+    ├── ocorrencias_db.py       # Constantes, schema, helpers de banco
+    ├── ocorrencias_pdf.py      # Geração de PDFs de ocorrências
+    ├── ocorrencias_ui.py       # UI: seções e aba de ocorrências
+    ├── uniformes.py            # Controle de uniformes (catálogo + entregas)
+    ├── aprovacao.py            # Fluxo de aprovação: criar_solicitacao(), listar_solicitacoes(), resolver_solicitacao(), aba_aprovacoes()
+    ├── organograma.py          # Organograma: treemap/sunburst/gestor via Plotly — aba_organograma()
+    ├── chatbot_rh.py           # RAG chatbot + tool calling (7 ferramentas: ponto, banco_horas, férias, alertas, holerite, benefícios, funcionarios)
+    ├── llm_local.py            # Backend LLM gratuito: chamar_groq(), verificar_groq(), buscar_web()
+    ├── ocorrencias_nlp.py      # NLP classificação: classificar_ocorrencia() — 3 tiers: Claude → Groq → regras
+    ├── relatorio_executivo.py  # Dashboard executivo PDF: gerar_relatorio_executivo_pdf() — KPIs, headcount, folha, alertas
+    ├── previsao_folha.py       # ML previsão de folha: prever_proximos_meses() — Ridge Regression
+    ├── beneficios.py           # VT/VA/VR: calcular_vt_funcionario(), calcular_beneficios_folha() — desconto 6% legal
+    ├── simulador_reajuste.py   # Simulador reajuste salarial em lote
+    ├── provisoes.py            # Provisões automáticas (13º, férias, rescisão)
+    ├── turnover_risco.py       # Predição de risco de turnover por funcionário (score 0-100)
+    ├── sucessao.py             # Planejamento de sucessão — tabela plano_sucessao
+    ├── heatmap_absenteismo.py  # Mapa de calor de absenteísmo por dia/semana
+    ├── jornada_12x36.py        # Controle de jornada 12x36 com validação CLT
+    ├── contrato_pdf.py         # Geração de contratos CLT em PDF (4 tipos)
+    ├── esocial.py              # e-Social XML: S-2200 (admissão), S-2299 (demissão) — versão S-1.3
+    ├── dirf.py                 # DIRF — informe de rendimentos anual com IRRF/INSS
+    ├── gfip.py                 # GFIP/SEFIP — guia FGTS + INSS patronal + arquivo SEF
+    ├── cnab.py                 # CNAB 240 — arquivo bancário de pagamento (BB, CEF, Bradesco, Itaú)
+    ├── quota_social.py         # Cotas PCD (Lei 8.213/91) + aprendiz (Lei 10.097/00)
+    ├── cargos_salarios.py      # Plano de cargos e salários com compa-ratio
+    ├── avaliacao_desempenho.py # Avaliação 360° com ciclos configuráveis
+    ├── pdi.py                  # PDI — Plano de Desenvolvimento Individual com ações
+    ├── nine_box.py             # 9-Box matrix (potencial × desempenho)
+    ├── gestao_contratos.py     # Gestão de contratos com alertas 30/60/90 dias
+    └── agenda_exames.py        # Agenda de exames ocupacionais ASO + WhatsApp + geração automática
+```
+
+---
+
+## Última auditoria de profissionalismo
+
+**Data:** 2026-06-13  
+**Estado:** FASE 2 (código), FASE 3 (DB), FASE 4 (UI) e FASE 5 (features + testes) concluídas.
+
+**Sessão 1 (auditoria base):**
+- Docstrings completas e type hints adicionados nos módulos principais
+- `listar_nomes_funcionarios_ativos()` centralizado em `cache.py`
+- `_KitagawaPDF` extraído para nível de módulo em `cursos_nr.py`
+- Migração 3.7: 6 índices de performance
+- `_exibir_erro` com fallback inline padronizado em todos os módulos de IO
+- Confirmação de checkbox antes de deleção em `historico_salarial.py`
+
+**Sessão 2 (features):**
+- `api/main.py` + `api/run.py`: FastAPI REST API (autenticação X-API-Key, 7 endpoints)
+- `utils/chatbot_rh.py`: tool calling multi-turn (5 ferramentas, max 5 iterações)
+- `utils/importar.py`: wizard de importação com preview/validação (`secao_wizard_importar`)
+- `utils/uniformes.py` + migração 3.8: controle de uniformes (catálogo + entregas)
+- `abas/rescisao.py`: calculadora de rescisão (FGTS, aviso, férias, 13º proporcional)
+- `abas/compliance.py`: dashboard SST/compliance (NRs, EPIs, CNH, atestados)
+- `abas/escala.py`: escala automática por IA (`gerar_escala_automatica`)
+- Carta ponto PDF com espelho de ponto
+
+**Sessão 3 (correção de 54 falhas → 0):**
+- `_resolve_src()` em 5 arquivos de teste: busca adicionada em `utils/` e `abas/`
+- `_src()` em `test_ui_logica_pura.py::TestConfiguracoesTema`: mesma correção
+- `TestArquivosMdExistem` / `TestConteudoMd`: busca em `docs/ajuda/`
+- `utils/capslock_detector.py`: `_SESSION_KEY = "_kit_capslock_ativo"` adicionado
+- `test_smoke_modulos_restantes.py::TestSmokeApp._APP`: path hardcoded Linux → pathlib
+- `test_sincronizar_capslock_ajuda.py::_patch()`: monkeypatch direto no objeto de módulo flat
+- `utils/auth_core.py`: 3× `st.html(unsafe_allow_javascript=True)` → `st.components.v1.html(height=0)`
+- `app.py`: 2× `st.html(unsafe_allow_javascript=True)` → `_stcv1.html(height=0)` + import `_stcv1`
+
+**Sessão 4 (hardening profissional — 2026-06-13):**
+- Streamlit 1.40.0: `width='stretch'/'content'` → `use_container_width=True` em 21 arquivos (`download_utils.py` também corrigido para não usar `width=`)
+- Streamlit 1.40.0: `st.text_area(height=60)` → `height=68` em `pcmso.py` (mínimo 68px)
+- Streamlit 1.40.0: expanders aninhados removidos em `analytics_ia.py` e `analytics_ia_avancado.py`
+- `utils/db_core.py`: `PRAGMA foreign_keys = ON` adicionado; `_obter_db_path()` determinístico com log
+- `utils/auth_core.py`: `time.time() > exp` → `>=`; IP fallback `"desconhecido"` → `"0.0.0.0"`; `conn.close()` movido para bloco `finally`; mínimo secret key 16 → **32 chars** (com warning se menor)
+- `utils/db.py`: `_validar_identificador()` + `_IDENT_RE` + `_TIPOS_SQL_VALIDOS` — defesa contra SQL injection via identificadores concatenados; SAVEPOINT `_backfill` para rollback atômico
+- `api/main.py`: CORS corrigido (`allow_credentials` só quando origins explícitas via `KITAGAWA_CORS_ORIGINS`); middleware de log de requests com timing + headers `X-Request-ID`/`X-Response-Time`; startup warning quando API key é padrão; `_validar_nome()` aplicado em `/ponto`, `/banco_horas`, `/ferias`; null check em `_row_to_dict()`
+- 5 novos arquivos de teste (~68 testes): `test_uniformes.py`, `test_compliance_rescisao.py`, `test_db_core.py`, `test_api_main.py`, `test_relatorios_turnover_calculos.py`
+- Baseline final: **3832 passando, 0 falhas**
+
+**Sessão 5 (standalone + modo servidor — 2026-06-13):**
+- `launcher.py`: Streamlit roda **in-process em thread daemon** (`iniciar_streamlit_thread`). Elimina dependência de `python.exe` externo — `_internal/` do PyInstaller já embute o runtime completo. Branch `streamlit_worker` removido do `__main__`.
+- `launcher.py`: `main_servidor()` + `_obter_ip_local()` + `_registrar_startup_windows()` adicionados. Uso: `KITAGAWA.exe --servidor [--startup]`.
+- `KITAGAWA.spec`: hiddenimports adicionados: `streamlit.web.bootstrap`, `streamlit.runtime.*`, `winreg`.
+- `KITAGAWA_INSTALLER.nsi`: seção Python/pip **removida** (cliente não instala nada). Atalho "Kitagawa Servidor" adicionado ao menu Iniciar. Uninstall remove startup HKCU.
+- `GERAR_EXE.bat`: gera `iniciar_servidor.bat` automaticamente no final do build.
+- Novo `iniciar_servidor.bat`: atalho direto para `KITAGAWA.exe --servidor`.
+
+**Sessão 6 (Groq + auditoria de bugs — 2026-06-14):**
+- `utils/llm_local.py` criado: `chamar_groq()` + `verificar_groq()` + `buscar_web()` (DuckDuckGo, sem API key)
+- `utils/chatbot_rh.py`: 4º tier adicionado (`_chamar_groq_rh()`); badge 🚀 Groq quando responde via Groq
+- `utils/analytics_ia.py`: fallback Groq em `_prever_faltas_ia()` quando sem ANTHROPIC_API_KEY
+- `requirements.txt`: `duckduckgo-search>=6.0` adicionado
+- `.streamlit/secrets.toml`: template `GROQ_API_KEY` adicionado (obter em console.groq.com)
+- Bug fix: `utils/importar_relatorio_fgts.py` linha 172 — TypeError SQL (vírgula extra em f-string)
+- Bug fix: `utils/dashboard_alertas.py` — mensagem com meses negativos (total_meses=11 → 'há -1 meses')
+- Import fix: 6 arquivos `abas/` convertidos para padrão try/except: `ajuda.py`, `configuracoes.py`, `configuracoes_tema.py`, `dashboard_dados.py`, `dashboard_graficos.py`, `relatorios_extra.py`
+- Auditoria alertas vencimentos: CNH/EPI/NR/ASO todos 30d crítico / 90d atenção — correto per NR-7
+- Baseline: **3831 passando, 0 falhas** (1 passou→skipped, pré-existente)
+
+**Sessão 7 (UI redesign + fluxo de aprovação + organograma — 2026-06-15):**
+- `abas/home.py`, `abas/registro.py`, `abas/whatsapp.py`: `cabecalho_pagina()` aplicado nas 3 telas restantes
+- `utils/menu_config.py`: sidebar redesenhado — `ABAS_CATEGORIAS` + `CATEGORIAS_MENU` + `construir_menu_agrupado()`; 3 itens faltando adicionados (Uniformes, Calculadora de Rescisão, Compliance SST)
+- `config/menu_ordem.json`: 37 itens; Aprovações e Organograma adicionados; "Vencimentos" (orphaned) removido
+- `app.py`: sidebar nativo com `st.expander()` + `st.button()` (substituiu `streamlit_option_menu`); seleção via `st.session_state["_menu_escolha"]`; busca/filtro inline; `_ROTAS` com Aprovações e Organograma lazy-loaded
+- `abas/configuracoes_tema.py` + `abas/config_secoes.py`: 4 novos temas — ☕ Solarized, 🌊 Oceano, 🌅 Pôr do Sol, 🖤 Midnight; layout 4 temas/linha (2 linhas)
+- `utils/ui_estilo.py`: `_STATUS_POR_TEMA` expandido para 8 temas
+- `utils/migrations.py`: migração 3.9 — `solicitacoes_aprovacao` + `gestor_direto`
+- `config.py`: `MIGRATION_VERSION`/`SCHEMA_VERSION` → `"3.9"`
+- `utils/aprovacao.py` criado: DB helpers + UI 3-tabs (Nova Solicitação / Pendentes / Histórico)
+- `utils/organograma.py` criado: 3 visualizações Plotly (treemap setor, sunburst, treemap gestor) + tabela resumo + lista completa
+- Baseline: **3834 passando, 0 falhas** (27 teardown errors + 15 skipped + 4 xfailed são pré-existentes)
+
+**Sessão 8 (UX — onboarding automático, auto-rescisão, alertas férias, favoritos, tour, widgets — 2026-06-16):**
+- `utils/funcionarios_cadastro.py`: onboarding auto-trigger — `criar_checklist()` chamado automaticamente após cadastro de novo funcionário; toast confirma criação
+- `utils/funcionarios_listagem.py`: auto-rescisão — ao salvar status "Demitido", banner com botão "🧮 Calcular Rescisão" aparece no topo da listagem na próxima renderização
+- `utils/dashboard_alertas.py`: `verificar_ferias_atrasadas_330()` — alerta CRÍTICA/ALTA para funcionários sem férias há >330 dias (verifica `MAX(data_fim)` na tabela `ferias`); chamado em `gerar_todos_alertas()`
+- `utils/menu_config.py`: `carregar_favoritos()` + `salvar_favoritos()` + `alternar_favorito()` — persiste em `config/favoritos_{username}.json`
+- `app.py`: seção "⭐ Favoritos" no topo do sidebar (acima do menu principal); tour guiado JS (5 passos, localStorage `kit_tour_v1_concluido`); atalhos Alt+H/F/D/R via campo de busca
+- `abas/home.py`: "🎛️ Personalizar Início" no sidebar — 5 checkboxes controlam visibilidade de Alertas, Aniversários, Período Operacional, Insights Sazonalidade e Grade de Atalhos
+- `abas/configuracoes.py`: nova aba "⭐ Favoritos" com lista de todas as abas + toggle ⭐/☆ (limite 5)
+
+**Sessão 9 (mega-expansão RH estratégico + obrigações legais — 2026-06-17):**
+- `utils/migrations.py`: migração **4.0** — 13 tabelas novas + 10 colunas em `funcionarios` (`pcd`, `tipo_cota`, `pis_pasep`, `agencia_banco`, `conta_banco`, `banco_codigo`, `categoria_esocial`, `cbo`, `matricula`, `telefone`)
+- `config.py`: `MIGRATION_VERSION`/`SCHEMA_VERSION` → `"4.0"`
+- `utils/simulador_reajuste.py`: simulador de reajuste salarial em lote com preview Plotly e confirmação
+- `utils/provisoes.py`: provisões automáticas (13º, férias proporcionais, FGTS, multa 40%, aviso prévio)
+- `utils/turnover_risco.py`: predição de risco por funcionário (score 0-100, 6 features, sem API externa)
+- `utils/sucessao.py`: planejamento de sucessão — CRUD + prontidão (imediato/12m/24m/desenvolvimento)
+- `utils/heatmap_absenteismo.py`: mapa de calor absenteísmo por dia da semana × semana do mês
+- `utils/jornada_12x36.py`: controle de jornada 12x36 com validação CLT (180h/mês, folga mínima 36h)
+- `utils/contrato_pdf.py`: geração de contrato CLT em PDF (experiência/determinado/temporário/indeterminado)
+- `utils/esocial.py`: XML S-2200 (admissão) + S-2299 (demissão), versão S-1.3, ambientes prod/teste
+- `utils/dirf.py`: DIRF com tabela IRPF 2025, informe de rendimentos PDF individual
+- `utils/gfip.py`: GFIP/SEFIP — guia FGTS + INSS patronal + arquivo .SEF para importação
+- `utils/cnab.py`: CNAB 240 — arquivo bancário de salários (BB/CEF/Bradesco/Itaú), linha 240 chars exata
+- `utils/quota_social.py`: cotas PCD (Lei 8.213/91) + aprendiz (Lei 10.097/00) com dashboard compliance
+- `utils/cargos_salarios.py`: plano de cargos com faixas salariais e compa-ratio (salário/mid×100)
+- `utils/avaliacao_desempenho.py`: avaliação 360° — ciclos configuráveis, avaliador/avaliado/pares, resultados Plotly
+- `utils/pdi.py`: PDI com ações, responsáveis, prazos e controle de status por ação
+- `utils/nine_box.py`: 9-box matrix (potencial × desempenho) — scatter plot com 9 quadrantes coloridos
+- `utils/gestao_contratos.py`: gestão de contratos com alertas 30/60/90 dias e renovação automática
+- `utils/agenda_exames.py`: agenda ASO + geração automática periódica por risco NR-7 + lembrete WhatsApp
+- `utils/alertas_whatsapp.py`: `verificar_banco_horas_critico()` + `secao_alertas_banco_horas()` — alerta banco de horas configurável
+- `api/main.py`: webhooks — POST/GET/DELETE `/webhooks`, `_disparar_webhooks()` assíncrono + HMAC-SHA256, log de disparos
+- `utils/relatorio_executivo.py`: relatório PDF executivo mensal (KPIs, headcount por setor, folha, alertas críticos)
+- `utils/ocorrencias_nlp.py`: `classificar_ocorrencia()` — 3 tiers: Claude API → Groq → regras offline; widget embed
+- `utils/previsao_folha.py`: previsão de folha ML (Ridge Regression) com IC ±7%, fallback estimativa estática
+- `utils/beneficios.py`: VT/VA/VR — cálculo desconto 6% legal (Lei 7.418/85), relatório por mês, simulador
+- `utils/chatbot_rh.py`: 2 novas ferramentas: `query_holerite` (folha_mensal + estimativa INSS/IRRF) e `query_beneficios`
+- `utils/menu_config.py`: 21 novos itens, categorias `RH Estratégico` + `Obrigações Legais` adicionadas
+- `app.py`: 19 novas rotas lazy em `_ROTAS`
+- Baseline: **3835 passando, 0 falhas**
+
+**Sessão 10 (home redesign + 9 módulos órfãos registrados + ajuda expandida — 2026-06-17):**
+- `abas/home_v2.py` criado: tela inicial redesenhada — KPI bar (6 métricas), faixa de alertas, 5 grupos de atalhos por categoria, coluna direita com período/aniversários/sazonalidade, layout `[5,3]`; clima via `_buscar_clima()` + `_WMO_DESC` (Open-Meteo)
+- `abas/home_v3.py` criado (referência apenas, não ativado): navegação horizontal sem sidebar, 2 tiers de nav, layout `[8,4]`
+- `app.py`: rota `"Início"` → `aba_home_v2`; infra/logs movidos para `st.expander("Status do Sistema ⚙️", expanded=False)`; CSS colapsa iframes `height=0` com `position:absolute`; logo com detecção dual PyInstaller (`sys.executable.parent` + `sys._MEIPASS`)
+- `utils/auth_core.py` (`_injetar_leitor_cookie`): `location.replace` → `history.replaceState + dispatchEvent(PopStateEvent)` (iframe sandbox bloqueava navegação)
+- **9 módulos órfãos registrados** em `app.py._ROTAS` + `utils/menu_config.py`:
+  - `qrponto.aba_qr_ponto` — direto
+  - `convocacao_urgencia.aba_convocacao_urgencia` — direto
+  - `cracha.aba_cracha` — direto
+  - `custo_equipe.aba_custo_por_equipe` — direto
+  - `historico_salarial.aba_historico_salarial` — wrapper thin adicionado
+  - `retencao_proativa.aba_retencao_proativa` — wrapper: carrega `calcular_scores()` → filtra score ≥ 50
+  - `dashboard_kpis_rh.aba_dashboard_kpis_rh` — wrapper: chama 4 funções `_kpi_*`
+  - `importar.aba_importar` — wrapper: `st.file_uploader` + `secao_wizard_importar()`
+  - `gerenciar_backups.aba_gerenciar_backups` — wrapper Streamlit completo substituindo `menu_interativo()` CLI
+- `tests/test_registro.py`: `test_qr_ponto_nao_esta_em_abas_menu` → `test_qr_ponto_esta_em_abas_menu` (QR Ponto promovido a rota standalone)
+- `docs/ajuda/` — 28 novos `.md` criados para todos os módulos de sessão 9+10
+- `abas/ajuda.py` GRUPOS + `_SECAO_PARA_ARQUIVO`: 2 novos grupos (`🚀 RH Estratégico`, `⚖️ Obrigações Legais`), 28 novas seções em grupos existentes e novos
+- Baseline: **3912 passando, 0 falhas**
+
+### Regras de NLP (ocorrencias_nlp.py)
+
+`classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`
+- Tipos válidos: `acidente_trabalho | quase_acidente | comportamental | desempenho | faltas_atrasos | conflito_interpessoal | dano_patrimonio | epi_seguranca | saude_higiene | outros`
+- Gravidades: `baixa | media | alta | critica`
+- Embed na UI via `widget_classificar_ocorrencia(descricao_key)`
+
+### Regras de Benefícios (beneficios.py)
+
+- VT: desconto = `min(salario * 0.06, valor_total_vt)` — Lei 7.418/85
+- VA/VR: desconto configurável por `percentual_desc` no vínculo
+- Cálculo: `valor_total = valor_dia * dias_uteis_mes`
+- Tabelas: `beneficios_tipos` (id, nome, tipo, valor_dia, operadora) + `beneficio_funcionario` (UNIQUE funcionario+tipo_id)
+
+### Previsão de Folha (previsao_folha.py)
+
+- Modelo: `sklearn.linear_model.Ridge(alpha=1.0)` com `StandardScaler`
+- Features: `idx, mes_seno, mes_cos, headcount, var_head, folha_lag1, folha_lag2`
+- Fonte primária: `folha_mensal`; fallback: salários × 1.30 encargos
+- IC: ±7% hardcoded (modelo não produz variância real sem dados suficientes)
+
+## Modos de execução
+
+| Modo | Como iniciar | Bind | Caso de uso |
+|------|-------------|------|-------------|
+| Desktop | `KITAGAWA.exe` | 127.0.0.1 | 1 PC, janela nativa pywebview |
+| Servidor | `KITAGAWA.exe --servidor` | 0.0.0.0 | Múltiplos PCs via navegador |
+| Servidor + boot | `KITAGAWA.exe --servidor --startup` | 0.0.0.0 | Auto-inicia com Windows |
+
+Porta: **8501** (fixa). Outros PCs acessam `http://<IP-do-servidor>:8501`.
+
+## Arquitetura standalone
+
+`_internal/` contém Python runtime + streamlit + todos os pacotes (PyInstaller `--onedir`). Nenhuma instalação de Python no cliente. `iniciar_streamlit_thread()` chama `streamlit.web.bootstrap.run()` diretamente no processo do exe.
