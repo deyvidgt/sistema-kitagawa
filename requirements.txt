@@ -80,8 +80,8 @@ kaleido>=0.2.1
 # Para notificações push nativas no Windows (aniversários, alertas críticos).
 # winotify é o preferido (Windows 10/11); win10toast como fallback.
 # Em caso de falha ambos, o sistema usa PowerShell automaticamente.
-winotify>=1.0.0
-win10toast>=0.9
+# winotify>=1.0.0
+# win10toast>=0.9
 
 # ── Machine Learning (Previsão de Faltas) ────────────────────────────────────
 # Necessário para a aba "Previsão ML" — RandomForest de previsão de faltas.
