@@ -310,12 +310,18 @@ def aba_chatbot_rh() -> None:
                 ]
                 _backend = "regras"
 
-                # 1. Tool calling (Claude busca dados sob demanda)
-                resposta = _chamar_api_tools(pergunta, nome_func, nivel, historico_sem_bv)
+                # 1. Groq (gratuito) — principal
+                resposta = _chamar_groq_rh(pergunta, nome_func, nivel, historico_sem_bv)
                 if resposta:
-                    _backend = "claude"
+                    _backend = "groq"
 
-                # 2. Fallback: contexto JSON pré-montado Claude
+                # 2. Fallback: Claude tool calling (requer ANTHROPIC_API_KEY)
+                if not resposta:
+                    resposta = _chamar_api_tools(pergunta, nome_func, nivel, historico_sem_bv)
+                    if resposta:
+                        _backend = "claude"
+
+                # 3. Fallback: Claude contexto JSON pré-montado
                 if not resposta:
                     _eq_cid   = st.session_state.get("cid_eq_sel")
                     _per_cid  = st.session_state.get("cid_per_sel", "Últimos 12 meses")
@@ -328,12 +334,6 @@ def aba_chatbot_rh() -> None:
                     resposta = _chamar_api(pergunta, contexto, historico_sem_bv)
                     if resposta:
                         _backend = "claude"
-
-                # 3. Fallback: Groq (gratuito) + busca web para perguntas gerais
-                if not resposta:
-                    resposta = _chamar_groq_rh(pergunta, nome_func, nivel, historico_sem_bv)
-                    if resposta:
-                        _backend = "groq"
 
                 # 4. Fallback final: regras (sem nenhuma API)
                 if not resposta:

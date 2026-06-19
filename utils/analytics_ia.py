@@ -180,21 +180,23 @@ DADOS:
 
 Seja direto, use listas e destaque os nomes em negrito. Responda em português."""
 
+    # Tenta Groq primeiro (gratuito)
+    try:
+        from utils.llm_local import chamar_groq, verificar_groq
+    except ImportError:
+        from llm_local import chamar_groq, verificar_groq
+    if verificar_groq():
+        resultado = chamar_groq(prompt, max_tokens=1800)
+        if resultado:
+            return resultado
+
     if not api_key:
-        # Fallback gratuito: Groq
-        try:
-            from utils.llm_local import chamar_groq, verificar_groq
-        except ImportError:
-            from llm_local import chamar_groq, verificar_groq
-        if verificar_groq():
-            resultado = chamar_groq(prompt, max_tokens=1800)
-            if resultado:
-                return resultado
         return (
-            "⚠️ Configure `ANTHROPIC_API_KEY` (Claude) ou `GROQ_API_KEY` (Groq, gratuito) "
-            "em ⚙️ Configurações para habilitar análise por IA."
+            "⚠️ Configure `GROQ_API_KEY` (gratuito em console.groq.com) ou "
+            "`ANTHROPIC_API_KEY` em `.streamlit/secrets.toml` para habilitar análise por IA."
         )
 
+    # Fallback: Claude (pago)
     try:
         resp = _req.post(
             "https://api.anthropic.com/v1/messages",
@@ -307,7 +309,7 @@ def aba_analytics_ia() -> None:
         "Analytics & IA — Faltas e Atrasos",
         subtitulo=(
             "Análise preditiva baseada no histórico de ponto. "
-            "A previsão de faltas usa a API da Anthropic (requer `ANTHROPIC_API_KEY`)."
+            "Configure `GROQ_API_KEY` (gratuito) em ⚙️ Configurações → aba 🤖 IA."
         ),
         icone="🤖",
     )

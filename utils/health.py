@@ -1,0 +1,473 @@
+# -*- coding: utf-8 -*-
+"""
+utils/health.py — Verificação de Saúde do Sistema Kitagawa
+===========================================================
+Checa banco de dados, backups, WAL, espaço em disco, dependências,
+latência de queries, tamanho do banco e períodos sem backup.
+
+Novo em relação à versão anterior:
+  • check_wal_size       — WAL acima de 50 MB indica checkpoint travado
+  • check_db_size        — banco acima de 100 MB merece atenção
+  • check_latencia       — mede o tempo de uma query simples (detecta lock/lentidão)
+  • check_backup_recente — alerta se o último backup tem mais de 24 h
+  • check_tabelas_vazias — tabelas críticas sem nenhum registro
+  • verificar_saude_resumida — versão rápida (< 100 ms) para o sidebar
+"""
+
+from __future__ import annotations
+
+import logging
+import shutil
+import sqlite3
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from config import Config
+
+logger = logging.getLogger(__name__)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# LIMITES
+# ─────────────────────────────────────────────────────────────────────────────
+_LIMITE_DB_MB        = 100     # banco acima disso → warning
+_LIMITE_DB_CRITICO_MB = 500    # banco acima disso → error
+_LIMITE_WAL_MB       = 50      # WAL não checkpointed → warning
+_LIMITE_DISCO_WARN_GB = 2.0    # espaço livre → warning
+_LIMITE_DISCO_ERR_GB  = 0.5    # espaço livre → error
+_LIMITE_LATENCIA_MS   = 500    # query simples deve ser < 500 ms
+_LIMITE_BACKUP_HORAS  = 24     # sem backup em 24 h → warning
+_LIMITE_BACKUP_CRIT_H = 72     # sem backup em 72 h → error
+
+
+def _check(nome: str, status: str, mensagem: str) -> dict[str, str]:
+    return {"nome": nome, "status": status, "mensagem": mensagem}
+
+
+def _pior(atual: str, candidato: str) -> str:
+    ordem = {"ok": 0, "warning": 1, "error": 2}
+    return candidato if ordem.get(candidato, 0) > ordem.get(atual, 0) else atual
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CHECKS INDIVIDUAIS
+# ─────────────────────────────────────────────────────────────────────────────
+
+def check_banco_existe() -> dict:
+    db_path = Config.db.get_db_path()
+    if not db_path.exists():
+        return _check("Banco de dados", "error", "Arquivo não encontrado")
+    return _check("Banco de dados", "ok", f"Encontrado em {db_path.name}")
+
+
+def check_integridade() -> dict:
+    try:
+        from utils.db import get_connection
+        with get_connection() as conn:
+            resultado = conn.execute("PRAGMA integrity_check").fetchone()
+        if resultado and resultado[0] == "ok":
+            return _check("Integridade do banco", "ok", "Banco íntegro")
+        return _check("Integridade do banco", "error",
+                      f"Problema detectado: {resultado[0] if resultado else '?'}")
+    except Exception as e:
+        return _check("Integridade do banco", "error", str(e))
+
+
+def check_tabelas() -> dict:
+    # ✅ FIX: adicionadas tabelas críticas criadas após a v2.3
+    # Antes o health só monitorava 7 tabelas; o banco tem 20+.
+    tabelas_esperadas = [
+        "funcionarios", "registros", "escala", "ferias",
+        "atestados", "banco_horas", "configuracoes",
+        "ocorrencias", "historico_salarial", "feriados",
+        "descontos_holerite", "epis", "entrega_epi",
+    ]
+    try:
+        from utils.db import get_connection
+        with get_connection() as conn:
+            tabelas = {r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()}
+        faltando = [t for t in tabelas_esperadas if t not in tabelas]
+        if faltando:
+            return _check("Estrutura do banco", "warning",
+                          f"Tabelas ausentes: {', '.join(faltando)}")
+        return _check("Estrutura do banco", "ok",
+                      f"{len(tabelas)} tabelas presentes")
+    except Exception as e:
+        return _check("Estrutura do banco", "error", str(e))
+
+
+def check_latencia() -> dict:
+    """Mede o tempo de uma SELECT simples — detecta lock ou I/O lento."""
+    try:
+        from utils.db import get_connection
+        t0 = time.perf_counter()
+        with get_connection() as conn:
+            conn.execute("SELECT COUNT(*) FROM funcionarios").fetchone()
+        ms = (time.perf_counter() - t0) * 1000
+        if ms > _LIMITE_LATENCIA_MS:
+            return _check("Latência do banco", "warning",
+                          f"Query lenta: {ms:.0f} ms (limite {_LIMITE_LATENCIA_MS} ms)")
+        return _check("Latência do banco", "ok", f"{ms:.0f} ms")
+    except Exception as e:
+        return _check("Latência do banco", "error", str(e))
+
+
+def check_db_size() -> dict:
+    """Alerta quando o banco cresce demais (necessidade de VACUUM/migração)."""
+    db_path = Config.db.get_db_path()
+    if not db_path.exists():
+        return _check("Tamanho do banco", "ok", "—")
+    mb = db_path.stat().st_size / (1024 * 1024)
+    if mb >= _LIMITE_DB_CRITICO_MB:
+        return _check("Tamanho do banco", "error",
+                      f"{mb:.0f} MB — considere VACUUM e arquivamento")
+    if mb >= _LIMITE_DB_MB:
+        return _check("Tamanho do banco", "warning",
+                      f"{mb:.0f} MB — crescimento acima do esperado")
+    return _check("Tamanho do banco", "ok", f"{mb:.1f} MB")
+
+
+def check_wal_size() -> dict:
+    """WAL muito grande indica que o checkpoint automático não está funcionando."""
+    db_path = Config.db.get_db_path()
+    wal_path = db_path.with_suffix(".db-wal")
+    if not wal_path.exists():
+        return _check("Arquivo WAL", "ok", "WAL vazio ou inexistente")
+    mb = wal_path.stat().st_size / (1024 * 1024)
+    if mb >= _LIMITE_WAL_MB:
+        return _check("Arquivo WAL", "warning",
+                      f"WAL com {mb:.0f} MB — checkpoint não executou recentemente. "
+                      f"Execute PRAGMA wal_checkpoint(TRUNCATE) manualmente.")
+    return _check("Arquivo WAL", "ok", f"{mb:.1f} MB")
+
+
+def check_backup_recente() -> dict:
+    """Verifica se existe pelo menos um backup nas últimas N horas."""
+    backup_dir = Config.paths.BACKUP_DIR
+    if not backup_dir.exists():
+        return _check("Backup recente", "warning", "Pasta de backups não existe")
+
+    backups = sorted(backup_dir.glob("*.db"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not backups:
+        return _check("Backup recente", "warning", "Nenhum backup encontrado")
+
+    ultimo_mtime = backups[0].stat().st_mtime
+    ultimo_dt    = datetime.fromtimestamp(ultimo_mtime)
+    horas_atras  = (datetime.now() - ultimo_dt).total_seconds() / 3600
+
+    if horas_atras >= _LIMITE_BACKUP_CRIT_H:
+        return _check("Backup recente", "error",
+                      f"Último backup há {horas_atras:.0f}h — risco alto de perda de dados")
+    if horas_atras >= _LIMITE_BACKUP_HORAS:
+        return _check("Backup recente", "warning",
+                      f"Último backup há {horas_atras:.0f}h "
+                      f"({backups[0].name})")
+    return _check("Backup recente", "ok",
+                  f"Último backup há {horas_atras:.0f}h ({backups[0].name})")
+
+
+def check_disco() -> dict:
+    stat     = shutil.disk_usage(str(Config.paths.ROOT_DIR))
+    livre_gb = stat.free / (1024 ** 3)
+    total_gb = stat.total / (1024 ** 3)
+    pct_livre = (stat.free / stat.total) * 100
+    if livre_gb < _LIMITE_DISCO_ERR_GB:
+        return _check("Espaço em disco", "error",
+                      f"Crítico: apenas {livre_gb:.1f} GB livres de {total_gb:.0f} GB")
+    if livre_gb < _LIMITE_DISCO_WARN_GB:
+        return _check("Espaço em disco", "warning",
+                      f"Baixo: {livre_gb:.1f} GB livres ({pct_livre:.0f}%)")
+    return _check("Espaço em disco", "ok",
+                  f"{livre_gb:.1f} GB livres de {total_gb:.0f} GB ({pct_livre:.0f}%)")
+
+
+def check_dependencias() -> dict:
+    essenciais = ["streamlit", "pandas", "plotly", "openpyxl", "cryptography"]
+    ausentes = []
+    for pkg in essenciais:
+        try:
+            __import__(pkg)
+        except ImportError:
+            ausentes.append(pkg)
+    if ausentes:
+        return _check("Dependências", "error",
+                      f"Pacotes ausentes: {', '.join(ausentes)}")
+    return _check("Dependências", "ok", "Todos os pacotes essenciais instalados")
+
+
+def check_tabelas_vazias() -> dict:
+    """Tabelas críticas sem nenhum registro podem indicar problema de migração."""
+    criticas = ["funcionarios"]   # só alerta se funcionários estiver vazio
+    try:
+        from utils.db import get_connection
+        with get_connection() as conn:
+            vazias = []
+            for tabela in criticas:
+                try:
+                    total = conn.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
+                    if total == 0:
+                        vazias.append(tabela)
+                except Exception:
+                    pass
+        if vazias:
+            return _check("Dados iniciais", "warning",
+                          f"Tabelas sem registros: {', '.join(vazias)}")
+        return _check("Dados iniciais", "ok", "Tabelas com dados")
+    except Exception as e:
+        return _check("Dados iniciais", "error", str(e))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VERIFICAÇÃO COMPLETA
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def check_tabelas_legais() -> dict:
+    """
+    Verifica integridade do tabelas_legais.json.
+    Sem esse arquivo INSS e IRRF usam fallback embutido mas tabelas
+    podem estar desatualizadas — alerta o usuário.
+    """
+    try:
+        from config import Config
+        _path = Config.paths.ROOT_DIR / "tabelas_legais.json"
+    except Exception:
+        from pathlib import Path
+        _path = Path(__file__).parent / "tabelas_legais.json"
+
+    if not _path.exists():
+        return _check(
+            "Tabelas Legais",
+            "warning",
+            "tabelas_legais.json ausente — INSS/IRRF usam tabela embutida (pode estar desatualizada).",
+        )
+
+    try:
+        import json
+        dados = json.loads(_path.read_text(encoding="utf-8"))
+        chaves = {"inss", "irrf"}
+        faltando = chaves - set(dados.keys())
+        if faltando:
+            return _check(
+                "Tabelas Legais",
+                "warning",
+                f"Chaves ausentes em tabelas_legais.json: {faltando}. INSS/IRRF podem usar valores antigos.",
+            )
+        n_inss = len(dados.get("inss", {}).get("faixas", []))
+        n_irrf = len(dados.get("irrf", {}).get("faixas", []))
+        return _check(
+            "Tabelas Legais",
+            "ok",
+            f"OK — INSS: {n_inss} faixas | IRRF: {n_irrf} faixas.",
+        )
+    except Exception as e:
+        return _check("Tabelas Legais", "error", f"Erro ao ler tabelas_legais.json: {e}")
+
+
+def verificar_saude_sistema() -> dict:
+    """
+    Executa todos os checks e retorna um dicionário com:
+      - status: "ok" | "warning" | "error"
+      - checks: lista de dicts {nome, status, mensagem}
+      - mensagens: lista de strings com resumo dos problemas
+    """
+    resultado: dict[str, Any] = {
+        "status": "ok",
+        "checks": [],
+        "mensagens": [],
+        "timestamp": datetime.now().isoformat(),
+    }
+
+    checks = [
+        check_banco_existe,
+        check_integridade,
+        check_tabelas,
+        check_latencia,
+        check_db_size,
+        check_wal_size,
+        check_backup_recente,
+        check_disco,
+        check_dependencias,
+        check_tabelas_vazias,
+        check_tabelas_legais,
+    ]
+
+    for fn in checks:
+        try:
+            c = fn()
+        except Exception as e:
+            c = _check(fn.__name__, "error", f"Exceção inesperada: {e}")
+            logger.exception("health.%s falhou", fn.__name__)
+
+        resultado["checks"].append(c)
+        resultado["status"] = _pior(resultado["status"], c["status"])
+        if c["status"] != "ok":
+            resultado["mensagens"].append(f"{c['nome']}: {c['mensagem']}")
+
+    return resultado
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VERSÃO RESUMIDA — para uso no sidebar (< 100 ms, sem queries pesadas)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def verificar_saude_resumida() -> dict:
+    """
+    Checks rápidos apenas (sem integridade completa nem tabelas vazias).
+    Ideal para exibir no sidebar em todo rerun sem impactar a performance.
+    """
+    resultado: dict[str, Any] = {
+        "status": "ok",
+        "checks": [],
+        "timestamp": datetime.now().isoformat(),
+    }
+
+    for fn in [check_banco_existe, check_disco, check_backup_recente, check_wal_size]:
+        try:
+            c = fn()
+        except Exception as e:
+            c = _check(fn.__name__, "error", str(e))
+        resultado["checks"].append(c)
+        resultado["status"] = _pior(resultado["status"], c["status"])
+
+    return resultado
+
+
+def health_para_alertas() -> list:
+    """
+    Converte o resultado do health check em AlertaRH para uso no dashboard.
+
+    Integra o sistema de diagnóstico técnico (health.py) com o sistema de
+    alertas do RH (dashboard_alertas.py). Quando algum check crítico falha
+    (banco corrompido, disco cheio, backup vencido, tabela faltando), um
+    alerta CRÍTICO aparece automaticamente na Página Inicial.
+
+    Returns:
+        Lista de objetos AlertaRH prontos para injetar em gerar_todos_alertas().
+        Vazia se o sistema estiver saudável.
+
+    Exemplo de uso em dashboard_alertas.py:
+        from utils.health import health_para_alertas
+        self.alertas.extend(health_para_alertas())
+    """
+    try:
+        from utils.dashboard_alertas import AlertaRH
+    except Exception:
+        return []
+
+    saude = verificar_saude_sistema()
+    alertas = []
+
+    # Mapeamento: status do check → severidade do alerta
+    _SEV = {"error": "CRÍTICA", "warning": "ALTA"}
+    # Checks que justificam alerta imediato na Página Inicial
+    _CHECKS_CRITICOS = {
+        "check_banco_existe":  "Banco de dados não encontrado — sistema inoperante",
+        "check_integridade":   "Banco de dados corrompido — risco de perda de dados",
+        "check_tabelas":       "Tabelas críticas ausentes — execute as migrações",
+        "check_disco":         "Espaço em disco crítico — backups e uploads em risco",
+        "check_backup_recente":"Backup não realizado há mais de 48h — risco de perda",
+        "check_wal_size":      "Arquivo WAL do banco muito grande — otimização necessária",
+        "check_db_size":       "Banco de dados muito grande — considere arquivamento",
+    }
+
+    for check in saude.get("checks", []):
+        status = check.get("status", "ok")
+        nome   = check.get("nome", "")
+        msg    = check.get("mensagem", "")
+
+        if status == "ok" or nome not in _CHECKS_CRITICOS:
+            continue
+
+        severidade = _SEV.get(status, "MÉDIA")
+        descricao  = _CHECKS_CRITICOS[nome]
+        if msg and msg != descricao:
+            descricao = f"{descricao} — {msg}"
+
+        alertas.append(AlertaRH(
+            tipo=f"HEALTH_{nome.upper()}",
+            severidade=severidade,
+            titulo=f"⚙️ Sistema: {nome.replace('check_', '').replace('_', ' ').title()}",
+            descricao=descricao,
+            funcionario=None,
+            acao_sugerida=(
+                "Acesse ⚙️ Configurações e Backup → aba Saúde do Sistema "
+                "para diagnóstico completo."
+            ),
+        ))
+
+    return alertas
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RENDERIZAÇÃO STREAMLIT — painel visual completo
+# ─────────────────────────────────────────────────────────────────────────────
+
+def renderizar_painel_saude() -> None:
+    """
+    Renderiza o painel completo de saúde do sistema dentro de uma aba Streamlit.
+    Chame de dentro de aba_configuracoes() ou de uma aba dedicada.
+    """
+    try:
+        import streamlit as st
+    except ImportError:
+        return
+
+    st.subheader("🩺 Saúde do Sistema")
+    st.caption("Verificações automáticas de banco, backups, disco e performance.")
+
+    col_btn, col_ts = st.columns([1, 3])
+    with col_btn:
+        if st.button("🔄 Verificar agora", use_container_width=True,
+                     key="health_verificar"):
+            st.session_state["_health_resultado"] = verificar_saude_sistema()
+
+    resultado = st.session_state.get("_health_resultado")
+    if not resultado:
+        st.info("Clique em **Verificar agora** para executar os checks.")
+        return
+
+    with col_ts:
+        ts = resultado.get("timestamp", "")
+        if ts:
+            try:
+                dt = datetime.fromisoformat(ts)
+                st.caption(f"Última verificação: {dt.strftime('%d/%m/%Y %H:%M:%S')}")
+            except Exception:
+                pass
+
+    # Badge de status geral
+    status = resultado["status"]
+    badge = {"ok": "✅ Sistema saudável", "warning": "⚠️ Atenção necessária",
+             "error": "❌ Problemas críticos detectados"}.get(status, status)
+    if status == "ok":
+        st.success(badge)
+    elif status == "warning":
+        st.warning(badge)
+    else:
+        st.error(badge)
+
+    # Cards dos checks
+    icone_status = {"ok": "✅", "warning": "⚠️", "error": "❌"}
+    checks = resultado.get("checks", [])
+
+    col1, col2 = st.columns(2)
+    for i, check in enumerate(checks):
+        col = col1 if i % 2 == 0 else col2
+        with col:
+            icone = icone_status.get(check["status"], "❓")
+            cor   = {"ok": "success", "warning": "warning", "error": "error"
+                     }.get(check["status"], "info")
+            with st.container(border=True):
+                st.markdown(f"**{icone} {check['nome']}**")
+                st.caption(check["mensagem"])
+
+    # Resumo de mensagens de problema
+    mensagens = resultado.get("mensagens", [])
+    if mensagens:
+        with st.expander(f"📋 {len(mensagens)} problema(s) detalhados"):
+            for m in mensagens:
+                st.markdown(f"• {m}")

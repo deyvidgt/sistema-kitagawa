@@ -92,6 +92,9 @@ GRUPOS = {
         "📋 Escala",
         "🏖️ Férias",
         "📅 Feriados",
+        "✅ Aprovações",
+        "🔀 Organograma",
+        "📥 Importar Funcionários",
     ],
     "💰 Financeiro": [
         "📅 Fechamento de Mês",
@@ -100,7 +103,10 @@ GRUPOS = {
         "📊 Comparativo de Folha",
         "🏭 Custo por Equipe",
         "⏱️ Banco de Horas",
-        ],
+        "🎁 Benefícios VT/VA",
+        "📈 Previsão de Folha",
+        "📊 Relatório Executivo",
+    ],
     "🩺 RH": [
         "🩺 Atestados",
         "⚠️ Ocorrências",
@@ -112,6 +118,8 @@ GRUPOS = {
         "🔥 Burnout",
         "🎂 Aniversariantes",
         "💬 Alertas de Férias (WhatsApp)",
+        "📅 Agenda de Exames",
+        "⏰ Jornada 12x36",
     ],
     "📊 Análise": [
         "📊 Dashboard e Alertas",
@@ -120,6 +128,9 @@ GRUPOS = {
         # IA Avançada contém sub-abas: Faltas, Turnover, Sazonalidade, CID, Previsão ML
         "🤖 IA Avançada",
         "🤖 Previsão ML",
+        "💬 Chatbot RH",
+        "📊 KPIs de RH",
+        "🗺️ Heatmap de Absenteísmo",
     ],
     "🌾 Operacional": [
         "🌾 Período Operacional",
@@ -127,6 +138,26 @@ GRUPOS = {
         "💬 WhatsApp",
         "🚨 Convocação de Urgência",
         "🌿 Ambiental",
+    ],
+    "🚀 RH Estratégico": [
+        "🎯 Retenção Proativa",
+        "📊 Simulador de Reajuste",
+        "🛡️ Provisões Automáticas",
+        "🎯 Risco de Turnover",
+        "🏆 Cargos e Salários",
+        "⭐ Avaliação 360°",
+        "📋 PDI",
+        "📦 9-Box Matrix",
+        "🔮 Planejamento de Sucessão",
+        "🔄 Gestão de Contratos",
+    ],
+    "⚖️ Obrigações Legais": [
+        "📝 Contrato PDF",
+        "🏛️ e-Social XML",
+        "💼 DIRF",
+        "🏦 GFIP/SEFIP",
+        "💳 CNAB 240",
+        "♿ Cotas Sociais",
     ],
     "⚙️ Sistema": [
         # Configurações contém sub-aba: Recuperação de Emergência
@@ -136,6 +167,7 @@ GRUPOS = {
         "🧮 Regras de Cálculo",
         "📋 Tabelas INSS e IRRF",
         "❓ Perguntas Frequentes",
+        "💾 Gerenciar Backups",
     ],
 }
 
@@ -186,11 +218,46 @@ _SECAO_PARA_ARQUIVO = {
     "📋 Tabelas INSS e IRRF":       "Tabelas_INSS_e_IRRF.md",
     "❓ Perguntas Frequentes":      "Perguntas_Frequentes.md",
     "🌾 Período Operacional":        "Período_Operacional.md",
-    # Novos módulos
+    # Novos módulos SST
     "🚗 CNH":                        "CNH.md",
     "📋 Ordem de Serviço":           "Ordem_de_Serviço.md",
     "🏦 Guia do FGTS":              "Guia_do_FGTS.md",
     "🌿 Ambiental":                  "Ambiental.md",
+    # Colaboradores novos
+    "✅ Aprovações":                  "Aprovacoes.md",
+    "🔀 Organograma":                "Organograma.md",
+    "📥 Importar Funcionários":      "Importar_Funcionarios.md",
+    # Financeiro novos
+    "🎁 Benefícios VT/VA":           "Beneficios_VT_VA.md",
+    "📈 Previsão de Folha":          "Previsao_de_Folha.md",
+    "📊 Relatório Executivo":        "Relatorio_Executivo.md",
+    # RH novos
+    "📅 Agenda de Exames":           "Agenda_Exames.md",
+    "⏰ Jornada 12x36":              "Jornada_12x36.md",
+    # Análise novos
+    "💬 Chatbot RH":                 "Chatbot_RH.md",
+    "📊 KPIs de RH":                 "KPIs_de_RH.md",
+    "🗺️ Heatmap de Absenteísmo":     "Heatmap_Absenteismo.md",
+    # RH Estratégico
+    "🎯 Retenção Proativa":          "Retencao_Proativa.md",
+    "📊 Simulador de Reajuste":      "Simulador_Reajuste.md",
+    "🛡️ Provisões Automáticas":      "Provisoes_Automaticas.md",
+    "🎯 Risco de Turnover":          "Risco_de_Turnover.md",
+    "🏆 Cargos e Salários":          "Cargos_e_Salarios.md",
+    "⭐ Avaliação 360°":             "Avaliacao_360.md",
+    "📋 PDI":                        "PDI.md",
+    "📦 9-Box Matrix":               "Nine_Box.md",
+    "🔮 Planejamento de Sucessão":   "Planejamento_Sucessao.md",
+    "🔄 Gestão de Contratos":        "Gestao_de_Contratos.md",
+    # Obrigações Legais
+    "📝 Contrato PDF":               "Contrato_PDF.md",
+    "🏛️ e-Social XML":               "eSocial_XML.md",
+    "💼 DIRF":                       "DIRF.md",
+    "🏦 GFIP/SEFIP":                 "GFIP_SEFIP.md",
+    "💳 CNAB 240":                   "CNAB_240.md",
+    "♿ Cotas Sociais":               "Cotas_Sociais.md",
+    # Sistema novo
+    "💾 Gerenciar Backups":          "Gerenciar_Backups.md",
 }
 
 # Carrega todos os conteúdos uma única vez na importação do módulo.

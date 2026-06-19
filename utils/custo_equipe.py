@@ -418,7 +418,7 @@ def _exportar_pdf(df_resumo: pd.DataFrame, meses: int = 3) -> bytes:
     pdf.cell(0, 8, "Relatório de Custo por Equipe", ln=True)
     pdf.set_font("Helvetica", "", 9)
     pdf.set_xy(10, 18)
-    pdf.cell(0, 5, f"Período: últimos {meses} meses — gerado em {date.today().strftime('%d/%m/%Y')}", ln=True)
+    pdf.cell(0, 5, f"Periodo: ultimos {meses} meses - gerado em {date.today().strftime('%d/%m/%Y')}", ln=True)
     pdf.set_text_color(0, 0, 0)
     pdf.ln(8)
 
@@ -489,7 +489,7 @@ def _exportar_pdf(df_resumo: pd.DataFrame, meses: int = 3) -> bytes:
     pdf.ln(6)
     pdf.set_font("Helvetica", "I", 7)
     pdf.set_text_color(120, 120, 120)
-    pdf.cell(0, 5, "Sistema Kitagawa — relatório gerado automaticamente. Valores calculados com base nos registros de ponto e salários cadastrados.", ln=True)
+    pdf.cell(0, 5, "Sistema Kitagawa - relatorio gerado automaticamente. Valores calculados com base nos registros de ponto e salarios cadastrados.", ln=True)
 
     return bytes(pdf.output())
 

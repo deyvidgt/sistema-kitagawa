@@ -1,0 +1,508 @@
+# -*- coding: utf-8 -*-
+"""
+api/main.py — REST API para o Sistema Kitagawa
+================================================
+Expõe dados do banco SQLite via HTTP/JSON.
+
+Iniciar:
+    cd programa
+    uvicorn api.main:app --host 0.0.0.0 --port 8001
+
+Autenticação:
+    Header: X-API-Key <chave>
+    Padrão dev: "kitagawa-dev-key"
+    Produção: defina a variável de ambiente KITAGAWA_API_KEY
+
+Endpoints:
+    GET /health
+    GET /funcionarios
+    GET /funcionarios/{nome}/ponto?mes=YYYY-MM
+    GET /funcionarios/{nome}/banco_horas
+    GET /funcionarios/{nome}/ferias
+    GET /relatorios/fechamento?mes=YYYY-MM
+    GET /alertas/compliance
+"""
+from __future__ import annotations
+
+import os
+import sys
+import logging
+import time
+import uuid
+from datetime import date, datetime
+from typing import Optional, List, Dict, Any
+
+# Garante que utils/ esteja acessível a partir de api/
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
+try:
+    from fastapi import FastAPI, HTTPException, Depends, Query, Request, Response
+    from fastapi.security import APIKeyHeader
+    from fastapi.middleware.cors import CORSMiddleware
+    from pydantic import BaseModel
+except ImportError:
+    raise ImportError(
+        "FastAPI não instalado. Execute: pip install fastapi uvicorn"
+    )
+
+try:
+    from utils.db import get_connection
+except ImportError:
+    from db import get_connection
+
+logger = logging.getLogger(__name__)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# APLICAÇÃO
+# ─────────────────────────────────────────────────────────────────────────────
+
+app = FastAPI(
+    title="Sistema Kitagawa API",
+    description="API REST para integração com o Sistema Kitagawa de RH/SST",
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+_CORS_ORIGINS = [o.strip() for o in os.environ.get("KITAGAWA_CORS_ORIGINS", "").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_CORS_ORIGINS or ["*"],
+    allow_credentials=bool(_CORS_ORIGINS),   # credentials only when origins are explicit
+    allow_methods=["GET"],
+    allow_headers=["X-API-Key"],
+)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# REQUEST LOGGING MIDDLEWARE
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.middleware("http")
+async def _log_requests(request: Request, call_next):
+    req_id = str(uuid.uuid4())[:8]
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    ms = round((time.perf_counter() - t0) * 1000, 1)
+    logger.info(
+        "api %s %s %s %dms id=%s",
+        request.method, request.url.path,
+        response.status_code, ms, req_id,
+    )
+    response.headers["X-Request-ID"] = req_id
+    response.headers["X-Response-Time"] = f"{ms}ms"
+    return response
+
+# ─────────────────────────────────────────────────────────────────────────────
+# STARTUP
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.on_event("startup")
+def _startup() -> None:
+    key = os.environ.get("KITAGAWA_API_KEY", "")
+    if not key or key == "kitagawa-dev-key":
+        logger.warning(
+            "⚠️  KITAGAWA_API_KEY não configurada ou usando chave padrão de desenvolvimento. "
+            "Defina a variável de ambiente KITAGAWA_API_KEY antes de publicar em produção."
+        )
+
+# ─────────────────────────────────────────────────────────────────────────────
+# AUTENTICAÇÃO
+# ─────────────────────────────────────────────────────────────────────────────
+
+_API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+_NOME_RE = __import__("re").compile(r"^[A-ZÀ-Ú][A-ZÀ-Ú\s]{1,118}[A-ZÀ-Ú]$")
+
+
+def _verify_api_key(api_key: Optional[str] = Depends(_API_KEY_HEADER)) -> str:
+    expected = os.environ.get("KITAGAWA_API_KEY", "kitagawa-dev-key")
+    if not api_key or api_key != expected:
+        raise HTTPException(status_code=401, detail="Chave de API inválida ou ausente.")
+    return api_key
+
+
+def _validar_nome(nome: str) -> str:
+    """Valida e normaliza o parâmetro de nome de funcionário."""
+    nome = nome.strip()
+    if not nome or len(nome) < 3 or len(nome) > 120:
+        raise HTTPException(status_code=422, detail="Nome inválido: deve ter entre 3 e 120 caracteres.")
+    return nome
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# HELPERS
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _row_to_dict(cursor, row) -> dict:
+    if not cursor.description:
+        return {}
+    return {col[0]: row[i] for i, col in enumerate(cursor.description)}
+
+
+def _fmt_date(d: Optional[str]) -> Optional[str]:
+    if not d:
+        return None
+    try:
+        return datetime.strptime(d[:10], "%Y-%m-%d").strftime("%d/%m/%Y")
+    except Exception:
+        return d
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ENDPOINTS
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/health", tags=["Sistema"])
+def health(_: str = Depends(_verify_api_key)):
+    """Verifica status da API e versão do schema."""
+    try:
+        with get_connection() as conn:
+            versao = conn.execute(
+                "SELECT MAX(versao) FROM schema_version"
+            ).fetchone()[0] or "desconhecida"
+    except Exception:
+        versao = "desconhecida"
+    return {"status": "ok", "version": "1.0.0", "schema": versao}
+
+
+@app.get("/funcionarios", tags=["Funcionários"])
+def listar_funcionarios(_: str = Depends(_verify_api_key)) -> List[dict]:
+    """Lista funcionários ativos com dados básicos."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT nome, COALESCE(cargo, funcao, '') as cargo,
+                   COALESCE(equipe, '') as equipe,
+                   COALESCE(status, 'ativo') as status,
+                   COALESCE(data_admissao, '') as data_admissao,
+                   COALESCE(CAST(salario_base AS TEXT), '0') as salario_base
+            FROM funcionarios
+            WHERE status NOT IN ('DEMITIDO', 'INATIVO')
+            ORDER BY nome
+            """
+        ).fetchall()
+    return [
+        {
+            "nome": r[0], "cargo": r[1], "equipe": r[2],
+            "status": r[3], "data_admissao": _fmt_date(r[4]),
+            "salario_base": float(r[5] or 0),
+        }
+        for r in rows
+    ]
+
+
+@app.get("/funcionarios/{nome}/ponto", tags=["Ponto"])
+def ponto_funcionario(
+    nome: str,
+    mes: str = Query(..., description="Mês no formato YYYY-MM"),
+    _: str = Depends(_verify_api_key),
+) -> List[dict]:
+    """Registros de ponto de um funcionário em determinado mês."""
+    nome = _validar_nome(nome)
+    try:
+        datetime.strptime(mes, "%Y-%m")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Parâmetro 'mes' deve estar no formato YYYY-MM.")
+
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT data, entrada, saida,
+                   COALESCE(normal, 0) as normal,
+                   COALESCE(extra_50, 0) as extra_50,
+                   COALESCE(extra_100, 0) as extra_100,
+                   COALESCE(total_horas, 0) as total_horas
+            FROM registros
+            WHERE nome = ? AND strftime('%Y-%m', data) = ?
+            ORDER BY data
+            """,
+            (nome, mes),
+        ).fetchall()
+
+    return [
+        {
+            "data": r[0], "data_br": _fmt_date(r[0]),
+            "entrada": r[1], "saida": r[2],
+            "normal": r[3], "extra_50": r[4],
+            "extra_100": r[5], "total_horas": r[6],
+        }
+        for r in rows
+    ]
+
+
+@app.get("/funcionarios/{nome}/banco_horas", tags=["Banco de Horas"])
+def banco_horas_funcionario(
+    nome: str,
+    _: str = Depends(_verify_api_key),
+) -> dict:
+    """Saldo atual de banco de horas de um funcionário."""
+    nome = _validar_nome(nome)
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT
+              COALESCE(SUM(CASE WHEN tipo='CREDITO' THEN horas ELSE 0 END), 0)
+            - COALESCE(SUM(CASE WHEN tipo='DEBITO'  THEN horas ELSE 0 END), 0)
+            FROM banco_horas WHERE nome_funcionario = ?
+            """,
+            (nome,),
+        ).fetchone()
+    saldo = round(float(row[0]) if row else 0.0, 2)
+    return {
+        "funcionario": nome,
+        "saldo_horas": saldo,
+        "saldo_label": f"{'crédito' if saldo >= 0 else 'débito'} de {abs(saldo):.2f}h",
+    }
+
+
+@app.get("/funcionarios/{nome}/ferias", tags=["Férias"])
+def ferias_funcionario(
+    nome: str,
+    _: str = Depends(_verify_api_key),
+) -> List[dict]:
+    """Férias agendadas de um funcionário."""
+    nome = _validar_nome(nome)
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT data_inicio, data_fim, observacao, aprovado_por
+            FROM ferias WHERE nome_funcionario = ?
+            ORDER BY data_inicio
+            """,
+            (nome,),
+        ).fetchall()
+    return [
+        {
+            "data_inicio": r[0], "data_inicio_br": _fmt_date(r[0]),
+            "data_fim": r[1], "data_fim_br": _fmt_date(r[1]),
+            "observacao": r[2] or "", "aprovado_por": r[3] or "",
+        }
+        for r in rows
+    ]
+
+
+@app.get("/relatorios/fechamento", tags=["Relatórios"])
+def fechamento_mensal(
+    mes: str = Query(..., description="Mês no formato YYYY-MM"),
+    _: str = Depends(_verify_api_key),
+) -> List[dict]:
+    """Resumo de horas mensais por funcionário."""
+    try:
+        datetime.strptime(mes, "%Y-%m")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Parâmetro 'mes' deve estar no formato YYYY-MM.")
+
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT nome,
+                   ROUND(SUM(COALESCE(normal, 0)), 2)    as normal,
+                   ROUND(SUM(COALESCE(extra_50, 0)), 2)  as extra_50,
+                   ROUND(SUM(COALESCE(extra_100, 0)), 2) as extra_100,
+                   ROUND(SUM(COALESCE(total_horas, 0)), 2) as total
+            FROM registros
+            WHERE strftime('%Y-%m', data) = ?
+            GROUP BY nome
+            ORDER BY nome
+            """,
+            (mes,),
+        ).fetchall()
+    return [
+        {
+            "funcionario": r[0],
+            "mes": mes,
+            "horas_normais": r[1],
+            "horas_extra_50": r[2],
+            "horas_extra_100": r[3],
+            "total_horas": r[4],
+        }
+        for r in rows
+    ]
+
+
+@app.get("/alertas/compliance", tags=["Compliance"])
+def alertas_compliance(_: str = Depends(_verify_api_key)) -> dict:
+    """Resumo de pendências de compliance: CNH, NR, EPI."""
+    hoje = str(date.today())
+    resultado: dict = {}
+
+    with get_connection() as conn:
+        # CNH vencidas
+        try:
+            n = conn.execute(
+                "SELECT COUNT(*) FROM cnh_funcionarios WHERE validade < ? AND validade != ''",
+                (hoje,),
+            ).fetchone()[0]
+            resultado["cnh_vencidas"] = n
+        except Exception:
+            resultado["cnh_vencidas"] = None
+
+        # NR vencidos
+        try:
+            n = conn.execute(
+                "SELECT COUNT(*) FROM cursos_nr WHERE data_vencimento < ? AND ativo=1",
+                (hoje,),
+            ).fetchone()[0]
+            resultado["nr_vencidos"] = n
+        except Exception:
+            resultado["nr_vencidos"] = None
+
+        # EPI CA vencidos
+        try:
+            n = conn.execute(
+                "SELECT COUNT(*) FROM epis WHERE ca_validade < ? AND ativo=1 AND ca_validade != ''",
+                (hoje,),
+            ).fetchone()[0]
+            resultado["epi_ca_vencidos"] = n
+        except Exception:
+            resultado["epi_ca_vencidos"] = None
+
+    total = sum(v for v in resultado.values() if v is not None)
+    resultado["total_pendencias"] = total
+    resultado["status"] = "ok" if total == 0 else "pendencias"
+    resultado["data_verificacao"] = hoje
+    return resultado
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# WEBHOOKS — configuração e disparo
+# ─────────────────────────────────────────────────────────────────────────────
+
+_DDL_WEBHOOKS = """
+CREATE TABLE IF NOT EXISTS webhooks_config (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome        TEXT NOT NULL UNIQUE,
+    url         TEXT NOT NULL,
+    evento      TEXT NOT NULL,
+    ativo       INTEGER DEFAULT 1,
+    secret      TEXT DEFAULT '',
+    criado_em   TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS webhooks_log (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    webhook_id      INTEGER,
+    evento          TEXT NOT NULL,
+    payload_json    TEXT DEFAULT '{}',
+    status_code     INTEGER,
+    resposta        TEXT DEFAULT '',
+    criado_em       TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+"""
+
+
+def _garantir_webhooks() -> None:
+    try:
+        with get_connection() as conn:
+            conn.executescript(_DDL_WEBHOOKS)
+    except Exception:
+        pass
+
+
+class WebhookConfig(BaseModel):
+    nome:   str
+    url:    str
+    evento: str
+    secret: str = ""
+
+
+@app.post("/webhooks", tags=["Webhooks"])
+async def cadastrar_webhook(cfg: WebhookConfig, _key: str = Depends(_verify_api_key)):
+    """Cadastra um novo endpoint de webhook."""
+    _garantir_webhooks()
+    try:
+        with get_connection() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO webhooks_config (nome, url, evento, secret) VALUES (?,?,?,?)",
+                (cfg.nome, cfg.url, cfg.evento, cfg.secret),
+            )
+        return {"status": "ok", "mensagem": f"Webhook '{cfg.nome}' cadastrado."}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/webhooks", tags=["Webhooks"])
+async def listar_webhooks(_key: str = Depends(_verify_api_key)):
+    """Lista todos os webhooks configurados."""
+    _garantir_webhooks()
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT id, nome, url, evento, ativo, criado_em FROM webhooks_config"
+            ).fetchall()
+        return [{"id": r[0], "nome": r[1], "url": r[2],
+                 "evento": r[3], "ativo": bool(r[4]), "criado_em": r[5]}
+                for r in rows]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/webhooks/{webhook_id}", tags=["Webhooks"])
+async def remover_webhook(webhook_id: int, _key: str = Depends(_verify_api_key)):
+    """Remove um webhook pelo ID."""
+    try:
+        with get_connection() as conn:
+            conn.execute("DELETE FROM webhooks_config WHERE id=?", (webhook_id,))
+        return {"status": "ok"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+async def _disparar_webhooks(evento: str, payload: dict) -> None:
+    """Dispara webhooks assíncronos para o evento dado."""
+    import httpx, json
+    _garantir_webhooks()
+    try:
+        with get_connection() as conn:
+            whs = conn.execute(
+                "SELECT id, url, secret FROM webhooks_config WHERE evento=? AND ativo=1",
+                (evento,),
+            ).fetchall()
+    except Exception:
+        return
+
+    for wh_id, url, secret in whs:
+        import hmac, hashlib
+        payload_str = json.dumps(payload, ensure_ascii=False, default=str)
+        headers = {"Content-Type": "application/json", "X-Kitagawa-Event": evento}
+        if secret:
+            sig = hmac.new(secret.encode(), payload_str.encode(), hashlib.sha256).hexdigest()
+            headers["X-Kitagawa-Signature"] = f"sha256={sig}"
+        status_code = 0
+        resposta    = ""
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                r = await client.post(url, content=payload_str, headers=headers)
+                status_code = r.status_code
+                resposta    = r.text[:500]
+        except Exception as ex:
+            resposta = str(ex)
+        try:
+            with get_connection() as conn:
+                conn.execute(
+                    "INSERT INTO webhooks_log (webhook_id, evento, payload_json, status_code, resposta) VALUES (?,?,?,?,?)",
+                    (wh_id, evento, payload_str, status_code, resposta),
+                )
+        except Exception:
+            pass
+
+
+@app.post("/webhooks/disparar/{evento}", tags=["Webhooks"])
+async def disparar_evento(evento: str, payload: dict, _key: str = Depends(_verify_api_key)):
+    """Dispara manualmente um evento para todos os webhooks registrados."""
+    await _disparar_webhooks(evento, payload)
+    return {"status": "ok", "evento": evento}
+
+
+@app.get("/webhooks/log", tags=["Webhooks"])
+async def log_webhooks(_key: str = Depends(_verify_api_key)):
+    """Retorna os últimos 100 registros de disparo de webhooks."""
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT evento, status_code, resposta, criado_em FROM webhooks_log ORDER BY id DESC LIMIT 100"
+            ).fetchall()
+        return [{"evento": r[0], "status": r[1], "resposta": r[2], "em": r[3]} for r in rows]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

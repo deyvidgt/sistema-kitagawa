@@ -1,0 +1,27 @@
+# ============================================================================
+# requirements-dev.txt — Dependências de desenvolvimento e testes
+# ============================================================================
+# Instale separado do ambiente de produção:
+#   pip install -r requirements-dev.txt
+#
+# NÃO inclua estas dependências em requirements.txt —
+# elas não são necessárias para rodar o sistema em produção.
+# ============================================================================
+
+# Inclui todas as dependências de produção
+-r requirements.txt
+
+# ── Testes ────────────────────────────────────────────────────────────────────
+pytest==8.3.5
+pytest-cov==5.0.0          # cobertura de testes: pytest --cov=utils --cov-report=html
+pytest-mock==3.14.0        # simplifica criação de mocks nos testes
+pytest-xdist==3.6.1        # execução paralela: pytest -n auto
+
+# ── Qualidade de Código ───────────────────────────────────────────────────────
+ruff==0.4.7                # linter + formatter ultrarrápido (substitui flake8+isort+black)
+mypy==1.10.0               # type checking estático
+
+# ── Desenvolvimento ───────────────────────────────────────────────────────────
+ipython==8.25.0            # REPL interativo para explorar o banco e testar funções
+plotly>=5.24.1              # gráficos interativos — obrigatório para testes de dashboard
+reportlab

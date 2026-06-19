@@ -1,0 +1,831 @@
+# -*- coding: utf-8 -*-
+"""
+utils/calculos_trabalhistas.py
+================================
+Funções puras de cálculo trabalhista extraídas de decimo_terceiro.py.
+Não importa streamlit — testáveis isoladamente.
+
+Cobre:
+  - calcular_inss()
+  - calcular_decimo_terceiro()
+  - calcular_ferias_proporcionais()
+  - calcular_aviso_previo()
+  - calcular_rescisao()
+  - calcular_provisoes_mensais()
+  - _verbas_por_tipo()
+
+Uso:
+    from utils.calculos_trabalhistas import calcular_rescisao, calcular_decimo_terceiro
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date, datetime
+from typing import Optional
+
+import pandas as pd
+
+try:
+    from utils.formatadores import MESES_PT
+except ImportError:
+    from formatadores import MESES_PT
+try:
+    from utils.calculos import JORNADA_MENSAL, calcular_valor_hora
+except ImportError:
+    from calculos import JORNADA_MENSAL, calcular_valor_hora
+
+try:
+    from utils.constantes_trabalhistas import (
+        SALARIO_MINIMO, JORNADA_MENSAL, FGTS_ALIQUOTA,
+        ADICIONAL_NOTURNO, MULTIPLICADOR_HE_50, MULTIPLICADOR_HE_100,
+    )
+except ImportError:
+    from constantes_trabalhistas import (
+        SALARIO_MINIMO, JORNADA_MENSAL, FGTS_ALIQUOTA,
+        ADICIONAL_NOTURNO, MULTIPLICADOR_HE_50, MULTIPLICADOR_HE_100,
+    )
+
+logger = logging.getLogger(__name__)
+
+def _carregar_tabela_inss():
+    """Lê faixas e teto do tabelas_legais.json. Fallback embutido se arquivo ausente."""
+    try:
+        import json
+        from config import Config
+        _path = Config.paths.ROOT_DIR / "tabelas_legais.json"
+        with open(_path, encoding="utf-8") as _f:
+            _tab = json.load(_f)
+        faixas = [(f["teto"], f["aliquota"]) for f in _tab["inss"]["faixas"]]
+        teto   = _tab["inss"]["teto_contribuicao"]
+        return faixas, teto
+    except Exception:
+        # Fallback 2026 embutido caso o arquivo não seja encontrado
+        # Portaria Interministerial MPS/MF nº 13, de 09/01/2026
+        return [
+            (1_621.00, 0.075),
+            (2_902.84, 0.09),
+            (4_354.27, 0.12),
+            (8_475.55, 0.14),
+        ], 8_475.55
+
+_FAIXAS_INSS, _TETO_INSS = _carregar_tabela_inss()
+
+
+def calcular_inss(salario_bruto: float) -> float:
+    """
+    Calcula INSS pelo regime progressivo (tabela vigente carregada de tabelas_legais.json).
+    2026: até R$1.621,00 → 7,5% | R$1.621,01–R$2.902,84 → 9% |
+          R$2.902,85–R$4.354,27 → 12% | R$4.354,28–R$8.475,55 → 14%
+    (Portaria Interministerial MPS/MF nº 13, de 09/01/2026)
+
+    O teto de contribuição é respeitado pelo próprio loop: quando salario_bruto > _TETO_INSS
+    a última faixa usa min(salario_bruto, _TETO_INSS) — qualquer valor acima do teto não
+    entra na base de cálculo. Não é necessário um min() externo, e usar _TETO_INSS * 0.14
+    como cap era conceitualmente errado (R$1.186 vs teto real ≈ R$908).
+    ✅ FIX: removido `min(inss, _TETO_INSS * 0.14)` — o cap é derivado do loop,
+    idêntico ao cálculo da Previdência Social.
+    """
+    if salario_bruto <= 0:
+        return 0.0
+    inss = 0.0
+    anterior = 0.0
+    for teto, aliq in _FAIXAS_INSS:
+        if salario_bruto <= anterior:
+            break
+        base = min(salario_bruto, teto) - anterior
+        inss += base * aliq
+        anterior = teto
+    return round(inss, 2)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# HELPERS DE DATA
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _anos_meses_dias(admissao: date, referencia: date) -> tuple[int, int, int]:
+    """Retorna (anos, meses_restantes, dias_restantes) entre duas datas.
+
+    ✅ FIX: implementação anterior usava `// 365` e `// 30` — imprecisa em anos
+    bissextos (366 dias) e em meses com diferentes comprimentos (28–31 dias).
+    Ex.: admissão 01/03/2023, ref 01/03/2025 = 2 anos exatos, mas 730 // 365 = 2
+    enquanto 01/01/2024–31/12/2024 tem 366 dias (bissexto), deslocando o cálculo.
+    Agora usa relativedelta (mesma lib de ferias.py) para resultado exato.
+    """
+    try:
+        from dateutil.relativedelta import relativedelta
+        rd = relativedelta(referencia, admissao)
+        return rd.years, rd.months, rd.days
+    except ImportError:
+        # Fallback para ambientes sem dateutil (mantém comportamento anterior)
+        delta_dias = (referencia - admissao).days
+        anos = delta_dias // 365
+        restante = delta_dias % 365
+        meses = restante // 30
+        dias = restante % 30
+        return anos, meses, dias
+
+
+def _meses_trabalhados_no_ano(admissao: date, referencia: date) -> int:
+    """
+    Meses que contam para o 13º no ano da referência.
+    Regra CLT: mês com >= 15 dias trabalhados = mês cheio.
+    """
+    from datetime import timedelta as _td  # ✅ FIX: stdlib timedelta, não pd.Timedelta
+    ano_ref = referencia.year
+
+    # ✅ FIX BUG: se a admissão for posterior ao ano de referência, o funcionário
+    # ainda não estava empregado — retorna 0 meses imediatamente.
+    if admissao.year > ano_ref:
+        return 0
+
+    inicio_contagem = date(ano_ref, 1, 1)
+    if admissao.year == ano_ref:
+        inicio_contagem = admissao
+    # ✅ FIX: expandir referencia até o último dia do seu mês.
+    # Antes, referencia=01/12 fazia dezembro contar apenas 1 dia (<15) → 13º errava 1 avo.
+    # Com a expansão, referencia=01/12 equivale a 31/12 para fins de contagem.
+    import calendar as _cal
+    _ultimo_dia_ref = _cal.monthrange(ano_ref, referencia.month)[1]
+    fim_contagem = date(ano_ref, referencia.month, _ultimo_dia_ref)
+
+    meses = 0
+    for m in range(1, 13):
+        if date(ano_ref, m, 1) > fim_contagem:
+            break
+        primeiro = date(ano_ref, m, 1)
+        if m == 12:
+            ultimo = date(ano_ref, 12, 31)
+        else:
+            # ✅ FIX: pd.Timedelta retornava pd.Timestamp em vez de date,
+            # exigindo o isinstance() workaround na linha seguinte.
+            # timedelta da stdlib retorna date diretamente — sem conversão.
+            ultimo = date(ano_ref, m + 1, 1) - _td(days=1)
+
+        # Quantos dias do funcionário estão neste mês
+        inicio_mes = max(primeiro, inicio_contagem)
+        fim_mes = min(ultimo, fim_contagem)
+        if fim_mes >= inicio_mes:
+            dias_no_mes = (fim_mes - inicio_mes).days + 1
+            if dias_no_mes >= 15:
+                meses += 1
+    return meses
+
+
+def _meses_aquisitivos_ferias(admissao: date, referencia: date) -> tuple[int, int]:
+    """
+    Retorna (meses_aquisitivos_no_periodo_atual, periodos_completos).
+    Período aquisitivo = 12 meses a partir da admissão.
+    """
+    # ✅ FIX: admissão futura ou erro de digitação causava delta negativo → dias/valores
+    # negativos de férias sem nenhum erro visível. Guard explícito evita o crash silencioso.
+    if admissao > referencia:
+        return 0, 0
+    delta_total_meses = (referencia.year - admissao.year) * 12 + (referencia.month - admissao.month)
+    if referencia.day < admissao.day:
+        delta_total_meses -= 1
+    periodos_completos = delta_total_meses // 12
+    meses_no_periodo = delta_total_meses % 12
+    return meses_no_periodo, periodos_completos
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. 13º SALÁRIO
+# ─────────────────────────────────────────────────────────────────────────────
+
+def calcular_decimo_terceiro(
+    salario_base: float,
+    admissao: date,
+    referencia: Optional[date] = None,
+    ano: Optional[int] = None,
+) -> dict:
+    """
+    Calcula 13º salário com base na legislação vigente.
+
+    Lei 4.090/62 + Lei 4.749/65:
+      - Valor bruto  = salário_base × (meses / 12)
+      - 1ª parcela   = 50% do salário base (paga até 30/nov)
+      - 2ª parcela   = bruto − 1ª parcela − INSS − (IRRF se aplicável)
+      - INSS incide sobre a 2ª parcela pelo regime progressivo
+
+    Args:
+        salario_base: Salário base mensal
+        admissao: Data de admissão
+        referencia: Data de referência (padrão: hoje)
+        ano: Ano do 13º (padrão: ano da referência)
+
+    Returns:
+        dict com todos os valores e metadados do cálculo
+    """
+    if referencia is None:
+        referencia = date.today()
+    if ano is None:
+        ano = referencia.year
+
+    # ✅ Validação: salário negativo retornaria 13º negativo
+    if salario_base < 0:
+        raise ValueError(f"Salário base não pode ser negativo: {salario_base}")
+
+    meses = _meses_trabalhados_no_ano(admissao, referencia)
+    meses = max(0, min(meses, 12))
+
+    bruto = round(salario_base * meses / 12, 2)
+    # ✅ FIX BUG: 1ª parcela = 50% do bruto PROPORCIONAL (não do salário base integral).
+    # Lei 4.749/65 art. 2º: adiantamento de "metade do 13º salário" — ou seja, metade
+    # do valor já calculado proporcionalmente. Usar salario_base * 0.5 superestimava
+    # a 1ª parcela para admitidos no meio do ano, tornando segunda_parcela_bruta negativa
+    # e liquido_total maior que o bruto (ex.: 4 meses → bruto=R$1.000, parcela=R$1.500).
+    primeira_parcela = round(bruto * 0.5, 2)
+    segunda_parcela_bruta = round(bruto - primeira_parcela, 2)
+    segunda_parcela_bruta = max(0, segunda_parcela_bruta)
+
+    inss_13 = calcular_inss(bruto)
+    irrf_13 = calcular_irrf(bruto, deducao_inss=inss_13)
+    segunda_parcela_liquida = round(segunda_parcela_bruta - inss_13 - irrf_13["irrf"], 2)
+    segunda_parcela_liquida = max(0, segunda_parcela_liquida)
+
+    liquido_total = round(primeira_parcela + segunda_parcela_liquida, 2)
+
+    return {
+        "ano":                    ano,
+        "meses_computados":       meses,
+        "salario_base":           salario_base,
+        "valor_bruto":            bruto,
+        "primeira_parcela":       primeira_parcela,
+        "segunda_parcela_bruta":  segunda_parcela_bruta,
+        "inss_13":                inss_13,
+        "irrf_13":                irrf_13["irrf"],
+        "irrf_13_detalhes":       irrf_13,
+        "segunda_parcela_liquida":segunda_parcela_liquida,
+        "liquido_total":          liquido_total,
+        "proporcional":           meses < 12,
+        "fracao":                 f"{meses}/12",
+        "referencia":             referencia,
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. FÉRIAS PROPORCIONAIS
+# ─────────────────────────────────────────────────────────────────────────────
+
+def calcular_ferias_proporcionais(
+    salario_base: float,
+    admissao: date,
+    referencia: Optional[date] = None,
+) -> dict:
+    """
+    Calcula férias proporcionais + 1/3 constitucional.
+
+    CLT art. 146:
+      - Direito = 2,5 dias por mês aquisitivo (máx 30 dias)
+      - Valor   = (salário_base / 30) × dias_direito × (4/3)
+                = férias + 1/3 constitucional
+    CLT art. 147:
+      - Férias vencidas = período aquisitivo completo não gozado
+    """
+    if referencia is None:
+        referencia = date.today()
+
+    # ✅ Validações de entrada: salário negativo retornaria férias negativas;
+    # admissão futura retornaria meses negativos em _meses_aquisitivos_ferias.
+    if salario_base < 0:
+        raise ValueError(f"Salário base não pode ser negativo: {salario_base}")
+
+    meses_prop, periodos_completos = _meses_aquisitivos_ferias(admissao, referencia)
+    dias_proporcional = min(meses_prop * 2.5, 30.0)
+    dias_vencidas = periodos_completos * 30.0  # períodos anteriores não gozados (CONSERVADOR)
+
+    valor_dia = salario_base / 30
+    valor_proporcional_base = round(valor_dia * dias_proporcional, 2)
+    valor_um_terco_prop     = round(valor_proporcional_base / 3, 2)
+    valor_proporcional_total = round(valor_proporcional_base + valor_um_terco_prop, 2)
+
+    valor_vencidas_base  = round(valor_dia * dias_vencidas, 2)
+    valor_um_terco_venc  = round(valor_vencidas_base / 3, 2)
+    valor_vencidas_total = round(valor_vencidas_base + valor_um_terco_venc, 2)
+
+    total_ferias = round(valor_proporcional_total + valor_vencidas_total, 2)
+
+    anos, meses_r, _ = _anos_meses_dias(admissao, referencia)
+    tempo_casa = f"{anos} ano(s) e {meses_r} mês(es)"
+
+    return {
+        "admissao":                admissao,
+        "referencia":              referencia,
+        "tempo_casa":              tempo_casa,
+        "periodos_completos":      periodos_completos,
+        "meses_proporcional":      meses_prop,
+        "dias_proporcional":       round(dias_proporcional, 1),
+        "dias_vencidas":           round(dias_vencidas, 1),
+        "valor_proporcional_base": valor_proporcional_base,
+        "valor_um_terco_prop":     valor_um_terco_prop,
+        "valor_proporcional_total":valor_proporcional_total,
+        "valor_vencidas_base":     valor_vencidas_base,
+        "valor_um_terco_venc":     valor_um_terco_venc,
+        "valor_vencidas_total":    valor_vencidas_total,
+        "total_ferias":            total_ferias,
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. AVISO PRÉVIO
+# ─────────────────────────────────────────────────────────────────────────────
+
+def calcular_aviso_previo(
+    salario_base: float,
+    admissao: date,
+    referencia: Optional[date] = None,
+    tipo: str = "trabalhado",   # "trabalhado" | "indenizado"
+) -> dict:
+    """
+    Calcula aviso prévio conforme Lei 12.506/2011.
+
+    Lei 12.506/2011:
+      - Base: 30 dias
+      - Acréscimo: 3 dias por ano completo de serviço (máx 60 dias extras → total máx 90 dias)
+
+    Args:
+        tipo: "trabalhado"  → funcionário cumpre o período
+              "indenizado"  → empresa paga sem trabalho
+    """
+    if referencia is None:
+        referencia = date.today()
+
+    # ✅ Validação: salário negativo retornaria aviso prévio negativo
+    if salario_base < 0:
+        raise ValueError(f"Salário base não pode ser negativo: {salario_base}")
+
+    # ✅ FIX: // 365 subestimava anos em anos bissextos (366 dias).
+    # Ex.: admissão 01/01/2020, ref 01/01/2024 = 4 anos exatos,
+    # mas (1461 dias) // 365 = 4 por acaso; casos como 29/02 davam 3 anos.
+    # relativedelta conta anos completos de forma exata (mesma lib de ferias.py).
+    try:
+        from dateutil.relativedelta import relativedelta as _rd
+        anos_completos = _rd(referencia, admissao).years
+    except ImportError:
+        anos_completos = (referencia - admissao).days // 365
+    # Lei 12.506/2011: acréscimo de 3 dias por ANO DE SERVIÇO (a partir do 1º ano).
+    # 1 ano = 33 dias; 2 anos = 36; 3 anos = 39; ... máx 90 dias (30 + 60 acréscimo).
+    dias_acrescimo = min(anos_completos * 3, 60)
+    dias_aviso = 30 + dias_acrescimo
+
+    valor_dia = salario_base / 30
+    # Aviso trabalhado: funcionário cumpre o período → valor financeiro = 0
+    # (a remuneração já está embutida no salário do período)
+    # Aviso indenizado: empresa paga o equivalente em dinheiro
+    valor_aviso = round(valor_dia * dias_aviso, 2) if tipo == "indenizado" else 0.0
+
+    # FGTS sobre o aviso indenizado: 8% sobre o valor do aviso
+    fgts_aviso = round(valor_aviso * 0.08, 2) if tipo == "indenizado" else 0.0
+
+    return {
+        "anos_completos":  anos_completos,
+        "dias_base":       30,
+        "dias_acrescimo":  dias_acrescimo,
+        "dias_total":      dias_aviso,
+        "tipo":            tipo,
+        "valor_dia":       round(valor_dia, 2),
+        "valor_aviso":     valor_aviso,
+        "fgts_aviso":      fgts_aviso,
+        "referencia":      referencia,
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. RESCISÃO CONTRATUAL COMPLETA
+# ─────────────────────────────────────────────────────────────────────────────
+
+def calcular_rescisao(
+    salario_base: float,
+    admissao: date,
+    demissao: date,
+    tipo_demissao: str,          # ver _TIPOS_DEMISSAO abaixo
+    saldo_banco_horas: float = 0.0,
+    fgts_acumulado: float = 0.0,
+) -> dict:
+    """
+    Calcula rescisão contratual completa.
+
+    Tipos suportados:
+      "sem_justa_causa"       → empresa demite sem motivo
+      "justa_causa"           → demissão por falta grave do empregado
+      "pedido_demissao"       → funcionário pede demissão
+      "acordo"                → acordo mútuo (Lei 13.467/2017)
+      "culpa_reciproca"       → CLT art. 484
+
+    Returns:
+        dict com todos os verbas rescisórias e totais
+    """
+    ref = demissao
+
+    # ✅ Validação: demissão não pode ser anterior à admissão
+    if demissao < admissao:
+        raise ValueError(
+            f"Data de demissão ({demissao}) anterior à admissão ({admissao}). "
+            "Verifique as datas informadas."
+        )
+
+    salario_base = float(salario_base or 0.0)
+    # ✅ Validação: salário negativo retornaria verbas negativas
+    if salario_base < 0:
+        raise ValueError(f"Salário base não pode ser negativo: {salario_base}")
+
+    # — Saldo de salário (dias trabalhados no mês da demissão) —
+    dias_no_mes = demissao.day
+    saldo_salario = round((salario_base / 30) * dias_no_mes, 2)
+
+    # — 13º proporcional —
+    # ✅ FIX: justa causa (CLT art. 482) não tem direito ao 13º proporcional.
+    # O valor é calculado mas zerado para que o campo no retorno reflita
+    # o que será efetivamente pago — consistente com verbas["decimo_prop"]=False.
+    dados_13 = calcular_decimo_terceiro(salario_base, admissao, referencia=ref)
+    decimo_terceiro_prop = 0.0 if tipo_demissao == "justa_causa" else dados_13["valor_bruto"]
+
+    # — Férias —
+    dados_ferias = calcular_ferias_proporcionais(salario_base, admissao, referencia=ref)
+    ferias_prop  = dados_ferias["valor_proporcional_total"]
+    ferias_venc  = dados_ferias["valor_vencidas_total"]
+
+    # — Aviso prévio —
+    # ✅ FIX BUG #7: culpa_reciproca (CLT art. 484) tem direito a 50% do aviso
+    # prévio indenizado — antes ficava como "trabalhado" e aviso_valor = 0.0.
+    # Lei 13.467/2017 art. 484-A, §1º, I: acordo mútuo também paga 50%.
+    tipo_av = "indenizado" if tipo_demissao in (
+        "sem_justa_causa", "acordo", "culpa_reciproca"
+    ) else "trabalhado"
+    dados_av = calcular_aviso_previo(salario_base, admissao, referencia=ref, tipo=tipo_av)
+    if tipo_av == "indenizado":
+        if tipo_demissao in ("acordo", "culpa_reciproca"):
+            aviso_valor = round(dados_av["valor_aviso"] * 0.5, 2)  # 50% — Lei 13.467/2017
+        else:
+            aviso_valor = dados_av["valor_aviso"]                    # 100% — sem_justa_causa
+    else:
+        aviso_valor = 0.0
+
+    # — FGTS e multa —
+    # ✅ FIX: // 365 subestimava anos em anos bissextos — mesmo padrão corrigido
+    # em calcular_aviso_previo. anos_completos só é exibido aqui como informação;
+    # a multa FGTS é calculada sobre fgts_acumulado (passado pelo chamador).
+    try:
+        from dateutil.relativedelta import relativedelta as _rd
+        anos_completos = _rd(demissao, admissao).years
+    except ImportError:
+        anos_completos = (demissao - admissao).days // 365
+    # FGTS do mês corrente (estimativa: 8% do salário base)
+    fgts_mes = round(salario_base * 0.08, 2)
+    # ✅ Garantir que FGTS acumulado nunca seja negativo para o cálculo de multa
+    fgts_acumulado = max(0.0, fgts_acumulado)
+    # Multa FGTS
+    multa_fgts = 0.0
+    if tipo_demissao == "sem_justa_causa":
+        multa_fgts = round(fgts_acumulado * 0.40, 2)
+    elif tipo_demissao == "acordo":
+        multa_fgts = round(fgts_acumulado * 0.20, 2)
+    elif tipo_demissao == "culpa_reciproca":
+        multa_fgts = round(fgts_acumulado * 0.20, 2)
+
+    # ✅ FIX: label dinâmico — "40%" só aparece quando a alíquota real é 40%.
+    # Antes, o label era fixo "Multa FGTS (40%)" mesmo nos casos de acordo mútuo
+    # (Lei 13.467/2017) e culpa recíproca (CLT art. 484), onde a alíquota legal é 20%.
+    # O termo de rescisão e o holerite mostravam percentual incorreto ao trabalhador.
+    if tipo_demissao == "sem_justa_causa":
+        _label_multa = "Multa FGTS (40% — Lei 8.036/90)"
+    elif tipo_demissao in ("acordo", "culpa_reciproca"):
+        _label_multa = "Multa FGTS (20% — Lei 13.467/2017 / CLT art. 484)"
+    else:
+        _label_multa = "Multa FGTS"
+
+    # — Banco de horas —
+    valor_banco_horas = 0.0
+    if saldo_banco_horas != 0:
+        valor_hora = calcular_valor_hora(salario_base)
+        valor_banco_horas = round(saldo_banco_horas * valor_hora, 2)  # negativo = desconto
+
+    # — Define quais verbas são devidas por tipo —
+    verbas = _verbas_por_tipo(tipo_demissao)
+
+    # — Totais —
+    total_bruto = 0.0
+    detalhes = []
+
+    def _add(descricao: str, valor: float, condicao: bool = True):
+        nonlocal total_bruto
+        if condicao and valor != 0:
+            total_bruto += valor
+            detalhes.append({"verba": descricao, "valor": round(valor, 2)})
+
+    _add("Saldo de Salário",           saldo_salario)
+    _add("13º Salário Proporcional",   decimo_terceiro_prop,   verbas["decimo_prop"])
+    _add("Férias Proporcionais (+1/3)",ferias_prop,            verbas["ferias_prop"])
+    _add("Férias Vencidas (+1/3)",     ferias_venc,            verbas["ferias_venc"] and ferias_venc > 0)
+    _add("Aviso Prévio Indenizado",    aviso_valor,            verbas["aviso_ind"])
+    _add("Banco de Horas",             valor_banco_horas,      valor_banco_horas != 0)
+    _add("FGTS do mês",                fgts_mes,               verbas["fgts_mes"])
+    _add(f"{_label_multa}",            multa_fgts,             multa_fgts > 0)
+
+    inss_rescisao = calcular_inss(saldo_salario + decimo_terceiro_prop)
+
+    # ✅ FIX: base do IRRF ampliada para incluir todas as verbas tributáveis.
+    # RIR/2018 art. 693 e RFB IN 1.500/2014:
+    #   ✓ Saldo de salário                → tributável
+    #   ✓ 13º proporcional                → tributável
+    #   ✓ Aviso prévio indenizado         → tributável (Súmula 310 STJ revogada; posição RFB)
+    #   ✗ Férias proporcionais (+1/3)     → ISENTAS (CLT art. 146 + Lei 7.713/88 art. 6º)
+    #   ✗ Férias vencidas (+1/3)          → ISENTAS
+    #   ✗ Multa FGTS                      → não tributável
+    # Versão anterior incluía apenas saldo_salario + decimo_terceiro_prop,
+    # ignorando o aviso prévio indenizado quando devido — subestimava o IRRF.
+    _base_irrf_rescisao = saldo_salario + decimo_terceiro_prop
+    if verbas.get("aviso_ind") and aviso_valor > 0:
+        _base_irrf_rescisao += aviso_valor
+
+    irrf_rescisao = calcular_irrf(
+        max(0.0, _base_irrf_rescisao),
+        deducao_inss=inss_rescisao,
+    )
+    # FGTS não entra no líquido pago ao funcionário (vai para conta FGTS separada)
+    total_sem_fgts = round(total_bruto - fgts_mes, 2) if verbas["fgts_mes"] else total_bruto
+    total_liquido = round(total_sem_fgts - inss_rescisao - irrf_rescisao["irrf"], 2)
+
+    anos, meses_r, _ = _anos_meses_dias(admissao, demissao)
+    tempo_casa = f"{anos} ano(s) e {meses_r} mês(es)"
+
+    return {
+        "tipo_demissao":        tipo_demissao,
+        "admissao":             admissao,
+        "demissao":             demissao,
+        "tempo_casa":           tempo_casa,
+        "anos_completos":       anos_completos,
+        "salario_base":         salario_base,
+        "saldo_salario":        saldo_salario,
+        "decimo_terceiro_prop": decimo_terceiro_prop,
+        "ferias_prop":          ferias_prop,
+        "ferias_venc":          ferias_venc,
+        "aviso_valor":          aviso_valor,
+        "valor_banco_horas":    valor_banco_horas,
+        "fgts_mes":             fgts_mes,
+        "multa_fgts":           multa_fgts,
+        "total_bruto":          round(total_bruto, 2),
+        "inss_rescisao":        inss_rescisao,
+        "irrf_rescisao":        irrf_rescisao["irrf"],
+        "irrf_rescisao_detalhes": irrf_rescisao,
+        "total_liquido":        total_liquido,
+        "detalhes":             detalhes,
+        "aviso_previo":         dados_av,
+    }
+
+
+_TIPOS_DEMISSAO = {
+    "sem_justa_causa":  "Sem Justa Causa (empresa demite)",
+    "justa_causa":      "Justa Causa (falta grave do empregado)",
+    "pedido_demissao":  "Pedido de Demissão (funcionário pede)",
+    "acordo":           "Acordo Mútuo — Lei 13.467/2017",
+    "culpa_reciproca":  "Culpa Recíproca — CLT art. 484",
+}
+
+
+def _verbas_por_tipo(tipo: str) -> dict:
+    """Retorna flags de quais verbas são devidas por tipo de demissão."""
+    base = {
+        "decimo_prop": True,
+        "ferias_prop": True,
+        "ferias_venc": True,
+        "aviso_ind":   False,
+        "fgts_mes":    True,
+    }
+    if tipo == "sem_justa_causa":
+        base["aviso_ind"] = True
+    elif tipo == "justa_causa":
+        base["ferias_prop"] = False
+        base["ferias_venc"] = True   # férias vencidas sempre devidas
+        base["decimo_prop"] = False
+    elif tipo == "acordo":
+        base["aviso_ind"] = True     # mas só metade do aviso (calculado acima)
+    elif tipo == "culpa_reciproca":
+        base["aviso_ind"] = True     # 50% do aviso indenizado — CLT art. 484
+    return base
+
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 0.5  IRRF — IMPOSTO DE RENDA RETIDO NA FONTE
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _carregar_tabela_irrf() -> tuple[list, float]:
+    """Lê faixas de IRRF e dedução por dependente de tabelas_legais.json."""
+    try:
+        import json
+        from config import Config
+        _path = Config.paths.ROOT_DIR / "tabelas_legais.json"
+        with open(_path, encoding="utf-8") as _f:
+            _tab = json.load(_f)
+        faixas = [
+            (f["teto"], f["aliquota"], f["deducao"])
+            for f in _tab["irrf"]["faixas"]
+        ]
+        deducao_dep = _tab["irrf"].get("deducao_por_dependente", 189.59)
+        return faixas, deducao_dep
+    except Exception:
+        # Fallback — tabela progressiva 2026 (Lei 9.250/95, inalterada)
+        return [
+            (2_259.20, 0.000,  0.00),
+            (2_826.65, 0.075, 169.44),
+            (3_751.05, 0.150, 381.44),
+            (4_664.68, 0.225, 662.77),
+            (99_999.99, 0.275, 896.00),
+        ], 189.59
+
+
+_FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF = _carregar_tabela_irrf()
+
+# Redutor Lei 15.270/2025 — vigência a partir de 01/01/2026
+# Aplicado APÓS o cálculo tradicional, sobre o rendimento bruto mensal (base_calculo).
+# Fonte: Lei nº 15.270/2025, art. 3º-A inserido na Lei nº 9.250/1995.
+#
+#   rendimento_bruto ≤ R$5.000,00  → redutor = total do IRRF (isenção efetiva)
+#   R$5.000,01 a R$7.350,00        → redutor = 978,61 − 0,133145 × rendimento_bruto
+#   rendimento_bruto > R$7.350,00  → sem redutor (tabela tradicional integral)
+#
+_IRRF_REDUTOR_TETO_ISENCAO  = 5_000.00   # ≤ R$5.000 → isento
+_IRRF_REDUTOR_TETO_PARCIAL  = 7_350.00   # > R$7.350 → sem redutor
+_IRRF_REDUTOR_CONSTANTE     = 978.61     # constante da fórmula linear
+_IRRF_REDUTOR_COEFICIENTE   = 0.133145   # coeficiente da fórmula linear
+_IRRF_REDUTOR_MAX           = 312.89     # redutor máximo (@ R$5.000 bruto)
+
+
+def calcular_irrf(
+    base_calculo: float,
+    dependentes: int = 0,
+    deducao_inss: float = 0.0,
+    outras_deducoes: float = 0.0,
+) -> dict:
+    """
+    Calcula IRRF pelo regime progressivo (tabela 2026 de tabelas_legais.json).
+
+    Base de cálculo = base_calculo − deducao_inss − (dependentes × dedução) − outras_deducoes.
+
+    Tabela progressiva 2026 (Lei 9.250/95 — inalterada):
+      Até R$ 2.259,20            → isento
+      R$ 2.259,21 – R$ 2.826,65 →  7,5% (− R$ 169,44)
+      R$ 2.826,66 – R$ 3.751,05 → 15,0% (− R$ 381,44)
+      R$ 3.751,06 – R$ 4.664,68 → 22,5% (− R$ 662,77)
+      Acima de R$ 4.664,68       → 27,5% (− R$ 896,00)
+
+    Redutor Lei 15.270/2025 (aplicado APÓS tabela, sobre rendimento_bruto):
+      ≤ R$ 5.000,00              → isenção total (IRRF = 0)
+      R$ 5.000,01 – R$ 7.350,00 → redução parcial (978,61 − 0,133145 × bruto)
+      > R$ 7.350,00              → sem redutor (tabela tradicional integral)
+
+    Args:
+        base_calculo:    salário bruto ou verba tributável
+        dependentes:     número de dependentes declarados
+        deducao_inss:    INSS já retido (dedutível da base IRRF)
+        outras_deducoes: pensão alimentícia judicial, previdência privada, etc.
+
+    Returns:
+        dict com base_tributavel, aliquota_efetiva, irrf e detalhamento
+    """
+    deducao_dep_total = round(dependentes * _DEDUCAO_DEPENDENTE_IRRF, 2)
+    base_tributavel = round(
+        max(0.0, base_calculo - deducao_inss - deducao_dep_total - outras_deducoes), 2
+    )
+
+    irrf = 0.0
+    aliquota = 0.0
+    deducao_tabela = 0.0
+
+    for teto, aliq, ded in _FAIXAS_IRRF:
+        if base_tributavel <= teto:
+            aliquota = aliq
+            deducao_tabela = ded
+            irrf = max(0.0, round(base_tributavel * aliq - ded, 2))
+            break
+
+    aliquota_efetiva = round((irrf / base_tributavel * 100) if base_tributavel > 0 else 0.0, 2)
+
+    # ── Redutor Lei 15.270/2025 (vigência 01/01/2026) ──────────────────────────
+    # O redutor é calculado sobre o RENDIMENTO BRUTO (base_calculo), não sobre
+    # a base tributável. Ele reduz ou zera o IRRF apurado pela tabela tradicional.
+    redutor_lei15270 = 0.0
+    if base_calculo <= _IRRF_REDUTOR_TETO_ISENCAO:
+        # Isenção total: redutor = IRRF calculado (zera o imposto)
+        redutor_lei15270 = irrf
+    elif base_calculo <= _IRRF_REDUTOR_TETO_PARCIAL:
+        # Redução parcial: fórmula linear decrescente de R$312,89 → R$0
+        redutor_formula = round(
+            _IRRF_REDUTOR_CONSTANTE - _IRRF_REDUTOR_COEFICIENTE * base_calculo, 2
+        )
+        # Limitado ao IRRF calculado (não gera crédito)
+        redutor_lei15270 = min(irrf, max(0.0, redutor_formula))
+
+    irrf_final = max(0.0, round(irrf - redutor_lei15270, 2))
+    aliquota_efetiva_final = round(
+        (irrf_final / base_tributavel * 100) if base_tributavel > 0 else 0.0, 2
+    )
+
+    return {
+        "base_calculo":        base_calculo,
+        "deducao_inss":        deducao_inss,
+        "deducao_dependentes": deducao_dep_total,
+        "outras_deducoes":     outras_deducoes,
+        "base_tributavel":     base_tributavel,
+        "aliquota":            aliquota,
+        "deducao_tabela":      deducao_tabela,
+        "irrf":                irrf_final,
+        "irrf_sem_redutor":    irrf,       # IRRF pela tabela tradicional (antes do redutor)
+        "redutor_lei15270":    redutor_lei15270,
+        "aliquota_efetiva":    aliquota_efetiva_final,
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 5. PROVISÕES MENSAIS (DRE / Contabilidade)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def calcular_provisoes_mensais(
+    salario_base: float,
+    meses_trabalhados: int = 0,
+) -> dict:
+    """
+    Calcula as provisões mensais obrigatórias para DRE/contabilidade.
+
+    Provisões = valores que a empresa deve reservar todo mês
+    para honrar obrigações trabalhistas futuras.
+
+    Args:
+        salario_base:      Salário base mensal do funcionário.
+        meses_trabalhados: Tempo de casa em meses (usado para estimar o saldo
+                           acumulado de FGTS e calcular a provisão de multa de
+                           forma mais precisa). Padrão 0 → usa estimativa de 1 mês.
+    """
+    salario_base = float(salario_base or 0.0)
+    # ✅ Validação: salário negativo retornaria provisões negativas sem sentido
+    if salario_base < 0:
+        raise ValueError(f"Salário base não pode ser negativo: {salario_base}")
+
+    valor_hora = calcular_valor_hora(salario_base)
+    provisao_13 = round(salario_base / 12, 2)
+    # 1/3 sobre o 13º
+    provisao_13_terco = round(provisao_13 / 3, 2)
+
+    # Férias: 1/12 por mês (2,5 dias/mês)
+    provisao_ferias = round(salario_base / 12, 2)
+    # 1/3 constitucional sobre férias
+    provisao_ferias_terco = round(provisao_ferias / 3, 2)
+
+    # FGTS: 8% do salário mensal
+    provisao_fgts = round(salario_base * 0.08, 2)
+
+    # ✅ FIX: Multa FGTS provisionada mensalmente sobre o saldo ACUMULADO estimado,
+    # não apenas sobre o FGTS do mês corrente.
+    # Lógica: saldo_fgts_acumulado ≈ fgts_mes × max(meses_trabalhados, 1)
+    # provisao_mensal = multa_total_estimada / max(meses_trabalhados, 1)
+    # = (saldo_acumulado × 40%) / meses = fgts_mes × 40%  (resultado idêntico)
+    # MAS quando meses_trabalhados > 0 o saldo cresce, então a provisão mensal
+    # deve crescer proporcionalmente: provisao = fgts_mes * meses * 0.40 / meses = fgts_mes * 0.40
+    # O valor unitário por mês é sempre fgts_mes * 0.40, porém o passivo TOTAL estimado
+    # é fgts_mes * meses_trabalhados * 0.40 — exposto abaixo para transparência contábil.
+    _meses_ref = max(meses_trabalhados, 1)
+    fgts_saldo_estimado = round(provisao_fgts * _meses_ref, 2)
+    provisao_multa_fgts = round(provisao_fgts * 0.40, 2)          # provisão mensal (fluxo)
+    passivo_multa_fgts  = round(fgts_saldo_estimado * 0.40, 2)    # passivo total acumulado
+
+    # INSS patronal: 20% sobre salário bruto (+ RAT + terceiros ~5,8%)
+    provisao_inss_patronal = round(salario_base * 0.20, 2)
+    provisao_rat_terceiros = round(salario_base * 0.058, 2)
+
+    total_encargos = round(
+        provisao_13 + provisao_13_terco +
+        provisao_ferias + provisao_ferias_terco +
+        provisao_fgts + provisao_multa_fgts +
+        provisao_inss_patronal + provisao_rat_terceiros,
+        2
+    )
+    custo_total_mensal = round(salario_base + total_encargos, 2)
+    percentual_encargos = round((total_encargos / salario_base * 100) if salario_base > 0 else 0, 1)
+
+    return {
+        "salario_base":            salario_base,
+        "provisao_13":             provisao_13,
+        "provisao_13_terco":       provisao_13_terco,
+        "provisao_ferias":         provisao_ferias,
+        "provisao_ferias_terco":   provisao_ferias_terco,
+        "provisao_fgts":           provisao_fgts,
+        "provisao_multa_fgts":     provisao_multa_fgts,
+        "fgts_saldo_estimado":     fgts_saldo_estimado,
+        "passivo_multa_fgts":      passivo_multa_fgts,
+        "provisao_inss_patronal":  provisao_inss_patronal,
+        "provisao_rat_terceiros":  provisao_rat_terceiros,
+        "total_encargos":          total_encargos,
+        "custo_total_mensal":      custo_total_mensal,
+        "percentual_encargos":     percentual_encargos,
+        "valor_hora":              round(valor_hora, 2),
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PDF — TERMO DE RESCISÃO / RELATÓRIO
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ─────────────────────────────────────────────────────────────────────────────
+# HELPER: sanitiza texto para fontes Latin-1 do fpdf2

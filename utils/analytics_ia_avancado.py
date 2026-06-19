@@ -273,8 +273,8 @@ def aba_ia_avancada() -> None:
         subtitulo=(
             "Análise preditiva e diagnósticos baseados no histórico de ponto, "
             "atestados, ocorrências e banco de horas. "
-            "Os painéis de texto analítico usam IA — configure `ANTHROPIC_API_KEY` (Claude) "
-            "ou `GROQ_API_KEY` (Groq, gratuito) em ⚙️ Configurações."
+            "Os painéis de texto analítico usam IA — configure `GROQ_API_KEY` (gratuito) "
+            "ou `ANTHROPIC_API_KEY` (Claude) em ⚙️ Configurações → aba 🤖 IA."
         ),
         icone="🤖",
     )

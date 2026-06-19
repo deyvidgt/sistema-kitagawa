@@ -1,0 +1,70 @@
+# -*- coding: utf-8 -*-
+"""
+utils/backup_scheduler.py
+==========================
+Backup automático diário — Sistema Kitagawa.
+
+Executa backup às 02:00 (horário local) usando uma thread daemon.
+st.cache_resource garante que a thread é criada uma única vez por
+processo Streamlit, mesmo que o módulo seja importado múltiplas vezes.
+
+Uso (em app.py, antes de st.set_page_config):
+    try:
+        from utils.backup_scheduler import iniciar_scheduler_backup
+        iniciar_scheduler_backup()
+    except Exception:
+        pass
+"""
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from datetime import datetime, timedelta
+
+import streamlit as st
+
+logger = logging.getLogger(__name__)
+
+
+def _segundos_ate_prox_02h() -> float:
+    """Calcula segundos até a próxima execução às 02:00."""
+    agora = datetime.now()
+    alvo  = agora.replace(hour=2, minute=0, second=0, microsecond=0)
+    if alvo <= agora:
+        alvo += timedelta(days=1)
+    return max((alvo - agora).total_seconds(), 60)
+
+
+@st.cache_resource(show_spinner=False)
+def iniciar_scheduler_backup() -> threading.Thread:
+    """
+    Inicia backup automático diário às 02:00.
+
+    Executado 1× por processo Streamlit (garantido por cache_resource).
+    Thread daemon — encerrada automaticamente quando o servidor para.
+    """
+    def _loop() -> None:
+        espera = _segundos_ate_prox_02h()
+        logger.info(
+            "backup_scheduler: próximo backup em %.0f min (às 02:00).",
+            espera / 60,
+        )
+        time.sleep(espera)
+        while True:
+            try:
+                try:
+                    from utils.backup import BackupManager
+                except ImportError:
+                    from backup import BackupManager
+                BackupManager().realizar_backup("auto_diario")
+                logger.info("backup_scheduler: backup diário concluído — %s.",
+                            datetime.now().strftime("%d/%m/%Y %H:%M"))
+            except Exception as e:
+                logger.error("backup_scheduler: falha no backup diário: %s", e)
+            time.sleep(86400)  # aguarda 24h para o próximo
+
+    t = threading.Thread(target=_loop, daemon=True, name="kitagawa-backup-auto")
+    t.start()
+    logger.info("backup_scheduler: thread de backup diário iniciada.")
+    return t

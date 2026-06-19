@@ -1,0 +1,182 @@
+# -*- coding: utf-8 -*-
+"""
+constantes_trabalhistas.py — Fonte única de verdade para constantes legais
+===========================================================================
+Sistema Kitagawa v2026.5
+
+Centraliza TODAS as constantes de negócio trabalhistas/financeiras.
+Nenhum módulo deve hardcodar valores como 220.0, 0.08, 1621.0 etc.
+Importe diretamente daqui:
+
+    from constantes_trabalhistas import (
+        SALARIO_MINIMO, JORNADA_MENSAL, FGTS_ALIQUOTA,
+        ADICIONAL_NOTURNO, FAIXAS_INSS, TETO_INSS,
+    )
+
+Atualização anual: editar APENAS este arquivo.
+Referências legais estão documentadas em cada constante.
+"""
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+from typing import Optional
+
+logger = logging.getLogger(__name__)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SALÁRIO MÍNIMO
+# Decreto nº 12.302/2025 — vigência 01/01/2026
+# ─────────────────────────────────────────────────────────────────────────────
+SALARIO_MINIMO: float = 1_621.00          # R$ mensais
+SALARIO_MINIMO_HORA: float = round(SALARIO_MINIMO / 220, 4)  # ~7,37
+SALARIO_MINIMO_DIA:  float = round(SALARIO_MINIMO / 30,  4)  # ~54,03
+
+# ─────────────────────────────────────────────────────────────────────────────
+# JORNADA DE TRABALHO  (CLT arts. 58 e 64)
+# ─────────────────────────────────────────────────────────────────────────────
+HORAS_DIA:     float = 8.0     # horas por dia para regime 5x2 padrão
+HORAS_SEMANA:  float = 44.0    # limite CLT
+JORNADA_MENSAL: float = 220.0  # horas/mês consideradas no cálculo de valor-hora
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FGTS  (Lei 8.036/1990, art. 15)
+# ─────────────────────────────────────────────────────────────────────────────
+FGTS_ALIQUOTA:          float = 0.08    # 8% sobre remuneração bruta
+FGTS_MULTA_SEMCULPA:    float = 0.40    # 40% sobre saldo do FGTS (demissão sem justa causa)
+FGTS_MULTA_CULPA_RECIP: float = 0.20   # 20% nos casos de culpa recíproca
+
+# ─────────────────────────────────────────────────────────────────────────────
+# HORAS EXTRAS  (CLT art. 59)
+# ─────────────────────────────────────────────────────────────────────────────
+ADICIONAL_HORA_EXTRA_50:  float = 0.50  # +50% nos dias úteis
+ADICIONAL_HORA_EXTRA_100: float = 1.00  # +100% domingos e feriados
+MULTIPLICADOR_HE_50:  float = 1.50      # = 1 + ADICIONAL_50
+MULTIPLICADOR_HE_100: float = 2.00      # = 1 + ADICIONAL_100
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ADICIONAL NOTURNO  (CLT art. 73 / NR-6)
+# Horário noturno: 22:00 às 05:00 (urbano) ou 20:00 às 04:00 (rural)
+# ─────────────────────────────────────────────────────────────────────────────
+ADICIONAL_NOTURNO:      float = 0.20    # +20% sobre valor-hora
+MULTIPLICADOR_NOTURNO:  float = 1.20
+
+# ─────────────────────────────────────────────────────────────────────────────
+# AVISO PRÉVIO  (Lei 12.506/2011)
+# ─────────────────────────────────────────────────────────────────────────────
+AVISO_PREVIO_BASE_DIAS:     int = 30    # mínimo legal
+AVISO_PREVIO_ADICIONAL_ANO: int = 3     # dias por ano trabalhado
+AVISO_PREVIO_MAXIMO_DIAS:   int = 90    # teto legal
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FÉRIAS  (CLT arts. 129 a 153)
+# ─────────────────────────────────────────────────────────────────────────────
+FERIAS_DIAS_UTEIS:       int   = 30     # dias corridos padrão
+FERIAS_ADICIONAL_1_3:    float = 1/3    # +1/3 constitucional
+FERIAS_PERIODO_AQUISITIVO_MESES: int = 12
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 13º SALÁRIO  (Lei 4.090/1962)
+# ─────────────────────────────────────────────────────────────────────────────
+DECIMO_MESES_BASE: int = 12
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DSR — Descanso Semanal Remunerado  (Lei 605/1949)
+# ─────────────────────────────────────────────────────────────────────────────
+DSR_DIAS_SEMANA: int = 6  # dias úteis que geram DSR (seg–sab → 1 domingo)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# INSS — Tabela progressiva 2026
+# Portaria Interministerial MPS/MF nº 13, de 09/01/2026
+# ─────────────────────────────────────────────────────────────────────────────
+# Cada tupla: (teto_faixa, aliquota)
+FAIXAS_INSS: list[tuple[float, float]] = [
+    (1_621.00, 0.075),
+    (2_902.84, 0.09),
+    (4_354.27, 0.12),
+    (8_475.55, 0.14),
+]
+TETO_INSS: float = 8_475.55
+
+# ─────────────────────────────────────────────────────────────────────────────
+# IRRF — Tabela progressiva 2026
+# Lei 9.250/95 com redutor da Lei 15.270/2025
+# ─────────────────────────────────────────────────────────────────────────────
+# Cada tupla: (limite_superior, aliquota, deducao_fixa)
+FAIXAS_IRRF: list[tuple[float, float, float]] = [
+    (2_824.00,  0.00,   0.00),
+    (3_751.05,  0.075, 212.08),
+    (4_664.68,  0.15,  442.91),
+    (6_101.06,  0.225, 790.87),
+    (float("inf"), 0.275, 1_096.37),
+]
+DEDUCAO_POR_DEPENDENTE_IRRF: float = 189.59
+REDUCAO_ISENCAO_LEI15270:     float = 528.70   # redutor introduzido pela Lei 15.270/2025
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Função utilitária: recarregar de tabelas_legais.json se disponível
+# ─────────────────────────────────────────────────────────────────────────────
+
+def carregar_tabelas_do_json() -> dict:
+    """
+    Lê tabelas_legais.json e retorna dict completo.
+    Usado por calculos_trabalhistas.py para manter as tabelas
+    editáveis via interface de Configurações.
+    Retorna {} se o arquivo não for encontrado.
+    """
+    try:
+        from config import Config
+        path = Config.paths.ROOT_DIR / "tabelas_legais.json"
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        logger.debug("constantes_trabalhistas: JSON não disponível — %s", e)
+        return {}
+
+
+def faixas_inss_vigentes() -> tuple[list[tuple[float, float]], float]:
+    """
+    Retorna (faixas, teto) da tabela INSS vigente.
+    Prioriza tabelas_legais.json; fallback para as constantes deste módulo.
+    """
+    dados = carregar_tabelas_do_json()
+    try:
+        faixas_raw = dados["inss"]["faixas"]
+        faixas = [(f["teto"], f["aliquota"]) for f in faixas_raw]
+        teto   = dados["inss"]["teto_contribuicao"]
+        return faixas, teto
+    except Exception:
+        return FAIXAS_INSS, TETO_INSS
+
+
+def faixas_irrf_vigentes() -> tuple[list[tuple[float, float, float]], float]:
+    """
+    Retorna (faixas, deducao_dependente) da tabela IRRF vigente.
+    Prioriza tabelas_legais.json; fallback para as constantes deste módulo.
+    """
+    dados = carregar_tabelas_do_json()
+    try:
+        faixas_raw = dados["irrf"]["faixas"]
+        faixas = [(f["limite"], f["aliquota"], f["deducao"]) for f in faixas_raw]
+        ded_dep = dados["irrf"].get("deducao_por_dependente", DEDUCAO_POR_DEPENDENTE_IRRF)
+        return faixas, ded_dep
+    except Exception:
+        return FAIXAS_IRRF, DEDUCAO_POR_DEPENDENTE_IRRF
+
+
+def salario_minimo_vigente() -> float:
+    """
+    Retorna salário mínimo vigente.
+    Prioriza tabelas_legais.json → Config → constante hardcoded.
+    """
+    dados = carregar_tabelas_do_json()
+    try:
+        return float(dados["outros"]["salario_minimo"])
+    except Exception:
+        pass
+    try:
+        from config import Config
+        return float(Config.finance.SALARIO_MINIMO_BR)
+    except Exception:
+        return SALARIO_MINIMO

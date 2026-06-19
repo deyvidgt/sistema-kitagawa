@@ -1,0 +1,537 @@
+# -*- coding: utf-8 -*-
+"""
+utils/esocial.py
+================
+Exportação e-Social — eventos S-2200 (admissão), S-2206 (alteração contratual),
+S-2299 (desligamento). Gera XML conforme leiaute e-Social versão 2.5.
+
+Referência: https://www.gov.br/esocial
+"""
+from __future__ import annotations
+
+import logging
+import io
+import re
+from datetime import date
+from typing import Optional
+from xml.etree.ElementTree import Element, SubElement, tostring
+from xml.dom import minidom
+
+import pandas as pd
+import streamlit as st
+
+try:
+    from utils.db import get_connection
+except ImportError:
+    from db import get_connection
+
+logger = logging.getLogger(__name__)
+
+_VERSAO_LEIAUTE = "S-1.3"
+_AMBIENTE = "2"  # 1=Produção, 2=Testes
+
+
+def _pretty(elem: Element) -> str:
+    rough = tostring(elem, encoding="unicode", xml_declaration=False)
+    return minidom.parseString(rough).toprettyxml(indent="  ")
+
+
+def _cpf_limpo(cpf: str) -> str:
+    return re.sub(r"\D", "", cpf or "")
+
+
+def _data_iso(dt: str) -> str:
+    try:
+        return str(dt)[:10]
+    except Exception:
+        return date.today().isoformat()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# S-2200 — Admissão
+# ─────────────────────────────────────────────────────────────────────────────
+
+def gerar_s2200(
+    funcionario: dict,
+    empregador_cnpj: str,
+    empregador_razao: str,
+) -> str:
+    raiz = Element("eSocial", xmlns="http://www.esocial.gov.br/schema/evt/evtAdmissao/v03_00_00")
+    evt  = SubElement(raiz, "evtAdmissao", Id=f"ID1{empregador_cnpj.replace('.','').replace('/','').replace('-','')}{date.today().strftime('%Y%m%d%H%M%S')}00001")
+    ide_evento = SubElement(evt, "ideEvento")
+    SubElement(ide_evento, "indRetif").text = "1"
+    SubElement(ide_evento, "tpAmb").text = _AMBIENTE
+    SubElement(ide_evento, "procEmi").text = "1"
+    SubElement(ide_evento, "verProc").text = "1.0"
+
+    ide_emp = SubElement(evt, "ideEmpregador")
+    SubElement(ide_emp, "tpInsc").text = "1"
+    SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
+
+    trabalhador = SubElement(evt, "trabalhador")
+    SubElement(trabalhador, "cpfTrab").text = _cpf_limpo(funcionario.get("cpf", ""))
+    SubElement(trabalhador, "nmTrab").text  = funcionario.get("nome", "")
+    SubElement(trabalhador, "sexo").text    = funcionario.get("sexo", "M")
+    SubElement(trabalhador, "racaCor").text = "9"
+    SubElement(trabalhador, "estCiv").text  = funcionario.get("estado_civil", "9")
+    SubElement(trabalhador, "grauInstr").text = funcionario.get("grau_instrucao", "07")
+
+    vinculo = SubElement(evt, "vinculo")
+    SubElement(vinculo, "matricula").text    = funcionario.get("matricula", "")
+    SubElement(vinculo, "tpRegTrab").text    = "1"
+    SubElement(vinculo, "tpRegPrev").text    = "1"
+    SubElement(vinculo, "dtAdm").text        = _data_iso(funcionario.get("data_admissao", ""))
+    SubElement(vinculo, "tpAdmissao").text   = "1"
+    SubElement(vinculo, "indAdmissao").text  = "1"
+    SubElement(vinculo, "nrProcTrab").text   = ""
+
+    info_cargo = SubElement(vinculo, "infoCargo")
+    SubElement(info_cargo, "nmCargo").text    = funcionario.get("cargo", "")
+    SubElement(info_cargo, "CBOCargo").text   = funcionario.get("cbo", "111110")
+
+    remuneracao = SubElement(vinculo, "remuneracao")
+    SubElement(remuneracao, "vrSalFx").text   = f"{float(funcionario.get('salario_base', 0)):.2f}"
+    SubElement(remuneracao, "undSalFixo").text = "5"  # mensal
+    SubElement(remuneracao, "dscSalVar").text  = ""
+
+    return _pretty(raiz)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# S-2299 — Desligamento
+# ─────────────────────────────────────────────────────────────────────────────
+
+def gerar_s2299(
+    funcionario: dict,
+    empregador_cnpj: str,
+    motivo_desligamento: str = "01",
+) -> str:
+    raiz = Element("eSocial", xmlns="http://www.esocial.gov.br/schema/evt/evtDesligamento/v03_00_00")
+    evt  = SubElement(raiz, "evtDesligamento",
+                      Id=f"ID1{_cpf_limpo(empregador_cnpj)}{date.today().strftime('%Y%m%d%H%M%S')}00001")
+    ide  = SubElement(evt, "ideEvento")
+    SubElement(ide, "indRetif").text = "1"
+    SubElement(ide, "tpAmb").text   = _AMBIENTE
+    SubElement(ide, "procEmi").text = "1"
+    SubElement(ide, "verProc").text = "1.0"
+
+    ide_emp = SubElement(evt, "ideEmpregador")
+    SubElement(ide_emp, "tpInsc").text = "1"
+    SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
+
+    ide_vinculo = SubElement(evt, "ideVinculo")
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_limpo(funcionario.get("cpf", ""))
+    SubElement(ide_vinculo, "matricula").text = funcionario.get("matricula", "")
+
+    info_desl = SubElement(evt, "infoDeslig")
+    SubElement(info_desl, "mtvDeslig").text = motivo_desligamento
+    SubElement(info_desl, "dtDeslig").text  = _data_iso(funcionario.get("data_demissao", ""))
+
+    return _pretty(raiz)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ABA STREAMLIT
+# ─────────────────────────────────────────────────────────────────────────────
+
+_MOTIVOS_DESLIG = {
+    "01": "01 — Rescisão com justa causa por iniciativa do empregador",
+    "02": "02 — Rescisão sem justa causa por iniciativa do empregador",
+    "03": "03 — Rescisão por iniciativa do empregado com justa causa",
+    "04": "04 — Pedido de demissão",
+    "11": "11 — Término do contrato por prazo determinado",
+}
+
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# S-2210 — CAT (Comunicação de Acidente de Trabalho)
+# ─────────────────────────────────────────────────────────────────────────────
+
+_MOTIVOS_CAT = {
+    "1": "01 — Típico",
+    "2": "02 — Doença Ocupacional",
+    "3": "03 — Trajeto",
+}
+
+def gerar_s2210(cat: dict, empregador_cnpj: str) -> str:
+    """Gera XML S-2210 — Comunicação de Acidente de Trabalho."""
+    raiz = Element("eSocial", xmlns="http://www.esocial.gov.br/schema/evt/evtCAT/v01_00_00")
+    evt = SubElement(raiz, "evtCAT",
+                     Id=f"ID1{_cpf_limpo(empregador_cnpj)}{date.today().strftime('%Y%m%d%H%M%S')}00001")
+    ide = SubElement(evt, "ideEvento")
+    SubElement(ide, "indRetif").text = "1"
+    SubElement(ide, "tpAmb").text   = _AMBIENTE
+    SubElement(ide, "procEmi").text = "1"
+    SubElement(ide, "verProc").text = "1.0"
+
+    ide_emp = SubElement(evt, "ideEmpregador")
+    SubElement(ide_emp, "tpInsc").text = "1"
+    SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
+
+    ide_vinculo = SubElement(evt, "ideVinculo")
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_limpo(cat.get("cpf", ""))
+    SubElement(ide_vinculo, "matricula").text = cat.get("matricula", "")
+
+    cat_xml = SubElement(evt, "cat")
+    SubElement(cat_xml, "dtAcid").text    = _data_iso(cat.get("data_acidente", ""))
+    SubElement(cat_xml, "tpAcid").text    = cat.get("tipo_cod", "1")
+    SubElement(cat_xml, "hrAcid").text    = (cat.get("hora_acidente", "") or "").replace(":", "")[:4] or "0000"
+    SubElement(cat_xml, "hrsTrabAntesAcid").text = "0800"
+    SubElement(cat_xml, "tpCat").text     = "1"   # 1=inicial
+    SubElement(cat_xml, "indCatObito").text = "S" if cat.get("obito") else "N"
+    SubElement(cat_xml, "dscLesao").text  = (cat.get("descricao", "") or "")[:200]
+    SubElement(cat_xml, "dscCompLesao").text = ""
+    SubElement(cat_xml, "diagProvavel").text = cat.get("cid", "") or ""
+    SubElement(cat_xml, "codParteAtingBody").text = "799"   # outros/NI
+    SubElement(cat_xml, "codAgntCaus").text = "09999"
+
+    if cat.get("houve_afastamento"):
+        ult_dia = SubElement(cat_xml, "ultDiaTrab")
+        ult_dia.text = _data_iso(cat.get("data_acidente", ""))
+
+    atend = SubElement(cat_xml, "atendimento")
+    SubElement(atend, "dtAtendimento").text = _data_iso(cat.get("data_acidente", ""))
+    SubElement(atend, "hrAtendimento").text = "0000"
+    SubElement(atend, "indInternacao").text = "N"
+    SubElement(atend, "duracaoTrat").text   = str(cat.get("dias_afastamento", 0) or 0)
+    SubElement(atend, "indAfast").text      = "S" if cat.get("houve_afastamento") else "N"
+    SubElement(atend, "dscLesao").text      = cat.get("diagnostico", "") or ""
+    SubElement(atend, "diagProvavel").text  = cat.get("cid", "") or ""
+    SubElement(atend, "codCID").text        = cat.get("cid", "") or ""
+    SubElement(atend, "nmMed").text         = cat.get("medico_nome", "") or ""
+    SubElement(atend, "nrOcMed").text       = cat.get("crm_medico", "") or ""
+    SubElement(atend, "ufMed").text         = "SP"
+
+    return _pretty(raiz)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# S-2230 — Afastamento Temporário
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Códigos de motivo de afastamento (e-Social tabela 18)
+_COD_AFASTAMENTO = {
+    "Auxílio-Doença (B31)":                               "01",
+    "Auxílio-Doença por Acidente de Trabalho (B91)":      "03",
+    "Aposentadoria por Invalidez (B32)":                  "04",
+    "Licença Maternidade (B71)":                          "17",
+    "Licença Paternidade":                                "18",
+    "Licença Adoção":                                     "17",
+    "Acidente de Trabalho sem afastamento":               "03",
+}
+
+
+def gerar_s2230(afastamento: dict, empregador_cnpj: str) -> str:
+    """Gera XML S-2230 — Afastamento Temporário."""
+    raiz = Element("eSocial", xmlns="http://www.esocial.gov.br/schema/evt/evtAfastTemp/v01_01_00")
+    evt = SubElement(raiz, "evtAfastTemp",
+                     Id=f"ID1{_cpf_limpo(empregador_cnpj)}{date.today().strftime('%Y%m%d%H%M%S')}00001")
+    ide = SubElement(evt, "ideEvento")
+    SubElement(ide, "indRetif").text = "1"
+    SubElement(ide, "tpAmb").text   = _AMBIENTE
+    SubElement(ide, "procEmi").text = "1"
+    SubElement(ide, "verProc").text = "1.0"
+
+    ide_emp = SubElement(evt, "ideEmpregador")
+    SubElement(ide_emp, "tpInsc").text = "1"
+    SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
+
+    ide_vinculo = SubElement(evt, "ideVinculo")
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_limpo(afastamento.get("cpf", ""))
+    SubElement(ide_vinculo, "matricula").text = afastamento.get("matricula", "")
+
+    info_afas = SubElement(evt, "infoAfastamento")
+    ini = SubElement(info_afas, "iniAfastamento")
+    cod = _COD_AFASTAMENTO.get(afastamento.get("tipo", ""), "01")
+    SubElement(ini, "dtIniAfast").text    = _data_iso(afastamento.get("data_inicio", ""))
+    SubElement(ini, "codMotAfast").text   = cod
+    SubElement(ini, "tpAfast").text       = "1"  # 1=mesmo empregador
+    if afastamento.get("cid"):
+        SubElement(ini, "codCID").text = afastamento["cid"]
+    if afastamento.get("protocolo_inss"):
+        SubElement(ini, "nrCertObito").text = ""
+
+    if afastamento.get("data_fim"):
+        fim = SubElement(info_afas, "termAfastamento")
+        SubElement(fim, "dtTermAfast").text = _data_iso(afastamento["data_fim"])
+
+    return _pretty(raiz)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# S-2240 — Condições Ambientais do Trabalho
+# ─────────────────────────────────────────────────────────────────────────────
+
+def gerar_s2240(funcionario: dict, empregador_cnpj: str, condicoes: dict) -> str:
+    """Gera XML S-2240 — Condições Ambientais do Trabalho."""
+    raiz = Element("eSocial", xmlns="http://www.esocial.gov.br/schema/evt/evtCAT/v01_00_00")
+    evt = SubElement(raiz, "evtCondicoes",
+                     Id=f"ID1{_cpf_limpo(empregador_cnpj)}{date.today().strftime('%Y%m%d%H%M%S')}00001")
+    ide = SubElement(evt, "ideEvento")
+    SubElement(ide, "indRetif").text = "1"
+    SubElement(ide, "tpAmb").text   = _AMBIENTE
+    SubElement(ide, "procEmi").text = "1"
+    SubElement(ide, "verProc").text = "1.0"
+
+    ide_emp = SubElement(evt, "ideEmpregador")
+    SubElement(ide_emp, "tpInsc").text = "1"
+    SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
+
+    ide_vinculo = SubElement(evt, "ideVinculo")
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_limpo(funcionario.get("cpf", ""))
+    SubElement(ide_vinculo, "matricula").text = funcionario.get("matricula", "")
+
+    info_amb = SubElement(evt, "infoAmb")
+    SubElement(info_amb, "dscSetor").text     = funcionario.get("setor", "") or funcionario.get("equipe", "")
+    SubElement(info_amb, "dscAtivDes").text   = funcionario.get("cargo", "")
+    SubElement(info_amb, "dtIniCondicao").text = _data_iso(funcionario.get("data_admissao", ""))
+
+    agentes = condicoes.get("agentes_nocivos", [])
+    for agente in agentes[:5]:  # máximo 5 no XML
+        ag = SubElement(info_amb, "agNoc")
+        SubElement(ag, "codAgNoc").text  = agente.get("codigo", "09.01.001")
+        SubElement(ag, "dscAgNoc").text  = agente.get("descricao", "Ruído")
+        SubElement(ag, "tpAval").text    = agente.get("tipo_aval", "Q")  # Q=qualitativo
+        SubElement(ag, "intConc").text   = agente.get("intensidade", "")
+        epc = SubElement(ag, "epcEfic")
+        SubElement(epc, "utilizEPC").text = "1"
+        SubElement(epc, "eficEPC").text   = "S"
+        epi = SubElement(ag, "epiEfic")
+        SubElement(epi, "utilizEPI").text = "1"
+        SubElement(epi, "eficEPI").text   = "S"
+
+    if not agentes:
+        ag = SubElement(info_amb, "agNoc")
+        SubElement(ag, "codAgNoc").text  = "09.01.001"
+        SubElement(ag, "dscAgNoc").text  = condicoes.get("agente_descricao", "Ruído")
+        SubElement(ag, "tpAval").text    = "Q"
+        SubElement(ag, "intConc").text   = ""
+
+    return _pretty(raiz)
+
+
+def aba_esocial() -> None:
+    try:
+        from utils.ui_estilo import cabecalho_pagina
+    except ImportError:
+        from ui_estilo import cabecalho_pagina
+    cabecalho_pagina(
+        "e-Social — Exportação XML",
+        subtitulo="Gera eventos S-2200, S-2210, S-2230, S-2240 e S-2299 no formato XML do e-Social S-1.3.",
+        icone="🏛️",
+    )
+
+    st.info("ℹ️ Os XMLs gerados são para homologação/testes (ambiente=2). "
+            "Para produção, configure o ambiente nas opções abaixo.")
+
+    c_emp1, c_emp2 = st.columns(2)
+    with c_emp1:
+        cnpj_emp = st.text_input("CNPJ do empregador", placeholder="00.000.000/0001-00",
+                                  key="es_cnpj")
+    with c_emp2:
+        razao   = st.text_input("Razão social", key="es_razao")
+    amb     = st.radio("Ambiente", ["2 — Testes/Homologação", "1 — Produção"],
+                       index=0, key="es_amb", horizontal=True)
+
+    global _AMBIENTE
+    _AMBIENTE = amb[0]
+
+    st.divider()
+
+    tab_adm, tab_desl, tab_cat, tab_afas, tab_cond = st.tabs([
+        "📥 S-2200 Admissão",
+        "📤 S-2299 Desligamento",
+        "🚨 S-2210 CAT",
+        "🏥 S-2230 Afastamento",
+        "🌡️ S-2240 Condições Ambientais",
+    ])
+
+    try:
+        from utils.download_utils import download_button as _dl
+    except ImportError:
+        from download_utils import download_button as _dl
+
+    with tab_adm:
+        try:
+            with get_connection() as conn:
+                rows = conn.execute(
+                    "SELECT nome, cpf, cargo, COALESCE(salario_base,0), data_admissao "
+                    "FROM funcionarios WHERE status='Ativo' ORDER BY nome"
+                ).fetchall()
+            func_adm = {r[0]: r for r in rows}
+        except Exception:
+            func_adm = {}
+
+        nome_adm = st.selectbox("Funcionário (admissão)", list(func_adm.keys()), key="es_adm_nome")
+        if st.button("⚙️ Gerar S-2200", key="es_gerar_adm"):
+            if not cnpj_emp:
+                st.error("Informe o CNPJ do empregador.")
+            else:
+                dados = func_adm.get(nome_adm, ("", "", "", 0, ""))
+                func_dict = {
+                    "nome": dados[0], "cpf": dados[1] or "",
+                    "cargo": dados[2] or "", "salario_base": dados[3],
+                    "data_admissao": dados[4] or "",
+                }
+                xml = gerar_s2200(func_dict, cnpj_emp, razao)
+                st.code(xml, language="xml")
+                _dl("⬇️ Baixar S-2200.xml", data=xml.encode("utf-8"),
+                    file_name=f"S2200_{nome_adm.replace(' ','_')}.xml",
+                    mime="application/xml", key="es_dl_adm")
+
+    with tab_desl:
+        try:
+            with get_connection() as conn:
+                rows = conn.execute(
+                    "SELECT nome, cpf, data_demissao FROM funcionarios "
+                    "WHERE status='Demitido' ORDER BY nome"
+                ).fetchall()
+            func_dem = {r[0]: r for r in rows}
+        except Exception:
+            func_dem = {}
+
+        if not func_dem:
+            st.info("Nenhum funcionário com status Demitido.")
+        else:
+            nome_dem = st.selectbox("Funcionário (desligamento)", list(func_dem.keys()), key="es_dem_nome")
+            motivo = st.selectbox("Motivo do desligamento", list(_MOTIVOS_DESLIG.keys()),
+                                  format_func=lambda k: _MOTIVOS_DESLIG[k], key="es_motivo")
+            if st.button("⚙️ Gerar S-2299", key="es_gerar_dem"):
+                if not cnpj_emp:
+                    st.error("Informe o CNPJ do empregador.")
+                else:
+                    dados = func_dem.get(nome_dem, ("", "", ""))
+                    func_dict = {"nome": dados[0], "cpf": dados[1] or "",
+                                 "data_demissao": dados[2] or ""}
+                    xml = gerar_s2299(func_dict, cnpj_emp, motivo)
+                    st.code(xml, language="xml")
+                    _dl("⬇️ Baixar S-2299.xml", data=xml.encode("utf-8"),
+                        file_name=f"S2299_{nome_dem.replace(' ','_')}.xml",
+                        mime="application/xml", key="es_dl_dem")
+
+    with tab_cat:
+        st.caption("Gera XML S-2210 para CATs já registradas no módulo CAT do sistema.")
+        try:
+            with get_connection() as conn:
+                rows_cat = conn.execute(
+                    "SELECT c.id, c.funcionario, c.data_acidente, c.tipo_acidente, "
+                    "c.descricao, c.parte_corpo, c.agente_causador, c.houve_afastamento, "
+                    "c.dias_afastamento, c.obito, c.cid, c.diagnostico, c.medico_nome, "
+                    "c.crm_medico, c.hora_acidente, f.cpf, f.matricula "
+                    "FROM cat_registros c LEFT JOIN funcionarios f ON f.nome=c.funcionario "
+                    "ORDER BY c.data_acidente DESC"
+                ).fetchall()
+            cats = {f"{r[0]} — {r[1]} ({r[2]})": r for r in rows_cat}
+        except Exception:
+            cats = {}
+
+        if not cats:
+            st.info("Nenhuma CAT registrada. Use o módulo CAT para registrar acidentes.")
+        else:
+            sel_cat = st.selectbox("Selecionar CAT", list(cats.keys()), key="es_cat_sel")
+            tipo_cod = st.selectbox("Tipo de acidente (e-Social)",
+                                    list(_MOTIVOS_CAT.keys()),
+                                    format_func=lambda k: _MOTIVOS_CAT[k],
+                                    key="es_cat_tipo_cod")
+            if st.button("⚙️ Gerar S-2210", key="es_gerar_cat"):
+                if not cnpj_emp:
+                    st.error("Informe o CNPJ do empregador.")
+                else:
+                    r = cats[sel_cat]
+                    cat_dict = {
+                        "cpf": r[15] or "", "matricula": r[16] or "",
+                        "data_acidente": r[2], "tipo_cod": tipo_cod,
+                        "hora_acidente": r[14] or "",
+                        "descricao": r[4] or "", "cid": r[10] or "",
+                        "houve_afastamento": r[7], "dias_afastamento": r[8],
+                        "obito": r[9], "diagnostico": r[11] or "",
+                        "medico_nome": r[12] or "", "crm_medico": r[13] or "",
+                    }
+                    xml = gerar_s2210(cat_dict, cnpj_emp)
+                    st.code(xml, language="xml")
+                    nome_f = r[1].replace(" ", "_")
+                    _dl("⬇️ Baixar S-2210.xml", data=xml.encode("utf-8"),
+                        file_name=f"S2210_{nome_f}_{r[2]}.xml",
+                        mime="application/xml", key="es_dl_cat")
+
+    with tab_afas:
+        st.caption("Gera XML S-2230 para afastamentos já registrados no módulo Afastamentos.")
+        try:
+            with get_connection() as conn:
+                rows_af = conn.execute(
+                    "SELECT a.id, a.funcionario, a.tipo, a.cid, a.data_inicio, a.data_fim, "
+                    "a.protocolo_inss, f.cpf, f.matricula "
+                    "FROM afastamentos_inss a LEFT JOIN funcionarios f ON f.nome=a.funcionario "
+                    "ORDER BY a.data_inicio DESC"
+                ).fetchall()
+            afasts = {f"{r[0]} — {r[1]} ({r[2][:20]}) {r[4]}": r for r in rows_af}
+        except Exception:
+            afasts = {}
+
+        if not afasts:
+            st.info("Nenhum afastamento registrado.")
+        else:
+            sel_af = st.selectbox("Selecionar afastamento", list(afasts.keys()), key="es_af_sel")
+            if st.button("⚙️ Gerar S-2230", key="es_gerar_af"):
+                if not cnpj_emp:
+                    st.error("Informe o CNPJ do empregador.")
+                else:
+                    r = afasts[sel_af]
+                    af_dict = {
+                        "cpf": r[7] or "", "matricula": r[8] or "",
+                        "tipo": r[2], "cid": r[3] or "",
+                        "data_inicio": r[4], "data_fim": r[5] or "",
+                        "protocolo_inss": r[6] or "",
+                    }
+                    xml = gerar_s2230(af_dict, cnpj_emp)
+                    st.code(xml, language="xml")
+                    nome_f = r[1].replace(" ", "_")
+                    _dl("⬇️ Baixar S-2230.xml", data=xml.encode("utf-8"),
+                        file_name=f"S2230_{nome_f}_{r[4]}.xml",
+                        mime="application/xml", key="es_dl_af")
+
+    with tab_cond:
+        st.caption("Gera XML S-2240 — Condições Ambientais do Trabalho para um funcionário.")
+        try:
+            with get_connection() as conn:
+                rows_f = conn.execute(
+                    "SELECT nome, cpf, cargo, equipe, data_admissao, matricula "
+                    "FROM funcionarios WHERE status='Ativo' ORDER BY nome"
+                ).fetchall()
+            func_amb = {r[0]: r for r in rows_f}
+        except Exception:
+            func_amb = {}
+
+        nome_cond = st.selectbox("Funcionário", list(func_amb.keys()), key="es_cond_func")
+        st.markdown("**Agente nocivo principal**")
+        c1, c2 = st.columns(2)
+        agente_cod = c1.text_input("Código e-Social do agente nocivo",
+                                    value="05.01.001", placeholder="05.01.001 = Ruído",
+                                    key="es_cond_agcod")
+        agente_desc = c2.text_input("Descrição do agente", value="Ruído", key="es_cond_agdesc")
+        tipo_aval = st.radio("Tipo de avaliação",
+                             ["Q — Qualitativa", "L — Laudo quantitativo"],
+                             index=0, key="es_cond_aval", horizontal=True)
+
+        if st.button("⚙️ Gerar S-2240", key="es_gerar_cond"):
+            if not cnpj_emp:
+                st.error("Informe o CNPJ do empregador.")
+            else:
+                r = func_amb.get(nome_cond, ("", "", "", "", "", ""))
+                func_dict = {
+                    "cpf": r[1] or "", "matricula": r[5] or "",
+                    "cargo": r[2] or "", "equipe": r[3] or "",
+                    "data_admissao": r[4] or "",
+                }
+                condicoes = {
+                    "agente_descricao": agente_desc,
+                    "agentes_nocivos": [{"codigo": agente_cod, "descricao": agente_desc,
+                                         "tipo_aval": tipo_aval[0]}],
+                }
+                xml = gerar_s2240(func_dict, cnpj_emp, condicoes)
+                st.code(xml, language="xml")
+                nome_f = nome_cond.replace(" ", "_")
+                _dl("⬇️ Baixar S-2240.xml", data=xml.encode("utf-8"),
+                    file_name=f"S2240_{nome_f}.xml",
+                    mime="application/xml", key="es_dl_cond")

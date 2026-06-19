@@ -404,7 +404,7 @@ def gerar_pdf_os(
             self.set_font("Helvetica", "", 9)
             self.cell(0, 5, f"CNPJ: {CNPJ}", ln=True, align="C")
             self.set_font("Helvetica", "B", 12)
-            self.cell(0, 7, "ORDEM DE SERVIÇO — NR-01", ln=True, align="C")
+            self.cell(0, 7, "ORDEM DE SERVICO - NR-01", ln=True, align="C")
             self.line(10, self.get_y(), 200, self.get_y())
             self.ln(2)
         def footer(self):
@@ -469,7 +469,7 @@ def gerar_pdf_os(
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(90, 5, "_" * 52, ln=False)
     pdf.cell(0, 5, "_" * 45, ln=True)
-    pdf.cell(90, 5, f"Assinatura do Colaborador — {nome_funcionario}", ln=False)
+    pdf.cell(90, 5, f"Assinatura do Colaborador - {nome_funcionario}", ln=False)
     pdf.cell(0, 5, f"Responsável / Data: ______/______/________", ln=True)
     pdf.ln(2)
     pdf.set_font("Helvetica", "I", 8)

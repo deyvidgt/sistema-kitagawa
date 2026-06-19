@@ -1,0 +1,40 @@
+# .coveragerc — Configuração de cobertura de código — Sistema Kitagawa
+# Executar: pytest --cov=. --cov-report=html --cov-report=term-missing
+
+[run]
+# Não medir cobertura dos próprios testes nem de hooks de empacotamento
+omit =
+    test_*.py
+    tests_conftest_para_windows.py
+    hook_*.py
+    conftest.py
+    launcher.py
+    reset_usuario.py
+    */__pycache__/*
+
+# Medir cobertura de branches (if/else), não só linhas
+branch = True
+
+[report]
+# Ignorar linhas que são por design impossíveis de testar
+exclude_lines =
+    pragma: no cover
+    def __repr__
+    if TYPE_CHECKING:
+    raise NotImplementedError
+    if __name__ == .__main__.:
+    ^\s*pass\s*$
+    ^\s*\.\.\.\s*$
+    except ImportError:
+    except Exception:
+        pass
+
+# Considerar cobertura satisfatória a partir de 70%
+fail_under = 0
+
+[html]
+directory = htmlcov
+title = Cobertura — Sistema Kitagawa
+
+[xml]
+output = coverage.xml

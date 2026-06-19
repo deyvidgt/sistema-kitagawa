@@ -720,6 +720,88 @@ atendendo ~35 colaboradores com cobertura de SST, folha, FGTS, ponto e CAGED.
         pass  # Tabela ainda não existe — ok
 
 
+def _tab_ia() -> None:
+    """Aba de configuração de chaves de IA (Groq e Anthropic)."""
+    _card("Inteligência Artificial — Chaves de API", "🤖")
+    st.caption(
+        "O sistema usa IA para análise preditiva, chatbot RH e diagnósticos. "
+        "**Groq é gratuito** e recomendado. Claude (Anthropic) é o fallback premium."
+    )
+
+    # ── Status atual ─────────────────────────────────────────────────────────
+    try:
+        groq_key  = st.secrets.get("GROQ_API_KEY", "")
+        anth_key  = st.secrets.get("ANTHROPIC_API_KEY", "")
+    except Exception:
+        import os
+        groq_key  = os.environ.get("GROQ_API_KEY", "")
+        anth_key  = os.environ.get("ANTHROPIC_API_KEY", "")
+
+    col_g, col_a = st.columns(2)
+    with col_g:
+        with st.container(border=True):
+            if groq_key:
+                st.success("🟢 **Groq** — chave configurada")
+                st.caption(f"Chave: `{groq_key[:8]}...{groq_key[-4:]}`")
+            else:
+                st.error("🔴 **Groq** — chave não configurada")
+            st.markdown("**Modelo:** llama-3.3-70b-versatile")
+            st.markdown("**Custo:** gratuito (tier free console.groq.com)")
+            st.markdown("**Uso:** chatbot RH, análise preditiva (principal)")
+
+    with col_a:
+        with st.container(border=True):
+            if anth_key:
+                st.success("🟢 **Claude (Anthropic)** — chave configurada")
+                st.caption(f"Chave: `{anth_key[:8]}...{anth_key[-4:]}`")
+            else:
+                st.info("⚪ **Claude (Anthropic)** — não configurado")
+            st.markdown("**Modelo:** claude-sonnet-4 / claude-haiku-4")
+            st.markdown("**Custo:** pago (api.anthropic.com)")
+            st.markdown("**Uso:** fallback premium quando Groq indisponível")
+
+    _divisor()
+
+    # ── Instruções ───────────────────────────────────────────────────────────
+    _card("Como configurar", "📋")
+    st.markdown(
+        "As chaves ficam no arquivo `.streamlit/secrets.toml` "
+        "na pasta do sistema (ao lado do `KITAGAWA.exe`)."
+    )
+    with st.expander("📄 Ver exemplo de secrets.toml"):
+        st.code(
+            '[secrets]\nGROQ_API_KEY = "gsk_..."\nANTHROPIC_API_KEY = ""  # opcional',
+            language="toml",
+        )
+    st.info(
+        "**Groq gratuito:** acesse [console.groq.com](https://console.groq.com), "
+        "crie conta, vá em API Keys → Create API Key. Cole a chave no arquivo acima.",
+        icon="💡",
+    )
+
+    _divisor()
+
+    # ── Teste de conexão ──────────────────────────────────────────────────────
+    _card("Testar conexão Groq", "🔌")
+    if st.button("▶️ Testar Groq agora", key="btn_testar_groq", use_container_width=False):
+        with st.spinner("Enviando mensagem de teste..."):
+            try:
+                from utils.llm_local import chamar_groq, verificar_groq
+            except ImportError:
+                from llm_local import chamar_groq, verificar_groq  # type: ignore
+            if not verificar_groq():
+                st.error("❌ GROQ_API_KEY não encontrada em secrets.toml.")
+            else:
+                resp = chamar_groq(
+                    "Responda apenas: 'Sistema Kitagawa conectado.'",
+                    max_tokens=30,
+                )
+                if resp:
+                    st.success(f"✅ Groq respondeu: *{resp.strip()}*")
+                else:
+                    st.error("❌ Sem resposta. Verifique a chave e tente novamente.")
+
+
 def _tab_favoritos() -> None:
     """Aba de gerenciamento de favoritos do menu lateral."""
     try:
@@ -770,13 +852,14 @@ def aba_configuracoes() -> None:
 
     _aplicar_tema_css()
 
-    tab_usr, tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_fav, tab_sobre = st.tabs([
+    tab_usr, tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_ia, tab_fav, tab_sobre = st.tabs([
         "👤 Usuários",
         "🎨 Aparência",
         "⚖️ Legais",
         "💾 Banco de Dados",
         "🛠️ Manutenção",
         "🚑 Recuperação de Emergência",
+        "🤖 IA",
         "⭐ Favoritos",
         "ℹ️ Sobre o Sistema",
     ])
@@ -799,6 +882,9 @@ def aba_configuracoes() -> None:
     with tab_rec:
         from utils.recuperacao_emergencia import aba_recuperacao_emergencia
         aba_recuperacao_emergencia()
+
+    with tab_ia:
+        _tab_ia()
 
     with tab_fav:
         _tab_favoritos()

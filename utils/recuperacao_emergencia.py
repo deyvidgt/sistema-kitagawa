@@ -76,8 +76,22 @@ def verificar_integridade(db_path: Optional[Path] = None) -> tuple[bool, str]:
 
 
 def verificar_backup(backup_path: Path) -> bool:
-    """Verifica se um arquivo de backup é um SQLite válido."""
+    """Verifica se um arquivo de backup é válido (.db ou .zip com .db interno)."""
     try:
+        if backup_path.suffix == ".zip":
+            import zipfile
+            if not zipfile.is_zipfile(str(backup_path)):
+                return False
+            with zipfile.ZipFile(str(backup_path)) as zf:
+                db_names = [n for n in zf.namelist() if n.endswith(".db")]
+                if not db_names:
+                    return False
+                import tempfile, os as _os
+                with tempfile.TemporaryDirectory() as td:
+                    zf.extract(db_names[0], td)
+                    db_extraido = Path(td) / db_names[0]
+                    ok, _ = verificar_integridade(db_extraido)
+                    return ok
         ok, _ = verificar_integridade(backup_path)
         return ok
     except Exception:
@@ -100,13 +114,12 @@ def listar_backups_validos(backup_dir: Optional[Path] = None) -> list[Path]:
     if not backup_dir.exists():
         return []
 
-    backups = sorted(
-        [p for p in backup_dir.glob("*.db") if p.stat().st_size > 1024],
-        # st_ctime = data de criação no Windows (nunca preservada por shutil.copy2)
-        # Garante que o backup mais novo aparece primeiro.
-        key=lambda p: p.stat().st_ctime,
-        reverse=True,
-    )
+    candidatos = [
+        p for p in list(backup_dir.glob("*.db")) + list(backup_dir.glob("*.zip"))
+        if p.stat().st_size > 1024
+    ]
+    # st_ctime = data de criação no Windows (nunca preservada por shutil.copy2)
+    backups = sorted(candidatos, key=lambda p: p.stat().st_ctime, reverse=True)
     return [b for b in backups if verificar_backup(b)]
 
 

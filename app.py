@@ -11,6 +11,7 @@ import socket
 from pathlib import Path
 from typing import Union, Optional  # ✅ FIX: Substituído 'str | Path' e 'str | None' (Python 3.10+) por Union / Optional (3.7+)
 from PIL import Image
+from abas.home_v2 import aba_home_v2
 
 # Garante que o diretório do projeto esteja no path (apenas uma vez)
 _caminho_projeto = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +19,15 @@ if _caminho_projeto not in sys.path:
     sys.path.insert(0, _caminho_projeto)
 
 # --- Carrega logo antes do set_page_config para usá-la como favicon ---
-_logo_path_early = Path(os.path.abspath(__file__)).parent / "logo.png"
+# Em modo frozen (PyInstaller), logo.png fica em _MEIPASS ou ao lado do exe.
+if getattr(sys, "frozen", False):
+    _logo_path_early = Path(sys.executable).parent / "logo.png"
+    if not _logo_path_early.exists():
+        _mp = getattr(sys, "_MEIPASS", None)
+        if _mp:
+            _logo_path_early = Path(_mp) / "logo.png"
+else:
+    _logo_path_early = Path(os.path.abspath(__file__)).parent / "logo.png"
 _page_icon: Union[str, Image.Image] = "🎯"
 if _logo_path_early.exists():
     try:
@@ -413,8 +422,14 @@ try:
 except Exception:
     pass  # API exclusiva do Windows — falha silenciosa esperada em outros SOs
 
-# Tenta carregar a logo com segurança — usa caminho absoluto relativo ao script
-_logo_path = Path(__file__).parent / "logo.png"  # ✅ FIX: Caminho absoluto, não depende do CWD
+# Tenta carregar a logo com segurança — frozen-aware (PyInstaller onedir)
+if getattr(sys, "frozen", False):
+    _logo_path = Path(sys.executable).parent / "logo.png"
+    if not _logo_path.exists():
+        _mp = getattr(sys, "_MEIPASS", None)
+        _logo_path = Path(_mp) / "logo.png" if _mp else _logo_path
+else:
+    _logo_path = Path(__file__).parent / "logo.png"
 if _logo_path.exists():
     try:
         img_logo = Image.open(_logo_path)
@@ -533,6 +548,33 @@ def main():
     #kit-resize-handle:hover,
     #kit-resize-handle.dragging {
         background: rgba(77,166,255,.4);
+    }
+
+    /* ── Header e decorações nativas do Streamlit — ocultos ── */
+    header[data-testid="stHeader"] {
+        display: none !important;
+        height: 0 !important;
+        min-height: 0 !important;
+    }
+    [data-testid="stDecoration"],
+    [data-testid="stToolbar"] {
+        display: none !important;
+    }
+
+    /* ── Colapsa iframes invisíveis de components.v1.html(height=0) ── */
+    .stApp [data-testid="stElementContainer"]:has(iframe[height="0"]) {
+        position: absolute !important;
+        height: 0 !important;
+        width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+    }
+    .stApp iframe[height="0"] {
+        height: 0 !important;
+        min-height: 0 !important;
+        border: 0 !important;
     }
 
     /* ── Botão de colapso do Streamlit — sempre visível ── */
@@ -939,6 +981,45 @@ def main():
     </script>
     """, height=0)
 
+    # ── Balão chatbot flutuante ───────────────────────────────────────────────
+    _stcv1.html("""
+    <style>
+    #kit-chat-fab {
+        position: fixed; bottom: 24px; right: 24px;
+        width: 54px; height: 54px;
+        background: linear-gradient(135deg, #1a3a5c, #2d6a9f);
+        color: #fff; border-radius: 50%; font-size: 26px;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; z-index: 8888;
+        box-shadow: 0 4px 14px rgba(0,0,0,.35);
+        transition: transform .15s, box-shadow .15s;
+        user-select: none;
+    }
+    #kit-chat-fab:hover { transform: scale(1.1); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+    #kit-chat-tooltip {
+        position: fixed; bottom: 84px; right: 18px;
+        background: #1a3a5c; color: #fff; padding: 6px 12px;
+        border-radius: 8px; font-size: 13px; white-space: nowrap;
+        z-index: 8888; display: none; pointer-events: none;
+    }
+    </style>
+    <div id="kit-chat-tooltip">💬 Assistente IA</div>
+    <div id="kit-chat-fab" title="Assistente IA"
+         onmouseenter="document.getElementById('kit-chat-tooltip').style.display='block'"
+         onmouseleave="document.getElementById('kit-chat-tooltip').style.display='none'"
+         onclick="(function(){
+            var doc = window.parent.document;
+            var btns = doc.querySelectorAll('[data-testid=stSidebar] button');
+            for(var b of btns){
+                if(b.textContent.trim().includes('Chatbot RH') ||
+                   b.textContent.trim().includes('Assistente')){
+                    b.click(); return;
+                }
+            }
+            window.parent.location.search = '?chatbot=1';
+         })()">💬</div>
+    """, height=0)
+
     if _termo_busca and len(_termo_busca.strip()) >= 2:
         import unicodedata as _ud
 
@@ -1165,6 +1246,14 @@ def main():
             _th.Thread(target=notificar_alertas_criticos, daemon=True).start()
         except Exception as _e_push:
             logger.debug("Push notifications: %s", _e_push)
+
+    # ── Balão chatbot: query param ?chatbot=1 redireciona para Chatbot RH ────
+    try:
+        if st.query_params.get("chatbot") == "1":
+            st.query_params.clear()
+            st.session_state["_menu_escolha"] = "Chatbot RH"
+    except Exception:
+        pass
 
     # ── Menu de navegação lateral ─────────────────────────────────────────
     _navegar_para = None
@@ -1399,22 +1488,26 @@ def main():
                 from utils.health import verificar_saude_sistema
                 st.session_state.saude_sistema = verificar_saude_sistema()
 
-        _saude = st.session_state.get("saude_sistema", {})
-        if _saude:
-            _icone_saude = {"ok": "✅", "warning": "⚠️", "error": "❌", "unknown": "❓"}
-            st.write(f"{_icone_saude.get(_saude['status'], '❓')} {_saude['status'].upper()}")
-            for check in _saude.get("checks", []):
-                icon = _icone_saude.get(check["status"], "❓")
-                st.caption(f"{icon} {check['nome']}: {check['mensagem']}")
+        # ── Status do Sistema (infra — colapsado por padrão) ─────────────
+        with st.expander("Status do Sistema ⚙️", expanded=False):
+            _saude = st.session_state.get("saude_sistema", {})
+            if _saude:
+                _icone_saude = {"ok": "✅", "warning": "⚠️", "error": "❌", "unknown": "❓"}
+                st.write(f"{_icone_saude.get(_saude['status'], '❓')} {_saude['status'].upper()}")
+                for check in _saude.get("checks", []):
+                    icon = _icone_saude.get(check["status"], "❓")
+                    st.caption(f"{icon} {check['nome']}: {check['mensagem']}")
+            else:
+                st.caption("Clique em '🏥 Saúde do Sistema' para verificar.")
+            _ip_local = get_ip()
+            _status_saude = st.session_state.get("saude_sistema", {}).get("status", "ok")
+            _icone_rodape = {"ok": "🟢", "warning": "🟡", "error": "🔴"}.get(_status_saude, "⚪")
+            st.caption(f"{_icone_rodape} [localhost:8501](http://localhost:8501)")
+            st.caption(f"📶 [rede: {_ip_local}:8501](http://{_ip_local}:8501)")
 
         # ── Rodapé ────────────────────────────────────────────────────────
         st.divider()
-        _status_saude = st.session_state.get("saude_sistema", {}).get("status", "ok")
-        _icone_rodape = {"ok": "🟢", "warning": "🟡", "error": "🔴"}.get(_status_saude, "⚪")
-        _ip_local = get_ip()
-        st.caption(f"{_icone_rodape} Sistema · [localhost:8501](http://localhost:8501)")
-        st.caption(f"📶 [rede: {_ip_local}:8501](http://{_ip_local}:8501)")
-        st.caption("💻 Sistema Kitagawa · desenvolvido por DGT 2026")
+        st.caption("💻 Sistema Kitagawa · DGT 2026")
 
     # ── Lê escolha após sidebar (on_change já atualizou _menu_escolha) ──────
     escolha = st.session_state.get("_menu_escolha", "Início")
@@ -1430,7 +1523,7 @@ def main():
 
     _ROTAS = {
         # ── Abas sempre necessárias (carregadas no boot) ──────────────────
-        "Início":                  aba_home,
+        "Início":                  aba_home_v2,
         "Registrar Ponto":         aba_registro,
         "Dashboard":               aba_dashboard,
         "Alertas":                 aba_alertas,
@@ -1468,6 +1561,7 @@ def main():
         "Calculadora de Rescisão": aba_rescisao,
         "CAT":                     _lazy("cat",                "aba_cat"),
         "Compliance SST":          aba_compliance,
+        "Chatbot RH":              _lazy("chatbot_rh",         "aba_chatbot_rh"),
         "Aprovações":              _lazy("aprovacao",          "aba_aprovacoes"),
         "Organograma":             _lazy("organograma",        "aba_organograma"),
         "Advertências":            _lazy("advertencia",        "aba_advertencias"),
@@ -1476,6 +1570,42 @@ def main():
         "Folha Mensal":            _lazy("folha_mensal",       "aba_folha_mensal"),
         "PPP":                     _lazy("ppp",                "aba_ppp"),
         "Tabelas Legais":          _lazy("tabelas_legais_ui",  "aba_tabelas_legais"),
+        # ── RH Estratégico ────────────────────────────────────────────────────
+        "Simulador de Reajuste":   _lazy("simulador_reajuste",    "aba_simulador_reajuste"),
+        "Provisões Automáticas":   _lazy("provisoes",             "aba_provisoes"),
+        "Risco de Turnover":       _lazy("turnover_risco",        "aba_turnover_risco_expandida"),
+        "Planejamento de Sucessão":_lazy("sucessao",              "aba_sucessao"),
+        "Heatmap Absenteísmo":     _lazy("heatmap_absenteismo",   "aba_heatmap_absenteismo"),
+        "Jornada 12x36":           _lazy("jornada_12x36",         "aba_jornada_12x36"),
+        "Cargos e Salários":       _lazy("cargos_salarios",       "aba_cargos_salarios"),
+        "Avaliação 360°":          _lazy("avaliacao_desempenho",  "aba_avaliacao_desempenho"),
+        "PDI":                     _lazy("pdi",                   "aba_pdi"),
+        "9-Box Matrix":            _lazy("nine_box",              "aba_nine_box"),
+        "Gestão de Contratos":     _lazy("gestao_contratos",      "aba_gestao_contratos"),
+        "Agenda de Exames":        _lazy("agenda_exames",         "aba_agenda_exames"),
+        # ── Obrigações Legais ─────────────────────────────────────────────────
+        "Contrato PDF":            _lazy("contrato_pdf",          "aba_contrato_pdf"),
+        "e-Social XML":            _lazy("esocial",               "aba_esocial"),
+        "DIRF":                    _lazy("dirf",                  "aba_dirf"),
+        "GFIP/SEFIP":              _lazy("gfip",                  "aba_gfip"),
+        "CNAB 240":                _lazy("cnab",                  "aba_cnab"),
+        "Cotas Sociais":           _lazy("quota_social",          "aba_quota_social"),
+        # ── Financeiro Estratégico ─────────────────────────────────────────────
+        "Benefícios VT/VA":        _lazy("beneficios",            "aba_beneficios"),
+        "Relatório Executivo":     _lazy("relatorio_executivo",   "aba_relatorio_executivo"),
+        "Previsão de Folha":       _lazy("previsao_folha",        "aba_previsao_folha"),
+        "Comparativo de Folha":    _lazy("comparativo_folha",     "aba_comparativo_folha"),
+        "Permissões RBAC":         _lazy("rbac_config_ui",        "aba_rbac"),
+        # ── Módulos previamente órfãos — agora com rota ──────────────────────
+        "QR Ponto":                _lazy("qrponto",               "aba_qr_ponto"),
+        "Retenção Proativa":       _lazy("retencao_proativa",     "aba_retencao_proativa"),
+        "Custo por Equipe":        _lazy("custo_equipe",          "aba_custo_por_equipe"),
+        "KPIs de RH":              _lazy("dashboard_kpis_rh",     "aba_dashboard_kpis_rh"),
+        "Crachá":                  _lazy("cracha",                "aba_cracha"),
+        "Importar Funcionários":   _lazy("importar",              "aba_importar"),
+        "Gerenciar Backups":       _lazy("gerenciar_backups",     "aba_gerenciar_backups"),
+        "Histórico Salarial":      _lazy("historico_salarial",    "aba_historico_salarial"),
+        "Convocação Urgente":      _lazy("convocacao_urgencia",   "aba_convocacao_urgencia"),
     }
 
     # Navegação programática override (favoritos, busca global, atalhos)

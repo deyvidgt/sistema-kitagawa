@@ -1,0 +1,101 @@
+# ============================================================================
+# requirements.txt — Sistema Kitagawa
+# ============================================================================
+# Versões FIXADAS para garantir reprodutibilidade entre máquinas e deploys.
+#
+# Atualizar versões:
+#   pip install --upgrade <pacote>  →  anote a nova versão aqui
+#   Execute os testes antes de commitar: pytest tests/ -q
+#
+# Para instalar:
+#   pip install -r requirements.txt
+#   pip install -r requirements.txt --upgrade
+#
+# Última revisão: Maio/2026 — otimizado para Python 3.12 + numpy<2 (compat. torch)
+# ============================================================================
+
+# ── Framework Web ────────────────────────────────────────────────────────────
+# ⚠️ FIXADA: o piso aberto ">=1.40.0" permitia o pip puxar releases novas do
+# Streamlit com mudanças internas incompatíveis (ex.: TypeError em
+# app_session._create_new_session_message / is_hello). Pinada na baseline do
+# projeto para reprodutibilidade — alinhada com a política "Versões FIXADAS".
+# Confirme a versão validada na sua máquina com:  pip show streamlit
+# e ajuste o número abaixo se for diferente, rodando `pytest` em seguida.
+streamlit==1.40.0
+streamlit-option-menu==0.3.13
+
+# ── Visualização ─────────────────────────────────────────────────────────────
+plotly==5.24.1
+
+# ── Manipulação de Dados ─────────────────────────────────────────────────────
+pandas==2.2.3
+numpy==1.26.4
+
+# ── Planilhas Excel ──────────────────────────────────────────────────────────
+openpyxl==3.1.5
+xlsxwriter==3.2.0
+
+# ── Segurança e Criptografia (LGPD — cpf_cripto.py) ─────────────────────────
+# OBRIGATÓRIA — sem esta lib todos os CPFs ficam em texto puro.
+# Versão 43.x+ é necessária para Fernet estável.
+cryptography==43.0.3
+
+# ── Regras de Negócio e Datas ─────────────────────────────────────────────────
+holidays==0.64
+python-dateutil==2.9.0.post0
+
+# ── Requisições HTTP (BrasilAPI, automacao_google.py) ────────────────────────
+requests==2.33.0
+
+# ── Visão Computacional e OCR ────────────────────────────────────────────────
+easyocr==1.7.1
+opencv-python-headless==4.9.0.80
+Pillow==10.2.0
+pytesseract==0.3.13
+
+# ── Inteligência Artificial (EasyOCR — modelos de reconhecimento) ────────────
+# Versões torch DEVEM ser compatíveis entre si.
+# Para GPU: substitua torch por torch+cu118 (ver pytorch.org/get-started)
+torch==2.2.2  # compilado para numpy<2; nao atualizar sem testar
+torchvision==0.17.2
+torchaudio==2.2.2
+
+# ── Geração de Documentos PDF ────────────────────────────────────────────────
+# ATENÇÃO: use SEMPRE fpdf2 (não o pacote legado "fpdf" de 2009).
+# fpdf2 e fpdf têm o mesmo nome de import mas APIs incompatíveis.
+# Instale com: pip install fpdf2   (NÃO: pip install fpdf)
+fpdf2==2.7.9
+reportlab==4.1.0
+
+# ── Imagens ──────────────────────────────────────────────────────────────────
+matplotlib==3.9.0
+pywebview
+pyinstaller
+urllib3>=2.2.0,<3
+charset-normalizer>=3.3.0,<4
+
+kaleido>=0.2.1
+
+# ── Notificações Desktop (Windows) ───────────────────────────────────────────
+# Para notificações push nativas no Windows (aniversários, alertas críticos).
+# winotify é o preferido (Windows 10/11); win10toast como fallback.
+# Em caso de falha ambos, o sistema usa PowerShell automaticamente.
+winotify>=1.0.0
+win10toast>=0.9
+
+# ── Machine Learning (Previsão de Faltas) ────────────────────────────────────
+# Necessário para a aba "Previsão ML" — RandomForest de previsão de faltas.
+# pip install scikit-learn
+scikit-learn>=1.3.0
+
+# ── QR Code e Código de Barras (Crachá) ──────────────────────────────────────
+# Necessário para gerar QR Code no crachá dos funcionários.
+# QR Code no crachá: pip install qrcode[pil]
+# Código de barras Code 128: pip install python-barcode Pillow
+qrcode[pil]>=7.4.2
+python-barcode>=0.15.1
+
+# ── Busca web sem API key (chatbot RH — perguntas gerais) ────────────────────
+duckduckgo-search>=6.0
+
+pytest
