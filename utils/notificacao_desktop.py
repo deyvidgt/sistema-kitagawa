@@ -24,6 +24,10 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
+# Flags de módulo — evitam st.session_state em threads (sem ScriptRunContext)
+_aniversarios_data_notificada: str = ""
+_alertas_criticos_notificados: bool = False
+
 
 # ── Detecta se está rodando como executável ──────────────────────────────────
 
@@ -163,27 +167,21 @@ def notificar(
 def notificar_aniversarios() -> list[str]:
     """Verifica aniversariantes de hoje e envia notificação push.
 
-    Deve ser chamada uma vez por sessão (app.py ou home.py).
-    Usa session_state para não repetir na mesma sessão.
+    Deve ser chamada uma vez por processo via thread daemon.
+    Usa flag de módulo para não repetir no mesmo dia/processo.
 
     Returns:
         Lista de nomes dos aniversariantes notificados.
     """
-    import streamlit as st
+    global _aniversarios_data_notificada
     from utils.db import get_connection
-
-    _chave = "_aniversarios_notificados_hoje"
-    _data_chave = "_aniversarios_data"
 
     hoje = date.today()
     hoje_str = hoje.strftime("%Y-%m-%d")
 
-    # Não repete na mesma sessão/dia
-    if st.session_state.get(_data_chave) == hoje_str:
+    if _aniversarios_data_notificada == hoje_str:
         return []
-
-    st.session_state[_data_chave] = hoje_str
-    aniversariantes = []
+    _aniversarios_data_notificada = hoje_str
 
     try:
         with get_connection() as conn:
@@ -197,13 +195,10 @@ def notificar_aniversarios() -> list[str]:
         logger.warning("notificar_aniversarios: %s", e)
         return []
 
-    for nome, _ in rows:
-        aniversariantes.append(nome)
-
+    aniversariantes = [nome for nome, _ in rows]
     if not aniversariantes:
         return []
 
-    # Notificação push
     if len(aniversariantes) == 1:
         titulo = "🎂 Aniversário hoje!"
         msg = f"{aniversariantes[0]} está fazendo aniversário hoje. Não esqueça de parabenizar!"
@@ -214,29 +209,18 @@ def notificar_aniversarios() -> list[str]:
         msg = f"{nomes}{resto} fazem aniversário hoje!"
 
     notificar(titulo, msg, duracao=8)
-
-    # st.toast também para quem está com o sistema aberto
-    try:
-        for nome in aniversariantes:
-            st.toast(f"🎂 **{nome}** faz aniversário hoje!", icon="🎉")
-    except Exception:
-        pass
-
-    st.session_state[_chave] = aniversariantes
     return aniversariantes
 
 
 def notificar_alertas_criticos() -> None:
     """Verifica alertas críticos e envia notificação push se houver.
 
-    Deve ser chamada uma vez por sessão no app.py.
+    Deve ser chamada uma vez por processo via thread daemon.
     """
-    import streamlit as st
-    _chave = "_alertas_push_notificados"
-    if st.session_state.get(_chave):
+    global _alertas_criticos_notificados
+    if _alertas_criticos_notificados:
         return
-
-    st.session_state[_chave] = True
+    _alertas_criticos_notificados = True
 
     try:
         from utils.dashboard_alertas import GeradorAlertasRH
