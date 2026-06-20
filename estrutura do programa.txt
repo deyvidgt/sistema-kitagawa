@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.11 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.12 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -20,6 +20,7 @@ programa/
 │   ├── configuracoes_dados.py
 │   ├── configuracoes_tema.py      # ✅ 8 temas: Claro, Escuro, Kitagawa Azul, Kitagawa Verde,
 │   │                              #    Solarized, Oceano, Pôr do Sol, Midnight (2026-06-15)
+│   │                              # ✅ @media sidebar fixa só injetada quando KITAGAWA_EXE=1 (2026-06-20)
 │   ├── dashboard.py
 │   ├── dashboard_charts.py
 │   ├── dashboard_dados.py
@@ -142,7 +143,7 @@ programa/
 │
 ├── temp/                          # ✅ Arquivos temporários
 │
-├── tests/                         # ✅ Testes — baseline: 4111 passed, 0 falhas
+├── tests/                         # ✅ Testes — baseline: 4695 passed, 0 falhas
 │   ├── __pycache__/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -300,6 +301,8 @@ programa/
 │   ├── test_ui_logica_pura.py
 │   ├── test_ui_smoke.py
 │   ├── test_uniformes.py              # ✅ catálogo + entregas uniformes (2026-06-13)
+│   ├── test_ppp.py                    # ✅ PPP: DB helpers + _gerar_ppp (21 testes) (2026-06-20)
+│   ├── test_recuperacao_emergencia.py # ✅ integridade + restauração + diagnóstico (20 testes) (2026-06-20)
 │   ├── test_uploads_manager.py
 │   ├── test_validacoes.py
 │   ├── test_whatsapp.py
@@ -358,7 +361,7 @@ programa/
 │   ├── auth_core.py
 │   ├── auth_ui.py
 │   ├── automacao_google.py
-│   ├── backup.py
+│   ├── backup.py                  # ✅ backup_automatico_diario() → sync Google Drive via storage_drive.salvar() (2026-06-20)
 │   ├── banco_horas.py
 │   ├── burnout_detector.py
 │   ├── cache.py
@@ -411,6 +414,8 @@ programa/
 │   ├── epi_db.py
 │   ├── epi_importacao_lote.py
 │   ├── epi_pdf.py
+│   ├── pwa.py                     # ✅ _injetar_manifest_web(): Blob URL no document.head (sem escrita em disco) (2026-06-20)
+│   │                              #    inicializar_pwa() skip em web; só copia static/ quando frozen/KITAGAWA_EXE
 │   ├── export_utils.py            # ✅ botoes_exportar(): Excel/CSV/PDF unificado (2026-06-20)
 │   │                              #    Plugado em 15 módulos (gfip, dirf, provisoes, turnover_risco,
 │   │                              #    simulador, gestao_contratos, nine_box, agenda_exames,
@@ -423,7 +428,7 @@ programa/
 │   ├── exportacao_consolidada.py
 │   ├── exportacao_excel.py
 │   ├── exportacao_pdf.py
-│   ├── fechamento_mes.py
+│   ├── fechamento_mes.py          # ✅ aba "🏦 CNAB 240" adicionada: gera remessa bancária direto do fechamento (2026-06-20)
 │   ├── ficha_funcionario.py       # ✅ UI ficha/painel 360° (extraído de uploads_manager 2026-06)
 │   ├── formatadores.py
 │   ├── funcionarios.py
@@ -469,7 +474,7 @@ programa/
 │   │                              #    (pcd, tipo_cota, pis_pasep, agencia_banco, conta_banco, banco_codigo,
 │   │                              #     categoria_esocial, cbo, matricula, telefone)
 │   ├── migrations_runner.py
-│   ├── notificacao_desktop.py
+│   ├── notificacao_desktop.py     # ✅ flags módulo substituem st.session_state em threads (sem ScriptRunContext) (2026-06-20)
 │   ├── notificacoes.py
 │   ├── nine_box.py                # ✅ 9-Box matrix: potencial×desempenho, scatter 9 quadrantes (2026-06-17)
 │   ├── ocorrencias.py             # Stub facade + re-exports (→ ocorrencias_ui)
@@ -525,7 +530,7 @@ programa/
 │
 ├── venv/                          # ✅ Ambiente virtual
 │
-├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.9 (2026-06-20)
+├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.12 (2026-06-20)
 ├── .coveragerc
 ├── .gitignore
 ├── .python-version

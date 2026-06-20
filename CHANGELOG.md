@@ -1,5 +1,28 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.12 (2026-06-20)
+### Corrigido
+- **Sidebar mobile na web**: bloco `@media (max-width: 1024px)` era injetado em todos os ambientes, espremendo o conteúdo em coluna estreita no celular; agora só injetado quando `KITAGAWA_EXE=1` (launcher pywebview)
+- **PWA na web**: `inicializar_pwa()` não tenta mais escrever no `static/` read-only do Streamlit Cloud; erro `Permission denied` eliminado
+- **Threads sem contexto Streamlit**: `notificar_aniversarios` e `notificar_alertas_criticos` usavam `st.session_state` e `st.toast` em threads daemon — warnings `missing ScriptRunContext` eliminados; substituídos por flags de módulo
+- **Backup no Streamlit Cloud**: backups eram perdidos ao reiniciar container; `backup_automatico_diario()` agora sincroniza para Google Drive quando `GDRIVE_*` secrets configurados
+
+### Adicionado
+- **PWA web via Blob URL**: `_injetar_manifest_web()` injeta `<link rel="manifest">` no `document.head` da página via Blob URL (mesmo origem, sem escrita em disco)
+- **CNAB 240 no Fechamento de Mês**: nova aba "🏦 CNAB 240" gera remessa bancária para crédito de salários diretamente da tela de fechamento (BB, CEF, Bradesco, Itaú)
+- **Testes ppp.py** (21 casos): cobertura completa das funções de DB e geração PDF do PPP
+- **Testes recuperacao_emergencia.py** (20 casos): verificação de integridade, backup zip/db, restauração automática e diagnóstico completo
+
+### Técnico
+- `abas/configuracoes_tema.py`: `bloco_sidebar_fixa` calculado antes do `return`; condicionado a `os.environ.get("KITAGAWA_EXE")`
+- `utils/pwa.py`: `_injetar_manifest_web()` via `st.components.v1.html` com Blob URL; early return em ambiente web sem KITAGAWA_EXE
+- `utils/notificacao_desktop.py`: `_aniversarios_data_notificada: str` e `_alertas_criticos_notificados: bool` como flags de módulo
+- `utils/backup.py`: `storage_drive.salvar(f"backups/{nome}", bytes)` chamado após backup bem-sucedido quando `_modo_drive()` ativo
+- `utils/fechamento_mes.py`: 3ª aba com `gerar_cnab240()` lendo `salario_base/agencia_banco/conta_banco/banco_codigo` do banco
+- Baseline: **4695 passando, 0 falhas**
+
+---
+
 ## 2026.11 (2026-06-20)
 ### Adicionado
 - **Cobertura de testes — infraestrutura e negócio**: 10 novos arquivos de teste cobrindo módulos de cálculo, utilitários e CRUD

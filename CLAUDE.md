@@ -459,6 +459,16 @@ programa/
 - `tests/test_sucessao.py` (11 testes): `salvar_entrada` (INSERT OR REPLACE upsert), `listar_plano`, `remover_entrada` — DB mock com UNIQUE(cargo_critico, titular, substituto)
 - Baseline: **4654 passando, 0 falhas**
 
+**Sessão 16 (bug fixes produção + testes ppp/recuperacao + backup Drive + PWA web + CNAB fechamento — 2026-06-20):**
+- `abas/configuracoes_tema.py`: `_css_para_tema()` — bloco `@media (max-width: 1024px)` extraído para `bloco_sidebar_fixa`; só injetado quando `KITAGAWA_EXE=1`; na web Streamlit gerencia sidebar responsivamente no mobile
+- `utils/pwa.py`: `inicializar_pwa()` skip total na web/cloud (sem tentativa de escrita no static/ read-only); nova `_injetar_manifest_web()` — injeta manifest via Blob URL no `document.head` da página pai (`st.components.v1.html`, mesmo origem)
+- `utils/notificacao_desktop.py`: `notificar_aniversarios()` e `notificar_alertas_criticos()` removidas dependências de `st.session_state` e `st.toast` (chamadas em threads daemon sem ScriptRunContext); substituídas por flags de módulo `_aniversarios_data_notificada` e `_alertas_criticos_notificados`
+- `utils/backup.py`: `backup_automatico_diario()` agora chama `storage_drive.salvar(f"backups/{nome}", bytes)` após criar o backup quando credenciais `GDRIVE_*` disponíveis — backups sobrevivem restart de container no Streamlit Cloud
+- `tests/test_ppp.py` (21 testes): `_tabelas_existentes`, `_buscar_dados_funcionario`, `_buscar_epis`, `_buscar_aso`, `_buscar_riscos`, `_gerar_ppp` (com epis/asos/riscos/obs/data_saida/vazio)
+- `tests/test_recuperacao_emergencia.py` (20 testes): `verificar_integridade` (válido/corrompido/pequeno/ausente), `verificar_backup` (db/zip/sem-db), `listar_backups_validos`, `restaurar_backup` (preserva banco corrompido), `restaurar_ultimo_valido`, `diagnostico_completo`
+- `utils/fechamento_mes.py`: nova aba "🏦 CNAB 240" — lê salários do banco, gera remessa bancária `gerar_cnab240()`, oferece download direto da tela de fechamento
+- Baseline: **4695 passando, 0 falhas**
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`
