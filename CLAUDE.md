@@ -421,6 +421,17 @@ programa/
 - Bug fix: `utils/epi_pdf.py` — `class PDF` definida dentro de função → extraída para `_EpiPDF` nível de módulo (conforme regra de não definir classes dentro de funções)
 - Baseline: **4268 passando, 0 falhas**
 
+**Sessão 13 (PWA instalável — 2026-06-20):**
+- `pwa/manifest.json`: name, short_name, display `standalone`, theme `#1e5099`, lang `pt-BR`
+- `pwa/icon-192.png`: logo 192×192 `any`, gerada via PIL do `logo.png` original
+- `pwa/icon-512.png`: logo 512×512 `any`
+- `pwa/icon-512-maskable.png`: logo 512×512 `maskable` com padding 20% (safe area Android)
+- `utils/pwa.py`: `inicializar_pwa()` — copia `pwa/*` para `streamlit/static/`, patcha `index.html` com `<link rel="manifest">` + `<meta theme-color>` + `<link apple-touch-icon>`; idempotente (só atua se arquivo ausente ou mais novo); funciona em dev e frozen (detecta `_MEIPASS`)
+- `app.py`: chama `inicializar_pwa()` no início de `main()` via try/except com fallback flat-import
+- `KITAGAWA.spec`: pasta `pwa/` adicionada aos `datas` do PyInstaller
+- Efeito: botão "Instalar" aparece no Chrome/Edge ao acessar `http://IP:8501`; sem service worker (Streamlit requer servidor Python — offline real não é viável)
+- Baseline: **4268 passando, 0 falhas** (inalterado — sem novos testes)
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`
