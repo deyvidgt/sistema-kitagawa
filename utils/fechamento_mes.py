@@ -131,7 +131,9 @@ def aba_fechamento_mes() -> None:
         icone="🗓️",
     )
 
-    _tab_fech, _tab_exp = st.tabs(["🚀 Fechamento Completo", "📦 Exportação Avulsa"])
+    _tab_fech, _tab_exp, _tab_cnab = st.tabs([
+        "🚀 Fechamento Completo", "📦 Exportação Avulsa", "🏦 CNAB 240",
+    ])
 
     with _tab_fech:
 
@@ -516,3 +518,91 @@ def aba_fechamento_mes() -> None:
 
         except Exception as _e_avul:
             st.error(f"❌ Módulo de exportação indisponível: {_e_avul}")
+
+    with _tab_cnab:
+        st.markdown("### 🏦 Gerar Arquivo CNAB 240 — Pagamento de Salários")
+        st.caption(
+            "Gera arquivo de remessa bancária para crédito em conta de todos os funcionários ativos. "
+            "Compatível com BB, CEF, Bradesco e Itaú."
+        )
+        try:
+            from utils.cnab import gerar_cnab240, _BANCOS
+        except ImportError:
+            try:
+                from cnab import gerar_cnab240, _BANCOS
+            except ImportError:
+                st.error("❌ Módulo CNAB não encontrado.")
+                _BANCOS = {}
+                gerar_cnab240 = None  # type: ignore
+
+        if gerar_cnab240 is not None:
+            c1, c2 = st.columns(2)
+            with c1:
+                _mes_c, _ano_c = _mes_anterior()
+                _mes_cnab = st.number_input("Mês de competência", 1, 12, _mes_c, key="fech_cnab_mes")
+                _ano_cnab = st.number_input("Ano", 2020, date.today().year + 1, _ano_c, key="fech_cnab_ano")
+                _banco = st.selectbox(
+                    "Banco",
+                    list(_BANCOS.keys()),
+                    format_func=lambda k: f"{k} — {_BANCOS[k]}",
+                    key="fech_cnab_banco",
+                )
+            with c2:
+                _cnpj_emp = st.text_input("CNPJ da empresa", placeholder="00.000.000/0001-00", key="fech_cnab_cnpj")
+                _nome_emp = st.text_input("Nome da empresa", key="fech_cnab_nome")
+                _agencia  = st.text_input("Agência", placeholder="0001", key="fech_cnab_ag")
+                _conta    = st.text_input("Conta corrente", placeholder="123456", key="fech_cnab_cc")
+
+            if st.button("⚙️ Gerar CNAB 240", type="primary", use_container_width=True, key="fech_cnab_gerar"):
+                if not _cnpj_emp.strip():
+                    st.error("Informe o CNPJ da empresa.")
+                else:
+                    try:
+                        import pandas as _pd
+                        from utils.db import get_connection as _gc
+                    except ImportError:
+                        from db import get_connection as _gc
+                        import pandas as _pd
+                    try:
+                        with _gc() as _conn:
+                            _df = _pd.read_sql(
+                                """SELECT nome,
+                                          COALESCE(salario_base, 0) AS salario_base,
+                                          COALESCE(agencia_banco, '') AS agencia_banco,
+                                          COALESCE(conta_banco, '') AS conta_banco,
+                                          COALESCE(banco_codigo, ?) AS banco_codigo
+                                   FROM funcionarios
+                                   WHERE status = 'Ativo'
+                                   ORDER BY nome""",
+                                _conn,
+                                params=(_banco,),
+                            )
+                        if _df.empty:
+                            st.warning("Nenhum funcionário ativo encontrado.")
+                        else:
+                            _cnab_txt = gerar_cnab240(
+                                funcionarios=_df,
+                                banco=_banco,
+                                agencia_empresa=_agencia,
+                                conta_empresa=_conta,
+                                cnpj_empresa=_cnpj_emp,
+                                nome_empresa=_nome_emp or "KITAGAWA",
+                                mes=int(_mes_cnab),
+                                ano=int(_ano_cnab),
+                            )
+                            _nome_arq = f"CNAB240_{_banco}_{int(_ano_cnab)}{int(_mes_cnab):02d}.rem"
+                            st.session_state["_fech_cnab_bytes"] = _cnab_txt.encode("utf-8")
+                            st.session_state["_fech_cnab_nome"]  = _nome_arq
+                            st.success(f"✅ CNAB gerado — {len(_df)} funcionários | {len(_cnab_txt)} chars")
+                    except Exception as _e_cnab:
+                        st.error(f"❌ Erro ao gerar CNAB: {_e_cnab}")
+
+            if "_fech_cnab_bytes" in st.session_state:
+                _st_download_button(
+                    "⬇️ Baixar arquivo CNAB 240",
+                    data=st.session_state["_fech_cnab_bytes"],
+                    file_name=st.session_state.get("_fech_cnab_nome", "CNAB240.rem"),
+                    mime="application/octet-stream",
+                    use_container_width=True,
+                    key="fech_cnab_dl",
+                )

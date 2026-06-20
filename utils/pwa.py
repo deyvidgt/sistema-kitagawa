@@ -41,6 +41,51 @@ def _app_root() -> pathlib.Path:
     return pathlib.Path(__file__).parent.parent
 
 
+def _injetar_manifest_web() -> None:
+    """Injeta manifest PWA via Blob URL no ambiente web (sem escrita em disco).
+
+    Cria um Blob URL do manifest.json e anexa <link rel="manifest"> no
+    document.head da página pai via st.components.v1.html (mesmo origem).
+    No-op silencioso se manifest.json não existir ou fora do contexto Streamlit.
+    """
+    try:
+        import base64
+        import json
+        import streamlit.components.v1 as _stc
+
+        manifest_path = _app_root() / "pwa" / "manifest.json"
+        if not manifest_path.exists():
+            return
+
+        manifest_b64 = base64.b64encode(manifest_path.read_bytes()).decode()
+        _stc.html(
+            f"""<script>
+(function(){{
+  try {{
+    if (window.parent && window.parent.document) {{
+      var d = window.parent.document;
+      if (d.querySelector('link[rel="manifest"]')) return;
+      var data = atob('{manifest_b64}');
+      var blob = new Blob([data], {{type:'application/manifest+json'}});
+      var url  = URL.createObjectURL(blob);
+      var link = d.createElement('link');
+      link.rel  = 'manifest';
+      link.href = url;
+      d.head.appendChild(link);
+      var meta = d.createElement('meta');
+      meta.name = 'theme-color';
+      meta.content = '#1e5099';
+      d.head.appendChild(meta);
+    }}
+  }} catch(e) {{ /* cross-origin ou sem contexto — ignorado */ }}
+}})();
+</script>""",
+            height=0,
+        )
+    except Exception:
+        pass
+
+
 def inicializar_pwa() -> None:
     """
     Garante que manifest.json e ícones estão no static do Streamlit
@@ -54,7 +99,7 @@ def inicializar_pwa() -> None:
     _pwa_inicializado = True
 
     if not getattr(sys, "frozen", False) and os.environ.get("KITAGAWA_EXE") != "1":
-        logger.debug("pwa: ignorado — ambiente web/dev sem permissão de escrita no static")
+        _injetar_manifest_web()
         return
 
     st_static = _st_static()

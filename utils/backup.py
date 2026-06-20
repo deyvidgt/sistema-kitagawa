@@ -179,6 +179,17 @@ class BackupManager:
             
             if caminho_backup:
                 self.limpar_backups_antigos()
+                # Sincroniza para Google Drive quando credenciais disponíveis
+                try:
+                    from utils.storage_drive import salvar as _drive_salvar, _modo_drive
+                    if _modo_drive():
+                        _drive_salvar(
+                            f"backups/{caminho_backup.name}",
+                            caminho_backup.read_bytes(),
+                        )
+                        logger.info("backup: sincronizado para Google Drive: %s", caminho_backup.name)
+                except Exception as _e_drive:
+                    logger.warning("backup: falha ao sincronizar Drive: %s", _e_drive)
                 # ✅ Notificação visual no Streamlit (não quebra fora do contexto)
                 try:
                     import streamlit as _st
