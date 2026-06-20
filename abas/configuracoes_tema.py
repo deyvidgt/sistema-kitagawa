@@ -168,26 +168,30 @@ _TEMA_CONFIG_MAP = {
 
 def _css_para_tema(vars_dict: dict) -> str:
     css_vars = "\n".join(f"    {k}: {v};" for k, v in vars_dict.items())
-    return f"""
-<style>
-:root {{
-{css_vars}
-}}
-/* ── Impede modo mobile / colapso da sidebar no launcher (pywebview) ── */
-@media (max-width: 1024px) {{
-    section[data-testid="stSidebar"] {{
+    if os.environ.get("KITAGAWA_EXE") == "1":
+        bloco_sidebar_fixa = """/* ── Impede modo mobile / colapso da sidebar no launcher (pywebview) ── */
+@media (max-width: 1024px) {
+    section[data-testid="stSidebar"] {
         display: flex !important;
         width: 230px !important;
         min-width: 230px !important;
         transform: none !important;
         visibility: visible !important;
-    }}
-    .stMainBlockContainer, [data-testid="stMain"] {{
+    }
+    .stMainBlockContainer, [data-testid="stMain"] {
         margin-left: 230px !important;
         width: calc(100% - 230px) !important;
-    }}
-    [data-testid="collapsedControl"] {{ display: none !important; }}
+    }
+    [data-testid="collapsedControl"] { display: none !important; }
+}"""
+    else:
+        bloco_sidebar_fixa = ""
+    return f"""
+<style>
+:root {{
+{css_vars}
 }}
+{bloco_sidebar_fixa}
 /* ── Força sidebar sempre visível independente do tamanho da janela ── */
 section[data-testid="stSidebar"] {{
     min-width: 220px !important;
