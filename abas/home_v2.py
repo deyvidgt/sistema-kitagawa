@@ -414,62 +414,83 @@ def _card_periodo_mini() -> None:
     )
 
 
-def _mini_aniversarios() -> None:
-    """Aniversários: hoje em destaque + próximos 3 compactos."""
-    st.markdown("##### 🎂 Aniversários")
-    hoje   = date.today()
-    daqui7 = hoje + timedelta(days=7)
-
+def _aniversariantes_mes_local(mes: int) -> list:
+    """Aniversariantes do mês — fallback inline se import de dashboard falhar."""
     try:
         with get_connection() as conn:
-            rows = conn.execute(
-                "SELECT nome, data_nascimento FROM funcionarios "
-                "WHERE status='Ativo' AND data_nascimento IS NOT NULL "
-                "AND TRIM(data_nascimento)!=''"
-            ).fetchall()
+            import pandas as _pd
+            df = _pd.read_sql(
+                """SELECT nome, data_nascimento FROM funcionarios
+                   WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO')
+                     AND data_nascimento IS NOT NULL AND data_nascimento != ''
+                     AND CAST(strftime('%m', data_nascimento) AS INTEGER) = ?
+                   ORDER BY CAST(strftime('%d', data_nascimento) AS INTEGER)""",
+                conn, params=[mes],
+            )
+        hoje = date.today()
+        result = []
+        for _, r in df.iterrows():
+            try:
+                dn = _pd.to_datetime(r["data_nascimento"]).date()
+                idade = hoje.year - dn.year - ((hoje.month, hoje.day) < (dn.month, dn.day))
+                result.append({
+                    "nome": r["nome"], "dia": dn.day,
+                    "idade": idade, "hoje": (dn.day == hoje.day and dn.month == hoje.month),
+                })
+            except Exception:
+                pass
+        return result
     except Exception:
+        return []
+
+
+def _mini_aniversarios() -> None:
+    """Aniversários do mês: hoje em destaque, restantes compactos."""
+    st.markdown("##### 🎂 Aniversários do Mês")
+    hoje = date.today()
+
+    try:
+        from abas.dashboard import _aniversariantes_mes
+        lista = _aniversariantes_mes(hoje.month)
+    except Exception:
+        lista = _aniversariantes_mes_local(hoje.month)
+
+    if not lista:
+        st.caption("Nenhum aniversário este mês.")
         return
 
-    hoje_l, prox_l = [], []
-    for nome, dn in rows:
-        try:
-            s = str(dn).strip()
-            if s[4] in "-/":
-                ano, mes_n, dia_n = int(s[:4]), int(s[5:7]), int(s[8:10])
-            else:
-                dia_n, mes_n, ano = int(s[:2]), int(s[3:5]), int(s[6:10])
-            aniv  = date(hoje.year, mes_n, dia_n)
-            idade = hoje.year - ano
-            if aniv == hoje:
-                hoje_l.append((nome, idade))
-            elif hoje < aniv <= daqui7:
-                prox_l.append((nome, aniv, idade))
-        except Exception:
-            continue
+    st.caption(f"{len(lista)} aniversariante(s) em {hoje.strftime('%B')}")
 
-    if not hoje_l and not prox_l:
-        st.caption("Nenhum aniversário nos próximos 7 dias.")
-        return
+    hoje_l  = [p for p in lista if p["hoje"]]
+    prox_l  = [p for p in lista if not p["hoje"] and p["dia"] >= hoje.day]
+    pass_l  = [p for p in lista if not p["hoje"] and p["dia"] < hoje.day]
 
-    for nome, idade in hoje_l:
-        primeiros = nome.split()[0]
+    for p in hoje_l:
+        prims = p["nome"].split()[0]
         st.markdown(
             f"<div style='background:#fff9c4;border-radius:8px;padding:8px 11px;"
             f"border-left:3px solid #ffc107;font-size:.85rem;margin-bottom:5px'>"
-            f"🎉 <b>{primeiros}</b> — {idade} anos hoje!</div>",
+            f"🎉 <b>{prims}</b> — {p['idade']} anos hoje!</div>",
             unsafe_allow_html=True,
         )
 
-    for nome, aniv, idade in sorted(prox_l, key=lambda x: x[1])[:4]:
-        dias_f  = (aniv - hoje).days
-        quando  = "amanhã" if dias_f == 1 else f"em {dias_f}d"
-        prims   = nome.split()[0]
+    for p in prox_l:
+        aniv   = date(hoje.year, hoje.month, p["dia"])
+        dias_f = (aniv - hoje).days
+        quando = "amanhã" if dias_f == 1 else f"em {dias_f}d"
+        prims  = p["nome"].split()[0]
         st.markdown(
             f"<div style='font-size:.82rem;color:#444;padding:4px 0;"
             f"border-bottom:1px solid #eee'>"
-            f"🎂 <b>{prims}</b> — {aniv.strftime('%d/%m')} ({quando})</div>",
+            f"🎂 <b>{prims}</b> — dia {p['dia']:02d} ({quando})</div>",
             unsafe_allow_html=True,
         )
+
+    if pass_l:
+        with st.expander(f"Já comemorados ({len(pass_l)})", expanded=False):
+            for p in pass_l:
+                prims = p["nome"].split()[0]
+                st.caption(f"🎂 {prims} — dia {p['dia']:02d} ({p['idade']} anos)")
 
 
 def _insight_mini() -> None:
