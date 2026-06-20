@@ -432,6 +432,20 @@ programa/
 - Efeito: botão "Instalar" aparece no Chrome/Edge ao acessar `http://IP:8501`; sem service worker (Streamlit requer servidor Python — offline real não é viável)
 - Baseline: **4268 passando, 0 falhas** (inalterado — sem novos testes)
 
+**Sessão 14 (cobertura de testes — lógica de negócio — 2026-06-20):**
+- `tests/test_rbac.py` (31 testes): `pode_acessar`, `eh_admin`, `perfil_efetivo`, `label_perfil` — todos os 6 perfis
+- `tests/test_provisoes.py` (15 testes): `calcular_provisoes_funcionario` — FGTS, multa 40%, férias, 13º, arredondamento
+- `tests/test_jornada_12x36.py` (14 testes): `gerar_escala_12x36` + `validar_escala_12x36` (alertas CLT 180h/36h mínimo)
+- `tests/test_nine_box.py` (12 testes): `_escala_3` (limites 1/2/3) + `coletar_nine_box` (DB mock)
+- `tests/test_pdi.py` (19 testes): CRUD `criar_pdi`, `adicionar_acao`, `atualizar_status_acao`, `listar_pdis`, `listar_acoes`
+- `tests/test_avaliacao_desempenho.py` (16 testes): `criar_ciclo`, `salvar_resposta` (nota_geral, upsert), `resultado_ciclo`
+- `tests/test_heatmap_absenteismo.py` (9 testes): `montar_heatmap` — percentuais, pivot, NaN ausentes
+- `tests/test_ocorrencias_nlp.py` (23 testes): `_classificar_regras` — 9 categorias + fallback + case insensitive
+- `tests/test_caged.py` (26 testes): 7 funções puras de formatação CAGED (salário 12 chars, CPF/PIS 11 chars, nome 40 chars sem acento, data DDMMAAAA, CBO, tipo emprego)
+- `tests/test_cat.py` (16 testes): `registrar_cat`, `listar_cats` (filtros), `obter_cat`, `atualizar_status_cat`
+- `CHANGELOG.md`: versões 2026.8, 2026.9, 2026.10 adicionadas
+- Baseline: **4449 passando, 0 falhas**
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`

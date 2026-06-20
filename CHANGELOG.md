@@ -1,5 +1,49 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10 (2026-06-20)
+### Adicionado
+- **Cobertura de testes expandida**: 10 novos arquivos de teste cobrindo lógica de negócio crítica — RBAC, provisões CLT, jornada 12x36, nine-box, PDI, avaliação 360°, heatmap absenteísmo, NLP offline, CAGED formatação, CAT
+- **181 novos casos de teste** — baseline: 4449 passando, 0 falhas
+
+### Técnico
+- `test_rbac.py`: `pode_acessar`, `eh_admin`, `perfil_efetivo`, `label_perfil` — todos os 6 perfis testados
+- `test_provisoes.py`: `calcular_provisoes_funcionario` — FGTS, multa 40%, férias proporcionais, 13º, arredondamento 2 casas
+- `test_jornada_12x36.py`: `gerar_escala_12x36` (colunas, horas, dias do mês) + `validar_escala_12x36` (alertas CLT 180h e 36h mínimo)
+- `test_nine_box.py`: `_escala_3` (limites exatos 1/2/3) + `coletar_nine_box` (DB mock)
+- `test_pdi.py`: CRUD completo — `criar_pdi`, `adicionar_acao`, `atualizar_status_acao`, `listar_pdis`, `listar_acoes`
+- `test_avaliacao_desempenho.py`: `criar_ciclo`, `salvar_resposta` (nota_geral calculada, upsert), `resultado_ciclo`, `listar_ciclos`
+- `test_heatmap_absenteismo.py`: `montar_heatmap` — percentuais 0%/50%/100%, pivot shape, NaN ausentes
+- `test_ocorrencias_nlp.py`: tier offline `_classificar_regras` — 9 categorias + fallback + case insensitive
+- `test_caged.py`: 7 funções puras de formatação CAGED (salário 12 chars, CPF/PIS 11 chars, nome 40 chars uppercase sem acento, data DDMMAAAA, CBO, tipo emprego)
+- `test_cat.py`: `registrar_cat`, `listar_cats` (filtros), `obter_cat`, `atualizar_status_cat` (DB mock)
+
+---
+
+## 2026.9 (2026-06-20)
+### Adicionado
+- **PWA instalável**: sistema agora pode ser instalado como app no Chrome/Edge via botão "Instalar"
+- Ícone 192×192 (any) e 512×512 (any + maskable com padding 20% para Android)
+- Funciona em modo servidor (`KITAGAWA.exe --servidor`) e dev local
+
+### Técnico
+- `pwa/manifest.json`: display `standalone`, theme `#1e5099`, lang `pt-BR`, 3 ícones
+- `pwa/icon-192.png`, `pwa/icon-512.png`, `pwa/icon-512-maskable.png`: gerados via PIL do logo original
+- `utils/pwa.py`: `inicializar_pwa()` — copia `pwa/*` para `streamlit/static/`, patcha `index.html` com `<link rel="manifest">` + `<meta theme-color>` + `<link apple-touch-icon>`; idempotente (só opera se arquivo ausente ou mais novo); suporte a PyInstaller `_MEIPASS`
+- `app.py`: chama `inicializar_pwa()` no início de `main()` via try/except com fallback flat-import
+
+---
+
+## 2026.8 (2026-06-20)
+### Adicionado
+- **9 arquivos de teste P0** cobrindo módulos sem cobertura: aprovação, benefícios, export_utils, gestão de contratos, cargos e salários, agenda de exames, advertências, afastamentos, organograma
+- 157 novos casos de teste — baseline: 4268 passando, 0 falhas
+
+### Corrigido
+- `utils/export_utils.py`: `exportar_pdf_tabela()` retornava `ZeroDivisionError` ao receber DataFrame sem colunas — adicionado early return `if not cols: return None`
+- `utils/epi_pdf.py`: classe `PDF(FPDF)` definida dentro de função — extraída para nível de módulo como `_EpiPDF` (regra: nunca definir classes dentro de funções)
+
+---
+
 ## 2026.7 (2026-06-20)
 ### Adicionado
 - **Audit trail completo**: alterações em funcionários, EPI, aprovações e entregas agora são registradas automaticamente na Auditoria
