@@ -446,6 +446,19 @@ programa/
 - `CHANGELOG.md`: versões 2026.8, 2026.9, 2026.10 adicionadas
 - Baseline: **4449 passando, 0 falhas**
 
+**Sessão 15 (cobertura de testes — módulos de infraestrutura e negócio — 2026-06-20):**
+- `tests/test_folha_mensal.py` (20 testes): `calcular_folha_funcionario` — HE50/100, periculosidade 30%, insalubridade (minimo/medio/maximo), desconto_falta, VT teto 6%, FGTS 8%, liquido
+- `tests/test_constantes_trabalhistas.py` (18 testes): `SALARIO_MINIMO`, `FAIXAS_INSS` (4 faixas), `FAIXAS_IRRF` (5 faixas), `faixas_inss_vigentes()`, `faixas_irrf_vigentes()`, `salario_minimo_vigente()`
+- `tests/test_turnover_calculos.py` (16 testes): `calcular_headcount_mensal` (12 meses, admitidos/desligados por mês), `calcular_distribuicao_motivos`, `calcular_por_equipe` (custo_estimado × fator), `calcular_kpis`
+- `tests/test_quota_social.py` (14 testes): `_pct_pcd_obrigatorio` (todas as 5 faixas Lei 8.213/91) + `calcular_quotas` com DB mock (0/50/100 funcionários, deficit, conforme_pcd)
+- `tests/test_simulador_reajuste.py` (9 testes): `calcular_impacto` — reajuste 0/+/-, salario_novo, diferenca, não-muta original
+- `tests/test_uploads_nomes.py` (21 testes): `_sanitizar`, `gerar_nome_aso` (admissional/periodico/demissional), `gerar_nome_folha_ponto`, `gerar_nome_guia_fgts`, `gerar_nome_ordem_servico`, `gerar_nome_periodico`, `gerar_nome_cnh`
+- `tests/test_relatorios_calculos.py` (17 testes): `calcular_metricas_presenca` (total/trabalhados/folgas/ferias), `converter_str_para_time` (valida/FOLGA/FÉRIAS/None/NaN/inválido), `aplicar_ferias_no_ponto` (marca datas)
+- `tests/test_migrations_runner.py` (13 testes): `_versao_tuple`, `obter_versao_banco` (sem tabela→"0.0"), `listar_migracoes_pendentes`, `SEQUENCIA_MIGRACOES` (versões crescentes)
+- `tests/test_onboarding.py` (11 testes): `criar_checklist` (TEMPLATES count), `listar_tarefas`, `atualizar_tarefa`, `adicionar_tarefa`, `deletar_tarefas_funcionario` — DB mock
+- `tests/test_sucessao.py` (11 testes): `salvar_entrada` (INSERT OR REPLACE upsert), `listar_plano`, `remover_entrada` — DB mock com UNIQUE(cargo_critico, titular, substituto)
+- Baseline: **4654 passando, 0 falhas**
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`

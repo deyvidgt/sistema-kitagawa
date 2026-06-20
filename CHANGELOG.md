@@ -1,5 +1,24 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.11 (2026-06-20)
+### Adicionado
+- **Cobertura de testes — infraestrutura e negócio**: 10 novos arquivos de teste cobrindo módulos de cálculo, utilitários e CRUD
+- **205 novos casos de teste** — baseline: 4654 passando, 0 falhas
+
+### Técnico
+- `test_folha_mensal.py`: `calcular_folha_funcionario` — HE50/100, periculosidade 30%, insalubridade (mínimo/médio/máximo), desconto falta, VT teto 6%, FGTS 8%, líquido
+- `test_constantes_trabalhistas.py`: FAIXAS_INSS (4 faixas), FAIXAS_IRRF (5 faixas), `faixas_inss_vigentes()`, `faixas_irrf_vigentes()`, `salario_minimo_vigente()`
+- `test_turnover_calculos.py`: `calcular_headcount_mensal`, `calcular_distribuicao_motivos`, `calcular_por_equipe` (custo × fator reposição), `calcular_kpis`
+- `test_quota_social.py`: `_pct_pcd_obrigatorio` (5 faixas Lei 8.213/91) + `calcular_quotas` com DB mock
+- `test_simulador_reajuste.py`: `calcular_impacto` — reajuste positivo/negativo/zero, não muta original
+- `test_uploads_nomes.py`: `_sanitizar`, `gerar_nome_aso/folha_ponto/guia_fgts/ordem_servico/periodico/cnh` (7 funções puras)
+- `test_relatorios_calculos.py`: `calcular_metricas_presenca`, `converter_str_para_time` (NaN/None/FOLGA), `aplicar_ferias_no_ponto`
+- `test_migrations_runner.py`: `_versao_tuple`, `obter_versao_banco`, `listar_migracoes_pendentes`, validação de sequência crescente
+- `test_onboarding.py`: CRUD completo com DB mock — `criar_checklist` (TEMPLATES), `atualizar_tarefa`, `adicionar_tarefa`, `deletar_tarefas_funcionario`
+- `test_sucessao.py`: `salvar_entrada` (upsert via INSERT OR REPLACE), `listar_plano`, `remover_entrada` — DB mock com UNIQUE constraint
+
+---
+
 ## 2026.10 (2026-06-20)
 ### Adicionado
 - **Cobertura de testes expandida**: 10 novos arquivos de teste cobrindo lógica de negócio crítica — RBAC, provisões CLT, jornada 12x36, nine-box, PDI, avaliação 360°, heatmap absenteísmo, NLP offline, CAGED formatação, CAT
