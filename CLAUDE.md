@@ -253,7 +253,7 @@ programa/
 
 ## Última auditoria de profissionalismo
 
-**Data:** 2026-06-13  
+**Data:** 2026-06-20  
 **Estado:** FASE 2 (código), FASE 3 (DB), FASE 4 (UI) e FASE 5 (features + testes) concluídas.
 
 **Sessão 1 (auditoria base):**
@@ -405,6 +405,21 @@ programa/
 - `utils/organograma.py`: `st.spinner` em `_carregar_funcionarios()` e gráficos Plotly
 - `abas/home_v2.py`: `st.spinner` no `_kpi_bar()` (múltiplas queries DB)
 - Baseline: **4111 passando, 0 falhas**
+
+**Sessão 12 (testes P0 para 9 módulos + 2 bug fixes — 2026-06-20):**
+- 9 novos arquivos de teste, 157 casos — cobertura P0 para módulos sem teste da sessão 9:
+  - `test_aprovacao.py`: criar/listar/resolver solicitações, `_contar_pendentes`
+  - `test_beneficios.py`: `calcular_vt_funcionario` (lei 7.418/85), CRUD tipos e vínculos
+  - `test_export_utils.py`: CSV UTF-8 BOM, XLSX magic bytes, PDF tabela, `_TIMESTAMP`
+  - `test_gestao_contratos.py`: alertas 30/60/90 dias, `salvar_contrato`, `encerrar_contrato`
+  - `test_cargos_salarios.py`: CRUD plano, `analise_posicao_faixa`, compa-ratio, semáforo
+  - `test_agenda_exames.py`: alertas NR-7 (`alerta_dias`), `agendar_exame`, `marcar_realizado`
+  - `test_advertencia.py`: `registrar_advertencia`, listar/filtrar, `atualizar_status`
+  - `test_afastamentos.py`: schema `afastamentos_inss` completo, CRUD, filtros por func/tipo
+  - `test_organograma.py`: `_carregar_funcionarios` com coluna `funcao`, smoke das 3 visualizações
+- Bug fix: `utils/export_utils.py` — `exportar_pdf_tabela(df_vazio)` causava `ZeroDivisionError` → retorna `None`
+- Bug fix: `utils/epi_pdf.py` — `class PDF` definida dentro de função → extraída para `_EpiPDF` nível de módulo (conforme regra de não definir classes dentro de funções)
+- Baseline: **4268 passando, 0 falhas**
 
 ### Regras de NLP (ocorrencias_nlp.py)
 
