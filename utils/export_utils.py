@@ -96,6 +96,9 @@ def exportar_pdf_tabela(
     df_pdf = df[colunas] if colunas else df
     cols = list(df_pdf.columns)
 
+    if not cols:
+        return None
+
     class _PDF(FPDF):
         def header(self):
             self.set_font("Helvetica", "B", 14)

@@ -51,6 +51,26 @@ _DECLARACAO = (
 )
 
 
+class _EpiPDF(FPDF):
+    """FPDF customizado para ficha de entrega de EPI — cabeçalho manual no corpo."""
+
+    def header(self):
+        pass  # cabeçalho gerado manualmente no corpo do PDF
+
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Helvetica", "I", 6.5)
+        self.set_text_color(130, 130, 130)
+        self.cell(
+            0, 4,
+            f"Emitida em {datetime.now().strftime('%d/%m/%Y %H:%M')}  |  "
+            "NR-6 (Portaria MTE 3.214/78) - Conservar durante toda a vigencia do vinculo "
+            "e minimo 20 anos apos a rescisao.",
+            align="C",
+        )
+        self.set_text_color(0, 0, 0)
+
+
 def _safe(v) -> str:
     """Converte qualquer valor para string segura para PDF."""
     if v is None or (isinstance(v, float) and v != v):
@@ -80,26 +100,7 @@ def gerar_ficha_epi_pdf(
         nr_registro:  Número de registro (padrão "0").
     """
 
-    class PDF(FPDF):  # usa FPDF direto (formato customizado)  # TODO: migrar para KitagawaPDF quando compatível
-        titulo = "Ficha de Entrega de EPI"
-        subtitulo = "Sistema Kitagawa"
-        def header(self):
-            pass  # cabeçalho manual no corpo
-
-        def footer(self):
-            self.set_y(-12)
-            self.set_font("Helvetica", "I", 6.5)
-            self.set_text_color(130, 130, 130)
-            self.cell(
-                0, 4,
-                f"Emitida em {datetime.now().strftime('%d/%m/%Y %H:%M')}  |  "
-                "NR-6 (Portaria MTE 3.214/78) - Conservar durante toda a vigencia do vinculo "
-                "e minimo 20 anos apos a rescisao.",
-                align="C",
-            )
-            self.set_text_color(0, 0, 0)
-
-    pdf = PDF(unit="mm", format="A4")
+    pdf = _EpiPDF(unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=16)
     pdf.add_page()
     pdf.set_margins(10, 10, 10)
