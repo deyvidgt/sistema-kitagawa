@@ -11,6 +11,7 @@ Funciona em modo dev (venv) e frozen (PyInstaller --onedir).
 from __future__ import annotations
 
 import logging
+import os
 import pathlib
 import shutil
 import sys
@@ -51,6 +52,10 @@ def inicializar_pwa() -> None:
     if _pwa_inicializado:
         return
     _pwa_inicializado = True
+
+    if not getattr(sys, "frozen", False) and os.environ.get("KITAGAWA_EXE") != "1":
+        logger.debug("pwa: ignorado — ambiente web/dev sem permissão de escrita no static")
+        return
 
     st_static = _st_static()
     if not st_static:
