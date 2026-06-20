@@ -21,8 +21,13 @@ import streamlit as st
 
 try:
     from utils.db import get_connection
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 try:
     from utils.calculos_trabalhistas import calcular_rescisao, _TIPOS_DEMISSAO
@@ -105,10 +110,11 @@ def _exibir_resultado(r: dict) -> None:
     if r.get("detalhes"):
         df_verbas = pd.DataFrame(r["detalhes"])
         df_verbas["valor"] = df_verbas["valor"].apply(formatar_moeda)
-        st.dataframe(
-            df_verbas.rename(columns={"verba": "Verba", "valor": "Valor"}),
-            use_container_width=True, hide_index=True,
-        )
+        _df_verbas = df_verbas.rename(columns={"verba": "Verba", "valor": "Valor"})
+        st.dataframe(_df_verbas, use_container_width=True, hide_index=True)
+        if _exportar:
+            _exportar(_df_verbas, nome="rescisao_verbas", key_prefix="resc_tbl",
+                      titulo_pdf="Verbas Rescisórias")
 
     st.divider()
 

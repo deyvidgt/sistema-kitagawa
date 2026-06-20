@@ -24,6 +24,11 @@ try:
 except ImportError:
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
+try:
+    from utils.audit import audit as _audit
+except ImportError:
+    _audit = None
+
 from utils.db import get_connection
 from utils.formatadores import formatar_data
 from utils.download_utils import download_button as _st_download_button
@@ -93,6 +98,11 @@ def _secao_catalogo() -> None:
                                 ),
                             )
                         st.success(f"✅ EPI **{nome_epi}** cadastrado com sucesso!")
+                        try:
+                            if _audit:
+                                _audit.registrar_criacao("epis", 0, {"nome": nome_epi, "tipo": tipo_epi, "ca_numero": ca_num})
+                        except Exception:
+                            pass
                         st.rerun()
                     except Exception as e:
                         _exibir_erro(e, "EPI")
@@ -326,6 +336,17 @@ def _secao_entrega() -> None:
                 f"✅ Entrega registrada: **{int(quantidade)}x {epi_info['nome']}** "
                 f"para **{func_sel}** em {_fmt_data(str(data_ent))}."
             )
+            try:
+                if _audit:
+                    _audit.registrar_criacao("entrega_epi", 0, {
+                        "funcionario": func_sel,
+                        "epi": epi_info["nome"],
+                        "quantidade": int(quantidade),
+                        "data_entrega": str(data_ent),
+                        "responsavel": responsavel.strip(),
+                    })
+            except Exception:
+                pass
             st.info("💡 Acesse a aba **Ficha por Funcionário** para gerar o PDF de assinatura.")
             st.rerun()
         except Exception as e:

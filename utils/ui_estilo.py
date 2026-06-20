@@ -174,6 +174,39 @@ _KIT_COMPONENTS = """
     letter-spacing: .6px;
     white-space: nowrap;
 }
+/* ── Mobile responsivo (≤ 640px) ────────────────────────────────────────── */
+@media (max-width: 640px) {
+    /* Cabeçalho menor */
+    .kit-page-header h1 { font-size: 1.05rem !important; }
+    .kit-page-header .kit-subtitle { font-size: 0.75rem; }
+    /* Bloco principal sem padding lateral excessivo */
+    .block-container { padding: 0.75rem 0.75rem 2rem !important; }
+    /* Tabelas rolam horizontalmente */
+    .stDataFrame, [data-testid="stDataFrameResizable"] {
+        overflow-x: auto !important;
+        max-width: 100vw;
+    }
+    /* Botões com altura mínima para toque */
+    .stButton > button,
+    .stDownloadButton > button { min-height: 44px !important; }
+    /* Métricas empilhadas */
+    [data-testid="metric-container"] { padding: 6px 8px !important; }
+    /* Expanders com gap menor */
+    .streamlit-expanderHeader { padding: 6px 10px !important; }
+    /* Cards de métricas mais compactos */
+    .kit-card-metric { padding: 6px 10px; }
+    /* Inputs full-width sem overflow */
+    .stTextInput input,
+    .stSelectbox select,
+    .stNumberInput input { font-size: 16px !important; }
+    /* Evita zoom no iOS ao focar inputs (16px mínimo) */
+    textarea { font-size: 16px !important; }
+}
+/* ── Tablet (641–1024px) — ajustes menores ──────────────────────────────── */
+@media (min-width: 641px) and (max-width: 1024px) {
+    .block-container { padding: 1rem 1.25rem 2rem !important; }
+    .kit-page-header h1 { font-size: 1.2rem; }
+}
 """
 
 

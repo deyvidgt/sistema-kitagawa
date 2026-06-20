@@ -23,11 +23,16 @@ try:
     from utils.formatadores import formatar_moeda
     from utils.download_utils import plotly_chart as _plotly_chart
     from utils.download_utils import exibir_erro as _exibir_erro
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
     from download_utils import plotly_chart as _plotly_chart
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ {e}")
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -239,6 +244,9 @@ def aba_turnover_risco() -> None:
                    "faltas_90d": "Faltas (90d)", "ocorrencias": "Ocorrências",
                }))
     st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    if _exportar:
+        _exportar(df_exib, nome="risco_turnover", key_prefix="trn_tbl1",
+                  titulo_pdf="Risco de Turnover por Funcionário", mostrar_pdf=False)
 
     # ── Recomendações por nível crítico ──────────────────────────────────────
     df_criticos = df[df["score_risco"] >= 75].sort_values("score_risco", ascending=False)
@@ -472,6 +480,9 @@ def _secao_risco() -> None:
         })
     )
     st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    if _exportar:
+        _exportar(df_exib, nome="risco_turnover_geral", key_prefix="trn_tbl2",
+                  titulo_pdf="Análise Geral de Turnover", mostrar_pdf=False)
 
     df_criticos = df[df["score_risco"] >= 75].sort_values("score_risco", ascending=False)
     if not df_criticos.empty:
@@ -616,14 +627,15 @@ def _secao_tracking() -> None:
     except Exception:
         pass
 
-    st.dataframe(
-        df_validos[[
-            "funcionario", "tipo", "acao", "score_antes", "score_depois",
-            "reducao", "resolvido_em",
-        ]].rename(columns={
-            "funcionario": "Funcionário", "tipo": "Tipo", "acao": "Ação",
-            "score_antes": "Score Antes", "score_depois": "Score Depois",
-            "reducao": "Redução", "resolvido_em": "Concluído em",
-        }),
-        use_container_width=True, hide_index=True,
-    )
+    _df_retencao = df_validos[[
+        "funcionario", "tipo", "acao", "score_antes", "score_depois",
+        "reducao", "resolvido_em",
+    ]].rename(columns={
+        "funcionario": "Funcionário", "tipo": "Tipo", "acao": "Ação",
+        "score_antes": "Score Antes", "score_depois": "Score Depois",
+        "reducao": "Redução", "resolvido_em": "Concluído em",
+    })
+    st.dataframe(_df_retencao, use_container_width=True, hide_index=True)
+    if _exportar:
+        _exportar(_df_retencao, nome="historico_retencao", key_prefix="trn_ret",
+                  titulo_pdf="Histórico de Retenção")

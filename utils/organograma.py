@@ -17,8 +17,13 @@ import streamlit as st
 
 try:
     from utils.db import get_connection
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 try:
     from utils.ui_estilo import cabecalho_pagina, divisor_secao
@@ -196,6 +201,9 @@ def _tabela_resumo(df: pd.DataFrame) -> None:
         resumo["% do total"] = (resumo["Funcionários"] / resumo["Funcionários"].sum() * 100).round(1)
         resumo["% do total"] = resumo["% do total"].astype(str) + "%"
         st.dataframe(resumo, use_container_width=True, hide_index=True)
+        if _exportar:
+            _exportar(resumo, nome="organograma_resumo", key_prefix="org_res",
+                      titulo_pdf="Organograma — Resumo por Setor")
 
 
 def aba_organograma() -> None:
@@ -242,8 +250,8 @@ def aba_organograma() -> None:
 
     with st.expander("📄 Lista completa", expanded=False):
         colunas = {c: c.capitalize() for c in df.columns if c != "status"}
-        st.dataframe(
-            df.drop(columns=["status"]).rename(columns=colunas),
-            use_container_width=True,
-            hide_index=True,
-        )
+        _df_lista = df.drop(columns=["status"]).rename(columns=colunas)
+        st.dataframe(_df_lista, use_container_width=True, hide_index=True)
+        if _exportar:
+            _exportar(_df_lista, nome="organograma_lista", key_prefix="org_lst",
+                      titulo_pdf="Organograma — Lista Completa")

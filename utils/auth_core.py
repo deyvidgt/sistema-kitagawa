@@ -268,7 +268,7 @@ except Exception:
     _timeout_env = 0
 SESSION_TIMEOUT_MINUTES: int = _timeout_env or 120  # 2 horas padrão
 
-NIVEIS = ("gestor", "operador")
+NIVEIS = ("admin", "gestor", "operador")
 
 # Abas visíveis por nível — Operador vê apenas leitura; Gestor vê tudo.
 ABAS_OPERADOR = {
@@ -577,7 +577,7 @@ def criar_usuario(usuario: str, senha: str, nivel: str = "operador") -> tuple[bo
     if len(senha) < 6:
         return False, "Senha precisa ter ao menos 6 caracteres."
     if nivel not in NIVEIS:
-        return False, f"Nível inválido: {nivel}. Use 'gestor' ou 'operador'."
+        return False, f"Nível inválido: {nivel}. Use: {', '.join(NIVEIS)}."
 
     hash_s, salt = _hash_senha(senha)
     try:
@@ -747,7 +747,7 @@ def pode_acessar_aba(aba: str) -> bool:
         pass
 
     # Fallback legado
-    if _nivel == "gestor":
+    if _nivel in ("admin", "gestor"):
         return True
     return aba in ABAS_OPERADOR
 

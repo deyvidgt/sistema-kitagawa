@@ -18,9 +18,14 @@ import streamlit as st
 try:
     from utils.db import get_connection
     from utils.download_utils import plotly_chart as _plotly_chart
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     from download_utils import plotly_chart as _plotly_chart
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -244,18 +249,24 @@ def aba_avaliacao_desempenho() -> None:
                     pass
 
                 st.dataframe(df_media, use_container_width=True, hide_index=True)
+                if _exportar:
+                    _exportar(df_media, nome="avaliacao_resultado", key_prefix="av_res",
+                              titulo_pdf=f"Avaliação de Desempenho — {ciclo_sel2}")
 
                 # Detalhe por pessoa
                 if nomes:
                     func_sel = st.selectbox("Ver detalhes de", nomes, key="av_det")
                     df_det = df_res[df_res["avaliado"] == func_sel]
                     if not df_det.empty:
-                        st.dataframe(df_det[["avaliador", "tipo", "nota_geral", "comentarios"]]
-                                     .rename(columns={
-                                         "avaliador": "Avaliador", "tipo": "Tipo",
-                                         "nota_geral": "Nota", "comentarios": "Comentários",
-                                     }),
-                                     use_container_width=True, hide_index=True)
+                        _df_det = df_det[["avaliador", "tipo", "nota_geral", "comentarios"]].rename(columns={
+                            "avaliador": "Avaliador", "tipo": "Tipo",
+                            "nota_geral": "Nota", "comentarios": "Comentários",
+                        })
+                        st.dataframe(_df_det, use_container_width=True, hide_index=True)
+                        if _exportar:
+                            _exportar(_df_det, nome=f"avaliacao_detalhe_{func_sel}",
+                                      key_prefix="av_det_tbl", titulo_pdf=f"Avaliação — {func_sel}",
+                                      mostrar_pdf=False)
 
     with tab_novo:
         st.markdown("### Criar Novo Ciclo de Avaliação")

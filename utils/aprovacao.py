@@ -42,6 +42,14 @@ try:
 except ImportError:
     from ui_estilo import cabecalho_pagina, card_metrica, divisor_secao
 
+try:
+    from utils.audit import audit as _audit
+except ImportError:
+    try:
+        from audit import audit as _audit
+    except ImportError:
+        _audit = None
+
 logger = logging.getLogger(__name__)
 
 _TIPOS: dict[str, str] = {
@@ -81,13 +89,23 @@ def criar_solicitacao(
             """,
             (tipo, funcionario, gestor, json.dumps(dados, ensure_ascii=False)),
         )
-        return cur.lastrowid or 0
+        novo_id = cur.lastrowid or 0
+    try:
+        if _audit:
+            _audit.registrar_criacao(
+                "solicitacoes_aprovacao", novo_id,
+                {"tipo": tipo, "funcionario": funcionario, "gestor": gestor, **dados},
+            )
+    except Exception:
+        pass
+    return novo_id
 
 
 def listar_solicitacoes(
     status: str | None = None,
     funcionario: str | None = None,
     tipo: str | None = None,
+    limite: int = 500,
 ) -> pd.DataFrame:
     """Retorna solicitações como DataFrame."""
     conds, params = [], []
@@ -101,7 +119,7 @@ def listar_solicitacoes(
         conds.append("tipo = ?")
         params.append(tipo)
     where = ("WHERE " + " AND ".join(conds)) if conds else ""
-    sql = f"SELECT * FROM solicitacoes_aprovacao {where} ORDER BY criado_em DESC"
+    sql = f"SELECT * FROM solicitacoes_aprovacao {where} ORDER BY criado_em DESC LIMIT {int(limite)}"
     try:
         with get_connection() as conn:
             return pd.read_sql(sql, conn, params=params)
@@ -126,6 +144,15 @@ def resolver_solicitacao(id_: int, novo_status: str, observacao: str = "") -> bo
                 """,
                 (novo_status, observacao, id_),
             )
+        try:
+            if _audit:
+                _audit.registrar_edicao(
+                    "solicitacoes_aprovacao", id_,
+                    {"status": "pendente"},
+                    {"status": novo_status, "observacao": observacao},
+                )
+        except Exception:
+            pass
         return True
     except Exception as e:
         logger.error("resolver_solicitacao: %s", e)
@@ -309,6 +336,16 @@ def _secao_historico(usuario: str, is_gestor: bool) -> None:
         df_exib["Tipo"] = df_exib["Tipo"].map(lambda k: _TIPOS.get(k, k))
         df_exib["Status"] = df_exib["Status"].map(lambda s: _STATUS_LABEL.get(s, s))
         st.dataframe(df_exib, use_container_width=True, hide_index=True)
+
+        # Exportar
+        try:
+            from utils.export_utils import botoes_exportar
+        except ImportError:
+            from export_utils import botoes_exportar
+        botoes_exportar(
+            df_exib, nome="historico_aprovacoes", key_prefix="aprov_hist",
+            titulo_pdf="Histórico de Aprovações",
+        )
 
 
 def aba_aprovacoes() -> None:

@@ -23,10 +23,15 @@ import streamlit as st
 try:
     from utils.db import get_connection
     from utils.download_utils import exibir_erro as _exibir_erro
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     def _exibir_erro(e, ctx="operação", **kw):
         st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -259,15 +264,17 @@ def aba_beneficios() -> None:
             k3.metric("💳 Desconto total funcionários",
                       f"R$ {df_fold['desconto_func'].sum():,.2f}")
 
-            st.dataframe(
-                df_fold[["funcionario", "beneficio", "tipo", "valor_total",
+            _df_benef = df_fold[["funcionario", "beneficio", "tipo", "valor_total",
                           "desconto_func", "custo_empresa"]].rename(columns={
-                    "funcionario": "Funcionário", "beneficio": "Benefício",
-                    "tipo": "Tipo", "valor_total": "Valor Total (R$)",
-                    "desconto_func": "Desconto Func. (R$)", "custo_empresa": "Custo Empresa (R$)",
-                }),
-                use_container_width=True, hide_index=True,
-            )
+                "funcionario": "Funcionário", "beneficio": "Benefício",
+                "tipo": "Tipo", "valor_total": "Valor Total (R$)",
+                "desconto_func": "Desconto Func. (R$)", "custo_empresa": "Custo Empresa (R$)",
+            })
+            st.dataframe(_df_benef, use_container_width=True, hide_index=True)
+            if _exportar:
+                _exportar(_df_benef, nome="beneficios_folha", key_prefix="benef_fold",
+                          titulo_pdf="Benefícios — Resumo por Funcionário",
+                          colunas_moeda=["Valor Total (R$)", "Desconto Func. (R$)", "Custo Empresa (R$)"])
 
             # Exportar Excel
             try:
@@ -285,10 +292,14 @@ def aba_beneficios() -> None:
         st.markdown("### Tipos de Benefício Cadastrados")
         df_tp = listar_tipos()
         if not df_tp.empty:
-            st.dataframe(df_tp[["nome", "tipo", "valor_dia", "operadora", "ativo"]].rename(columns={
+            _df_tipos = df_tp[["nome", "tipo", "valor_dia", "operadora", "ativo"]].rename(columns={
                 "nome": "Nome", "tipo": "Tipo", "valor_dia": "Valor/Dia (R$)",
                 "operadora": "Operadora", "ativo": "Ativo",
-            }), use_container_width=True, hide_index=True)
+            })
+            st.dataframe(_df_tipos, use_container_width=True, hide_index=True)
+            if _exportar:
+                _exportar(_df_tipos, nome="tipos_beneficio", key_prefix="benef_tipos",
+                          titulo_pdf="Tipos de Benefício Cadastrados")
 
         st.markdown("### Cadastrar Novo Tipo")
         c1, c2 = st.columns(2)

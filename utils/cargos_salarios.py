@@ -19,10 +19,15 @@ try:
     from utils.db import get_connection
     from utils.formatadores import formatar_moeda
     from utils.download_utils import plotly_chart as _plotly_chart
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
     from download_utils import plotly_chart as _plotly_chart
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -161,14 +166,15 @@ def aba_cargos_salarios() -> None:
             df_exib = df_plano.copy()
             for c in ["faixa_min", "faixa_mid", "faixa_max"]:
                 df_exib[c] = df_exib[c].apply(formatar_moeda)
-            st.dataframe(
-                df_exib.rename(columns={
-                    "cargo": "Cargo", "nivel": "Nível",
-                    "faixa_min": "Mínimo", "faixa_mid": "Médio",
-                    "faixa_max": "Máximo", "cbo": "CBO",
-                }).drop(columns=["id", "descricao", "criado_em"], errors="ignore"),
-                use_container_width=True, hide_index=True,
-            )
+            _df_plano = df_exib.rename(columns={
+                "cargo": "Cargo", "nivel": "Nível",
+                "faixa_min": "Mínimo", "faixa_mid": "Médio",
+                "faixa_max": "Máximo", "cbo": "CBO",
+            }).drop(columns=["id", "descricao", "criado_em"], errors="ignore")
+            st.dataframe(_df_plano, use_container_width=True, hide_index=True)
+            if _exportar:
+                _exportar(_df_plano, nome="plano_cargos_salarios", key_prefix="cs_plano",
+                          titulo_pdf="Plano de Cargos e Salários")
 
     with tab_analise:
         df_pos = analise_posicao_faixa(df_plano)
@@ -196,15 +202,16 @@ def aba_cargos_salarios() -> None:
             except Exception:
                 pass
 
-            st.dataframe(
-                df_pos[["nome", "cargo", "salario", "faixa_min", "faixa_max",
-                         "posicao", "compa_ratio"]].rename(columns={
-                    "nome": "Nome", "cargo": "Cargo", "salario": "Salário",
-                    "faixa_min": "Mín", "faixa_max": "Máx",
-                    "posicao": "Posição", "compa_ratio": "Compa-ratio (%)",
-                }),
-                use_container_width=True, hide_index=True,
-            )
+            _df_analise = df_pos[["nome", "cargo", "salario", "faixa_min", "faixa_max",
+                 "posicao", "compa_ratio"]].rename(columns={
+                "nome": "Nome", "cargo": "Cargo", "salario": "Salário",
+                "faixa_min": "Mín", "faixa_max": "Máx",
+                "posicao": "Posição", "compa_ratio": "Compa-ratio (%)",
+            })
+            st.dataframe(_df_analise, use_container_width=True, hide_index=True)
+            if _exportar:
+                _exportar(_df_analise, nome="analise_compa_ratio", key_prefix="cs_analise",
+                          titulo_pdf="Análise Compa-ratio")
 
     with tab_add:
         st.markdown("### Cadastrar / Atualizar Cargo")

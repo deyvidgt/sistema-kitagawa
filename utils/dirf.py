@@ -23,6 +23,11 @@ except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
 
+try:
+    from utils.export_utils import botoes_exportar as _exportar
+except ImportError:
+    from export_utils import botoes_exportar as _exportar
+
 logger = logging.getLogger(__name__)
 
 _IRPF_TABELA_2025 = [
@@ -226,10 +231,13 @@ def aba_dirf() -> None:
     for col in ["bruto", "inss", "irrf", "fgts"]:
         if col in df_exib.columns:
             df_exib[col] = df_exib[col].apply(formatar_moeda)
-    st.dataframe(df_exib.rename(columns={
+    _df_dirf = df_exib.rename(columns={
         "nome": "Nome", "cpf": "CPF", "bruto": "Bruto",
         "inss": "INSS", "irrf": "IRRF", "fgts": "FGTS",
-    }), use_container_width=True, hide_index=True)
+    })
+    st.dataframe(_df_dirf, use_container_width=True, hide_index=True)
+    _exportar(_df_dirf, nome=f"dirf_{ano}", key_prefix="dirf_tbl",
+              titulo_pdf=f"DIRF — Rendimentos {ano}")
 
     st.divider()
 

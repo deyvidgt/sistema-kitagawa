@@ -26,10 +26,16 @@ from utils.download_utils import download_button as _st_download_button
 from utils.cpf_cripto import (
     cifrar_cpf, decifrar_cpf, cpf_para_exibicao,
     validar_cpf_formato as _validar_cpf_formato,
+    validar_pis as _validar_pis,
 )
 from utils.funcionarios import (
     _fmt_data_br, _parse_data_iso, _formatar_telefone, _invalidar_cache,
 )
+
+try:
+    from utils.audit import audit as _audit
+except ImportError:
+    _audit = None
 
 
 
@@ -269,7 +275,9 @@ def secao_cadastro() -> None:
                 if not nome_cad or not nome_cad.strip():
                     st.warning("⚠️ O nome é obrigatório.")
                 elif cpf_cad and cpf_cad.strip() and not _validar_cpf_formato(cpf_cad):
-                    st.warning("⚠️ CPF no formato incorreto. Use: 000.000.000-00")
+                    st.warning("⚠️ CPF inválido. Verifique os dígitos verificadores.")
+                elif pis_cad and pis_cad.strip() and not _validar_pis(pis_cad):
+                    st.warning("⚠️ PIS/NIT inválido. Verifique os 11 dígitos.")
                 else:
                     _cpf_limpo    = cpf_cad.strip() if cpf_cad and cpf_cad.strip() else None
                     _cpf_duplicado = False
@@ -363,6 +371,14 @@ def secao_cadastro() -> None:
                                 st.success(
                                     f"✅ Funcionário **{nome_cad.upper().strip()}** cadastrado com sucesso!"
                                 )
+                                try:
+                                    if _audit:
+                                        _audit.registrar_criacao(
+                                            "funcionarios", 0,
+                                            {"nome": nome_cad.upper().strip(), "funcao": func_cad, "status": "Ativo"},
+                                        )
+                                except Exception:
+                                    pass
                                 # Oferecer geração de OS imediata
                                 st.info("📋 **NR-01**: Gere a Ordem de Serviço agora e colha a assinatura antes de iniciar as atividades.", icon="⚠️")
                                 try:

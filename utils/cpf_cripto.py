@@ -371,6 +371,46 @@ def validar_cpf_formato(cpf: str) -> bool:
     return r1 == int(digits[9]) and r2 == int(digits[10])
 
 
+def validar_pis(pis: str) -> bool:
+    """Valida PIS/PASEP: 11 dígitos, dígito verificador módulo 11.
+
+    Returns:
+        True se o PIS for válido.
+    """
+    import re as _re
+    digits = _re.sub(r"\D", "", str(pis) if pis else "")
+    if len(digits) != 11 or len(set(digits)) == 1:
+        return False
+    pesos = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    soma = sum(int(d) * p for d, p in zip(digits[:10], pesos))
+    resto = soma % 11
+    dv = 0 if resto < 2 else 11 - resto
+    return dv == int(digits[10])
+
+
+def validar_cnpj(cnpj: str) -> bool:
+    """Valida CNPJ: 14 dígitos, dois dígitos verificadores módulo 11.
+
+    Returns:
+        True se o CNPJ for válido.
+    """
+    import re as _re
+    digits = _re.sub(r"\D", "", str(cnpj) if cnpj else "")
+    if len(digits) != 14 or len(set(digits)) == 1:
+        return False
+    pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    pesos2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    soma1 = sum(int(d) * p for d, p in zip(digits[:12], pesos1))
+    r1 = soma1 % 11
+    dv1 = 0 if r1 < 2 else 11 - r1
+    if dv1 != int(digits[12]):
+        return False
+    soma2 = sum(int(d) * p for d, p in zip(digits[:13], pesos2))
+    r2 = soma2 % 11
+    dv2 = 0 if r2 < 2 else 11 - r2
+    return dv2 == int(digits[13])
+
+
 def cifrar_cpf(cpf: str | None) -> str | None:
     """
     Cifra o CPF e retorna string base64 para armazenar no banco.

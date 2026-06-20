@@ -16,8 +16,13 @@ import streamlit as st
 
 try:
     from utils.db import get_connection
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -178,12 +183,16 @@ def aba_gestao_contratos() -> None:
                           "dias_vencer", "alerta", "renovacao_auto"]].copy()
             df_exib["tipo"] = df_exib["tipo"].map(lambda t: _TIPOS.get(t, t))
             df_exib["renovacao_auto"] = df_exib["renovacao_auto"].map({1: "✅", 0: "❌"})
-            st.dataframe(df_exib.rename(columns={
+            _df_contratos = df_exib.rename(columns={
                 "funcionario": "Funcionário", "tipo": "Tipo",
                 "data_inicio": "Início", "data_fim": "Fim",
                 "dias_vencer": "Dias p/ Vencer", "alerta": "Status",
                 "renovacao_auto": "Renovação Auto",
-            }), use_container_width=True, hide_index=True)
+            })
+            st.dataframe(_df_contratos, use_container_width=True, hide_index=True)
+            if _exportar:
+                _exportar(_df_contratos, nome="gestao_contratos", key_prefix="ctrt_tbl",
+                          titulo_pdf="Gestão de Contratos")
 
             # Encerrar contrato
             ids = df["id"].tolist()

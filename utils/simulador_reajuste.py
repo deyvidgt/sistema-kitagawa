@@ -20,10 +20,15 @@ try:
     from utils.db import get_connection
     from utils.formatadores import formatar_moeda
     from utils.download_utils import plotly_chart as _plotly_chart
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
     from download_utils import plotly_chart as _plotly_chart
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -187,6 +192,9 @@ def aba_simulador_reajuste() -> None:
     df_exib["diferenca"]     = df_exib["diferenca"].apply(lambda v: f"+{formatar_moeda(v)}")
     df_exib.columns = ["Nome", "Setor", "Cargo", "Salário Atual", "Novo Salário", "Diferença"]
     st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    if _exportar:
+        _exportar(df_exib, nome="simulador_reajuste", key_prefix="sim_tbl",
+                  titulo_pdf="Simulação de Reajuste Salarial")
 
     st.divider()
 

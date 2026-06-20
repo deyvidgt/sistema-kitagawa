@@ -17,9 +17,14 @@ import streamlit as st
 try:
     from utils.db import get_connection
     from utils.download_utils import plotly_chart as _plotly_chart
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     from download_utils import plotly_chart as _plotly_chart
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -188,15 +193,16 @@ def aba_nine_box() -> None:
                 st.warning(f"Gráfico indisponível: {e}")
 
             # Tabela
-            st.dataframe(
-                df[["avaliado", "nota_desempenho", "potencial", "quadrante"]].rename(columns={
-                    "avaliado": "Funcionário",
-                    "nota_desempenho": "Desempenho (0-5)",
-                    "potencial": "Potencial (0-5)",
-                    "quadrante": "Quadrante",
-                }).sort_values("quadrante"),
-                use_container_width=True, hide_index=True,
-            )
+            _df_9box = df[["avaliado", "nota_desempenho", "potencial", "quadrante"]].rename(columns={
+                "avaliado": "Funcionário",
+                "nota_desempenho": "Desempenho (0-5)",
+                "potencial": "Potencial (0-5)",
+                "quadrante": "Quadrante",
+            }).sort_values("quadrante")
+            st.dataframe(_df_9box, use_container_width=True, hide_index=True)
+            if _exportar:
+                _exportar(_df_9box, nome="nine_box", key_prefix="nb_tbl",
+                          titulo_pdf="9-Box Matrix — Potencial × Desempenho")
 
     with tab_pot:
         st.markdown("### Definir Nota de Potencial por Funcionário")

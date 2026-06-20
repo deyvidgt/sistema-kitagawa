@@ -19,9 +19,14 @@ try:
     from utils.db import get_connection
     from utils.formatadores import formatar_moeda
     from utils.download_utils import plotly_chart as _plotly_chart
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
     from download_utils import plotly_chart as _plotly_chart
 
 logger = logging.getLogger(__name__)
@@ -192,20 +197,7 @@ def aba_provisoes() -> None:
         hide_index=True,
     )
 
-    # ── Export Excel ──────────────────────────────────────────────────────────
-    if st.button("📥 Exportar Excel", key="prov_export"):
-        import io
-        buf = io.BytesIO()
-        with pd.ExcelWriter(buf, engine="openpyxl") as w:
-            df.to_excel(w, index=False, sheet_name="Provisões")
-        buf.seek(0)
-        st.session_state["_prov_xl"] = buf.read()
-    if "_prov_xl" in st.session_state:
-        try:
-            from utils.download_utils import download_button as _dl
-        except ImportError:
-            from download_utils import download_button as _dl
-        _dl("⬇️ Baixar Excel", data=st.session_state["_prov_xl"],
-            file_name=f"provisoes_{date.today().strftime('%m%Y')}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key="prov_dl")
+    if _exportar:
+        _exportar(df_exib, nome=f"provisoes_{date.today().strftime('%m%Y')}",
+                  key_prefix="prov_tbl", titulo_pdf="Provisões Automáticas",
+                  colunas_moeda=["Salário", "13º", "Férias", "FGTS", "Multa 40%", "Aviso", "Total"])

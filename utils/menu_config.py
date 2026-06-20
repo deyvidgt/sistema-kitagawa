@@ -113,6 +113,8 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Histórico Salarial",       "graph-up-arrow"),
     ("Convocação Urgente",       "megaphone"),
     # ── Sistema (fixas final) ─────────────────────────────────────────────────
+    ("Saúde do Sistema",         "hospital"),
+    ("Changelog",                "clock-history"),
     ("Configurações",            "gear"),
     ("Auditoria",                "shield-check"),
     ("Ajuda",                    "book"),
@@ -195,6 +197,8 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Previsão de Folha":        "Relatórios & Análises",
     "Comparativo de Folha":     "Folha & Cálculos",
     "Permissões RBAC":          "Sistema",
+    "Saúde do Sistema":         "Sistema",
+    "Changelog":                "Sistema",
     "Configurações":             "Sistema",
     "Auditoria":                 "Sistema",
     "Ajuda":                     "Sistema",

@@ -25,6 +25,11 @@ except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
 
+try:
+    from utils.export_utils import botoes_exportar as _exportar
+except ImportError:
+    from export_utils import botoes_exportar as _exportar
+
 logger = logging.getLogger(__name__)
 
 _FGTS_ALIQ      = 0.08
@@ -161,13 +166,15 @@ def aba_gfip() -> None:
     k3.metric("🏛️ INSS Patronal",   formatar_moeda(df["inss_patronal"].sum()))
     k4.metric("💰 Total a Recolher", formatar_moeda(df["total_guia"].sum()))
 
-    st.dataframe(df[["nome", "salario_base", "fgts", "inss_patronal", "rat", "total_guia"]]
-                 .rename(columns={
-                     "nome": "Nome", "salario_base": "Salário",
-                     "fgts": "FGTS (8%)", "inss_patronal": "INSS Pat.",
-                     "rat": "RAT", "total_guia": "Total",
-                 }),
-                 use_container_width=True, hide_index=True)
+    _df_gfip = df[["nome", "salario_base", "fgts", "inss_patronal", "rat", "total_guia"]].rename(columns={
+        "nome": "Nome", "salario_base": "Salário",
+        "fgts": "FGTS (8%)", "inss_patronal": "INSS Pat.",
+        "rat": "RAT", "total_guia": "Total",
+    })
+    st.dataframe(_df_gfip, use_container_width=True, hide_index=True)
+    _exportar(_df_gfip, nome=f"gfip_{mes:02d}{ano}", key_prefix="gfip_tbl",
+              titulo_pdf=f"GFIP/SEFIP — {mes:02d}/{ano}",
+              colunas_moeda=["Salário", "FGTS (8%)", "INSS Pat.", "RAT", "Total"])
 
     c_pdf, c_sef = st.columns(2)
     with c_pdf:

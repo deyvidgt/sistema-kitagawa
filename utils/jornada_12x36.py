@@ -18,9 +18,14 @@ import streamlit as st
 try:
     from utils.db import get_connection
     from utils.formatadores import formatar_moeda
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -206,9 +211,13 @@ def aba_jornada_12x36() -> None:
 
     # ── Resumo por funcionário ────────────────────────────────────────────────
     st.markdown("### 📊 Resumo por Funcionário")
-    st.dataframe(resumo.rename(columns={
+    _df_resumo_j = resumo.rename(columns={
         "funcionario": "Nome", "plantoes": "Plantões", "horas": "Horas/Mês"
-    }), use_container_width=True, hide_index=True)
+    })
+    st.dataframe(_df_resumo_j, use_container_width=True, hide_index=True)
+    if _exportar:
+        _exportar(_df_resumo_j, nome="jornada_12x36", key_prefix="j12_res",
+                  titulo_pdf="Jornada 12x36 — Resumo por Funcionário")
 
     # ── Salvar no banco ───────────────────────────────────────────────────────
     st.divider()

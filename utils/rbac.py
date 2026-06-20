@@ -14,6 +14,7 @@ Perfis:
 from __future__ import annotations
 
 PERFIS: dict[str, str] = {
+    "admin":           "🛡️ Administrador — Sistema completo + usuários",
     "gestor":          "🔐 Gestor — Acesso Total",
     "rh_estrategico":  "🚀 RH Estratégico — Tudo exceto configurações",
     "rh_operacional":  "👤 RH Operacional — Ponto, SST e funcionários",
@@ -85,7 +86,7 @@ def pode_acessar(aba: str, perfil: str) -> bool:
     """Retorna True se o perfil pode acessar a aba."""
     if aba in _ABAS_PUBLICAS:
         return True
-    if perfil == "gestor":
+    if perfil in ("admin", "gestor"):
         return True
     return aba in _ABAS_POR_PERFIL.get(perfil, frozenset())
 
@@ -98,4 +99,10 @@ def perfil_efetivo(nivel_legado: str, perfil_rbac: str | None) -> str:
     """Resolve o perfil efetivo: usa perfil_rbac se definido, senão nivel_legado."""
     if perfil_rbac and perfil_rbac in PERFIS:
         return perfil_rbac
+    # nivel "gestor" legado → mantém como gestor (acesso total)
     return nivel_legado if nivel_legado in PERFIS else "operador"
+
+
+def eh_admin(perfil: str) -> bool:
+    """True se o perfil tem nível administrativo (admin ou gestor)."""
+    return perfil in ("admin", "gestor")

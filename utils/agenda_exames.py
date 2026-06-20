@@ -17,8 +17,13 @@ import streamlit as st
 
 try:
     from utils.db import get_connection
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -217,15 +222,16 @@ def aba_agenda_exames() -> None:
             k2.metric("🔴 Atrasados", int(atrasados))
             k3.metric("🟠 Urgentes",  int(urgentes))
 
-            st.dataframe(
-                df[["funcionario", "tipo_exame", "data_prevista", "data_realizado",
-                     "alerta_dias", "medico", "status"]].rename(columns={
-                    "funcionario": "Funcionário", "tipo_exame": "Tipo",
-                    "data_prevista": "Data Prevista", "data_realizado": "Realizado em",
-                    "alerta_dias": "Alerta", "medico": "Médico", "status": "Status",
-                }),
-                use_container_width=True, hide_index=True,
-            )
+            _df_exames = df[["funcionario", "tipo_exame", "data_prevista", "data_realizado",
+                 "alerta_dias", "medico", "status"]].rename(columns={
+                "funcionario": "Funcionário", "tipo_exame": "Tipo",
+                "data_prevista": "Data Prevista", "data_realizado": "Realizado em",
+                "alerta_dias": "Alerta", "medico": "Médico", "status": "Status",
+            })
+            st.dataframe(_df_exames, use_container_width=True, hide_index=True)
+            if _exportar:
+                _exportar(_df_exames, nome="agenda_exames", key_prefix="aso_tbl",
+                          titulo_pdf="Agenda de Exames Ocupacionais")
 
             # Marcar realizado
             st.markdown("#### ✅ Marcar como Realizado")

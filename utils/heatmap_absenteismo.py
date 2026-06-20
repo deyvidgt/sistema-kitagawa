@@ -18,9 +18,14 @@ import streamlit as st
 try:
     from utils.db import get_connection
     from utils.download_utils import plotly_chart as _plotly_chart
+    from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
     from db import get_connection
     from download_utils import plotly_chart as _plotly_chart
+    try:
+        from export_utils import botoes_exportar as _exportar
+    except ImportError:
+        _exportar = None
 
 logger = logging.getLogger(__name__)
 
@@ -165,10 +170,11 @@ def aba_heatmap_absenteismo() -> None:
     por_dia["Taxa (%)"] = (por_dia["taxa"] * 100).round(1)
     por_dia["Total faltas"] = por_dia["total"].astype(int)
     por_dia = por_dia.sort_values("taxa", ascending=False)
-    st.dataframe(
-        por_dia[["Dia", "Taxa (%)", "Total faltas"]],
-        use_container_width=True, hide_index=True,
-    )
+    _df_por_dia = por_dia[["Dia", "Taxa (%)", "Total faltas"]]
+    st.dataframe(_df_por_dia, use_container_width=True, hide_index=True)
+    if _exportar:
+        _exportar(_df_por_dia, nome="absenteismo_por_dia", key_prefix="abs_dia",
+                  titulo_pdf="Absenteísmo por Dia da Semana")
 
     # ── Evolução mensal ───────────────────────────────────────────────────────
     try:
