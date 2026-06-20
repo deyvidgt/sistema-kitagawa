@@ -499,6 +499,17 @@ if "saude_sistema" not in st.session_state:
 
 
 def main():
+    # ── PWA: manifest + ícones instaláveis ───────────────────────────────
+    try:
+        from utils.pwa import inicializar_pwa as _pwa
+    except ImportError:
+        try:
+            from pwa import inicializar_pwa as _pwa
+        except ImportError:
+            _pwa = None
+    if _pwa:
+        _pwa()
+
     # ── CSS global de layout ──────────────────────────────────────────────
     st.markdown("""
     <style>

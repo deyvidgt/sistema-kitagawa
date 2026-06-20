@@ -1,0 +1,99 @@
+# -*- coding: utf-8 -*-
+"""
+utils/pwa.py
+============
+Inicialização PWA — copia manifest.json e ícones para o diretório
+static do Streamlit e injeta <link rel="manifest"> no index.html.
+
+Executado uma única vez por sessão de processo via flag de módulo.
+Funciona em modo dev (venv) e frozen (PyInstaller --onedir).
+"""
+from __future__ import annotations
+
+import logging
+import pathlib
+import shutil
+import sys
+
+logger = logging.getLogger(__name__)
+
+_pwa_inicializado = False
+
+
+def _st_static() -> pathlib.Path | None:
+    """Retorna o diretório static do Streamlit instalado."""
+    try:
+        import streamlit as _st
+        p = pathlib.Path(_st.__file__).parent / "static"
+        return p if p.is_dir() else None
+    except Exception:
+        return None
+
+
+def _app_root() -> pathlib.Path:
+    """Raiz do projeto — funciona em dev e PyInstaller."""
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            return pathlib.Path(meipass)
+        return pathlib.Path(sys.executable).parent
+    return pathlib.Path(__file__).parent.parent
+
+
+def inicializar_pwa() -> None:
+    """
+    Garante que manifest.json e ícones estão no static do Streamlit
+    e que index.html contém <link rel="manifest">.
+
+    Idempotente — opera apenas se os arquivos mudaram ou estiverem ausentes.
+    """
+    global _pwa_inicializado
+    if _pwa_inicializado:
+        return
+    _pwa_inicializado = True
+
+    st_static = _st_static()
+    if not st_static:
+        logger.warning("pwa: diretório static do Streamlit não encontrado")
+        return
+
+    pwa_dir = _app_root() / "pwa"
+    if not pwa_dir.is_dir():
+        logger.warning("pwa: pasta pwa/ não encontrada em %s", _app_root())
+        return
+
+    # ── Copia arquivos PWA para static/ ──────────────────────────────────────
+    for src in pwa_dir.iterdir():
+        if not src.is_file():
+            continue
+        dest = st_static / src.name
+        if not dest.exists() or src.stat().st_mtime > dest.stat().st_mtime:
+            try:
+                shutil.copy2(src, dest)
+                logger.info("pwa: copiado %s → %s", src.name, dest)
+            except Exception as e:
+                logger.warning("pwa: erro ao copiar %s: %s", src.name, e)
+
+    # ── Patcha index.html para adicionar <link rel="manifest"> ───────────────
+    index_html = st_static / "index.html"
+    if not index_html.exists():
+        return
+
+    try:
+        html = index_html.read_text(encoding="utf-8")
+        manifest_tag = '<link rel="manifest" href="./manifest.json"/>'
+        theme_tag    = '<meta name="theme-color" content="#1e5099"/>'
+        apple_tag    = '<link rel="apple-touch-icon" href="./icon-192.png"/>'
+
+        changed = False
+        for tag in (manifest_tag, theme_tag, apple_tag):
+            if tag not in html:
+                html = html.replace("<title>", f"{tag}<title>", 1)
+                changed = True
+
+        if changed:
+            index_html.write_text(html, encoding="utf-8")
+            logger.info("pwa: index.html patchado com manifest + theme-color + apple-touch-icon")
+
+    except Exception as e:
+        logger.warning("pwa: erro ao patchar index.html: %s", e)
