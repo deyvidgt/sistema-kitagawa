@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.10 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.11 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -142,7 +142,7 @@ programa/
 │
 ├── temp/                          # ✅ Arquivos temporários
 │
-├── tests/                         # ✅ Testes — baseline: 3912 passed, 0 falhas
+├── tests/                         # ✅ Testes — baseline: 4111 passed, 0 falhas
 │   ├── __pycache__/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -153,7 +153,7 @@ programa/
 │   ├── test_ambiental.py
 │   ├── test_analytics_ia.py
 │   ├── test_analytics_ia_avançado.py
-│   ├── test_api_main.py               # ✅ REST API auth + helpers (2026-06-13)
+│   ├── test_api_main.py               # ✅ REST API auth + helpers + rate limit (2026-06-13/20)
 │   ├── test_arquivo_digital.py
 │   ├── test_atestados
 │   ├── test_audit.py
@@ -182,6 +182,7 @@ programa/
 │   ├── test_chatbot_rh.py
 │   ├── test_cnh.py
 │   ├── test_comparativo_folha.py
+│   ├── test_cnab.py                   # ✅ CNAB 240: header/lote/segA+B/trailer/checksum (2026-06-20)
 │   ├── test_compliance_rescisao.py    # ✅ compliance helpers + rescisão lógica pura (2026-06-13)
 │   ├── test_configuracoes.py
 │   ├── test_configuracoes_extra.py
@@ -200,6 +201,7 @@ programa/
 │   ├── test_data_layer.py
 │   ├── test_db.py
 │   ├── test_db_config.py
+│   ├── test_dirf.py                   # ✅ DIRF: tabela IRPF + cálculo INSS/IRRF (2026-06-20)
 │   ├── test_db_core.py                # ✅ get_connection WAL/FK + _hora_valida (2026-06-13)
 │   ├── test_db_extra.py
 │   ├── test_db_funcionarios.py
@@ -214,6 +216,7 @@ programa/
 │   ├── test_descontos_extra.py
 │   ├── test_download_utils.py
 │   ├── test_download_utils_home_descontos.py
+│   ├── test_esocial.py                # ✅ e-Social XML S-2200/S-2299 geração + schema (2026-06-20)
 │   ├── test_epi.py
 │   ├── test_epi_db_pdf.py
 │   ├── test_escala_logica.py
@@ -233,6 +236,7 @@ programa/
 │   ├── test_funcionarios_exportacao.py
 │   ├── test_funcionarios_modulos.py
 │   ├── test_funcionarios_modulos_extra.py
+│   ├── test_gfip.py                   # ✅ GFIP/SEFIP: cálculo FGTS + INSS + .SEF (2026-06-20)
 │   ├── test_gerencao_pdf.py
 │   ├── test_gerenciar_backups.py
 │   ├── test_guia_fgts.py
@@ -346,7 +350,10 @@ programa/
 │   ├── arquivo_digital.py
 │   ├── atestados.py
 │   ├── atestados_importacao_lote.py
-│   ├── audit.py
+│   ├── audit.py                   # ✅ AuditLog singleton — cobertura completa (2026-06-20)
+│   │                              #    ferias (INSERT+DELETE), historico_salarial (INSERT+DELETE),
+│   │                              #    uniformes (catalogo/entrega/devolução), ocorrencias_ui (INSERT/UPDATE/DELETE)
+│   │                              #    + aprovacao, epi, funcionarios_cadastro (sessões anteriores)
 │   ├── auth.py
 │   ├── auth_core.py
 │   ├── auth_ui.py
@@ -404,6 +411,11 @@ programa/
 │   ├── epi_db.py
 │   ├── epi_importacao_lote.py
 │   ├── epi_pdf.py
+│   ├── export_utils.py            # ✅ botoes_exportar(): Excel/CSV/PDF unificado (2026-06-20)
+│   │                              #    Plugado em 15 módulos (gfip, dirf, provisoes, turnover_risco,
+│   │                              #    simulador, gestao_contratos, nine_box, agenda_exames,
+│   │                              #    cargos_salarios, organograma, beneficios, avaliacao_desempenho,
+│   │                              #    heatmap_absenteismo, jornada_12x36, rescisao)
 │   ├── escala_ia.py
 │   ├── escala_mural.py
 │   ├── escala_pdf.py
@@ -434,6 +446,7 @@ programa/
 │   ├── importar_relatorio_fgts.py
 │   ├── integracao_ocr_kitagawa.py
 │   ├── interface_ocr_ponto.py
+│   ├── changelog_ui.py            # ✅ Leitor de CHANGELOG.md com expanders por versão (2026-06-20)
 │   ├── cnab.py                    # ✅ CNAB 240: arquivo bancário salários BB/CEF/Bradesco/Itaú (2026-06-17)
 │   │                              #    240 chars/linha exatos: header/lote/segA+B/trailer
 │   ├── contrato_pdf.py            # ✅ Contratos CLT PDF: experiência/determinado/temporário/indeterminado (2026-06-17)
@@ -512,6 +525,7 @@ programa/
 │
 ├── venv/                          # ✅ Ambiente virtual
 │
+├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.9 (2026-06-20)
 ├── .coveragerc
 ├── .gitignore
 ├── .python-version
@@ -548,8 +562,10 @@ programa/
 ├── api/                           # ✅ REST API (2026-06-13)
 │   ├── __init__.py
 │   ├── main.py                    # FastAPI — 7 endpoints: /funcionarios, /ponto, /banco_horas,
-│   │                              #   /ferias, /alertas, /saude, /uniformes
-│   │                              #   Autenticação X-API-Key; CORS configurável via env
+│   │                              #   /ferias, /alertas, /saude, /uniformes + webhooks
+│   │                              #   Autenticação X-API-Key; CORS via env
+│   │                              # ✅ Rate limiting: sliding-window 120 req/60s por chave (2026-06-20)
+│   │                              #   HTTP 429 + Retry-After; configurável via env KITAGAWA_RATE_*
 │   └── run.py                     # uvicorn startup helper (porta 8001, KITAGAWA_API_PORT env var)
 │
 ├── ponto kitagawa.html

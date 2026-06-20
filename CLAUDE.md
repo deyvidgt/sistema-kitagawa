@@ -54,7 +54,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 3912 passando** |
+| Testes | pytest — baseline **0 falhas / 4111 passando** |
 | Versão migrations | `4.2` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
@@ -97,7 +97,7 @@ APIs que **NÃO existem** nesta versão — não use:
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- O baseline é **0 falhas / 3832 passando** — qualquer saída com falhas é regressão. Os 27 `ERROR at teardown`, 17 `skipped` e 4 `xfailed` são pré-existentes e não são regressões.
+- O baseline é **0 falhas / 4111 passando** — qualquer saída com falhas é regressão. Os 27 `ERROR at teardown`, 13 `skipped` e 4 `xfailed` são pré-existentes e não são regressões.
 - Quando um teste usa `_src()` para ler o fonte de um módulo e o módulo foi dividido em `*_ui.py`, atualize `_src()` para incluir ambos os arquivos.
 - `_resolve_src()` nos testes deve buscar em `utils/` e `abas/` além da raiz — arquivos de produção vivem em subdirs.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat (nunca como `utils.sincronizar_funcionarios_ponto`). Monkeypatch deve usar `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca a string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
@@ -388,6 +388,23 @@ programa/
 - `docs/ajuda/` — 28 novos `.md` criados para todos os módulos de sessão 9+10
 - `abas/ajuda.py` GRUPOS + `_SECAO_PARA_ARQUIVO`: 2 novos grupos (`🚀 RH Estratégico`, `⚖️ Obrigações Legais`), 28 novas seções em grupos existentes e novos
 - Baseline: **3912 passando, 0 falhas**
+
+**Sessão 11 (export multi-formato, audit trail completo, rate limiting, paginação — 2026-06-20):**
+- `utils/export_utils.py` criado: `botoes_exportar(df, nome, key_prefix, ...)` — Excel (openpyxl) + CSV (UTF-8 BOM) + PDF (FPDF2); plugado em 15 módulos: gfip, dirf, provisoes, turnover_risco (3×), simulador_reajuste, gestao_contratos, nine_box, agenda_exames, cargos_salarios (2×), organograma (2×), beneficios (2×), avaliacao_desempenho (2×), heatmap_absenteismo, jornada_12x36, rescisao
+- `utils/changelog_ui.py` criado: exibe CHANGELOG.md com expanders por versão + download
+- `CHANGELOG.md` criado: histórico 2026.0–2026.9
+- `utils/cpf_cripto.py`: `validar_pis()` (módulo-11, pesos [3,2,9,8,7,6,5,4,3,2]) e `validar_cnpj()` (dois DV sequenciais)
+- `utils/rbac.py`: perfil `admin` + `eh_admin(perfil)`; `utils/auth_core.py`: `NIVEIS = ("admin", "gestor", "operador")`
+- `utils/ui_estilo.py`: `@media (max-width: 640px)` + `(641-1024px)` — toque mínimo 44px, scroll horizontal tabelas, inputs sem zoom iOS
+- `app.py` + `utils/menu_config.py`: rotas Saúde do Sistema e Changelog (categoria Sistema)
+- Testes P0: `test_esocial.py` (26), `test_cnab.py` (20), `test_dirf.py` (26), `test_gfip.py` (22) — 94 testes novos
+- `utils/audit.py` auditoria expandida: `abas/ferias.py` (INSERT+DELETE), `utils/historico_salarial.py` (INSERT+DELETE), `utils/uniformes.py` (catalogo INSERT, entrega INSERT, devolução UPDATE), `utils/ocorrencias_ui.py` (INSERT, UPDATE status, DELETE)
+- `api/main.py`: `_RateLimiter` sliding-window em memória — 120 req/60s por chave (configurável: `KITAGAWA_RATE_WINDOW`, `KITAGAWA_RATE_LIMIT`); HTTP 429 + `Retry-After`
+- `utils/funcionarios_listagem.py`: `LIMIT 1000` na query principal + aviso no caption se atingido
+- `utils/db_registros.py`: `listar_registros_ponto(limite=5000)` — era sem LIMIT
+- `utils/organograma.py`: `st.spinner` em `_carregar_funcionarios()` e gráficos Plotly
+- `abas/home_v2.py`: `st.spinner` no `_kpi_bar()` (múltiplas queries DB)
+- Baseline: **4111 passando, 0 falhas**
 
 ### Regras de NLP (ocorrencias_nlp.py)
 
