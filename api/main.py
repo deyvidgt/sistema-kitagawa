@@ -108,6 +108,40 @@ def _startup() -> None:
         )
 
 # ─────────────────────────────────────────────────────────────────────────────
+# RATE LIMITER — janela deslizante em memória por chave de API
+# ─────────────────────────────────────────────────────────────────────────────
+
+import threading as _threading
+import collections as _collections
+
+_RATE_WINDOW_S  = int(os.environ.get("KITAGAWA_RATE_WINDOW",  "60"))   # segundos
+_RATE_MAX_REQS  = int(os.environ.get("KITAGAWA_RATE_LIMIT",   "120"))  # req/janela
+
+class _RateLimiter:
+    """Sliding-window rate limiter — thread-safe, sem dependências externas."""
+    def __init__(self) -> None:
+        self._lock    = _threading.Lock()
+        self._windows: dict[str, _collections.deque] = {}
+
+    def check(self, key: str) -> bool:
+        """Retorna True se a requisição está dentro do limite."""
+        now = time.time()
+        cutoff = now - _RATE_WINDOW_S
+        with self._lock:
+            if key not in self._windows:
+                self._windows[key] = _collections.deque()
+            dq = self._windows[key]
+            while dq and dq[0] < cutoff:
+                dq.popleft()
+            if len(dq) >= _RATE_MAX_REQS:
+                return False
+            dq.append(now)
+            return True
+
+_rate_limiter = _RateLimiter()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # AUTENTICAÇÃO
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -120,6 +154,12 @@ def _verify_api_key(api_key: Optional[str] = Depends(_API_KEY_HEADER)) -> str:
     expected = os.environ.get("KITAGAWA_API_KEY", "kitagawa-dev-key")
     if not api_key or api_key != expected:
         raise HTTPException(status_code=401, detail="Chave de API inválida ou ausente.")
+    if not _rate_limiter.check(api_key):
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit: máximo {_RATE_MAX_REQS} requisições por {_RATE_WINDOW_S}s.",
+            headers={"Retry-After": str(_RATE_WINDOW_S)},
+        )
     return api_key
 
 

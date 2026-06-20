@@ -40,6 +40,14 @@ from utils.download_utils import plotly_chart as _plotly_chart
 
 from utils.db import get_connection
 
+try:
+    from utils.audit import audit as _audit
+except ImportError:
+    try:
+        from audit import audit as _audit
+    except ImportError:
+        _audit = None
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -138,6 +146,11 @@ def registrar_reajuste(
                 (nome, data_str, round(salario_anterior, 2),
                  round(salario_novo, 2), motivo, observacao, responsavel),
             )
+        if _audit:
+            try:
+                _audit.registrar_criacao("historico_salarial", 0, {"nome": nome, "anterior": salario_anterior, "novo": salario_novo, "motivo": motivo})
+            except Exception:
+                pass
         logger.info(
             "historico_salarial: reajuste registrado — %s | R$ %.2f → R$ %.2f | %s",
             nome, salario_anterior, salario_novo, motivo,
@@ -227,6 +240,11 @@ def excluir_registro(id_registro: int) -> bool:
             conn.execute(
                 "DELETE FROM historico_salarial WHERE id = ?", (id_registro,)
             )
+        if _audit:
+            try:
+                _audit.registrar_exclusao("historico_salarial", id_registro, {})
+            except Exception:
+                pass
         return True
     except Exception as e:
         logger.error("historico_salarial.excluir: %s", e)

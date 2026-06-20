@@ -37,6 +37,14 @@ try:
 except ImportError:
     from cache import listar_nomes_funcionarios_ativos
 
+try:
+    from utils.audit import audit as _audit
+except ImportError:
+    try:
+        from audit import audit as _audit
+    except ImportError:
+        _audit = None
+
 logger = logging.getLogger(__name__)
 
 TIPOS_UNIFORME = [
@@ -177,6 +185,11 @@ def _secao_catalogo() -> None:
                                 (nome_unif.strip(), tipo_unif, descricao.strip(),
                                  estoque, estoque_min, vida_util),
                             )
+                        if _audit:
+                            try:
+                                _audit.registrar_criacao("catalogo_uniformes", 0, {"nome": nome_unif.strip(), "tipo": tipo_unif, "estoque": estoque})
+                            except Exception:
+                                pass
                         st.success(f"✅ **{nome_unif}** cadastrado.")
                         st.rerun()
                     except Exception as e:
@@ -288,6 +301,11 @@ def _secao_entrega() -> None:
                     "updated_at=CURRENT_TIMESTAMP WHERE id=?",
                     (quantidade, unif_id),
                 )
+            if _audit:
+                try:
+                    _audit.registrar_criacao("entrega_uniforme", 0, {"funcionario": func_sel, "uniforme_id": unif_id, "quantidade": quantidade, "data_entrega": str(data_ent)})
+                except Exception:
+                    pass
             renovacao_info = f" (renovar em {_fmt(dt_renov)})" if dt_renov else ""
             st.success(
                 f"✅ **{int(quantidade)}x {unif_row['nome']}** entregue a **{func_sel}**"
@@ -384,6 +402,11 @@ def _secao_ficha() -> None:
                             "updated_at=CURRENT_TIMESTAMP WHERE id=?",
                             (reg[1], reg[0]),
                         )
+                if _audit:
+                    try:
+                        _audit.registrar_edicao("entrega_uniforme", reg_id, {"devolvido": 0}, {"devolvido": 1, "data_devolucao": str(hoje)})
+                    except Exception:
+                        pass
                 st.success("✅ Devolução registrada.")
                 st.rerun()
             except Exception as e:

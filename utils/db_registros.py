@@ -245,11 +245,14 @@ def atualizar_horarios_ponto(
     logger.info("Horários do registro %s atualizados em ambas as tabelas.", id_registro)
 
 
-def listar_registros_ponto() -> pd.DataFrame:
-    """Retorna todos os registros de ponto (tabela legado)."""
+def listar_registros_ponto(limite: int = 5000) -> pd.DataFrame:
+    """Retorna registros de ponto mais recentes (limitado para performance)."""
     try:
         with get_connection() as conn:
-            return pd.read_sql("SELECT * FROM registros_ponto ORDER BY data ASC", conn)
+            return pd.read_sql(
+                "SELECT * FROM registros_ponto ORDER BY data DESC LIMIT ?",
+                conn, params=[limite],
+            )
     except Exception as e:
         logger.error("Erro ao ler registros de ponto: %s", e)
         return pd.DataFrame()

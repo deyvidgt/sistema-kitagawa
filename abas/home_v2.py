@@ -674,7 +674,8 @@ def aba_home_v2() -> None:
     _header_slim(usuario)
 
     # ── [2] KPI bar ───────────────────────────────────────────────────────────
-    _kpi_bar()
+    with st.spinner("Carregando indicadores..."):
+        _kpi_bar()
 
     st.write("")  # espaçamento
 

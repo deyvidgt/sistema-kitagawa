@@ -21,6 +21,14 @@ try:
 except ImportError:
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
+try:
+    from utils.audit import audit as _audit
+except ImportError:
+    try:
+        from audit import audit as _audit
+    except ImportError:
+        _audit = None
+
 from utils.db import get_connection
 from utils.cache import get_funcionarios_cached, invalidar
 from utils.formatadores import formatar_data, MESES_PT
@@ -424,6 +432,11 @@ def _secao_nova_ocorrencia() -> None:
                         ),
                     )
 
+                if _audit:
+                    try:
+                        _audit.registrar_criacao("ocorrencias", 0, {"funcionario": nome_sel, "tipo": tipo_sel, "data": str(data_oc)})
+                    except Exception:
+                        pass
                 n_adv = _contagem_advertencias(nome_sel)
                 # ── Salvar arquivo de ocorrência na pasta do funcionário ──────
                 if arq_bytes and arq_nome:
@@ -740,6 +753,12 @@ def _secao_consultar() -> None:
                         (novo_status, datetime.now().isoformat(), int(id_status)),
                     )
 
+                if _audit:
+                    try:
+                        _audit.registrar_edicao("ocorrencias", int(id_status), {"status": status_anterior}, {"status": novo_status})
+                    except Exception:
+                        pass
+
                 # Detecta usuário logado para auditoria
                 try:
                     from utils.auth import usuario_logado
@@ -787,6 +806,11 @@ def _secao_consultar() -> None:
             try:
                 with get_connection() as conn:
                     conn.execute("DELETE FROM ocorrencias WHERE id=?", (int(id_del),))
+                if _audit:
+                    try:
+                        _audit.registrar_exclusao("ocorrencias", int(id_del), {})
+                    except Exception:
+                        pass
                 st.success(f"Ocorrência {id_del} excluída.")
                 # ✅ FIX: invalidar() centralizado
                 invalidar("ocorrencias")

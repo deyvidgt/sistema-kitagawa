@@ -214,7 +214,8 @@ def aba_organograma() -> None:
         icone="🏢",
     )
 
-    df = _carregar_funcionarios()
+    with st.spinner("Carregando organograma..."):
+        df = _carregar_funcionarios()
     n_total = len(df)
 
     c1, c2 = st.columns([3, 1])
@@ -238,12 +239,13 @@ def aba_organograma() -> None:
         return
 
     with st.container(border=True):
-        if tipo_viz == "🌳 Treemap (setor/função)":
-            _grafico_treemap(df)
-        elif tipo_viz == "☀️ Sunburst":
-            _grafico_sunburst(df)
-        else:
-            _grafico_gestor(df)
+        with st.spinner("Gerando gráfico..."):
+            if tipo_viz == "🌳 Treemap (setor/função)":
+                _grafico_treemap(df)
+            elif tipo_viz == "☀️ Sunburst":
+                _grafico_sunburst(df)
+            else:
+                _grafico_gestor(df)
 
     divisor_secao()
     _tabela_resumo(df)

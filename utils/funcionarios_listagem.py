@@ -96,14 +96,16 @@ def secao_listagem() -> None:
     else:
         filtro_equipe = "Todas"
 
+    _LIMIT_LISTA = 1000
     try:
         with get_connection() as conn:
             df_funcs = pd.read_sql(
-                """
+                f"""
                 SELECT * FROM funcionarios
                 ORDER BY
                     CASE WHEN TRIM(status) = 'Ativo' THEN 0 ELSE 1 END ASC,
                     nome ASC
+                LIMIT {_LIMIT_LISTA}
                 """,
                 conn,
             )
@@ -133,7 +135,9 @@ def secao_listagem() -> None:
                 st.info("Nenhum colaborador cadastrado ainda.")
             return
 
-        st.caption(f"Exibindo {len(df_funcs)} colaborador(es)")
+        _total_sem_filtro = len(df_funcs)
+        st.caption(f"Exibindo {len(df_funcs)} colaborador(es)"
+                   + (f" ⚠️ limite {_LIMIT_LISTA} atingido" if _total_sem_filtro >= _LIMIT_LISTA else ""))
 
         # ── Pré-carrega dados de férias para o semáforo de vencimento ─────────
         _ferias_status: dict = {}   # nome → {"meses": int, "cor": str, "label": str}

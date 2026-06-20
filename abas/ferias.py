@@ -14,6 +14,14 @@ except ImportError:
     from cache import get_funcionarios_cached
 from config import Config  # ✅ FIX: limiar de alertas agora configurável via config.py
 
+try:
+    from utils.audit import audit as _audit
+except ImportError:
+    try:
+        from audit import audit as _audit
+    except ImportError:
+        _audit = None
+
 logger = logging.getLogger(__name__)
 
 
@@ -304,6 +312,11 @@ def aba_ferias():
                                     (func_sel, str(d_ini), str(d_fim),
                                      _obs_final, _periodo_num, _ciclo_str),
                                 )
+                                if _audit:
+                                    try:
+                                        _audit.registrar_criacao("ferias", 0, {"funcionario": func_sel, "inicio": str(d_ini), "fim": str(d_fim), "dias": _dias_periodo})
+                                    except Exception:
+                                        pass
                                 for i in range((d_fim - d_ini).days + 1):
                                     cursor.execute(
                                         "INSERT INTO escala (nome, data, status) VALUES (?, ?, ?) "
@@ -389,11 +402,16 @@ def aba_ferias():
                 with get_connection() as conn:
                     cursor = conn.cursor()
                     cursor.execute("DELETE FROM ferias WHERE id = ?", (row["id"],))
+                    if _audit:
+                        try:
+                            _audit.registrar_exclusao("ferias", int(row["id"]), {"funcionario": row["nome_funcionario"], "inicio": row["data_inicio"], "fim": row["data_fim"]})
+                        except Exception:
+                            pass
                     cursor.execute(
                         """
-                        DELETE FROM escala 
-                        WHERE nome = ? 
-                        AND data BETWEEN ? AND ? 
+                        DELETE FROM escala
+                        WHERE nome = ?
+                        AND data BETWEEN ? AND ?
                         AND status = 'Férias'
                     """,
                         (funcionario_para_limpar, str(_d_ini_del), str(_d_fim_del)),
