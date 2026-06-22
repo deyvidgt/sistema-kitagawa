@@ -27,10 +27,12 @@ except ImportError:
     from cache import listar_nomes_funcionarios_ativos
 
 try:
-    from utils.constantes_trabalhistas import calcular_inss, calcular_irrf, SALARIO_MINIMO
+    from utils.calculos_trabalhistas import calcular_inss, calcular_irrf
+    from utils.constantes_trabalhistas import SALARIO_MINIMO
 except ImportError:
     try:
-        from constantes_trabalhistas import calcular_inss, calcular_irrf, SALARIO_MINIMO
+        from calculos_trabalhistas import calcular_inss, calcular_irrf
+        from constantes_trabalhistas import SALARIO_MINIMO
     except ImportError:
         SALARIO_MINIMO = 1621.0
         def calcular_inss(s): return s * 0.09
@@ -96,7 +98,8 @@ def calcular_folha_funcionario(
     base_inss = total_proventos - desconto_falta
     inss = calcular_inss(base_inss)
     base_irrf = base_inss - inss
-    irrf = calcular_irrf(base_irrf, dependentes)
+    irrf_result = calcular_irrf(base_irrf, dependentes)
+    irrf = irrf_result["irrf"] if isinstance(irrf_result, dict) else irrf_result
     fgts = base_inss * FGTS_RATE
     desconto_vt = min(vt, salario_base * 0.06)   # teto legal 6% do salário
 
@@ -432,11 +435,24 @@ def _tab_visualizar() -> None:
 
 def _tab_historico() -> None:
     st.subheader("Histórico de Folhas")
-    func_sel = st.selectbox("Filtrar por Funcionário", [""] + listar_nomes_funcionarios_ativos(),
-                             key="fm_h_func")
-    df = listar_folhas(funcionario=func_sel)
+    _hoje = __import__("datetime").date.today()
+    col_fn, col_ano, col_st = st.columns([3, 1, 1])
+    with col_fn:
+        func_sel = st.selectbox("Filtrar por Funcionário", [""] + listar_nomes_funcionarios_ativos(),
+                                key="fm_h_func")
+    with col_ano:
+        ano_sel = st.number_input("Ano", min_value=2020, max_value=_hoje.year,
+                                  value=_hoje.year, step=1, key="fm_h_ano")
+    with col_st:
+        status_sel = st.selectbox("Status", ["Todos", "Aberto", "Pago", "Cancelado"],
+                                  key="fm_h_status")
+
+    df = listar_folhas(funcionario=func_sel, ano=int(ano_sel))
     if df.empty:
         st.info("Nenhum registro."); return
+
+    if status_sel != "Todos" and "status" in df.columns:
+        df = df[df["status"].str.strip().str.capitalize() == status_sel]
 
     df_ex = df.copy()
     df_ex["mes_nome"] = df_ex["mes"].apply(lambda m: MESES[int(m)-1] if 1<=int(m)<=12 else str(m))

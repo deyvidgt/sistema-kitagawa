@@ -41,9 +41,11 @@ def calcular_gfip_mes(mes: int, ano: int) -> pd.DataFrame:
     try:
         with get_connection() as conn:
             df = pd.read_sql(
-                """SELECT f.nome, f.cpf, f.pis_pasep,
+                """SELECT f.nome, f.cpf,
+                          COALESCE(f.pis_pasep, '') AS pis_pasep,
                           COALESCE(f.salario_base, 0) AS salario_base,
-                          f.categoria_esocial, f.data_admissao
+                          COALESCE(f.categoria_esocial, '') AS categoria_esocial,
+                          f.data_admissao
                    FROM funcionarios f
                    WHERE f.status = 'Ativo'""",
                 conn,

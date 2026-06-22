@@ -387,6 +387,42 @@ def _secao_visao_geral() -> None:
             "Prazo CLT art.59 §2º pode estar vencendo."
         )
 
+    # Filtros rápidos de saldo
+    _col_fs1, _col_fs2, _col_fs3 = st.columns([2, 2, 2])
+    with _col_fs1:
+        _filtro_saldo = st.radio(
+            "Saldo:", ["Todos", "Positivo ▲", "Negativo ▼", "Zerado ◆"],
+            horizontal=True, key="filtro_saldo_bh",
+        )
+    with _col_fs2:
+        try:
+            with get_connection() as _cq:
+                _eq_bh = ["Todas"] + sorted({
+                    r[0] for r in _cq.execute(
+                        "SELECT DISTINCT TRIM(equipe) FROM funcionarios WHERE equipe IS NOT NULL AND equipe != ''"
+                    ).fetchall()
+                })
+        except Exception:
+            _eq_bh = ["Todas"]
+        _filtro_eq_bh = st.selectbox("🏘️ Equipe", _eq_bh, key="filtro_equipe_bh")
+    with _col_fs3:
+        _busca_bh = st.text_input("🔍 Funcionário", placeholder="Nome...", key="busca_bh")
+
+    if _filtro_saldo == "Positivo ▲":
+        df = df[df["saldo_horas"] > 0]
+    elif _filtro_saldo == "Negativo ▼":
+        df = df[df["saldo_horas"] < 0]
+    elif _filtro_saldo == "Zerado ◆":
+        df = df[df["saldo_horas"] == 0]
+    if _filtro_eq_bh != "Todas" and "equipe" in df.columns:
+        df = df[df["equipe"].str.strip() == _filtro_eq_bh]
+    if _busca_bh:
+        df = df[df["nome"].str.contains(_busca_bh.strip().upper(), na=False, regex=False)]
+
+    if df.empty:
+        st.info("Nenhum resultado para os filtros aplicados.")
+        return
+
     # Tabela de saldos com cor
     df_exib = df.copy()
     df_exib.columns = ["Funcionário", "Função", "Equipe", "Saldo (h)"]

@@ -59,7 +59,7 @@ def secao_listagem() -> None:
                 st.session_state["_navegar_para_aba"] = "Calculadora de Rescisão"
                 st.rerun()
 
-    col_busca, col_status = st.columns([3, 1])
+    col_busca, col_status, col_equipe, col_funcao = st.columns([3, 1, 1, 1])
     with col_busca:
         busca_nome = st.text_input(
             "🔍 Buscar por nome",
@@ -75,7 +75,7 @@ def secao_listagem() -> None:
             help="Filtrar por situação contratual",
         )
 
-    # Filtro de equipe/setor
+    # Filtros de equipe/setor e função/cargo
     try:
         with get_connection() as _conn_eq:
             _equipes = ["Todas"] + sorted({
@@ -83,18 +83,30 @@ def secao_listagem() -> None:
                     "SELECT DISTINCT TRIM(equipe) FROM funcionarios WHERE equipe IS NOT NULL AND TRIM(equipe)!= ''"
                 ).fetchall()
             })
+            _funcoes = ["Todas"] + sorted({
+                r[0] for r in _conn_eq.execute(
+                    "SELECT DISTINCT TRIM(funcao) FROM funcionarios WHERE funcao IS NOT NULL AND TRIM(funcao)!= ''"
+                ).fetchall()
+            })
     except Exception:
         _equipes = ["Todas"]
+        _funcoes = ["Todas"]
 
-    if len(_equipes) > 2:  # Só exibir se houver equipes cadastradas
+    with col_equipe:
         filtro_equipe = st.selectbox(
-            "🏘️ Equipe / Setor",
+            "🏘️ Equipe",
             _equipes,
             key="filtro_equipe_func",
-            help="Filtrar colaboradores por equipe ou setor de trabalho",
-        )
-    else:
-        filtro_equipe = "Todas"
+            help="Filtrar por equipe ou setor",
+        ) if len(_equipes) > 2 else "Todas"
+
+    with col_funcao:
+        filtro_funcao = st.selectbox(
+            "🏷️ Função",
+            _funcoes,
+            key="filtro_funcao_func",
+            help="Filtrar por cargo ou função",
+        ) if len(_funcoes) > 2 else "Todas"
 
     _LIMIT_LISTA = 1000
     try:
@@ -126,6 +138,10 @@ def secao_listagem() -> None:
         if filtro_equipe != "Todas" and not df_funcs.empty and "equipe" in df_funcs.columns:
             df_funcs = df_funcs[
                 df_funcs["equipe"].str.strip() == filtro_equipe
+            ]
+        if filtro_funcao != "Todas" and not df_funcs.empty and "funcao" in df_funcs.columns:
+            df_funcs = df_funcs[
+                df_funcs["funcao"].str.strip() == filtro_funcao
             ]
 
         if df_funcs.empty:

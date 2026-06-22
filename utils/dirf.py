@@ -19,9 +19,11 @@ import streamlit as st
 try:
     from utils.db import get_connection
     from utils.formatadores import formatar_moeda
+    from utils.constantes_trabalhistas import FGTS_ALIQUOTA
 except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
+    FGTS_ALIQUOTA = 0.08
 
 try:
     from utils.export_utils import botoes_exportar as _exportar
@@ -88,7 +90,7 @@ def coletar_rendimentos_anuais(ano: int) -> pd.DataFrame:
             # Fallback: estima com base nos registros de ponto + salário
             df = pd.read_sql(
                 """SELECT nome, cpf, COALESCE(salario_base, 0) AS salario_base
-                   FROM funcionarios WHERE status != 'Ativo' OR status = 'Ativo'""",
+                   FROM funcionarios WHERE status = 'Ativo'""",
                 conn,
             )
             if df.empty:
@@ -99,7 +101,7 @@ def coletar_rendimentos_anuais(ano: int) -> pd.DataFrame:
             df["irrf"]   = df.apply(
                 lambda r: calcular_irrf_mensal(r["salario_base"] - r["inss"] / 12) * 12, axis=1
             )
-            df["fgts"]   = df["salario_base"] * 0.08 * 12
+            df["fgts"]   = df["salario_base"] * FGTS_ALIQUOTA * 12
             df["liquido"] = df["bruto"] - df["inss"] - df["irrf"]
             return df
 

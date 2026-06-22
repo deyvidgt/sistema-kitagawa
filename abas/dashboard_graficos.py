@@ -10,9 +10,11 @@ try:
     from utils.formatadores import formatar_moeda, MESES_PT
     from utils.calculos import JORNADA_MENSAL
     from utils.download_utils import plotly_chart as _plotly_chart
+    from utils.constantes_trabalhistas import FGTS_ALIQUOTA
 except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda, MESES_PT
+    FGTS_ALIQUOTA = 0.08
     from calculos import JORNADA_MENSAL
     from download_utils import plotly_chart as _plotly_chart
 
@@ -447,7 +449,7 @@ def _waterfall_folha(df_f: pd.DataFrame, df: pd.DataFrame) -> Optional[go.Figure
     # Provisões mensais estimadas (base legal)
     prov_13    = round(folha_base / 12, 2)
     prov_ferias= round(folha_base / 12 * 1.333, 2)
-    prov_fgts  = round(folha_base * 0.08, 2)
+    prov_fgts  = round(folha_base * FGTS_ALIQUOTA, 2)
 
     total = folha_base + v_e50 + v_e100 + v_not + prov_13 + prov_ferias + prov_fgts
 

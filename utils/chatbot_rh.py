@@ -35,6 +35,11 @@ import pandas as pd
 import streamlit as st
 
 from utils.db import get_connection
+try:
+    from utils.calculos_trabalhistas import calcular_inss as _calcular_inss, calcular_irrf as _calcular_irrf
+except ImportError:
+    def _calcular_inss(s): return s * 0.09
+    def _calcular_irrf(s, **kw): return {"irrf": 0.0}
 
 logger = logging.getLogger(__name__)
 
@@ -881,18 +886,10 @@ def _executar_ferramenta(tool_name: str, tool_input: dict, nome_ctx: str, nivel:
                         "SELECT COALESCE(salario_base,0), cargo FROM funcionarios WHERE nome=?", (nome,)
                     ).fetchone()
                     sal = float(row_sal[0] if row_sal else 0)
-                    # INSS 2025 progressive table (simplified)
-                    if sal <= 1412.00:     inss = sal * 0.075
-                    elif sal <= 2666.68:   inss = sal * 0.09
-                    elif sal <= 4000.03:   inss = sal * 0.12
-                    elif sal <= 7786.02:   inss = sal * 0.14
-                    else:                  inss = 7786.02 * 0.14
+                    inss = _calcular_inss(sal)
                     base_ir = sal - inss
-                    if base_ir <= 2259.20:   irrf = 0
-                    elif base_ir <= 2826.65: irrf = base_ir * 0.075 - 169.44
-                    elif base_ir <= 3751.05: irrf = base_ir * 0.15  - 381.44
-                    elif base_ir <= 4664.68: irrf = base_ir * 0.225 - 662.77
-                    else:                    irrf = base_ir * 0.275  - 896.00
+                    _irrf_r = _calcular_irrf(base_ir)
+                    irrf = _irrf_r["irrf"] if isinstance(_irrf_r, dict) else float(_irrf_r)
                     resultado.update({
                         "bruto":    round(sal, 2),
                         "inss":     round(inss, 2),

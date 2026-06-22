@@ -372,7 +372,33 @@ def aba_ferias():
     st.subheader("📅 Férias Registadas")
 
     with get_connection() as conn:
-        df_lista = pd.read_sql("SELECT * FROM ferias", conn)
+        df_lista = pd.read_sql("SELECT * FROM ferias ORDER BY data_inicio DESC", conn)
+
+    if not df_lista.empty:
+        _hoje_f = date.today()
+        _col_ff, _col_fs = st.columns([3, 2])
+        with _col_ff:
+            _nomes_f = ["Todos"] + sorted(df_lista["nome_funcionario"].dropna().unique().tolist())
+            _filtro_func_f = st.selectbox("👤 Funcionário", _nomes_f, key="ferias_lista_func")
+        with _col_fs:
+            _filtro_status_f = st.radio(
+                "Período:", ["Todos", "Futuras", "Em andamento", "Passadas"],
+                horizontal=True, key="ferias_lista_status",
+            )
+
+        if _filtro_func_f != "Todos":
+            df_lista = df_lista[df_lista["nome_funcionario"] == _filtro_func_f]
+        if _filtro_status_f != "Todos":
+            _d_ini_s = pd.to_datetime(df_lista["data_inicio"]).dt.date
+            _d_fim_s = pd.to_datetime(df_lista["data_fim"]).dt.date
+            if _filtro_status_f == "Futuras":
+                df_lista = df_lista[_d_ini_s > _hoje_f]
+            elif _filtro_status_f == "Em andamento":
+                df_lista = df_lista[(_d_ini_s <= _hoje_f) & (_d_fim_s >= _hoje_f)]
+            elif _filtro_status_f == "Passadas":
+                df_lista = df_lista[_d_fim_s < _hoje_f]
+
+        st.caption(f"{len(df_lista)} registro(s) encontrado(s)")
 
     if not df_lista.empty:
         for i, row in df_lista.iterrows():

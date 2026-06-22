@@ -20,6 +20,7 @@ try:
     from utils.formatadores import formatar_moeda
     from utils.download_utils import plotly_chart as _plotly_chart
     from utils.export_utils import botoes_exportar as _exportar
+    from utils.constantes_trabalhistas import FGTS_ALIQUOTA as _FGTS_ALIQ
 except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
@@ -28,10 +29,13 @@ except ImportError:
     except ImportError:
         _exportar = None
     from download_utils import plotly_chart as _plotly_chart
+    try:
+        from constantes_trabalhistas import FGTS_ALIQUOTA as _FGTS_ALIQ
+    except ImportError:
+        _FGTS_ALIQ = 0.08
 
 logger = logging.getLogger(__name__)
 
-_FGTS_ALIQ    = 0.08
 _INSS_MED     = 0.12   # alíquota média estimada
 _FERIAS_CONST = 1 / 3  # adicional de 1/3 sobre férias
 _DECIMO_CONST = 1 / 12  # provisionado mensalmente
@@ -52,8 +56,9 @@ def calcular_provisoes_funcionario(
     meses = max(0, (ref.year - adm.year) * 12 + (ref.month - adm.month))
     frac_mes = meses % 12  # meses no ano corrente para 13º
 
-    # 13º proporcional (meses no ano corrente / 12)
-    decimo = salario * (frac_mes / 12) if frac_mes > 0 else salario * _DECIMO_CONST
+    # 13º proporcional: frac_mes=0 pode ser "0 meses" ou "ano completo"
+    meses_decimo = frac_mes if frac_mes > 0 else (12 if meses > 0 else 0)
+    decimo = salario * meses_decimo / 12
 
     # Férias proporcionais
     meses_ferias = meses % 12

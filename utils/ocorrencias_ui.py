@@ -562,12 +562,30 @@ def _secao_consultar() -> None:
             key="cons_oc_mes",
         )
 
+    col_g, col_s, col_resp, _ = st.columns([2, 2, 2, 2])
+    with col_g:
+        filtro_grav = st.selectbox(
+            "⚡ Gravidade", ["Todas", "Baixa", "Média", "Alta", "Info"], key="cons_oc_grav"
+        )
+    with col_s:
+        filtro_status = st.selectbox(
+            "📌 Status", ["Todos", "Ativo", "Cumprido", "Cancelado"], key="cons_oc_status"
+        )
+    with col_resp:
+        filtro_resp = st.text_input("🔍 Responsável", placeholder="Nome...", key="cons_oc_resp")
+
     # Monta query
     where, params_q = ["strftime('%Y', data_ocorrencia) = ?"], [str(filtro_ano)]
     if filtro_func != "Todos":
         where.append("nome_funcionario = ?"); params_q.append(filtro_func)
     if filtro_tipo != "Todos":
         where.append("tipo = ?"); params_q.append(filtro_tipo)
+    if filtro_grav != "Todas":
+        where.append("gravidade = ?"); params_q.append(filtro_grav)
+    if filtro_status != "Todos":
+        where.append("status = ?"); params_q.append(filtro_status)
+    if filtro_resp:
+        where.append("responsavel LIKE ?"); params_q.append(f"%{filtro_resp.strip()}%")
     meses_map = {"Jan":"01","Fev":"02","Mar":"03","Abr":"04","Mai":"05","Jun":"06",
                  "Jul":"07","Ago":"08","Set":"09","Out":"10","Nov":"11","Dez":"12"}
     if filtro_mes != "Todos":

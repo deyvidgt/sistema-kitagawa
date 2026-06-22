@@ -376,7 +376,7 @@ def calcular_aviso_previo(
     valor_aviso = round(valor_dia * dias_aviso, 2) if tipo == "indenizado" else 0.0
 
     # FGTS sobre o aviso indenizado: 8% sobre o valor do aviso
-    fgts_aviso = round(valor_aviso * 0.08, 2) if tipo == "indenizado" else 0.0
+    fgts_aviso = round(valor_aviso * FGTS_ALIQUOTA, 2) if tipo == "indenizado" else 0.0
 
     return {
         "anos_completos":  anos_completos,
@@ -472,7 +472,7 @@ def calcular_rescisao(
     except ImportError:
         anos_completos = (demissao - admissao).days // 365
     # FGTS do mês corrente (estimativa: 8% do salário base)
-    fgts_mes = round(salario_base * 0.08, 2)
+    fgts_mes = round(salario_base * FGTS_ALIQUOTA, 2)
     # ✅ Garantir que FGTS acumulado nunca seja negativo para o cálculo de multa
     fgts_acumulado = max(0.0, fgts_acumulado)
     # Multa FGTS
@@ -774,7 +774,7 @@ def calcular_provisoes_mensais(
     provisao_ferias_terco = round(provisao_ferias / 3, 2)
 
     # FGTS: 8% do salário mensal
-    provisao_fgts = round(salario_base * 0.08, 2)
+    provisao_fgts = round(salario_base * FGTS_ALIQUOTA, 2)
 
     # ✅ FIX: Multa FGTS provisionada mensalmente sobre o saldo ACUMULADO estimado,
     # não apenas sobre o FGTS do mês corrente.

@@ -37,8 +37,8 @@ def _valor_cnab(valor: float, decimais: int = 2, tamanho: int = 15) -> str:
     return str(cents).zfill(tamanho)
 
 
-def _data_cnab(d: Optional[date] = None) -> str:
-    d = d or date.today()
+def _data_cnab(today: Optional[date] = None) -> str:
+    d = today or date.today()
     return d.strftime("%d%m%Y")
 
 
@@ -228,11 +228,6 @@ def gerar_cnab240(
     linhas.append(ta[:240])
 
     return "\r\n".join(linhas)
-
-
-def _data_cnab(today: Optional[date] = None) -> str:
-    d = today or date.today()
-    return d.strftime("%d%m%Y")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

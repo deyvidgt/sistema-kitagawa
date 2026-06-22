@@ -26,10 +26,12 @@ except ImportError:
     from cache import listar_nomes_funcionarios_ativos
 
 try:
-    from utils.constantes_trabalhistas import SALARIO_MINIMO, calcular_inss
+    from utils.calculos_trabalhistas import calcular_inss
+    from utils.constantes_trabalhistas import SALARIO_MINIMO
 except ImportError:
     try:
-        from constantes_trabalhistas import SALARIO_MINIMO, calcular_inss
+        from calculos_trabalhistas import calcular_inss
+        from constantes_trabalhistas import SALARIO_MINIMO
     except ImportError:
         SALARIO_MINIMO = 1621.0
         def calcular_inss(salario): return salario * 0.09
