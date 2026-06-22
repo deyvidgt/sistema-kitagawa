@@ -18,11 +18,11 @@ import streamlit as st
 
 try:
     from utils.db import get_connection
-    from utils.formatadores import formatar_moeda
+    from utils.formatadores import formatar_moeda, formatar_cpf
     from utils.constantes_trabalhistas import FGTS_ALIQUOTA
 except ImportError:
     from db import get_connection
-    from formatadores import formatar_moeda
+    from formatadores import formatar_moeda, formatar_cpf
     FGTS_ALIQUOTA = 0.08
 
 try:
@@ -147,7 +147,7 @@ def gerar_pdf_informe(
     pdf.cell(0, 7, "BENEFICIÁRIO", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     pdf.cell(0, 6, f"Nome: {nome}", new_x="LMARGIN", new_y="NEXT")
-    pdf.cell(0, 6, f"CPF: {cpf}", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, f"CPF: {formatar_cpf(cpf)}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
     pdf.set_font("Helvetica", "B", 11)
@@ -230,6 +230,8 @@ def aba_dirf() -> None:
 
     # ── Tabela ────────────────────────────────────────────────────────────────
     df_exib = df.copy()
+    if "cpf" in df_exib.columns:
+        df_exib["cpf"] = df_exib["cpf"].apply(formatar_cpf)
     for col in ["bruto", "inss", "irrf", "fgts"]:
         if col in df_exib.columns:
             df_exib[col] = df_exib[col].apply(formatar_moeda)

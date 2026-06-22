@@ -330,13 +330,14 @@ def aba_retencao_proativa() -> None:
         from ui_estilo import cabecalho_pagina
     cabecalho_pagina("🎯 Retenção Proativa", "Ações e tracking de funcionários em risco de turnover")
     try:
-        from utils.turnover_risco import calcular_scores
+        from utils.turnover_risco import _coletar_features, calcular_score_risco
     except ImportError:
-        from turnover_risco import calcular_scores
+        from turnover_risco import _coletar_features, calcular_score_risco
     import streamlit as _st
     with _st.spinner("Calculando scores..."):
-        df_todos = calcular_scores()
-    df_criticos = df_todos[df_todos["score"] >= 50] if not df_todos.empty else df_todos
+        df_raw = _coletar_features()
+        df_todos = calcular_score_risco(df_raw) if not df_raw.empty else df_raw
+    df_criticos = df_todos[df_todos["score_risco"] >= 50] if not df_todos.empty else df_todos
     if df_criticos.empty:
         _st.success("✅ Nenhum funcionário em risco crítico no momento.")
         return

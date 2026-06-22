@@ -1575,6 +1575,7 @@ def main():
         "NR-31 Rural":             _lazy("nr31",          "aba_nr31"),
         "Ferramentas Rastreáveis": _lazy("ferramentas",   "aba_ferramentas"),
         "Monitoramento de Calor":  _lazy("wbgt",          "aba_wbgt"),
+        "DDS":                     _lazy("dds",           "aba_dds"),
         "Chatbot RH":              _lazy("chatbot_rh",         "aba_chatbot_rh"),
         "Aprovações":              _lazy("aprovacao",          "aba_aprovacoes"),
         "Organograma":             _lazy("organograma",        "aba_organograma"),

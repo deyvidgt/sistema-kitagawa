@@ -1184,6 +1184,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.3: NR-31, ferramentas rastreáveis, WBGT ────────
             migrar_para_4_3(conn)
 
+            # ── Migração 4.4: DDS — Diálogo Diário de Segurança ──────────
+            migrar_para_4_4(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -1971,4 +1974,25 @@ def migrar_para_4_3(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.3")
     logger.info("✓ Migração 4.3 concluída (nr31_checklist, ferramentas, monitoramento_calor).")
+
+
+def migrar_para_4_4(conn: sqlite3.Connection) -> None:
+    """Cria tabela dds (Diálogo Diário de Segurança) — NR-31 obrigação diária."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS dds (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            data          TEXT NOT NULL,
+            turno         TEXT NOT NULL DEFAULT 'Manhã',
+            frente        TEXT DEFAULT '',
+            condutor      TEXT NOT NULL,
+            tema          TEXT NOT NULL,
+            participantes TEXT NOT NULL DEFAULT '[]',
+            observacoes   TEXT DEFAULT '',
+            criado_em     TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_dds_data ON dds(data)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_dds_condutor ON dds(condutor)")
+    _salvar_versao(conn, "4.4")
+    logger.info("✓ Migração 4.4 concluída (dds).")
 

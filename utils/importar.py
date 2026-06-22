@@ -1038,6 +1038,7 @@ def secao_wizard_importar(arquivo, key_prefix: str = "wiz") -> None:
 
 def aba_importar() -> None:
     """Aba standalone do wizard de importação de funcionários."""
+    import streamlit as st
     try:
         from utils.ui_estilo import cabecalho_pagina
     except ImportError:

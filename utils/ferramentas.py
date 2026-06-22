@@ -153,8 +153,11 @@ def devolver_ferramenta(ferramenta_id: int, condicao_retorno: str,
         conn.execute(
             """UPDATE ferramentas_historico SET data_devolucao=?, condicao_retorno=?,
                       observacoes = CASE WHEN observacoes='' THEN ? ELSE observacoes||' | '||? END
-               WHERE ferramenta_id=? AND data_devolucao IS NULL
-               ORDER BY id DESC LIMIT 1""",
+               WHERE id = (
+                   SELECT id FROM ferramentas_historico
+                   WHERE ferramenta_id=? AND data_devolucao IS NULL
+                   ORDER BY id DESC LIMIT 1
+               )""",
             (data_devolucao, condicao_retorno, obs, obs, ferramenta_id),
         )
 
