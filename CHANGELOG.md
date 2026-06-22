@@ -1,5 +1,28 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.15 (2026-06-22)
+### Adicionado
+- **DDS — Diálogo Diário de Segurança** (`utils/dds.py`): registro obrigatório NR-31 art. 87; 14 temas sugeridos; multiselect de participantes por turno/frente/condutor; histórico filtrado por tema/data; evidência legal para fiscalização SRTE
+
+### Corrigido (bugs produção)
+- **retencao_proativa.py**: `calcular_scores()` não existe em `turnover_risco` → corrigido para `_coletar_features()` + `calcular_score_risco()`; `"score"` → `"score_risco"` na filtragem
+- **importar.py** `aba_importar()`: `NameError: st` — `streamlit` não importado no escopo da função → `import streamlit as st` adicionado
+- **ferramentas.py** `devolver_ferramenta()`: `UPDATE...ORDER BY...LIMIT` inválido no SQLite → subquery `WHERE id=(SELECT...ORDER BY...LIMIT 1)`
+- **dirf.py**: CPF exibido sem formatação (ex: `12345678900`) na tabela e no PDF → `formatar_cpf()` aplicado
+
+### Testes (78 novos → baseline 4728)
+- `test_nr31.py`: 8 constantes (27 itens, 6 categorias, código facão) + 4 DB (idempotência, múltiplos turnos, observação, carregar inspeção)
+- `test_wbgt.py`: fórmulas ISO 7243 (com/sem sol), limites NR-15 Quadro 3, avaliação OK/ALERTA/CRÍTICO, DB registro/listagem com data atual
+- `test_dds.py`: temas, registro (JSON participantes, IDs incrementais, observações), listagem (limit, order, qtd_part)
+- `test_ferramentas.py`: cadastro + UNIQUE, número upcase, entrega→Em uso, devolução→Disponível/Manutenção, histórico por funcionário, contar_por_status
+
+### Técnico
+- **Migração 4.4**: tabela `dds` + 2 índices; `config.py` → `MIGRATION_VERSION = "4.4"`
+- Menu: DDS adicionado em SST / Compliance; 82 itens em `menu_ordem.json`
+- Baseline: **4728 passando, 0 falhas**
+
+---
+
 ## 2026.14 (2026-06-22)
 ### Adicionado — Pacote Campo / Cana-de-Açúcar
 - **NR-31 Rural** (`utils/nr31.py`): checklist de conformidade NR-31 (Portaria MTE 86/2005) com 27 itens em 6 categorias (Água, Sanitários, Transporte, EPIs Rurais, Saúde, Segurança); registro diário por turno/frente/responsável; histórico colorido com % conformidade; alerta de não-conformes antes do turno
@@ -9,7 +32,7 @@
 ### Técnico
 - **Migração 4.3**: 3 novas tabelas (`nr31_checklist`, `ferramentas`, `ferramentas_historico`, `monitoramento_calor`) + 8 índices; `config.py` → `MIGRATION_VERSION = "4.3"`
 - Menu: 3 novas rotas em categoria "SST / Compliance"; 81 itens em `menu_ordem.json`
-- Baseline: **4650 passando, 0 falhas** (inalterado — módulos novos sem testes adicionados)
+- Baseline: **4650 passando, 0 falhas**
 
 ---
 

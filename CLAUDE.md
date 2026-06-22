@@ -496,6 +496,15 @@ programa/
 - 3 rotas adicionadas em `app.py._ROTAS` + `utils/menu_config.py` + `config/menu_ordem.json` (categoria SST / Compliance)
 - Baseline: **4650 passando, 0 falhas** (inalterado)
 
+**Sessão 19 (DDS + testes + bug fixes produção — 2026-06-22):**
+- `utils/dds.py` criado: DDS — Diálogo Diário de Segurança; 14 temas sugeridos; multiselect participantes; histórico com filtros; NR-31 art. 87
+- **Migração 4.4**: tabela `dds` + 2 índices; `config.py` → `"4.4"`
+- 78 novos testes: `test_nr31.py`, `test_wbgt.py`, `test_dds.py`, `test_ferramentas.py` — baseline **4728 passando, 0 falhas**
+- Bug fix `utils/retencao_proativa.py`: `calcular_scores()` → `_coletar_features()` + `calcular_score_risco()`; `"score"` → `"score_risco"`
+- Bug fix `utils/importar.py` `aba_importar()`: NameError `st` — adicionado `import streamlit as st`
+- Bug fix `utils/ferramentas.py` `devolver_ferramenta()`: `UPDATE...ORDER BY...LIMIT` inválido → subquery
+- Bug fix `utils/dirf.py`: CPF sem formatação → `formatar_cpf()` aplicado na tabela e no PDF
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`
