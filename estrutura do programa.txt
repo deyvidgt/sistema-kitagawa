@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.12 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.14 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -143,7 +143,7 @@ programa/
 │
 ├── temp/                          # ✅ Arquivos temporários
 │
-├── tests/                         # ✅ Testes — baseline: 4695 passed, 0 falhas
+├── tests/                         # ✅ Testes — baseline: 4650 passed, 0 falhas
 │   ├── __pycache__/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -522,6 +522,9 @@ programa/
 │   ├── sucessao.py                # ✅ Planejamento de sucessão: prontidão 4 níveis (2026-06-17)
 │   ├── turnover_risco.py          # ✅ Predição risco turnover: score 0-100, 6 features (2026-06-17)
 │   ├── uniformes.py               # ✅ Controle de uniformes (2026-06-13)
+│   ├── nr31.py                    # ✅ NR-31 checklist rural: 27 itens, 6 cats, histórico (2026-06-22)
+│   ├── ferramentas.py             # ✅ Ferramentas rastreáveis: facões numerados, entrega/dev (2026-06-22)
+│   ├── wbgt.py                    # ✅ WBGT / calor: ISO 7243, NR-15 Quadro 3, alertas (2026-06-22)
 │   ├── uploads_nomes.py
 │   ├── uploads_paths.py
 │   ├── atestados_importacao_lote.py
@@ -530,7 +533,7 @@ programa/
 │
 ├── venv/                          # ✅ Ambiente virtual
 │
-├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.12 (2026-06-20)
+├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.14 (2026-06-22)
 ├── .coveragerc
 ├── .gitignore
 ├── .python-version

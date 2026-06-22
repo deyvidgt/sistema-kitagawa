@@ -487,6 +487,15 @@ programa/
 - Filtros rápidos `abas/ferias.py` (Listagem): selectbox Funcionário + pills Futuras/Em andamento/Passadas; ordenação `data_inicio DESC`
 - Baseline: **4650 passando, 0 falhas**
 
+**Sessão 18 (módulos cana-de-açúcar: NR-31, facões, WBGT — 2026-06-22):**
+- `utils/nr31.py` criado: checklist NR-31 com 27 itens em 6 categorias (água, sanitários, transporte, EPIs rurais, saúde, segurança); registro por turno/frente/responsável; histórico com % conformidade; idempotente — regravar substitui inspeção do mesmo dia/turno
+- `utils/ferramentas.py` criado: cadastro de ferramentas cortantes com número individual (facão NR-31); ciclo entrega→devolução com condição; histórico por funcionário; inventário com contagem por status
+- `utils/wbgt.py` criado: `calcular_wbgt(tbu, tg, tbs, com_sol)` — fórmula ISO 7243; `avaliar_exposicao(wbgt, regime)` — limites NR-15 Quadro 3 (Leve/Moderado/Pesado); resultado inclui `status`, `regime_recomendado`, `mensagem`; aba com preview em tempo real antes de salvar; tabela de referência NR-15
+- **Migração 4.3**: tabelas `nr31_checklist`, `ferramentas`, `ferramentas_historico`, `monitoramento_calor` + 8 índices
+- `config.py`: `MIGRATION_VERSION`/`SCHEMA_VERSION` → `"4.3"`
+- 3 rotas adicionadas em `app.py._ROTAS` + `utils/menu_config.py` + `config/menu_ordem.json` (categoria SST / Compliance)
+- Baseline: **4650 passando, 0 falhas** (inalterado)
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`

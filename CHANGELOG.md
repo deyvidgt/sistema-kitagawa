@@ -1,5 +1,18 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.14 (2026-06-22)
+### Adicionado — Pacote Campo / Cana-de-Açúcar
+- **NR-31 Rural** (`utils/nr31.py`): checklist de conformidade NR-31 (Portaria MTE 86/2005) com 27 itens em 6 categorias (Água, Sanitários, Transporte, EPIs Rurais, Saúde, Segurança); registro diário por turno/frente/responsável; histórico colorido com % conformidade; alerta de não-conformes antes do turno
+- **Ferramentas Rastreáveis** (`utils/ferramentas.py`): cadastro de facões e equipamentos cortantes com número gravado (exigência NR-31); vinculação ferramenta↔funcionário; entrega/devolução com condição; histórico completo; inventário por status (Disponível/Em uso/Em manutenção/Extraviado/Descartado)
+- **Monitoramento de Calor WBGT** (`utils/wbgt.py`): registro diário de temperatura bulbo úmido/seco/globo; cálculo automático WBGT (ISO 7243); limites NR-15 Anexo 3 por regime de trabalho (Leve/Moderado/Pesado); regime recomendado de pausas; alertas OK/ALERTA/CRÍTICO; aba de referência com tabela NR-15 e fórmulas; registro essencial para defesa em ações trabalhistas
+
+### Técnico
+- **Migração 4.3**: 3 novas tabelas (`nr31_checklist`, `ferramentas`, `ferramentas_historico`, `monitoramento_calor`) + 8 índices; `config.py` → `MIGRATION_VERSION = "4.3"`
+- Menu: 3 novas rotas em categoria "SST / Compliance"; 81 itens em `menu_ordem.json`
+- Baseline: **4650 passando, 0 falhas** (inalterado — módulos novos sem testes adicionados)
+
+---
+
 ## 2026.13 (2026-06-22)
 ### Corrigido
 - **cnab.py**: `_data_cnab` definida duas vezes (linhas 40 e 233 com nomes de parâmetro distintos) — duplicata na linha 233 removida

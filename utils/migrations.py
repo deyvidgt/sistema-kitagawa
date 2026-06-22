@@ -1181,6 +1181,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.2: plano_retencao (retenção proativa) ──────────
             migrar_para_4_2(conn)
 
+            # ── Migração 4.3: NR-31, ferramentas rastreáveis, WBGT ────────
+            migrar_para_4_3(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -1886,4 +1889,86 @@ def migrar_para_4_2(conn) -> None:
     )
     _salvar_versao(conn, "4.2")
     logger.info("✓ Migração 4.2 concluída (plano_retencao).")
+
+
+def migrar_para_4_3(conn: sqlite3.Connection) -> None:
+    """Cria tabelas para NR-31 checklist, ferramentas rastreáveis e monitoramento WBGT."""
+    # ── NR-31 checklist ──────────────────────────────────────────────────────
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS nr31_checklist (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            data        TEXT NOT NULL,
+            turno       TEXT NOT NULL DEFAULT 'Manhã',
+            frente      TEXT DEFAULT '',
+            responsavel TEXT NOT NULL,
+            item_codigo TEXT NOT NULL,
+            conforme    TEXT NOT NULL DEFAULT 'N/A'
+                        CHECK(conforme IN ('Conforme','Não Conforme','N/A')),
+            observacao  TEXT DEFAULT '',
+            criado_em   TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_nr31_data ON nr31_checklist(data)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_nr31_resp ON nr31_checklist(responsavel)")
+
+    # ── Ferramentas rastreáveis (facões numerados NR-31) ─────────────────────
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS ferramentas (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            numero            TEXT NOT NULL UNIQUE,
+            tipo              TEXT NOT NULL DEFAULT 'Facão de Corte',
+            marca             TEXT DEFAULT '',
+            data_compra       TEXT DEFAULT '',
+            status            TEXT NOT NULL DEFAULT 'Disponível',
+            condicao          TEXT DEFAULT 'Boa',
+            funcionario_atual TEXT DEFAULT NULL,
+            observacoes       TEXT DEFAULT '',
+            criado_em         TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS ferramentas_historico (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            ferramenta_id     INTEGER NOT NULL REFERENCES ferramentas(id),
+            ferramenta_numero TEXT NOT NULL,
+            funcionario       TEXT NOT NULL,
+            data_entrega      TEXT NOT NULL,
+            data_devolucao    TEXT DEFAULT NULL,
+            condicao_saida    TEXT DEFAULT 'Boa',
+            condicao_retorno  TEXT DEFAULT NULL,
+            registrado_por    TEXT DEFAULT '',
+            observacoes       TEXT DEFAULT '',
+            criado_em         TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_ferr_numero ON ferramentas(numero)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_ferr_status ON ferramentas(status)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_ferrhist_func ON ferramentas_historico(funcionario)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_ferrhist_id ON ferramentas_historico(ferramenta_id)")
+
+    # ── Monitoramento de calor WBGT (NR-15 Anexo 3) ─────────────────────────
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS monitoramento_calor (
+            id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+            data                    TEXT NOT NULL,
+            hora                    TEXT NOT NULL,
+            local                   TEXT NOT NULL DEFAULT 'Campo',
+            regime_trabalho         TEXT NOT NULL DEFAULT 'Pesado',
+            temperatura_bulbo_seco  REAL NOT NULL DEFAULT 0,
+            temperatura_bulbo_umido REAL NOT NULL,
+            temperatura_globo       REAL NOT NULL,
+            com_radiacao_solar      INTEGER NOT NULL DEFAULT 1,
+            wbgt                    REAL NOT NULL,
+            limite_nr15             REAL NOT NULL,
+            status                  TEXT NOT NULL,
+            regime_recomendado      TEXT DEFAULT '',
+            operador                TEXT DEFAULT '',
+            criado_em               TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_wbgt_data ON monitoramento_calor(data)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_wbgt_status ON monitoramento_calor(status)")
+
+    _salvar_versao(conn, "4.3")
+    logger.info("✓ Migração 4.3 concluída (nr31_checklist, ferramentas, monitoramento_calor).")
 
