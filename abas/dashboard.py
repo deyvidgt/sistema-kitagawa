@@ -471,14 +471,14 @@ def aba_dashboard() -> None:
                 "Indicador": ["Funcionários com ponto", "Horas normais",
                               "Horas extras", "Total horas", "Atestados"],
                 f"{_MESES_ABREV[_mes_ant-1]}/{_ano_ant}": [
-                    _ant["funcionarios"], f"{_ant['horas_normais']:.0f}h",
+                    str(_ant["funcionarios"]), f"{_ant['horas_normais']:.0f}h",
                     f"{_ant['horas_extras']:.1f}h", f"{_ant['total_horas']:.0f}h",
-                    _ant["atestados"],
+                    str(_ant["atestados"]),
                 ],
                 f"{_MESES_ABREV[_mes_cmp-1]}/{_ano_cmp}": [
-                    _atual["funcionarios"], f"{_atual['horas_normais']:.0f}h",
+                    str(_atual["funcionarios"]), f"{_atual['horas_normais']:.0f}h",
                     f"{_atual['horas_extras']:.1f}h", f"{_atual['total_horas']:.0f}h",
-                    _atual["atestados"],
+                    str(_atual["atestados"]),
                 ],
             })
             st.dataframe(_df_cmp, use_container_width=True, hide_index=True)

@@ -258,7 +258,8 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
                 bc_bytes = b""
         if qr_bytes:
             try:
-                pdf.image(io.BytesIO(qr_bytes), x=W - 12, y=BC_Y - 1.5, w=10, h=10)
+                _qr_y = min(BC_Y - 1.5, H - 11.5)
+                pdf.image(io.BytesIO(qr_bytes), x=W - 12, y=_qr_y, w=10, h=10)
             except Exception:
                 pass
     elif incluir_barcode and matricula:
@@ -279,7 +280,8 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
         qr_bytes = _gerar_qr(f"{nome}|{cargo}|{equipe}|{matricula}")
         if qr_bytes:
             try:
-                pdf.image(io.BytesIO(qr_bytes), x=(W - 12) / 2, y=BC_Y - 1, w=12, h=12)
+                _qr_y = min(BC_Y - 3, H - 15)
+                pdf.image(io.BytesIO(qr_bytes), x=(W - 12) / 2, y=_qr_y, w=12, h=12)
             except Exception:
                 pass
     else:

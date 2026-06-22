@@ -23,6 +23,11 @@ logger = logging.getLogger(__name__)
 _TIMESTAMP = lambda: datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
+def _pdf_safe(text: str) -> str:
+    """Strip chars unsupported by Helvetica (Latin-1 only). Replaces emoji with '?'."""
+    return str(text).encode("latin-1", errors="replace").decode("latin-1")
+
+
 # ─── Excel ────────────────────────────────────────────────────────────────────
 
 def exportar_excel(
@@ -128,7 +133,7 @@ def exportar_pdf_tabela(
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 8)
     for col in cols:
-        pdf.cell(col_w, 7, str(col)[:20], border=1, fill=True, align="C")
+        pdf.cell(col_w, 7, _pdf_safe(str(col))[:20], border=1, fill=True, align="C")
     pdf.ln()
 
     # Linhas
@@ -141,7 +146,7 @@ def exportar_pdf_tabela(
         else:
             fill = False
         for col in cols:
-            val = str(row[col]) if row[col] is not None else ""
+            val = _pdf_safe(str(row[col]) if row[col] is not None else "")
             pdf.cell(col_w, 6, val[:22], border=1, fill=fill)
         pdf.ln()
 
