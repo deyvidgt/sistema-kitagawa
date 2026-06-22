@@ -138,7 +138,8 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
             empresa: str, foto_bytes: Optional[bytes],
             logo_bytes: Optional[bytes], cpf: str,
             data_nascimento: str, cor_fundo: tuple,
-            incluir_qr: bool, incluir_barcode: bool) -> None:
+            incluir_qr: bool, incluir_barcode: bool,
+            mostrar_equipe: bool = True) -> None:
 
     W, H = _W, _H
     pdf.add_page()
@@ -233,12 +234,34 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
     pdf.set_xy(2, Y_CARGO + 1)
     pdf.cell(W - 4, 6, _safe(cargo.upper()), align="C")
 
-    # ── Código de barras na base (matrícula) ──────────────────────────────
-    BC_Y  = H - 14
-    BC_W  = W - 6
-    BC_H  = 9
+    # ── Equipe / Setor abaixo do cargo ────────────────────────────────────
+    _Y_APOS_CARGO = Y_CARGO + 8   # cargo pill: rect em Y_CARGO+1, h=6 → fim em Y_CARGO+7
+    if mostrar_equipe and equipe and equipe.strip() not in ("", "--"):
+        pdf.set_font("Helvetica", "", 5.0)
+        pdf.set_text_color(*_CINZA_TX)
+        pdf.set_xy(1, _Y_APOS_CARGO)
+        pdf.cell(W - 2, 3.5, _safe(f"Setor: {equipe}"), align="C")
+        _Y_APOS_CARGO += 4.0
 
-    if incluir_barcode and matricula:
+    # ── Código de barras / QR na base ────────────────────────────────────
+    BC_Y  = max(_Y_APOS_CARGO + 1.0, H - 15)  # dinâmico — evita overlap com nome longo
+    BC_W  = W - 6
+    BC_H  = 8
+
+    if incluir_barcode and incluir_qr and matricula:
+        bc_bytes = _gerar_barcode(matricula)
+        qr_bytes = _gerar_qr(f"{nome}|{cargo}|{equipe}|{matricula}")
+        if bc_bytes:
+            try:
+                pdf.image(io.BytesIO(bc_bytes), x=3, y=BC_Y, w=BC_W - 12, h=BC_H)
+            except Exception:
+                bc_bytes = b""
+        if qr_bytes:
+            try:
+                pdf.image(io.BytesIO(qr_bytes), x=W - 12, y=BC_Y - 1.5, w=10, h=10)
+            except Exception:
+                pass
+    elif incluir_barcode and matricula:
         bc_bytes = _gerar_barcode(matricula)
         if bc_bytes:
             try:
@@ -246,15 +269,20 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
             except Exception:
                 bc_bytes = b""
         if not bc_bytes:
-            # fallback visual
             pdf.set_fill_color(230, 230, 230)
             pdf.rect(3, BC_Y, BC_W, BC_H, "F")
             pdf.set_font("Helvetica", "B", 8)
             pdf.set_text_color(40, 40, 40)
             pdf.set_xy(3, BC_Y + 2)
             pdf.cell(BC_W, 5, _safe(f"#{matricula}"), align="C")
+    elif incluir_qr:
+        qr_bytes = _gerar_qr(f"{nome}|{cargo}|{equipe}|{matricula}")
+        if qr_bytes:
+            try:
+                pdf.image(io.BytesIO(qr_bytes), x=(W - 12) / 2, y=BC_Y - 1, w=12, h=12)
+            except Exception:
+                pass
     else:
-        # Data de emissão no lugar
         pdf.set_font("Helvetica", "", 5)
         pdf.set_text_color(*_CINZA_TX)
         pdf.set_xy(1, BC_Y + 2)
@@ -277,7 +305,8 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
 
 def _verso(pdf, nome: str, matricula: str, empresa: str,
            cpf: str, rg: str, data_nascimento: str,
-           cor_fundo: tuple, incluir_barcode: bool) -> None:
+           cor_fundo: tuple, incluir_barcode: bool,
+           cnpj_empresa: str = "", validade: str = "") -> None:
 
     W, H = _W, _H
     pdf.add_page()
@@ -326,6 +355,10 @@ def _verso(pdf, nome: str, matricula: str, empresa: str,
     if data_nascimento:
         Y = _campo("Data de Nascimento", _fmt_data_br(data_nascimento), Y, h=8)
 
+    # Validade (se informada)
+    if validade:
+        Y = _campo("Valido ate", validade, Y, h=7)
+
     # Instruções
     Y += 1
     pdf.set_fill_color(252, 248, 240)
@@ -344,13 +377,18 @@ def _verso(pdf, nome: str, matricula: str, empresa: str,
     Y += 20
 
     # Rodapé com empresa + CNPJ (se disponível)
+    _footer_h = 9 if cnpj_empresa else 7
     pdf.set_fill_color(*cor_fundo)
     pdf.set_text_color(*_BRANCO)
+    pdf.rect(0, Y, W, _footer_h, "F")
     pdf.set_font("Helvetica", "B", 6)
-    pdf.rect(0, Y, W, 7, "F")
-    pdf.set_xy(1, Y + 1)
-    pdf.cell(W - 2, 5, _safe(empresa.upper()), align="C")
-    Y += 8
+    pdf.set_xy(1, Y + (0.5 if cnpj_empresa else 1))
+    pdf.cell(W - 2, 3.5, _safe(empresa.upper()), align="C")
+    if cnpj_empresa:
+        pdf.set_font("Helvetica", "", 5)
+        pdf.set_xy(1, Y + 4.5)
+        pdf.cell(W - 2, 3, _safe(f"CNPJ: {cnpj_empresa}"), align="C")
+    Y += _footer_h + 1
 
     # Código de barras no verso
     if incluir_barcode and matricula:
@@ -391,6 +429,9 @@ def gerar_cracha_pdf(
     incluir_qr: bool = False,
     incluir_barcode: bool = True,
     gerar_verso: bool = True,
+    cnpj_empresa: str = "",
+    validade: str = "",
+    mostrar_equipe: bool = True,
 ) -> bytes:
     """Gera crachá em PDF (retrato 54×85,6mm) com frente e verso opcionais."""
     from fpdf import FPDF
@@ -400,11 +441,12 @@ def gerar_cracha_pdf(
 
     _frente(pdf, nome, cargo, equipe, matricula, empresa,
             foto_bytes, logo_bytes, cpf, data_nascimento,
-            cor_fundo, incluir_qr, incluir_barcode)
+            cor_fundo, incluir_qr, incluir_barcode, mostrar_equipe)
 
     if gerar_verso:
         _verso(pdf, nome, matricula, empresa, cpf, rg,
-               data_nascimento, cor_fundo, incluir_barcode)
+               data_nascimento, cor_fundo, incluir_barcode,
+               cnpj_empresa, validade)
 
     return bytes(pdf.output())
 
@@ -456,7 +498,9 @@ def _desenhar_frente_lote(pdf, x: float, y: float, nome: str, cargo: str,
                           equipe: str, matricula: str, empresa: str,
                           foto_bytes, logo_bytes, cpf: str, rg: str,
                           nasc: str, cor_fundo: tuple,
-                          incluir_barcode: bool) -> None:
+                          incluir_barcode: bool,
+                          incluir_qr: bool = False,
+                          mostrar_equipe: bool = True) -> None:
     """Frente de um crachá em posição (x,y) absoluta no PDF A4."""
     W, H = _W, _H
     pdf.set_fill_color(*_BRANCO); pdf.rect(x, y, W, H, "F")
@@ -496,8 +540,23 @@ def _desenhar_frente_lote(pdf, x: float, y: float, nome: str, cargo: str,
     pdf.set_fill_color(*_VERDE); pdf.set_text_color(30,30,30)
     pdf.set_font("Helvetica","B",5.5); pdf.rect(x+2, yc, W-4, 5, "F")
     pdf.set_xy(x+2, yc); pdf.cell(W-4, 5, _safe(cargo[:26].upper()), align="C")
-    BY = y + H - 13
-    if incluir_barcode and matricula:
+    # Equipe / setor abaixo do cargo
+    _yac = yc + 5.5
+    if mostrar_equipe and equipe and equipe.strip() not in ("", "--"):
+        pdf.set_font("Helvetica","",4.5); pdf.set_text_color(*_CINZA_TX)
+        pdf.set_xy(x+1, _yac); pdf.cell(W-2, 3, _safe(f"Setor: {equipe[:22]}"), align="C")
+        _yac += 3.5
+    BY = max(_yac + 0.5, y + H - 14)
+    if incluir_barcode and incluir_qr and matricula:
+        bc_bytes = _gerar_barcode(matricula)
+        qr_bytes = _gerar_qr(f"{nome}|{cargo}|{equipe}|{matricula}")
+        if bc_bytes:
+            try: pdf.image(io.BytesIO(bc_bytes), x=x+3, y=BY, w=W-18, h=7)
+            except Exception: bc_bytes = b""
+        if qr_bytes:
+            try: pdf.image(io.BytesIO(qr_bytes), x=x+W-13, y=BY-1.5, w=10, h=10)
+            except Exception: pass
+    elif incluir_barcode and matricula:
         bc_bytes = _gerar_barcode(matricula)
         if bc_bytes:
             try: pdf.image(io.BytesIO(bc_bytes), x=x+3, y=BY, w=W-6, h=8)
@@ -506,13 +565,19 @@ def _desenhar_frente_lote(pdf, x: float, y: float, nome: str, cargo: str,
             pdf.set_fill_color(220,220,220); pdf.rect(x+3, BY, W-6, 8, "F")
             pdf.set_font("Helvetica","B",6); pdf.set_text_color(40,40,40)
             pdf.set_xy(x+3, BY+2); pdf.cell(W-6, 4, _safe(f"#{matricula}"), align="C")
+    elif incluir_qr:
+        qr_bytes = _gerar_qr(f"{nome}|{cargo}|{equipe}|{matricula}")
+        if qr_bytes:
+            try: pdf.image(io.BytesIO(qr_bytes), x=x+(W-12)/2, y=BY-1, w=12, h=12)
+            except Exception: pass
     pdf.set_font("Helvetica","",4.5); pdf.set_text_color(*_CINZA_TX)
     pdf.set_xy(x+1, y+H-4.5); pdf.cell(W-2, 3, _safe(matricula), align="C")
 
 
 def _desenhar_verso_lote(pdf, x: float, y: float, nome: str, matricula: str,
                          empresa: str, cpf: str, rg: str, nasc: str,
-                         cor_fundo: tuple, incluir_barcode: bool) -> None:
+                         cor_fundo: tuple, incluir_barcode: bool,
+                         cnpj_empresa: str = "", validade: str = "") -> None:
     """Verso de um crachá em posição (x,y) absoluta no PDF A4."""
     W, H = _W, _H
     pdf.set_fill_color(*_BRANCO); pdf.rect(x, y, W, H, "F")
@@ -533,6 +598,7 @@ def _desenhar_verso_lote(pdf, x: float, y: float, nome: str, matricula: str,
     Y = _cv("RG", rg or "--", Y)
     Y = _cv("CPF", _mascarar_cpf(cpf) if cpf else "--", Y)
     if nasc: Y = _cv("Data de Nascimento", _fmt_data_br(nasc), Y)
+    if validade: Y = _cv("Valido ate", validade, Y, h=6)
     Y += 1
     pdf.set_fill_color(252,248,240); pdf.rect(x+3, Y, W-6, 14, "FD")
     pdf.set_font("Helvetica","I",4.8); pdf.set_text_color(100,80,40)
@@ -545,11 +611,18 @@ def _desenhar_verso_lote(pdf, x: float, y: float, nome: str, matricula: str,
         "comunique ao RH imediatamente."
     ), align="C")
     Y += 16
-    rf_h = min(6, y + H - Y - 14)
-    if rf_h > 2:
+    _rf_h = min(9 if cnpj_empresa else 6, y + H - Y - 14)
+    if _rf_h > 2:
         pdf.set_fill_color(*cor_fundo); pdf.set_text_color(*_BRANCO)
-        pdf.set_font("Helvetica","B",5.5); pdf.rect(x, Y, W, rf_h, "F")
-        pdf.set_xy(x+1, Y+1); pdf.cell(W-2, rf_h-2, _safe(empresa.upper()), align="C"); Y += rf_h+1
+        pdf.rect(x, Y, W, _rf_h, "F")
+        pdf.set_font("Helvetica","B",5.5)
+        pdf.set_xy(x+1, Y + (0.5 if cnpj_empresa else 1))
+        pdf.cell(W-2, 3.5, _safe(empresa.upper()), align="C")
+        if cnpj_empresa:
+            pdf.set_font("Helvetica","",4.5)
+            pdf.set_xy(x+1, Y + 4.5)
+            pdf.cell(W-2, 3, _safe(f"CNPJ: {cnpj_empresa}"), align="C")
+        Y += _rf_h + 1
     if incluir_barcode and matricula and Y+9 < y+H:
         bc_bytes = _gerar_barcode(matricula)
         if bc_bytes:
@@ -567,18 +640,22 @@ def _par_cracha(pdf, y: float, row) -> None:
     x_f = _X_FRENTE
     x_v = _X_FRENTE + _W + _GAP_DOBRA
 
-    cpf_raw = _decifrar_cpf_safe(str(row.get("cpf", "") or ""))
-    rg_raw  = str(row.get("rg", "") or "")
-    nasc    = str(row.get("data_nascimento", "") or "")
-    foto    = row.get("foto_bytes")
-    nome    = str(row.get("nome", "Funcionário"))
-    cargo   = str(row.get("funcao") or "--")
-    equipe  = str(row.get("equipe") or "--")
-    mat     = str(row.get("matricula") or "--")
-    empresa = str(row.get("_empresa", "Kitagawa"))
-    cor     = row.get("_cor_fundo", _AZUL)
-    barcode = row.get("_barcode", True)
-    logo    = row.get("_logo_bytes")
+    cpf_raw      = _decifrar_cpf_safe(str(row.get("cpf", "") or ""))
+    rg_raw       = str(row.get("rg", "") or "")
+    nasc         = str(row.get("data_nascimento", "") or "")
+    foto         = row.get("foto_bytes")
+    nome         = str(row.get("nome", "Funcionário"))
+    cargo        = str(row.get("funcao") or "--")
+    equipe       = str(row.get("equipe") or "--")
+    mat          = str(row.get("matricula") or "--")
+    empresa      = str(row.get("_empresa", "Kitagawa"))
+    cor          = row.get("_cor_fundo", _AZUL)
+    barcode      = row.get("_barcode", True)
+    logo         = row.get("_logo_bytes")
+    incl_qr      = row.get("_incl_qr", False)
+    mostrar_eq   = row.get("_mostrar_equipe", True)
+    cnpj         = str(row.get("_cnpj", "") or "")
+    val          = str(row.get("_validade", "") or "")
 
     # Frente (normal)
     _desenhar_frente_lote(
@@ -589,6 +666,7 @@ def _par_cracha(pdf, y: float, row) -> None:
         logo_bytes=logo if isinstance(logo, bytes) else None,
         cpf=cpf_raw, rg=rg_raw, nasc=nasc,
         cor_fundo=cor, incluir_barcode=barcode,
+        incluir_qr=incl_qr, mostrar_equipe=mostrar_eq,
     )
 
     # Verso espelhado horizontalmente (CTM mirror ao redor do centro do verso)
@@ -600,6 +678,7 @@ def _par_cracha(pdf, y: float, row) -> None:
         nome=nome, matricula=mat, empresa=empresa,
         cpf=cpf_raw, rg=rg_raw, nasc=nasc,
         cor_fundo=cor, incluir_barcode=barcode,
+        cnpj_empresa=cnpj, validade=val,
     )
     pdf._out("Q")
 
@@ -614,6 +693,10 @@ def gerar_cracha_lote(
     incluir_barcode: bool = True,
     gerar_verso: bool = True,
     cor_fundo: tuple = _AZUL,
+    incluir_qr: bool = False,
+    cnpj_empresa: str = "",
+    validade: str = "",
+    mostrar_equipe: bool = True,
 ) -> bytes:
     """Gera PDF A4 com frente+verso lado a lado para dobrar e plastificar.
 
@@ -625,10 +708,14 @@ def gerar_cracha_lote(
 
     # Injeta metadados de configuração em cada linha do df
     df = df_funcs.copy()
-    df["_empresa"]    = empresa
-    df["_barcode"]    = incluir_barcode
-    df["_cor_fundo"]  = [cor_fundo] * len(df)
-    df["_logo_bytes"] = [logo_bytes] * len(df)
+    df["_empresa"]        = empresa
+    df["_barcode"]        = incluir_barcode
+    df["_cor_fundo"]      = [cor_fundo] * len(df)
+    df["_logo_bytes"]     = [logo_bytes] * len(df)
+    df["_incl_qr"]        = incluir_qr
+    df["_mostrar_equipe"] = mostrar_equipe
+    df["_cnpj"]           = cnpj_empresa
+    df["_validade"]       = validade
 
     pdf = FPDF(orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(False)
@@ -657,6 +744,7 @@ def gerar_cracha_lote(
                     cpf=cpf_raw, rg=str(row.get("rg","") or ""),
                     nasc=str(row.get("data_nascimento","") or ""),
                     cor_fundo=cor_fundo, incluir_barcode=incluir_barcode,
+                    incluir_qr=incluir_qr, mostrar_equipe=mostrar_equipe,
                 )
                 _marca_corte_par(pdf, y)
 
@@ -722,8 +810,8 @@ def aba_cracha() -> None:
         return
 
     # ── Configurações globais ────────────────────────────────────────────────
-    with st.expander("⚙️ Logo e Configurações", expanded=False):
-        c1, c2 = st.columns([2, 3])
+    with st.expander("⚙️ Logo e Configurações", expanded=True):
+        c1, c2, c3 = st.columns([2, 2, 3])
         with c1:
             logo_file = st.file_uploader(
                 "Logo da empresa (PNG/JPG)",
@@ -735,12 +823,24 @@ def aba_cracha() -> None:
             if logo_bytes:
                 st.image(logo_bytes, width=80, caption="Logo")
         with c2:
+            cor_hex = st.color_picker("Cor do crachá", value="#1a3a5c", key="crc_cor",
+                                      help="Cor da faixa do topo e rodapé")
+            _h = cor_hex.lstrip("#")
+            cor_fundo_cfg: tuple = tuple(int(_h[i:i+2], 16) for i in (0, 2, 4))
+            cnpj_empresa = st.text_input("CNPJ da empresa",
+                                         placeholder="00.000.000/0001-00", key="crc_cnpj")
+            validade_cfg = st.text_input("Válido até (MM/AAAA)",
+                                         placeholder="ex: 12/2026 — opcional", key="crc_val")
+        with c3:
             incluir_barcode = st.checkbox("Código de Barras", value=True, key="crc_bc")
+            incluir_qr      = st.checkbox("QR Code (nome + cargo + matrícula)", value=False, key="crc_qr")
+            mostrar_equipe  = st.checkbox("Mostrar Setor na frente", value=True, key="crc_show_eq")
             gerar_verso     = st.checkbox("Gerar Verso (RG, CPF, instruções)", value=True, key="crc_verso")
-            st.info(
-                "ℹ️ Instale `pip install python-barcode Pillow` para código de barras real.\n\n"
-                "Instale `pip install qrcode[pil]` para QR Code."
-            )
+            if incluir_qr and not incluir_barcode:
+                st.caption("QR centralizado na área inferior do crachá.")
+            elif incluir_qr and incluir_barcode:
+                st.caption("Barcode à esquerda, QR à direita.")
+    cor_fundo = cor_fundo_cfg  # usado abaixo nas gerações
 
     tab_ind, tab_lote = st.tabs(["🪪 Individual", "📦 Lote por Equipe"])
 
@@ -793,8 +893,13 @@ def aba_cracha() -> None:
                         cpf=cpf_raw,
                         rg=rg_raw,
                         data_nascimento=nasc,
+                        cor_fundo=cor_fundo,
                         incluir_barcode=incluir_barcode,
+                        incluir_qr=incluir_qr,
                         gerar_verso=gerar_verso,
+                        cnpj_empresa=cnpj_empresa,
+                        validade=validade_cfg,
+                        mostrar_equipe=mostrar_equipe,
                     )
                     st.session_state[_chave] = pdf
                     st.success(
@@ -846,7 +951,11 @@ def aba_cracha() -> None:
                         logo_bytes=logo_bytes,
                         incluir_barcode=incluir_barcode,
                         gerar_verso=gerar_verso,
-                        cor_fundo=_AZUL,
+                        cor_fundo=cor_fundo,
+                        incluir_qr=incluir_qr,
+                        cnpj_empresa=cnpj_empresa,
+                        validade=validade_cfg,
+                        mostrar_equipe=mostrar_equipe,
                     )
                     st.session_state[_chave_lote] = pdf_lote
                     st.success(f"✅ {n} crachás em {paginas} página(s) — prontos para cortar e plastificar!")
