@@ -469,6 +469,24 @@ programa/
 - `utils/fechamento_mes.py`: nova aba "🏦 CNAB 240" — lê salários do banco, gera remessa bancária `gerar_cnab240()`, oferece download direto da tela de fechamento
 - Baseline: **4695 passando, 0 falhas**
 
+**Sessão 17 (audit de bugs, deduplicação, limpeza e filtros rápidos — 2026-06-22):**
+- Bug fix: `utils/cnab.py` — `_data_cnab` definida 2× (linha 40 e 233); duplicata removida
+- Bug fix: `utils/provisoes.py` — lógica invertida 13º: `frac_mes=0` gerava `salario/12` em vez de 0; `frac_mes=12` dava mesmo valor errado; corrigido com `meses_decimo = frac_mes if frac_mes > 0 else (12 if meses > 0 else 0)`; `_FGTS_ALIQ` local substituído por import de `FGTS_ALIQUOTA`
+- Bug fix: `utils/dirf.py` — WHERE tautológico `status != 'Ativo' OR status = 'Ativo'` → `WHERE status = 'Ativo'`; `FGTS_ALIQUOTA` importado de `constantes_trabalhistas`
+- Bug fix: `utils/gfip.py` — `COALESCE` adicionado em `pis_pasep` e `categoria_esocial` (crash sem migração 4.0)
+- Bug fix: `utils/folha_mensal.py` + `utils/afastamentos.py` — `calcular_inss`/`calcular_irrf` importados do módulo errado (`constantes_trabalhistas` → stub 9%); corrigido para `calculos_trabalhistas`; `calcular_irrf` retorna dict — `irrf = irrf_result["irrf"] if isinstance(irrf_result, dict) else irrf_result`
+- Bug fix: `utils/decimo_pdf.py` — classes `PDF` definidas dentro de 2 funções (violação CLAUDE.md); extraídas para `_RescisaoPDF` e `_DecimoPDF` em nível de módulo; `_pdf_safe`/`_get_logo_path` locais substituídos por imports de `pdf_base`
+- Deduplicação `FGTS_ALIQUOTA`: literais `0.08` em `calculos_trabalhistas.py` (3×), `chatbot_rh.py`, `dashboard_graficos.py` → `FGTS_ALIQUOTA`
+- Deduplicação `chatbot_rh.py`: tabelas INSS/IRRF inline de 2024 removidas; usa `calculos_trabalhistas.calcular_inss/calcular_irrf`
+- Limpeza: `abas/home_v3.py` deletado (837 linhas, zero imports em produção, zero testes)
+- `config/menu_ordem.json`: 33 rotas órfãs adicionadas (47 → 80 itens) — todos os módulos das sessões 9–10 acessíveis via menu
+- Filtros rápidos `utils/funcionarios_listagem.py`: selectbox Função/Cargo na linha de filtros (4 cols: busca + status + equipe + função)
+- Filtros rápidos `utils/banco_horas.py` (Visão Geral): pills Positivo ▲/Negativo ▼/Zerado ◆/Todos + Equipe + busca nome; early return se filtro esvazia
+- Filtros rápidos `utils/ocorrencias_ui.py` (Consultar): Gravidade (Baixa/Média/Alta/Info), Status (Ativo/Cumprido/Cancelado), Responsável (texto)
+- Filtros rápidos `utils/folha_mensal.py` (Histórico): Ano (`number_input`) + Status da folha (Aberto/Pago/Cancelado)
+- Filtros rápidos `abas/ferias.py` (Listagem): selectbox Funcionário + pills Futuras/Em andamento/Passadas; ordenação `data_inicio DESC`
+- Baseline: **4650 passando, 0 falhas**
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`

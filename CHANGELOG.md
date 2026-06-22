@@ -1,5 +1,36 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.13 (2026-06-22)
+### Corrigido
+- **cnab.py**: `_data_cnab` definida duas vezes (linhas 40 e 233 com nomes de parâmetro distintos) — duplicata na linha 233 removida
+- **provisoes.py**: lógica invertida no cálculo do 13º — `frac_mes=0` (funcionário novo) gerava `salario/12` em vez de 0; `frac_mes=12` dava mesmo resultado errado; corrigido com `meses_decimo = frac_mes if frac_mes > 0 else (12 if meses > 0 else 0)`
+- **dirf.py**: WHERE tautológico `status != 'Ativo' OR status = 'Ativo'` (sempre TRUE) → `WHERE status = 'Ativo'`
+- **gfip.py**: colunas `pis_pasep` e `categoria_esocial` sem `COALESCE` causavam crash em bancos sem migração 4.0 aplicada
+- **folha_mensal.py + afastamentos.py**: `calcular_inss`/`calcular_irrf` importados de `constantes_trabalhistas` (módulo errado → stub de 9% flat); corrigido para `calculos_trabalhistas`; `calcular_irrf` retorna dict — extraído `irrf_result["irrf"]`
+- **decimo_pdf.py**: classes `PDF` definidas dentro de funções (violação CLAUDE.md) — extraídas para `_RescisaoPDF` e `_DecimoPDF` em nível de módulo
+
+### Deduplicação
+- **FGTS_ALIQUOTA**: literais `* 0.08` substituídos por `* FGTS_ALIQUOTA` em `calculos_trabalhistas.py` (3 ocorrências), `chatbot_rh.py` e `dashboard_graficos.py`
+- **chatbot_rh.py**: tabelas INSS/IRRF inline de 2024 (~15 linhas) removidas; usa `calculos_trabalhistas.calcular_inss/calcular_irrf` com extração do dict
+- **decimo_pdf.py**: `_pdf_safe` e `_get_logo_path` locais removidos; importados de `utils/pdf_base`
+
+### Limpeza
+- **abas/home_v3.py** deletado (837 linhas, zero imports em produção, zero testes)
+- **config/menu_ordem.json**: 33 rotas órfãs adicionadas (47 → 80 itens) — todos os módulos das sessões 9–10 agora acessíveis via menu
+
+### Adicionado
+- **Filtros rápidos — 5 telas**:
+  - `funcionarios_listagem.py`: selectbox Função/Cargo na linha de filtros (junto com Status e Equipe)
+  - `banco_horas.py` (Visão Geral): pills Positivo ▲ / Negativo ▼ / Zerado ◆ / Todos + Equipe + busca por nome
+  - `ocorrencias_ui.py` (Consultar): filtros Gravidade (Baixa/Média/Alta/Info), Status (Ativo/Cumprido/Cancelado) e Responsável (texto)
+  - `folha_mensal.py` (Histórico): filtros Ano e Status da folha (Aberto/Pago/Cancelado)
+  - `ferias.py` (Listagem): selectbox Funcionário + pills Futuras / Em andamento / Passadas
+
+### Técnico
+- Baseline: **4650 passando, 0 falhas** (13 skipped, 4 xfailed pré-existentes)
+
+---
+
 ## 2026.12 (2026-06-20)
 ### Corrigido
 - **Sidebar mobile na web**: bloco `@media (max-width: 1024px)` era injetado em todos os ambientes, espremendo o conteúdo em coluna estreita no celular; agora só injetado quando `KITAGAWA_EXE=1` (launcher pywebview)
