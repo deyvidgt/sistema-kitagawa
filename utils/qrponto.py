@@ -34,6 +34,7 @@ from datetime import datetime, date
 from typing import Optional
 
 import streamlit as st
+import streamlit.components.v1 as _stcv1
 
 logger = logging.getLogger(__name__)
 
@@ -729,7 +730,7 @@ def aba_qr_ponto() -> None:
             col_qr, col_info = st.columns([1, 1])
 
             with col_qr:
-                st.iframe(_qr_html(url, cor=cor_exib, tamanho=260), height=360)
+                _stcv1.html(_qr_html(url, cor=cor_exib, tamanho=260), height=360)
 
             with col_info:
                 st.markdown(f"""
@@ -818,7 +819,7 @@ def aba_qr_ponto() -> None:
                             f"color:{cor_l};margin-bottom:.25rem'>{nome.title()}</p>",
                             unsafe_allow_html=True
                         )
-                        st.iframe(_qr_html(url, cor=cor_l, tamanho=200), height=270)
+                        _stcv1.html(_qr_html(url, cor=cor_l, tamanho=200), height=270)
 
     # ── TAB 3: Histórico ─────────────────────────────────────────────────────
     with tab_hist:
@@ -922,10 +923,7 @@ def aba_qr_ponto() -> None:
             </div>
             """, unsafe_allow_html=True)
 
-            st.iframe(
-                _qr_html(url_q, cor=cor_q, tamanho=300),
-                height=430,
-            )
+            _stcv1.html(_qr_html(url_q, cor=cor_q, tamanho=300), height=430)
 
             # Contador de renovação
             pct_q = restam_q / RENOVAR_A_CADA
