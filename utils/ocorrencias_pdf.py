@@ -31,6 +31,61 @@ except ImportError:
     except ImportError:
         _KitagawaPDF = FPDF
 
+
+class _TermoOcorrenciaPDF(FPDF):
+    titulo = "Advertência Disciplinar"
+    subtitulo = "Sistema Kitagawa"
+
+    def header(self):
+        self.set_fill_color(31, 78, 121)
+        self.rect(0, 0, 210, 18, "F")
+        self.set_font("Helvetica", "B", 13)
+        self.set_text_color(255, 255, 255)
+        self.set_y(5)
+        self.cell(0, 8, "SISTEMA KITAGAWA - TERMO DE OCORRENCIA DISCIPLINAR", align="C")
+        self.ln(18)
+        self.set_text_color(0, 0, 0)
+
+    def footer(self):
+        self.set_y(-14)
+        self.set_font("Helvetica", "", 8)
+        self.set_text_color(150, 150, 150)
+        self.cell(
+            0, 6,
+            f"Gerado em {datetime.now().strftime('%d/%m/%Y %H:%M')}  -  "
+            "Documento oficial - conservar por no minimo 5 anos.",
+            align="C",
+        )
+
+
+class _BoletinhoPDF(FPDF):
+    def __init__(self, logo_path, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._logo_path = logo_path
+
+    def header(self):
+        self.set_fill_color(26, 58, 92)
+        self.rect(0, 0, 210, 18, "F")
+        if self._logo_path:
+            self.image(self._logo_path, x=6, y=2, w=14, h=14)
+        self.set_font("Helvetica", "B", 13)
+        self.set_text_color(255, 255, 255)
+        self.set_y(5)
+        self.cell(0, 8, "SISTEMA KITAGAWA", align="C")
+        self.set_text_color(0, 0, 0)
+        self.ln(18)
+
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Helvetica", "", 7)
+        self.set_text_color(150, 150, 150)
+        self.cell(
+            0, 5,
+            f"Gerado em {datetime.now().strftime('%d/%m/%Y  %H:%M')}  |  Sistema Kitagawa",
+            align="C",
+        )
+        self.set_text_color(0, 0, 0)
+
 from utils.ocorrencias_db import GRAVIDADES
 from utils.decimo_pdf import _get_logo_path, _pdf_safe  # ✅ FIX BUG: _get_logo_path usada em gerar_boletinho_pdf sem import → NameError
 
@@ -94,31 +149,7 @@ def gerar_termo_advertencia(
 
     _, grav, _ = GRAVIDADES.get(ocorrencia.get("tipo", ""), ("⚪", "Info", "#546E7A"))
 
-    class PDF(FPDF):  # usa FPDF direto (formato customizado)
-        titulo = "Advertência Disciplinar"
-        subtitulo = "Sistema Kitagawa"
-        def header(self):
-            self.set_fill_color(31, 78, 121)
-            self.rect(0, 0, 210, 18, "F")
-            self.set_font("Helvetica", "B", 13)
-            self.set_text_color(255, 255, 255)
-            self.set_y(5)
-            self.cell(0, 8, "SISTEMA KITAGAWA - TERMO DE OCORRENCIA DISCIPLINAR", align="C")
-            self.ln(18)
-            self.set_text_color(0, 0, 0)
-
-        def footer(self):
-            self.set_y(-14)
-            self.set_font("Helvetica", "", 8)
-            self.set_text_color(150, 150, 150)
-            self.cell(
-                0, 6,
-                f"Gerado em {datetime.now().strftime('%d/%m/%Y %H:%M')}  -  "
-                "Documento oficial - conservar por no minimo 5 anos.",
-                align="C",
-            )
-
-    pdf = PDF(unit="mm", format="A4")
+    pdf = _TermoOcorrenciaPDF(unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=20)
     pdf.add_page()
 
@@ -277,34 +308,7 @@ def gerar_boletinho_pdf(dados: dict) -> bytes:
 
     _logo_path = _get_logo_path()
 
-    class Boletinho(FPDF):
-        def header(self):
-            # Faixa azul no topo
-            self.set_fill_color(26, 58, 92)
-            self.rect(0, 0, 210, 18, "F")
-            # Logo à esquerda
-            if _logo_path:
-                self.image(_logo_path, x=6, y=2, w=14, h=14)
-            # Título centralizado em branco
-            self.set_font("Helvetica", "B", 13)
-            self.set_text_color(255, 255, 255)
-            self.set_y(5)
-            self.cell(0, 8, "SISTEMA KITAGAWA", align="C")
-            self.set_text_color(0, 0, 0)
-            self.ln(18)
-
-        def footer(self):
-            self.set_y(-12)
-            self.set_font("Helvetica", "", 7)
-            self.set_text_color(150, 150, 150)
-            self.cell(
-                0, 5,
-                f"Gerado em {datetime.now().strftime('%d/%m/%Y  %H:%M')}  |  Sistema Kitagawa",
-                align="C",
-            )
-            self.set_text_color(0, 0, 0)
-
-    pdf = Boletinho(unit="mm", format="A4")
+    pdf = _BoletinhoPDF(_logo_path, unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=18)
     pdf.add_page()
 

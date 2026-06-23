@@ -22,6 +22,33 @@ logger = logging.getLogger(__name__)
 
 _TIMESTAMP = lambda: datetime.now().strftime("%Y%m%d_%H%M%S")
 
+try:
+    from fpdf import FPDF as _FPDF_BASE
+except ImportError:
+    _FPDF_BASE = object  # type: ignore
+
+
+class _ExportTabelaPDF(_FPDF_BASE):
+    def __init__(self, titulo: str, subtitulo: str, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._titulo = titulo
+        self._subtitulo = subtitulo
+
+    def header(self):
+        self.set_font("Helvetica", "B", 14)
+        self.cell(0, 10, self._titulo, ln=True, align="C")
+        if self._subtitulo:
+            self.set_font("Helvetica", "", 9)
+            self.cell(0, 6, self._subtitulo, ln=True, align="C")
+        self.set_font("Helvetica", "", 8)
+        self.cell(0, 5, f"Gerado em {datetime.now().strftime('%d/%m/%Y %H:%M')}", ln=True, align="R")
+        self.ln(2)
+
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Helvetica", "I", 7)
+        self.cell(0, 5, f"Página {self.page_no()}", align="C")
+
 
 def _pdf_safe(text: str) -> str:
     """Strip chars unsupported by Helvetica (Latin-1 only). Replaces emoji with '?'."""
@@ -104,23 +131,7 @@ def exportar_pdf_tabela(
     if not cols:
         return None
 
-    class _PDF(FPDF):
-        def header(self):
-            self.set_font("Helvetica", "B", 14)
-            self.cell(0, 10, titulo, ln=True, align="C")
-            if subtitulo:
-                self.set_font("Helvetica", "", 9)
-                self.cell(0, 6, subtitulo, ln=True, align="C")
-            self.set_font("Helvetica", "", 8)
-            self.cell(0, 5, f"Gerado em {datetime.now().strftime('%d/%m/%Y %H:%M')}", ln=True, align="R")
-            self.ln(2)
-
-        def footer(self):
-            self.set_y(-12)
-            self.set_font("Helvetica", "I", 7)
-            self.cell(0, 5, f"Página {self.page_no()}", align="C")
-
-    pdf = _PDF(orientation="L", format="A4")
+    pdf = _ExportTabelaPDF(titulo, subtitulo, orientation="L", format="A4")
     pdf.set_auto_page_break(auto=True, margin=12)
     pdf.add_page()
 

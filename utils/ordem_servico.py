@@ -48,6 +48,36 @@ except ImportError:
     except ImportError:
         _UPLOADS_OK = False
 
+_OS_EMPRESA = "MARCELO KITAGAWA E OUTRO"
+_OS_CNPJ    = "80.014.078/0001-86"
+
+try:
+    from fpdf import FPDF as _FPDF_BASE
+except ImportError:
+    _FPDF_BASE = object  # type: ignore
+
+
+class _OrdemServicoPDF(_FPDF_BASE):
+    def header(self):
+        self.set_font("Helvetica", "B", 13)
+        self.cell(0, 8, _OS_EMPRESA, ln=True, align="C")
+        self.set_font("Helvetica", "", 9)
+        self.cell(0, 5, f"CNPJ: {_OS_CNPJ}", ln=True, align="C")
+        self.set_font("Helvetica", "B", 12)
+        self.cell(0, 7, "ORDEM DE SERVICO - NR-01", ln=True, align="C")
+        self.line(10, self.get_y(), 200, self.get_y())
+        self.ln(2)
+
+    def footer(self):
+        from datetime import date as _d
+        self.set_y(-13)
+        self.set_font("Helvetica", "I", 8)
+        self.set_text_color(120, 120, 120)
+        self.cell(0, 5,
+                  f"Sistema Kitagawa · Emitida em {_d.today().strftime('%d/%m/%Y')}",
+                  align="C")
+
+
 # ── Banco ─────────────────────────────────────────────────────────────────────
 
 def _garantir_tabela(conn) -> None:
@@ -383,12 +413,10 @@ def gerar_pdf_os(
     import io
     from datetime import date as _date
     try:
-        from fpdf import FPDF
+        from fpdf import FPDF  # noqa: F401 — verifica disponibilidade
     except ImportError:
         raise ImportError("fpdf2 não instalado — pip install fpdf2")
 
-    EMPRESA  = "MARCELO KITAGAWA E OUTRO"
-    CNPJ     = "80.014.078/0001-86"
     data_fmt = data_emissao or str(_date.today())
     try:
         from datetime import datetime as _dt
@@ -397,25 +425,7 @@ def gerar_pdf_os(
     except Exception:
         pass
 
-    class _PDF(FPDF):
-        def header(self):
-            self.set_font("Helvetica", "B", 13)
-            self.cell(0, 8, EMPRESA, ln=True, align="C")
-            self.set_font("Helvetica", "", 9)
-            self.cell(0, 5, f"CNPJ: {CNPJ}", ln=True, align="C")
-            self.set_font("Helvetica", "B", 12)
-            self.cell(0, 7, "ORDEM DE SERVICO - NR-01", ln=True, align="C")
-            self.line(10, self.get_y(), 200, self.get_y())
-            self.ln(2)
-        def footer(self):
-            self.set_y(-13)
-            self.set_font("Helvetica", "I", 8)
-            self.set_text_color(120, 120, 120)
-            self.cell(0, 5,
-                f"Sistema Kitagawa · Emitida em {_date.today().strftime('%d/%m/%Y')}",
-                align="C")
-
-    pdf = _PDF(format="A4")
+    pdf = _OrdemServicoPDF(format="A4")
     pdf.add_page()
     pdf.set_auto_page_break(auto=True, margin=20)
 

@@ -32,6 +32,34 @@ from utils.db import get_connection
 
 logger = logging.getLogger(__name__)
 
+try:
+    from fpdf import FPDF as _FPDF_BASE
+except ImportError:
+    _FPDF_BASE = object  # type: ignore
+
+
+class _CursosNrHistoricoPDF(_FPDF_BASE):
+    def header(self):
+        self.set_fill_color(20, 70, 120)
+        self.rect(0, 0, 210, 20, "F")
+        self.set_font("Helvetica", "B", 13)
+        self.set_text_color(255, 255, 255)
+        self.set_y(6)
+        self.cell(0, 8, "SISTEMA KITAGAWA - HISTORICO DE CURSOS E TREINAMENTOS", align="C")
+        self.ln(22)
+        self.set_text_color(0, 0, 0)
+
+    def footer(self):
+        self.set_y(-13)
+        self.set_font("Helvetica", "", 7)
+        self.set_text_color(140, 140, 140)
+        self.cell(
+            0, 5,
+            f"Emitido em {datetime.now().strftime('%d/%m/%Y %H:%M')}  |  "
+            "Sistema Kitagawa · Gestao de Seguranca do Trabalho",
+            align="C",
+        )
+
 # ─────────────────────────────────────────────────────────────────────────────
 # CONSTANTES
 # ─────────────────────────────────────────────────────────────────────────────
@@ -380,33 +408,10 @@ class _KitagawaPDF:
     def criar() -> "Any":
         """Instancia o PDF com fpdf2. Levanta RuntimeError se fpdf2 não instalado."""
         try:
-            from fpdf import FPDF
+            from fpdf import FPDF  # noqa: F401 — verifica disponibilidade
         except ImportError:
             raise RuntimeError("fpdf2 não instalado — pip install fpdf2")
-
-        class _PDF(FPDF):
-            def header(self):
-                self.set_fill_color(20, 70, 120)
-                self.rect(0, 0, 210, 20, "F")
-                self.set_font("Helvetica", "B", 13)
-                self.set_text_color(255, 255, 255)
-                self.set_y(6)
-                self.cell(0, 8, "SISTEMA KITAGAWA - HISTORICO DE CURSOS E TREINAMENTOS", align="C")
-                self.ln(22)
-                self.set_text_color(0, 0, 0)
-
-            def footer(self):
-                self.set_y(-13)
-                self.set_font("Helvetica", "", 7)
-                self.set_text_color(140, 140, 140)
-                self.cell(
-                    0, 5,
-                    f"Emitido em {datetime.now().strftime('%d/%m/%Y %H:%M')}  |  "
-                    "Sistema Kitagawa · Gestao de Seguranca do Trabalho",
-                    align="C",
-                )
-
-        return _PDF(unit="mm", format="A4")
+        return _CursosNrHistoricoPDF(unit="mm", format="A4")
 
 
 def _gerar_pdf_funcionario(nome_func: str, df: pd.DataFrame) -> bytes:

@@ -25,6 +25,61 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+_MESES_NOMES = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+                "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+
+try:
+    from fpdf import FPDF as _FPDF_BASE
+except ImportError:
+    _FPDF_BASE = object  # type: ignore
+
+
+class _RelatorioExecutivoPDF(_FPDF_BASE):
+    def __init__(self, empresa: str, mes: int, ano: int, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._empresa = empresa
+        self._mes = mes
+        self._ano = ano
+
+    def header(self):
+        self.set_font("Helvetica", "B", 14)
+        self.set_fill_color(25, 55, 109)
+        self.set_text_color(255, 255, 255)
+        self.cell(0, 12, f"  Relatorio Executivo - {self._empresa}", fill=True, ln=True)
+        self.set_text_color(0, 0, 0)
+        self.set_font("Helvetica", "", 9)
+        self.cell(0, 6,
+                  f"  Referência: {_MESES_NOMES[self._mes]} de {self._ano}"
+                  f"  |  Gerado em: {date.today().strftime('%d/%m/%Y')}", ln=True)
+        self.ln(3)
+
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Helvetica", "I", 8)
+        self.set_text_color(128, 128, 128)
+        self.cell(0, 8, f"Sistema Kitagawa - Pagina {self.page_no()}", align="C")
+
+    def section_title(self, txt: str):
+        self.set_font("Helvetica", "B", 11)
+        self.set_fill_color(240, 240, 240)
+        self.cell(0, 8, f"  {txt}", fill=True, ln=True)
+        self.ln(2)
+
+    def kpi_box(self, label: str, value: str, x: float, y: float, w: float = 44):
+        self.set_xy(x, y)
+        self.set_fill_color(248, 249, 250)
+        self.set_draw_color(200, 200, 200)
+        self.rect(x, y, w, 18, style="FD")
+        self.set_xy(x + 2, y + 2)
+        self.set_font("Helvetica", "", 7)
+        self.set_text_color(100, 100, 100)
+        self.cell(w - 4, 5, label)
+        self.set_xy(x + 2, y + 7)
+        self.set_font("Helvetica", "B", 12)
+        self.set_text_color(25, 55, 109)
+        self.cell(w - 4, 8, value)
+        self.set_text_color(0, 0, 0)
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # COLETA DE DADOS
@@ -159,7 +214,7 @@ def _alertas_top() -> list[dict]:
 def gerar_relatorio_executivo_pdf(mes: int, ano: int, empresa: str) -> bytes:
     """Gera PDF executivo mensal. Retorna bytes."""
     try:
-        from fpdf import FPDF
+        from fpdf import FPDF  # noqa: F401 — verifica disponibilidade
     except ImportError:
         raise ImportError("fpdf2 não instalado. Execute: pip install fpdf2")
 
@@ -168,48 +223,7 @@ def gerar_relatorio_executivo_pdf(mes: int, ano: int, empresa: str) -> bytes:
     alertas = _alertas_top()
     periodo = f"{mes:02d}/{ano}"
 
-    _MESES = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-               "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
-
-    class _PDF(FPDF):
-        def header(self):
-            self.set_font("Helvetica", "B", 14)
-            self.set_fill_color(25, 55, 109)
-            self.set_text_color(255, 255, 255)
-            self.cell(0, 12, f"  Relatorio Executivo - {empresa}", fill=True, ln=True)
-            self.set_text_color(0, 0, 0)
-            self.set_font("Helvetica", "", 9)
-            self.cell(0, 6, f"  Referência: {_MESES[mes]} de {ano}  |  Gerado em: {date.today().strftime('%d/%m/%Y')}", ln=True)
-            self.ln(3)
-
-        def footer(self):
-            self.set_y(-12)
-            self.set_font("Helvetica", "I", 8)
-            self.set_text_color(128, 128, 128)
-            self.cell(0, 8, f"Sistema Kitagawa - Pagina {self.page_no()}", align="C")
-
-        def section_title(self, txt: str):
-            self.set_font("Helvetica", "B", 11)
-            self.set_fill_color(240, 240, 240)
-            self.cell(0, 8, f"  {txt}", fill=True, ln=True)
-            self.ln(2)
-
-        def kpi_box(self, label: str, value: str, x: float, y: float, w: float = 44):
-            self.set_xy(x, y)
-            self.set_fill_color(248, 249, 250)
-            self.set_draw_color(200, 200, 200)
-            self.rect(x, y, w, 18, style="FD")
-            self.set_xy(x + 2, y + 2)
-            self.set_font("Helvetica", "", 7)
-            self.set_text_color(100, 100, 100)
-            self.cell(w - 4, 5, label)
-            self.set_xy(x + 2, y + 7)
-            self.set_font("Helvetica", "B", 12)
-            self.set_text_color(25, 55, 109)
-            self.cell(w - 4, 8, value)
-            self.set_text_color(0, 0, 0)
-
-    pdf = _PDF(orientation="P", unit="mm", format="A4")
+    pdf = _RelatorioExecutivoPDF(empresa, mes, ano, orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 

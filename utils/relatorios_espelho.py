@@ -27,6 +27,33 @@ COLUNAS_PONTO = ["data", "entrada", "saida", "almoco_ida", "almoco_retorno",
                  "normal", "extra_50", "extra_100", "adicional_noturno", "total_horas"]
 
 try:
+    from fpdf import FPDF as _FPDF_BASE
+except ImportError:
+    _FPDF_BASE = object  # type: ignore
+
+
+class _EspelhoPDF(_FPDF_BASE):
+    def header(self):
+        self.set_font("Helvetica", "B", 13)
+        self.cell(0, 8, NOME_EMPRESA, ln=True, align="C")
+        self.set_font("Helvetica", "", 9)
+        self.cell(0, 5, f"CNPJ: {CNPJ_EMPRESA}", ln=True, align="C")
+        self.set_font("Helvetica", "B", 11)
+        self.cell(0, 7, "ESPELHO DE PONTO MENSAL", ln=True, align="C")
+        self.set_draw_color(180, 180, 180)
+        self.line(10, self.get_y(), 200, self.get_y())
+        self.ln(2)
+
+    def footer(self):
+        self.set_y(-15)
+        self.set_font("Helvetica", "I", 8)
+        self.set_text_color(120, 120, 120)
+        self.cell(0, 5,
+                  f"Sistema Kitagawa · Gerado em {date.today().strftime('%d/%m/%Y')} · Pág. {self.page_no()}",
+                  align="C")
+
+
+try:
     from utils.formatadores import MESES_DICT as MESES_PT
 except ImportError:
     from formatadores import MESES_DICT as MESES_PT
@@ -44,31 +71,11 @@ def _gerar_pdf_espelho(
 ) -> bytes:
     """Gera PDF do espelho de ponto. Retorna bytes do arquivo."""
     try:
-        from fpdf import FPDF
+        from fpdf import FPDF  # noqa: F401 — verifica disponibilidade
     except ImportError:
         raise ImportError("fpdf2 não instalado — pip install fpdf2")
 
-    class _PDF(FPDF):
-        def header(self):
-            self.set_font("Helvetica", "B", 13)
-            self.cell(0, 8, NOME_EMPRESA, ln=True, align="C")
-            self.set_font("Helvetica", "", 9)
-            self.cell(0, 5, f"CNPJ: {CNPJ_EMPRESA}", ln=True, align="C")
-            self.set_font("Helvetica", "B", 11)
-            self.cell(0, 7, "ESPELHO DE PONTO MENSAL", ln=True, align="C")
-            self.set_draw_color(180, 180, 180)
-            self.line(10, self.get_y(), 200, self.get_y())
-            self.ln(2)
-
-        def footer(self):
-            self.set_y(-15)
-            self.set_font("Helvetica", "I", 8)
-            self.set_text_color(120, 120, 120)
-            self.cell(0, 5,
-                f"Sistema Kitagawa · Gerado em {date.today().strftime('%d/%m/%Y')} · Pág. {self.page_no()}",
-                align="C")
-
-    pdf = _PDF(orientation="L", format="A4")
+    pdf = _EspelhoPDF(orientation="L", format="A4")
     pdf.add_page()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.set_font("Helvetica", "", 10)

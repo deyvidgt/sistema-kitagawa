@@ -30,6 +30,41 @@ from utils.exportacao_excel import (
 
 logger = logging.getLogger(__name__)
 
+try:
+    from fpdf import FPDF as _FPDF_BASE
+except ImportError:
+    _FPDF_BASE = object  # type: ignore
+
+
+class _ConsolidadoPDF(_FPDF_BASE):
+    def __init__(self, has_logo: bool, logo_path, nome_mes: str, ano: int, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._has_logo = has_logo
+        self._logo_path = logo_path
+        self._nome_mes = nome_mes
+        self._ano = ano
+
+    def header(self):
+        self.set_fill_color(31, 78, 121)
+        self.rect(0, 0, 297, 16, "F")
+        if self._has_logo:
+            self.image(self._logo_path, x=10, y=1.5, w=13, h=13)
+        self.set_font("Helvetica", "B", 11)
+        self.set_text_color(255, 255, 255)
+        self.set_y(4)
+        self.cell(0, 8, f"SISTEMA KITAGAWA - FECHAMENTO {self._nome_mes.upper()}/{self._ano}", align="C")
+        self.ln(16)
+
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Helvetica", "", 8)
+        self.set_text_color(120, 120, 120)
+        self.cell(0, 8,
+                  f"Gerado em {datetime.now().strftime('%d/%m/%Y %H:%M')}  "
+                  f".  Pagina {self.page_no()} / {{nb}}",
+                  align="C")
+
+
 def gerar_pdf_consolidado(mes: int, ano: int) -> bytes:
     """
     Gera PDF com resumo financeiro consolidado de todos os funcionários.
@@ -103,32 +138,7 @@ def gerar_pdf_consolidado(mes: int, ano: int) -> bytes:
             r["v_descontos"] = 0.0
             r["v_liquido"]   = r["v_bruto"]
 
-    class PDF(FPDF):
-        def header(self):
-            # Fundo azul
-            self.set_fill_color(31, 78, 121)
-            self.rect(0, 0, 297, 16, "F")
-            # Logo (se disponível) — posicionado sobre o fundo
-            if _has_logo:
-                self.image(_logo_path, x=10, y=1.5, w=13, h=13)
-            self.set_font("Helvetica", "B", 11)
-            self.set_text_color(255, 255, 255)
-            self.set_y(4)
-            # ✅ Usa "-" em vez de "—" e nome_mes pré-sanitizado
-            self.cell(0, 8, f"SISTEMA KITAGAWA - FECHAMENTO {_nome_mes_safe.upper()}/{ano}", align="C")
-            self.ln(16)
-
-        def footer(self):
-            self.set_y(-12)
-            self.set_font("Helvetica", "", 8)
-            self.set_text_color(120, 120, 120)
-            # ✅ Usa "." em vez de "·" (U+00B7 está em latin-1, mas evitamos dependência de encoding)
-            self.cell(0, 8,
-                      f"Gerado em {datetime.now().strftime('%d/%m/%Y %H:%M')}  "
-                      f".  Pagina {self.page_no()} / {{nb}}",
-                      align="C")
-
-    pdf = PDF(orientation="L", unit="mm", format="A4")
+    pdf = _ConsolidadoPDF(_has_logo, _logo_path, _nome_mes_safe, ano, orientation="L", unit="mm", format="A4")
     pdf.alias_nb_pages()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()

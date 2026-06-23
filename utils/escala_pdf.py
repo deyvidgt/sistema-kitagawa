@@ -28,7 +28,25 @@ except ImportError:
 try:
     from fpdf import FPDF
 except ImportError:
-    FPDF = None
+    FPDF = None  # type: ignore
+
+
+class _EscalaConsolidadaPDF(FPDF if FPDF is not None else object):
+    def __init__(self, n_funcs: int, ultimo_dia: int, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._n_funcs = n_funcs
+        self._ultimo_dia = ultimo_dia
+
+    def footer(self):
+        from datetime import date as _d
+        self.set_y(-10)
+        self.set_font("Helvetica", "I", 6)
+        self.set_text_color(160, 160, 160)
+        self.cell(0, 5,
+                  f"Sistema Kitagawa  |  Gerado em {_d.today().strftime('%d/%m/%Y')}"
+                  f"  |  {self._n_funcs} funcionario(s)  |  {self._ultimo_dia} dias",
+                  align="C")
+        self.set_text_color(0, 0, 0)
 
 try:
     from utils.pdf_base import KitagawaPDF as _KitagawaPDF
@@ -459,18 +477,7 @@ def _gerar_pdf_consolidado_escala(
     _logo = _get_logo_path()
 
     # ── Instância PDF ─────────────────────────────────────────────────────────
-    class EscalaConsolidada(FPDF):  # usa FPDF direto (formato customizado)
-        def footer(self):
-            self.set_y(-10)
-            self.set_font("Helvetica", "I", 6)
-            self.set_text_color(160, 160, 160)
-            self.cell(0, 5,
-                      f"Sistema Kitagawa  |  Gerado em {_date.today().strftime('%d/%m/%Y')}"
-                      f"  |  {n_funcs} funcionario(s)  |  {ultimo_dia} dias",
-                      align="C")
-            self.set_text_color(0, 0, 0)
-
-    pdf = EscalaConsolidada(orientation="L", unit="mm", format="A4")
+    pdf = _EscalaConsolidadaPDF(n_funcs, ultimo_dia, orientation="L", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=False)   # ✅ FIX: auto=True gerava 1 página por célula quando
     pdf.add_page()                         #  as últimas linhas ultrapassavam a margem do rodapé.
                                            #  Coordenadas absolutas (set_xy) não precisam de auto-break.
