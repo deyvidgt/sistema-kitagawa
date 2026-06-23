@@ -1,5 +1,17 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.16 (2026-06-22)
+### Documentação — Central de Ajuda
+- **16 novos arquivos docs/ajuda/**: Uniformes, Afastamentos, Advertencias, CAGED, CAT, PPP, Compliance_SST, NR31_Rural, Ferramentas_Rastreaveis, Monitoramento_Calor, DDS, Folha_Mensal, Tabelas_Legais, Permissoes_RBAC, Saude_do_Sistema, Changelog_Sistema
+- **Login_e_Usuários.md** atualizado: tabela de 3 níveis → 6 perfis RBAC (admin, gestor, rh_estrategico, rh_operacional, financeiro, operador) com escopo de acesso por perfil
+- **Permissoes_RBAC.md**: tabela completa módulo × perfil para todas as categorias (Colaboradores, Ponto, Financeiro, SST, Obrigações Legais, RH Estratégico, Análise, Sistema)
+- **abas/ajuda.py**: 22 novas entradas — 88 seções mapeadas (era 71); grupos Colaboradores, Financeiro, RH, Operacional e Sistema expandidos
+
+### Técnico
+- Baseline: **4728 passando, 0 falhas** (inalterado)
+
+---
+
 ## 2026.15 (2026-06-22)
 ### Adicionado
 - **DDS — Diálogo Diário de Segurança** (`utils/dds.py`): registro obrigatório NR-31 art. 87; 14 temas sugeridos; multiselect de participantes por turno/frente/condutor; histórico filtrado por tema/data; evidência legal para fiscalização SRTE

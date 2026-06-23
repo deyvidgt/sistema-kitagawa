@@ -505,6 +505,12 @@ programa/
 - Bug fix `utils/ferramentas.py` `devolver_ferramenta()`: `UPDATE...ORDER BY...LIMIT` inválido → subquery
 - Bug fix `utils/dirf.py`: CPF sem formatação → `formatar_cpf()` aplicado na tabela e no PDF
 
+**Sessão 20 (aba ajuda: 16 novos .md + RBAC completo — 2026-06-22):**
+- `docs/ajuda/`: 16 novos arquivos criados — `Uniformes.md`, `Afastamentos.md`, `Advertencias.md`, `CAGED.md`, `CAT.md`, `PPP.md`, `Compliance_SST.md`, `NR31_Rural.md`, `Ferramentas_Rastreaveis.md`, `Monitoramento_Calor.md`, `DDS.md`, `Folha_Mensal.md`, `Tabelas_Legais.md`, `Permissoes_RBAC.md` (tabela módulo × perfil para todos os 6 perfis), `Saude_do_Sistema.md`, `Changelog_Sistema.md`
+- `docs/ajuda/Login_e_Usuários.md`: tabela de 3 níveis → 6 perfis RBAC completos com descrição de acesso por módulo; seção "Boas Práticas de Segurança" adicionada
+- `abas/ajuda.py`: 22 novas entradas em `GRUPOS`, `_SECAO_PARA_ARQUIVO` e `SECAO_PARA_ABA` — **88 seções mapeadas** (era 71); grupos atualizados: Colaboradores (+Uniformes), Financeiro (+Folha Mensal, +Tabelas Legais), RH (+Advertências, +Afastamentos, +CAT, +PPP, +Compliance SST), Operacional (+CAGED, +NR-31 Rural, +Ferramentas Rastreáveis, +Monitoramento de Calor, +DDS), Sistema (+Permissões RBAC, +Saúde do Sistema, +Changelog)
+- Baseline: **4728 passando, 0 falhas** (inalterado)
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`

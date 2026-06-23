@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.15 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.16 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -32,7 +32,7 @@ programa/
 │   ├── home_v2.py                 # ✅ Tela inicial redesenhada (sessão 10, 2026-06-17)
 │   │                              #    KPI bar (6 métricas), faixa alertas, 5 grupos atalhos,
 │   │                              #    col direita período/aniversários/sazonalidade, clima Open-Meteo
-│   ├── home_v3.py                 # ✅ Referência — nav horizontal sem sidebar (sessão 10, NÃO ativado)
+│   │                              #    home_v3.py deletado (2026-06-22 sessão 17)
 │   ├── registro.py                # ✅ cabecalho_pagina() aplicado (2026-06-15)
 │   ├── registro_importacao.py
 │   ├── relatorios.py
@@ -50,7 +50,7 @@ programa/
 ├── backups/                       # ✅ Cópias de segurança
 │
 ├── config/
-│   └── menu_ordem.json            # ✅ 37 itens; Aprovações + Organograma adicionados (2026-06-15)
+│   └── menu_ordem.json            # ✅ 84 itens; NR-31, Ferramentas, WBGT, DDS adicionados (2026-06-22)
 │
 ├── docs/
 │   └── ajuda/
@@ -124,7 +124,23 @@ programa/
 │       ├── Risco_de_Turnover.md       # ✅ (sessão 10)
 │       ├── Simulador_Reajuste.md      # ✅ (sessão 10)
 │       ├── Tabelas_INSS_e_IRRF.md
-│       └── WhatsApp.md
+│       ├── WhatsApp.md
+│       ├── Advertencias.md            # ✅ (sessão 20)
+│       ├── Afastamentos.md            # ✅ (sessão 20)
+│       ├── CAGED.md                   # ✅ (sessão 20)
+│       ├── CAT.md                     # ✅ (sessão 20)
+│       ├── Changelog_Sistema.md       # ✅ (sessão 20)
+│       ├── Compliance_SST.md          # ✅ (sessão 20)
+│       ├── DDS.md                     # ✅ (sessão 20)
+│       ├── Ferramentas_Rastreaveis.md # ✅ (sessão 20)
+│       ├── Folha_Mensal.md            # ✅ (sessão 20)
+│       ├── Monitoramento_Calor.md     # ✅ (sessão 20)
+│       ├── NR31_Rural.md              # ✅ (sessão 20)
+│       ├── Permissoes_RBAC.md         # ✅ tabela módulo×perfil para 6 perfis (sessão 20)
+│       ├── PPP.md                     # ✅ (sessão 20)
+│       ├── Saude_do_Sistema.md        # ✅ (sessão 20)
+│       ├── Tabelas_Legais.md          # ✅ (sessão 20)
+│       └── Uniformes.md               # ✅ (sessão 20)
 │
 ├── exports/                       # ✅ Arquivos exportados
 │   ├── AMBIENTAL/
@@ -143,7 +159,7 @@ programa/
 │
 ├── temp/                          # ✅ Arquivos temporários
 │
-├── tests/                         # ✅ Testes — baseline: 4728 passed, 0 falhas
+├── tests/                         # ✅ Testes — baseline: 4728 passed, 0 falhas (sessão 19+20)
 │   ├── __pycache__/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -469,7 +485,7 @@ programa/
 │   │                              #    9 módulos órfãos adicionados (QR Ponto, Retenção Proativa, Custo Equipe,
 │   │                              #    KPIs RH, Crachá, Importar Funcionários, Gerenciar Backups, Hist. Salarial,
 │   │                              #    Convocação Urgente)
-│   ├── migrations.py              # Schema monolítico — migrações 3.1→4.2
+│   ├── migrations.py              # Schema monolítico — migrações 3.1→4.4
 │   │                              # ✅ v4.0 (2026-06-17): 13 novas tabelas + 10 colunas em funcionarios
 │   │                              #    (pcd, tipo_cota, pis_pasep, agencia_banco, conta_banco, banco_codigo,
 │   │                              #     categoria_esocial, cbo, matricula, telefone)
@@ -534,7 +550,7 @@ programa/
 │
 ├── venv/                          # ✅ Ambiente virtual
 │
-├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.14 (2026-06-22)
+├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.16 (2026-06-22)
 ├── .coveragerc
 ├── .gitignore
 ├── .python-version
@@ -545,7 +561,7 @@ programa/
 │                                  #    Rota "Início" → aba_home_v2 (sessão 10)
 │                                  #    Status do Sistema: st.expander collapsed (sessão 10)
 ├── comandos.txt
-├── config.py                      # ✅ Configurações centralizadas (MIGRATION_VERSION=4.2)
+├── config.py                      # ✅ Configurações centralizadas (MIGRATION_VERSION=4.4)
 ├── conftest.py
 ├── estrutura do programa.txt
 ├── GERAR_EXE.bat
