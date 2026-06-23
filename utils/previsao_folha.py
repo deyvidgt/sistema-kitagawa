@@ -261,7 +261,7 @@ def aba_previsao_folha() -> None:
         if not df_hist.empty and df_hist["total_bruto"].sum() > 0:
             df_hist_s = _adicionar_features(df_hist)
             fig.add_trace(go.Scatter(
-                x=[f"{r['ano']:04d}-{r['mes']:02d}" for _, r in df_hist_s.iterrows()],
+                x=[f"{int(r['ano']):04d}-{int(r['mes']):02d}" for _, r in df_hist_s.iterrows()],
                 y=df_hist_s["total_bruto"],
                 mode="lines+markers",
                 name="Histórico Real",
