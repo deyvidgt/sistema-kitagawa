@@ -1491,17 +1491,6 @@ def main():
 
         # ── Ações do sistema ─────────────────────────────────────────────
         with st.expander("⚙️ Ações do sistema", expanded=False):
-            if st.button("📂 Abrir pasta Downloads", use_container_width=True,
-                         key="btn_abrir_exports",
-                         help="Abre a pasta exports/ onde os PDFs e Excel são salvos"):
-                try:
-                    import os as _os
-                    _exp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "exports")
-                    _os.makedirs(_exp, exist_ok=True)
-                    _os.startfile(_exp)
-                except Exception:
-                    st.info("Pasta: `exports/` ao lado do executável")
-
             if st.button("🔄 Sincronizar Pontos", use_container_width=True,
                          key="btn_sync_google",
                          help="Importa batidas do Google Forms"):
