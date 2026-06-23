@@ -505,6 +505,19 @@ programa/
 - Bug fix `utils/ferramentas.py` `devolver_ferramenta()`: `UPDATE...ORDER BY...LIMIT` inválido → subquery
 - Bug fix `utils/dirf.py`: CPF sem formatação → `formatar_cpf()` aplicado na tabela e no PDF
 
+**Sessão 22 (qualidade de código — classes PDF + UX sidebar — 2026-06-22):**
+- `app.py`: botão `🏥 Saúde do Sistema` removido da seção "Ações do Sistema" (redundante com a aba dedicada); caption do expander atualizado para apontar para a aba canônica
+- 9 classes PDF extraídas de dentro de funções para nível de módulo (CLAUDE.md: nunca definir classes dentro de funções). Closures resolvidas via `__init__` com parâmetros explícitos:
+  - `cursos_nr.py`: `_PDF` → `_CursosNrHistoricoPDF` (sem closures)
+  - `escala_pdf.py`: `EscalaConsolidada` → `_EscalaConsolidadaPDF` (`n_funcs`, `ultimo_dia`)
+  - `export_utils.py`: `_PDF` → `_ExportTabelaPDF` (`titulo`, `subtitulo`)
+  - `exportacao_pdf.py`: `PDF` → `_ConsolidadoPDF` (`has_logo`, `logo_path`, `nome_mes`, `ano`)
+  - `ocorrencias_pdf.py`: `PDF` → `_TermoOcorrenciaPDF` (sem closures); `Boletinho` → `_BoletinhoPDF` (`logo_path`)
+  - `ordem_servico.py`: `_PDF` → `_OrdemServicoPDF`; `EMPRESA`/`CNPJ` promovidos a constantes de módulo `_OS_EMPRESA`/`_OS_CNPJ`
+  - `relatorio_executivo.py`: `_PDF` → `_RelatorioExecutivoPDF` (`empresa`, `mes`, `ano`); `_MESES` → `_MESES_NOMES` constante de módulo
+  - `relatorios_espelho.py`: `_PDF` → `_EspelhoPDF` (usa `NOME_EMPRESA`/`CNPJ_EMPRESA` já existentes no módulo)
+- Baseline: **4728 passando, 0 falhas** (inalterado)
+
 **Sessão 21 (fix RBAC gaps + encoding menu_ordem.json — 2026-06-22):**
 - `utils/rbac.py`: 17 abas sem permissão corrigidas — `rh_estrategico` +14 abas (QR Ponto, NR-31 Rural, Ferramentas Rastreáveis, Monitoramento de Calor, DDS, Convocação Urgente, Crachá, Importar Funcionários, Arquivo Digital, Histórico Salarial, Custo por Equipe, KPIs de RH, Retenção Proativa, Changelog); `rh_operacional` +10; `financeiro` +4 (Custo por Equipe, KPIs de RH, Histórico Salarial, Changelog); `operador` +1 (Changelog)
 - `config/menu_ordem.json`: reescrito em UTF-8 puro — corrige encoding duplo que exibia lixo nos nomes acentuados (`FuncionÃƒÂ¡rios` → `Funcionários`); 84→83 itens (QR Ponto removido — sub-aba de Registrar Ponto, não aparece no menu lateral)

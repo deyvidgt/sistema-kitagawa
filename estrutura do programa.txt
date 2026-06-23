@@ -408,6 +408,7 @@ programa/
 │   ├── cpf_cripto.py
 │   ├── cracha.py
 │   ├── cursos_nr.py               # DB/lógica de cursos NR (stub facade → cursos_nr_ui)
+│   │                              # ✅ _CursosNrHistoricoPDF extraída para módulo (sessão 22)
 │   ├── cursos_nr_ui.py            # ✅ UI de cursos NR (extraído de cursos_nr.py 2026-06)
 │   ├── custo_equipe.py
 │   ├── dashboard_alertas.py
@@ -434,17 +435,18 @@ programa/
 │   ├── pwa.py                     # ✅ _injetar_manifest_web(): Blob URL no document.head (sem escrita em disco) (2026-06-20)
 │   │                              #    inicializar_pwa() skip em web; só copia static/ quando frozen/KITAGAWA_EXE
 │   ├── export_utils.py            # ✅ botoes_exportar(): Excel/CSV/PDF unificado (2026-06-20)
+│   │                              # ✅ _ExportTabelaPDF extraída para módulo (sessão 22)
 │   │                              #    Plugado em 15 módulos (gfip, dirf, provisoes, turnover_risco,
 │   │                              #    simulador, gestao_contratos, nine_box, agenda_exames,
 │   │                              #    cargos_salarios, organograma, beneficios, avaliacao_desempenho,
 │   │                              #    heatmap_absenteismo, jornada_12x36, rescisao)
 │   ├── escala_ia.py
 │   ├── escala_mural.py
-│   ├── escala_pdf.py
+│   ├── escala_pdf.py              # ✅ _EscalaConsolidadaPDF extraída para módulo (sessão 22)
 │   ├── excel_helpers.py
 │   ├── exportacao_consolidada.py
 │   ├── exportacao_excel.py
-│   ├── exportacao_pdf.py
+│   ├── exportacao_pdf.py          # ✅ _ConsolidadoPDF extraída para módulo (sessão 22)
 │   ├── fechamento_mes.py          # ✅ aba "🏦 CNAB 240" adicionada: gera remessa bancária direto do fechamento (2026-06-20)
 │   ├── ficha_funcionario.py       # ✅ UI ficha/painel 360° (extraído de uploads_manager 2026-06)
 │   ├── formatadores.py
@@ -499,10 +501,10 @@ programa/
 │   ├── ocorrencias_nlp.py         # ✅ NLP classificação automática de ocorrências (2026-06-17)
 │   │                              #    classificar_ocorrencia(): Claude→Groq→regras offline
 │   │                              #    widget_classificar_ocorrencia(): embed na UI de ocorrências
-│   ├── ocorrencias_pdf.py
+│   ├── ocorrencias_pdf.py         # ✅ _TermoOcorrenciaPDF + _BoletinhoPDF extraídas (sessão 22)
 │   ├── ocorrencias_ui.py          # ✅ UI de ocorrências (extraído de ocorrencias.py 2026-06)
 │   ├── ocr_ponto_melhorado.py
-│   ├── ordem_servico.py
+│   ├── ordem_servico.py           # ✅ _OrdemServicoPDF extraída; _OS_EMPRESA/_OS_CNPJ constantes (sessão 22)
 │   ├── organograma.py             # ✅ Organograma interativo (2026-06-15)
 │   │                              #    3 visualizações Plotly: treemap setor/função, sunburst, treemap gestor
 │   │                              #    aba_organograma() — usa gestor_direto (migração 3.9) quando populado
@@ -520,13 +522,14 @@ programa/
 │   ├── recuperacao_emergencia.py
 │   ├── quota_social.py            # ✅ Cotas PCD + aprendiz (Leis 8.213/91 e 10.097/00) (2026-06-17)
 │   ├── relatorio_absenteismo.py
-│   ├── relatorio_executivo.py     # ✅ PDF executivo mensal: KPIs, headcount, folha, alertas (2026-06-17)     # ✅ PDF executivo mensal: KPIs, headcount, folha, alertas (2026-06-17)
+│   ├── relatorio_executivo.py     # ✅ PDF executivo mensal: KPIs, headcount, folha, alertas (2026-06-17)
 │   │                              #    gerar_relatorio_executivo_pdf(): FPDF2, layout 8 KPIs + tabelas
+│   │                              # ✅ _RelatorioExecutivoPDF extraída; _MESES_NOMES constante (sessão 22)
 │   ├── relatorio_turnover.py          # ✅ DB/cálculos + stubs UI — ~748L (sessão 10, 2026-06-17)
 │   │                              #    Dividido: UI → relatorio_turnover_ui.py
 │   ├── relatorio_turnover_ui.py   # ✅ Gráficos Plotly + aba_turnover() (sessão 10, 2026-06-17)
 │   ├── relatorios_calculos.py
-│   ├── relatorios_espelho.py
+│   ├── relatorios_espelho.py      # ✅ _EspelhoPDF extraída para módulo (sessão 22)
 │   ├── retencao_proativa.py       # ✅ aba_retencao_proativa() wrapper adicionado (sessão 10)
 │   ├── sincronizar_funcionarios_ponto.py
 │   ├── tabelas_auto.py
