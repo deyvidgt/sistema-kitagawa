@@ -1494,11 +1494,6 @@ def main():
                     except Exception as _e_sync_ponto:
                         _exibir_erro(_e_sync_ponto, "App")
 
-            if st.button("🏥 Saúde do Sistema", use_container_width=True,
-                         key="btn_saude_sistema_main"):
-                from utils.health import verificar_saude_sistema
-                st.session_state.saude_sistema = verificar_saude_sistema()
-
         # ── Status do Sistema (infra — colapsado por padrão) ─────────────
         with st.expander("Status do Sistema ⚙️", expanded=False):
             _saude = st.session_state.get("saude_sistema", {})
@@ -1509,7 +1504,7 @@ def main():
                     icon = _icone_saude.get(check["status"], "❓")
                     st.caption(f"{icon} {check['nome']}: {check['mensagem']}")
             else:
-                st.caption("Clique em '🏥 Saúde do Sistema' para verificar.")
+                st.caption("Acesse ❤️ Saúde do Sistema no menu para diagnóstico completo.")
             _ip_local = get_ip()
             _status_saude = st.session_state.get("saude_sistema", {}).get("status", "ok")
             _icone_rodape = {"ok": "🟢", "warning": "🟡", "error": "🔴"}.get(_status_saude, "⚪")
