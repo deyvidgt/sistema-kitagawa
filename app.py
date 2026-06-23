@@ -1,22 +1,24 @@
 # -*- coding: utf-8 -*-
+import sys
+import os
+
+# Garante que o diretório do projeto esteja no path antes de qualquer import local.
+# No Streamlit Cloud a CWD pode não estar em sys.path quando o módulo começa a carregar.
+_caminho_projeto = os.path.dirname(os.path.abspath(__file__))
+if _caminho_projeto not in sys.path:
+    sys.path.insert(0, _caminho_projeto)
+
 import streamlit as st
 try:
     from utils.download_utils import exibir_erro as _exibir_erro
 except ImportError:
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 import pandas as pd
-import sys
-import os
 import socket
 from pathlib import Path
 from typing import Union, Optional  # ✅ FIX: Substituído 'str | Path' e 'str | None' (Python 3.10+) por Union / Optional (3.7+)
 from PIL import Image
 from abas.home_v2 import aba_home_v2
-
-# Garante que o diretório do projeto esteja no path (apenas uma vez)
-_caminho_projeto = os.path.dirname(os.path.abspath(__file__))
-if _caminho_projeto not in sys.path:
-    sys.path.insert(0, _caminho_projeto)
 
 # --- Carrega logo antes do set_page_config para usá-la como favicon ---
 # Em modo frozen (PyInstaller), logo.png fica em _MEIPASS ou ao lado do exe.
