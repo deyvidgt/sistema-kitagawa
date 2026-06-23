@@ -31,7 +31,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
     "rh_estrategico": frozenset({
         "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações",
         "Organograma", "Onboarding", "Afastamentos", "Advertências",
-        "Registrar Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas",
+        "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas",
         "Período Operacional", "Feriados", "Jornada 12x36",
         "Pagamentos e Trabalhistas", "Guia do FGTS", "Fechamento de Mês",
         "Folha Mensal", "Calculadora de Rescisão", "Tabelas Legais",
@@ -40,27 +40,34 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
         "Atestados", "EPI", "CNH", "Cursos NR", "Ordem de Serviço",
         "PGRTR / PCMSO / LTCAT", "Ambiental", "CAT", "PPP",
         "Compliance SST", "Agenda de Exames",
+        "NR-31 Rural", "Ferramentas Rastreáveis", "Monitoramento de Calor", "DDS",
         "Dashboard", "Alertas", "Absenteísmo", "Produtividade",
         "IA Avançada", "Chatbot RH", "Burnout",
-        "Ocorrências", "WhatsApp",
+        "Ocorrências", "WhatsApp", "Convocação Urgente",
+        "Crachá", "Importar Funcionários", "Arquivo Digital", "Histórico Salarial",
+        "Custo por Equipe", "KPIs de RH", "Retenção Proativa",
         "Simulador de Reajuste", "Provisões Automáticas", "Cargos e Salários",
         "Avaliação 360°", "PDI", "9-Box Matrix", "Gestão de Contratos",
         "Risco de Turnover", "Heatmap Absenteísmo", "Planejamento de Sucessão",
         "Relatório Executivo", "Previsão de Folha", "Auditoria",
+        "Changelog",
     }),
 
     "rh_operacional": frozenset({
         "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações",
         "Organograma", "Onboarding", "Afastamentos", "Advertências",
-        "Registrar Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas",
+        "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas",
         "Período Operacional", "Feriados", "Jornada 12x36",
         "Férias", "Calculadora de Rescisão", "Tabelas Legais", "CAGED",
         "Comparativo de Folha",
         "Atestados", "EPI", "CNH", "Cursos NR", "Ordem de Serviço",
         "PGRTR / PCMSO / LTCAT", "Ambiental", "CAT", "PPP",
         "Compliance SST", "Agenda de Exames",
-        "Ocorrências", "WhatsApp",
+        "NR-31 Rural", "Ferramentas Rastreáveis", "Monitoramento de Calor", "DDS",
+        "Ocorrências", "WhatsApp", "Convocação Urgente",
+        "Crachá", "Importar Funcionários", "Arquivo Digital",
         "Dashboard", "Alertas", "Absenteísmo", "Chatbot RH",
+        "Changelog",
     }),
 
     "financeiro": frozenset({
@@ -71,13 +78,15 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
         "Previsão de Folha", "Relatório Executivo", "Comparativo de Folha",
         "Contrato PDF", "e-Social XML", "DIRF", "GFIP/SEFIP", "CNAB 240", "Cotas Sociais",
         "Dashboard", "Alertas", "Funcionários",
+        "Custo por Equipe", "KPIs de RH", "Histórico Salarial",
+        "Changelog",
     }),
 
     "operador": frozenset({
         "Início", "Alertas", "Registrar Ponto", "QR Ponto", "Dashboard",
         "Relatórios de Ponto", "Absenteísmo", "Funcionários", "Escala",
         "Banco de Horas", "Férias", "Atestados", "Ocorrências",
-        "Feriados", "Ajuda",
+        "Feriados", "Ajuda", "Changelog",
     }),
 }
 
