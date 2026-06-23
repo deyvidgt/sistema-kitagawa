@@ -36,12 +36,13 @@ class _ExportTabelaPDF(_FPDF_BASE):
 
     def header(self):
         self.set_font("Helvetica", "B", 14)
-        self.cell(0, 10, self._titulo, ln=True, align="C")
+        self.cell(0, 10, _pdf_safe(self._titulo), new_x="LMARGIN", new_y="NEXT", align="C")
         if self._subtitulo:
             self.set_font("Helvetica", "", 9)
-            self.cell(0, 6, self._subtitulo, ln=True, align="C")
+            self.cell(0, 6, _pdf_safe(self._subtitulo), new_x="LMARGIN", new_y="NEXT", align="C")
         self.set_font("Helvetica", "", 8)
-        self.cell(0, 5, f"Gerado em {datetime.now().strftime('%d/%m/%Y %H:%M')}", ln=True, align="R")
+        self.cell(0, 5, f"Gerado em {datetime.now().strftime('%d/%m/%Y %H:%M')}",
+                  new_x="LMARGIN", new_y="NEXT", align="R")
         self.ln(2)
 
     def footer(self):

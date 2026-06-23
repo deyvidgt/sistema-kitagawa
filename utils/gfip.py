@@ -175,7 +175,7 @@ def aba_gfip() -> None:
     })
     st.dataframe(_df_gfip, use_container_width=True, hide_index=True)
     _exportar(_df_gfip, nome=f"gfip_{mes:02d}{ano}", key_prefix="gfip_tbl",
-              titulo_pdf=f"GFIP/SEFIP — {mes:02d}/{ano}",
+              titulo_pdf=f"GFIP/SEFIP - {mes:02d}/{ano}",
               colunas_moeda=["Salário", "FGTS (8%)", "INSS Pat.", "RAT", "Total"])
 
     c_pdf, c_sef = st.columns(2)
