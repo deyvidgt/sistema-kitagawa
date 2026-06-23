@@ -440,7 +440,7 @@ def aba_burnout() -> None:
                     "Recomendação": r.recomendacao[:100],
                 } for r in resultados])
                 _bex(df_exp, "risco_burnout", key_prefix="bo_exp",
-                     titulo="Relatório de Risco de Burnout")
+                     titulo_pdf="Relatorio de Risco de Burnout")
 
     with tab_ind:
         try:
