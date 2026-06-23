@@ -505,6 +505,12 @@ programa/
 - Bug fix `utils/ferramentas.py` `devolver_ferramenta()`: `UPDATE...ORDER BY...LIMIT` inválido → subquery
 - Bug fix `utils/dirf.py`: CPF sem formatação → `formatar_cpf()` aplicado na tabela e no PDF
 
+**Sessão 21 (fix RBAC gaps + encoding menu_ordem.json — 2026-06-22):**
+- `utils/rbac.py`: 17 abas sem permissão corrigidas — `rh_estrategico` +14 abas (QR Ponto, NR-31 Rural, Ferramentas Rastreáveis, Monitoramento de Calor, DDS, Convocação Urgente, Crachá, Importar Funcionários, Arquivo Digital, Histórico Salarial, Custo por Equipe, KPIs de RH, Retenção Proativa, Changelog); `rh_operacional` +10; `financeiro` +4 (Custo por Equipe, KPIs de RH, Histórico Salarial, Changelog); `operador` +1 (Changelog)
+- `config/menu_ordem.json`: reescrito em UTF-8 puro — corrige encoding duplo que exibia lixo nos nomes acentuados (`FuncionÃƒÂ¡rios` → `Funcionários`); 84→83 itens (QR Ponto removido — sub-aba de Registrar Ponto, não aparece no menu lateral)
+- Gerenciar Backups / Saúde do Sistema / Permissões RBAC: mantidos bloqueados para perfis não-admin/gestor — comportamento correto
+- Baseline: **4728 passando, 0 falhas** (inalterado)
+
 **Sessão 20 (aba ajuda: 16 novos .md + RBAC completo — 2026-06-22):**
 - `docs/ajuda/`: 16 novos arquivos criados — `Uniformes.md`, `Afastamentos.md`, `Advertencias.md`, `CAGED.md`, `CAT.md`, `PPP.md`, `Compliance_SST.md`, `NR31_Rural.md`, `Ferramentas_Rastreaveis.md`, `Monitoramento_Calor.md`, `DDS.md`, `Folha_Mensal.md`, `Tabelas_Legais.md`, `Permissoes_RBAC.md` (tabela módulo × perfil para todos os 6 perfis), `Saude_do_Sistema.md`, `Changelog_Sistema.md`
 - `docs/ajuda/Login_e_Usuários.md`: tabela de 3 níveis → 6 perfis RBAC completos com descrição de acesso por módulo; seção "Boas Práticas de Segurança" adicionada

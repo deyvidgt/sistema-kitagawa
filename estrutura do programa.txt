@@ -50,7 +50,8 @@ programa/
 ├── backups/                       # ✅ Cópias de segurança
 │
 ├── config/
-│   └── menu_ordem.json            # ✅ 84 itens; NR-31, Ferramentas, WBGT, DDS adicionados (2026-06-22)
+│   └── menu_ordem.json            # ✅ 83 itens; encoding UTF-8 corrigido (sessão 21, 2026-06-22)
+│                                  #    QR Ponto removido (sub-aba, não aparece no menu lateral)
 │
 ├── docs/
 │   └── ajuda/
@@ -546,6 +547,9 @@ programa/
 │   ├── uploads_paths.py
 │   ├── atestados_importacao_lote.py
 │   ├── vencimentos.py
+│   ├── rbac.py                    # ✅ RBAC: 6 perfis; _ABAS_POR_PERFIL corrigido (sessão 21, 2026-06-22)
+│   │                              #    rh_estrategico: 14 abas adicionadas (NR-31, DDS, Crachá, etc.)
+│   │                              #    rh_operacional: 10 abas; financeiro: 4; operador: 1 (Changelog)
 │   └── uploads_manager.py         # Stub facade para widget_ficha_funcionario/painel_360 (→ ficha_funcionario)
 │
 ├── venv/                          # ✅ Ambiente virtual
