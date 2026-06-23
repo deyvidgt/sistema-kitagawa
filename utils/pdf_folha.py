@@ -601,7 +601,11 @@ def gerar_folha_pagamento(
     except Exception:
         valor_inss = 0.0
         valor_irrf = 0.0
-    valor_fgts = round(salario_bruto * 0.08, 2)  # 8% — depósito do empregador
+    try:
+        from utils.constantes_trabalhistas import FGTS_ALIQUOTA as _FGTS_ALIQ
+    except ImportError:
+        _FGTS_ALIQ = 0.08
+    valor_fgts = round(salario_bruto * _FGTS_ALIQ, 2)  # depósito do empregador
 
     def _par_l(txt): return Paragraph(txt, styles["tabela_cell_left"])
     def _par_r(txt): return Paragraph(txt, styles["holerite_valor"])
