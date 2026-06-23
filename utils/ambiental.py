@@ -260,8 +260,11 @@ def aba_ambiental() -> None:
                     ultimo = arqs[0]
                     st.caption(f"Último: {ultimo['nome']} ({ultimo['data_mod']})")
 
-        if st.button("📂 Abrir pasta AMBIENTAL no Explorer", key="amb_abrir"):
-            abrir_pasta_global("AMBIENTAL")
+        st.link_button(
+            "📂 Abrir AMBIENTAL no Drive",
+            url="https://drive.google.com/drive/folders/10iwQL14vtnDB0n4mcUezBh2VhJte9yJt",
+            use_container_width=True,
+        )
 
 
 def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> None:

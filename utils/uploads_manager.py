@@ -953,20 +953,11 @@ def widget_explorador_uploads() -> None:
                 st.markdown(f"**{ico} {sub}**")
                 st.caption(desc)
                 st.metric("Arquivos", len(arquivos))
-                _drive_url = DRIVE_URLS.get(sub)
-                if _drive_url:
-                    st.link_button(
-                        "📂 Abrir no Drive",
-                        url=_drive_url,
-                        use_container_width=True,
-                    )
-                else:
-                    if st.button(
-                        "📂 Abrir",
-                        key=f"btn_abrir_{sub}",
-                        use_container_width=True,
-                    ):
-                        abrir_pasta_explorer(sub)
+                st.link_button(
+                    "📂 Abrir no Drive",
+                    url=DRIVE_URLS.get(sub, DRIVE_URL_GLOBAL),
+                    use_container_width=True,
+                )
 
     # Listagem expandida
     with st.expander("📋 Listar todos os arquivos", expanded=False):
