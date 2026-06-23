@@ -222,6 +222,16 @@ def _tab_acompanhamento() -> None:
     ]
     st.dataframe(df_exib, use_container_width=True, hide_index=True)
     st.caption(f"{len(df)} ação(ões)")
+    try:
+        from utils.export_utils import botoes_exportar as _bex
+    except ImportError:
+        try:
+            from export_utils import botoes_exportar as _bex
+        except Exception:
+            _bex = None
+    if _bex is not None:
+        _bex(df_exib, "retencao_proativa", key_prefix="ret_exp",
+             titulo="Plano de Retenção Proativa")
 
     st.divider()
     sel_id = st.selectbox("Selecionar ação pelo ID", df["id"].tolist(), key="ret_sel_id")

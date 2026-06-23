@@ -390,6 +390,12 @@ def secao_listagem() -> None:
                                      help=f"Abrir ficha de {row['nome']}"):
                             st.session_state["kitagawa_func_ativo"] = row["nome"]
                             st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
+                            _nome_rec = row["nome"]
+                            _rec_list = st.session_state.get("_func_recentes", [])
+                            if _nome_rec in _rec_list:
+                                _rec_list.remove(_nome_rec)
+                            _rec_list.insert(0, _nome_rec)
+                            st.session_state["_func_recentes"] = _rec_list[:5]
                             st.rerun()
                     with c_cnh:
                         if st.button("🚗", key=f"btn_cnh_{index}",

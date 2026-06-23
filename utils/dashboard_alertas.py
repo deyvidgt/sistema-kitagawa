@@ -565,6 +565,60 @@ class GeradorAlertasRH:
                 ))
         except Exception as _e_os:
             logger.debug("gerar_todos_alertas: alertas_os: %s", _e_os)
+
+        # ── Vistoria de transporte vencendo ───────────────────────────────────
+        try:
+            from utils.transporte_nr31 import alertas_vistoria_vencendo
+            for _av in alertas_vistoria_vencendo():
+                self.alertas.append(AlertaRH(
+                    tipo          = "TRANSPORTE_VISTORIA",
+                    severidade    = "CRÍTICA" if _av["nivel"] == "critico" else "ALTA",
+                    funcionario   = _av["placa"],
+                    mensagem      = _av["mensagem"],
+                    acao_sugerida = "Realizar vistoria NR-31.28.7 — veículo não pode transportar trabalhadores",
+                ))
+        except Exception as _e_transp:
+            logger.debug("gerar_todos_alertas: alertas_transporte: %s", _e_transp)
+
+        # ── EPI com validade vencendo ─────────────────────────────────────────
+        try:
+            _hoje_str   = str(self.hoje)
+            _alerta30   = str(self.hoje + timedelta(days=30))
+            _alerta90   = str(self.hoje + timedelta(days=90))
+            with get_connection() as _conn_epi:
+                _rows_epi = _conn_epi.execute(
+                    """SELECT ee.funcionario, ep.nome, ee.data_validade
+                    FROM entrega_epi ee
+                    JOIN epis ep ON ep.id = ee.epi_id
+                    WHERE ee.devolvido = 0
+                      AND ee.data_validade != ''
+                      AND ee.data_validade IS NOT NULL
+                      AND ee.data_validade <= ?
+                    ORDER BY ee.data_validade""",
+                    (_alerta90,),
+                ).fetchall()
+            for _func, _epi_nome, _val in _rows_epi:
+                if _val < _hoje_str:
+                    _sev = "CRÍTICA"
+                    _msg = f"EPI vencido: {_epi_nome} (expirou em {_val})"
+                    _acao = "Substituir imediatamente — uso de EPI vencido é infração NR-06"
+                elif _val <= _alerta30:
+                    _sev = "CRÍTICA"
+                    _msg = f"EPI vence em 30 dias: {_epi_nome} ({_val})"
+                    _acao = "Providenciar substituição antes do vencimento"
+                else:
+                    _sev = "ALTA"
+                    _msg = f"EPI vence em 90 dias: {_epi_nome} ({_val})"
+                    _acao = "Planejar substituição do EPI"
+                self.alertas.append(AlertaRH(
+                    tipo          = "EPI_VENCIMENTO",
+                    severidade    = _sev,
+                    funcionario   = _func,
+                    mensagem      = _msg,
+                    acao_sugerida = _acao,
+                ))
+        except Exception as _e_epi:
+            logger.debug("gerar_todos_alertas: alertas_epi: %s", _e_epi)
         ordem_severidade = {'CRÍTICA': 0, 'ALTA': 1, 'MÉDIA': 2, 'BAIXA': 3}
         self.alertas.sort(key=lambda x: ordem_severidade.get(x.severidade, 4))
         

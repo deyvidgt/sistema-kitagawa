@@ -421,6 +421,27 @@ def aba_burnout() -> None:
                         if top[1][0] > 0:
                             st.caption(f"⚡ {top[0]}: {top[1][1]}")
 
+            # Export resumo
+            try:
+                import pandas as pd
+                from utils.export_utils import botoes_exportar as _bex
+            except ImportError:
+                try:
+                    from export_utils import botoes_exportar as _bex
+                    import pandas as pd
+                except Exception:
+                    _bex = None
+            if _bex is not None:
+                df_exp = pd.DataFrame([{
+                    "Funcionário": r.nome,
+                    "Score": r.score_total,
+                    "Nível": r.nivel,
+                    "Top Indicador": max(r.indicadores.items(), key=lambda x: x[1][0])[0],
+                    "Recomendação": r.recomendacao[:100],
+                } for r in resultados])
+                _bex(df_exp, "risco_burnout", key_prefix="bo_exp",
+                     titulo="Relatório de Risco de Burnout")
+
     with tab_ind:
         try:
             with get_connection() as conn:

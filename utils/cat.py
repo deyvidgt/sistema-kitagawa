@@ -488,7 +488,7 @@ def _tab_historico() -> None:
         st.error("CAT não encontrada.")
         return
 
-    col_pdf, col_status = st.columns(2)
+    col_pdf, col_esocial, col_status = st.columns(3)
     with col_pdf:
         if st.button("📄 Gerar PDF", key="cat_h_pdf", use_container_width=True):
             try:
@@ -498,6 +498,12 @@ def _tab_historico() -> None:
                         mime="application/pdf", key="cat_dl_pdf")
             except Exception as e:
                 _exibir_erro(e, ctx="gerar PDF da CAT")
+
+    with col_esocial:
+        if st.button("🏛️ XML S-2210 (e-Social)", key="cat_h_esocial", use_container_width=True,
+                     help="Abre o módulo e-Social na aba S-2210 para gerar o XML desta CAT"):
+            st.session_state["_navegar_para_aba"] = "e-Social XML"
+            st.rerun()
 
     with col_status:
         with st.expander("✏️ Atualizar status / N° INSS"):

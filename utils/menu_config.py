@@ -63,6 +63,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Ferramentas Rastreáveis",  "tools"),
     ("Monitoramento de Calor",   "thermometer-half"),
     ("DDS",                      "chat-square-text"),
+    ("Transporte Rural",         "bus-front"),
     # ── Operacional / Ambiental ───────────────────────────────────────────────
     ("Ambiental",                "tree"),
     ("Férias",                   "sun"),
@@ -160,6 +161,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Ferramentas Rastreáveis":   "SST / Compliance",
     "Monitoramento de Calor":    "SST / Compliance",
     "DDS":                       "SST / Compliance",
+    "Transporte Rural":          "SST / Compliance",
     "Pagamentos e Trabalhistas": "Folha & Cálculos",
     "Guia do FGTS":              "Folha & Cálculos",
     "Fechamento de Mês":         "Folha & Cálculos",
@@ -484,6 +486,7 @@ def construir_opcoes_e_icones(
         "Ferramentas Rastreáveis":  "sst",
         "Monitoramento de Calor":   "sst",
         "DDS":                      "sst",
+        "Transporte Rural":         "transporte nr31 onibus rural trabalhadores frota vistoria viagem",
         # ── Análise & IA ─────────────────────────────────────────────────
         "Dashboard":                "analise",
         "Alertas":                  "analise",

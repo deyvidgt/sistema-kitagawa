@@ -58,17 +58,17 @@ def _carregar_funcionarios() -> pd.DataFrame:
         return pd.DataFrame()
 
 
-def _grafico_treemap(df: pd.DataFrame) -> None:
-    """Treemap: setor → função → nome."""
+def _grafico_treemap(df: pd.DataFrame):
+    """Treemap: setor → função → nome. Retorna fig ou None."""
     try:
         import plotly.express as px
     except ImportError:
         st.error("Plotly não disponível. Instale: pip install plotly")
-        return
+        return None
 
     if df.empty:
         st.info("Nenhum funcionário ativo para exibir.")
-        return
+        return None
 
     df = df.copy()
     df["empresa"] = "Kitagawa"
@@ -92,20 +92,20 @@ def _grafico_treemap(df: pd.DataFrame) -> None:
         height=520,
         font=dict(size=13),
     )
-    st.plotly_chart(fig, use_container_width=True)
+    return fig
 
 
-def _grafico_sunburst(df: pd.DataFrame) -> None:
-    """Sunburst: setor → função → nome."""
+def _grafico_sunburst(df: pd.DataFrame):
+    """Sunburst: setor → função → nome. Retorna fig ou None."""
     try:
         import plotly.express as px
     except ImportError:
         st.error("Plotly não disponível.")
-        return
+        return None
 
     if df.empty:
         st.info("Nenhum funcionário ativo para exibir.")
-        return
+        return None
 
     df = df.copy()
     df["empresa"] = "Kitagawa"
@@ -128,7 +128,7 @@ def _grafico_sunburst(df: pd.DataFrame) -> None:
         height=520,
         font=dict(size=12),
     )
-    st.plotly_chart(fig, use_container_width=True)
+    return fig
 
 
 def _grafico_gestor(df: pd.DataFrame) -> None:
@@ -182,7 +182,7 @@ def _grafico_gestor(df: pd.DataFrame) -> None:
         margin=dict(l=10, r=10, t=40, b=10),
         height=520,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    return fig
 
 
 def _tabela_resumo(df: pd.DataFrame) -> None:
@@ -241,11 +241,26 @@ def aba_organograma() -> None:
     with st.container(border=True):
         with st.spinner("Gerando gráfico..."):
             if tipo_viz == "🌳 Treemap (setor/função)":
-                _grafico_treemap(df)
+                _fig = _grafico_treemap(df)
             elif tipo_viz == "☀️ Sunburst":
-                _grafico_sunburst(df)
+                _fig = _grafico_sunburst(df)
             else:
-                _grafico_gestor(df)
+                _fig = _grafico_gestor(df)
+
+        if _fig is not None:
+            st.plotly_chart(_fig, use_container_width=True)
+            try:
+                _png = _fig.to_image(format="png", width=1400, height=700, scale=2)
+                st.download_button(
+                    "⬇️ Baixar PNG",
+                    data=_png,
+                    file_name=f"organograma_{tipo_viz[:3].strip()}.png",
+                    mime="image/png",
+                    key="org_dl_png",
+                    use_container_width=True,
+                )
+            except Exception as _e_png:
+                st.caption(f"PNG indisponível: {_e_png}")
 
     divisor_secao()
     _tabela_resumo(df)

@@ -530,6 +530,22 @@ programa/
 - `abas/ajuda.py`: 22 novas entradas em `GRUPOS`, `_SECAO_PARA_ARQUIVO` e `SECAO_PARA_ABA` — **88 seções mapeadas** (era 71); grupos atualizados: Colaboradores (+Uniformes), Financeiro (+Folha Mensal, +Tabelas Legais), RH (+Advertências, +Afastamentos, +CAT, +PPP, +Compliance SST), Operacional (+CAGED, +NR-31 Rural, +Ferramentas Rastreáveis, +Monitoramento de Calor, +DDS), Sistema (+Permissões RBAC, +Saúde do Sistema, +Changelog)
 - Baseline: **4728 passando, 0 falhas** (inalterado)
 
+**Sessão 23 (features RH + SST — 2026-06-23):**
+- `utils/esocial.py`: `gerar_s1200()` adicionado — XML S-1200 (remuneração mensal); nova aba `tab_rem` na UI; estrutura evtRemun/v01_00/ideEstab/ideVinculo/dmDev/infoPerApur/infoIRRF; download direto por funcionário/competência
+- `utils/cat.py`: `_tab_historico()` — coluna `col_esocial` adicionada; botão "🏛️ XML S-2210 (e-Social)" navega para aba e-Social via `st.session_state["_navegar_para_aba"]`
+- `utils/chatbot_rh.py`: 2 novas ferramentas — `query_ocorrencias` (tipo/gravidade/data/status/descricao, tabela `ocorrencias`) e `query_epi` (JOIN `entrega_epi`+`epis`, mostra vencidos por `data_validade < hoje`)
+- `utils/burnout_detector.py`: export Excel/CSV/PDF via `botoes_exportar` após tab_visao (score, nível, top indicador, recomendação)
+- `utils/retencao_proativa.py`: export Excel/CSV/PDF via `botoes_exportar` após `st.dataframe`
+- `app.py` sidebar: badge aprovações pendentes (azul HTML, `_contar_pendentes()`) + seção "🕐 Recentes" (até 5 funcionários visitados recentemente via `_func_recentes`)
+- `utils/funcionarios_listagem.py`: clique em "📁" ficha registra nome em `st.session_state["_func_recentes"]` (LIFO, max 5)
+- `utils/dashboard_alertas.py`: alerta EPI vencendo (`EPI_VENCIMENTO` — CRÍTICA ≤30d, ALTA ≤90d, JOIN `entrega_epi`+`epis`) + alerta `TRANSPORTE_VISTORIA` via `alertas_vistoria_vencendo()` do módulo transporte_nr31
+- `utils/organograma.py`: `_grafico_treemap`, `_grafico_sunburst`, `_grafico_gestor` refatorados para `return fig`; `aba_organograma()` exibe fig + botão "⬇️ Baixar PNG" via `fig.to_image("png", width=1400, height=700, scale=2)`
+- `abas/dashboard_graficos.py`: drill-down KPIs — 6 botões `→ [Aba]` abaixo dos KPIs em `_kpis_dia()` navegam para Funcionários/Escala/Férias/Atestados/Banco de Horas/Folha Mensal
+- `utils/transporte_nr31.py` criado: controle frota NR-31 art. 28 — cadastro veículos com vistoria obrigatória (6 meses), registro viagens com multiselect passageiros (validação capacidade), compliance semáforo vistoria; `alertas_vistoria_vencendo()` integrado ao dashboard
+- **Migração 4.5**: tabelas `transporte_veiculos` (placa UNIQUE, tipo, capacidade, motorista, vistoria) + `transporte_viagens` (passageiros JSON, km_inicial/final, FK veículo) + 2 índices; `config.py` → `"4.5"`
+- Rota `"Transporte Rural"` em `app.py._ROTAS`, `utils/menu_config.py` (categoria SST/Compliance), `config/menu_ordem.json`
+- Baseline: **4796 passando, 0 falhas** (+68 vs sessão 22)
+
 ### Regras de NLP (ocorrencias_nlp.py)
 
 `classificar_ocorrencia(descricao)` → `{tipo, gravidade, acao_recomendada, justificativa, fonte}`

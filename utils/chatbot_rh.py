@@ -777,6 +777,35 @@ _TOOLS: list[dict] = [
             "required": ["nome"],
         },
     },
+    {
+        "name": "query_ocorrencias",
+        "description": (
+            "Retorna ocorrências/advertências recentes de um funcionário: tipo, gravidade, "
+            "data e status. Use quando perguntarem sobre advertências, ocorrências, disciplina."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "nome":  {"type": "string"},
+                "limit": {"type": "integer", "description": "Máximo de registros (padrão 5)."},
+            },
+            "required": ["nome"],
+        },
+    },
+    {
+        "name": "query_epi",
+        "description": (
+            "Retorna EPIs entregues e ativos de um funcionário: tipo, CA, data de entrega e validade. "
+            "Use quando perguntarem sobre equipamento de proteção, EPI, capacete, bota, luva etc."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "nome": {"type": "string"},
+            },
+            "required": ["nome"],
+        },
+    },
 ]
 
 
@@ -924,6 +953,54 @@ def _executar_ferramenta(tool_name: str, tool_input: dict, nome_ctx: str, nivel:
                     "dias":        r[3],
                 })
             return json.dumps({"beneficios": lista}, ensure_ascii=False)
+        except Exception as e:
+            return json.dumps({"erro": str(e)})
+
+    if tool_name == "query_ocorrencias":
+        limit = int(tool_input.get("limit") or 5)
+        try:
+            with get_connection() as conn:
+                rows = conn.execute(
+                    """SELECT tipo, gravidade, data_ocorrencia, status, descricao
+                    FROM ocorrencias WHERE funcionario = ?
+                    ORDER BY data_ocorrencia DESC LIMIT ?""",
+                    (nome, limit),
+                ).fetchall()
+            if not rows:
+                return json.dumps({"ocorrencias": [], "aviso": "Nenhuma ocorrência registrada."})
+            lista = [
+                {"tipo": r[0], "gravidade": r[1], "data": r[2],
+                 "status": r[3], "descricao": (r[4] or "")[:120]}
+                for r in rows
+            ]
+            return json.dumps({"ocorrencias": lista, "total": len(lista)}, ensure_ascii=False)
+        except Exception as e:
+            return json.dumps({"erro": str(e)})
+
+    if tool_name == "query_epi":
+        try:
+            with get_connection() as conn:
+                rows = conn.execute(
+                    """SELECT ep.nome, ep.ca_numero, ee.data_entrega,
+                              ee.data_validade, ee.quantidade
+                    FROM entrega_epi ee
+                    JOIN epis ep ON ep.id = ee.epi_id
+                    WHERE ee.funcionario = ? AND ee.devolvido = 0
+                    ORDER BY ee.data_entrega DESC""",
+                    (nome,),
+                ).fetchall()
+            if not rows:
+                return json.dumps({"epis": [], "aviso": "Nenhum EPI ativo registrado."})
+            lista = [
+                {"tipo": r[0], "ca": r[1], "entrega": r[2],
+                 "vencimento": r[3], "qtd": r[4]}
+                for r in rows
+            ]
+            vencidos = [e for e in lista if e["vencimento"] and e["vencimento"] < str(hoje)]
+            return json.dumps({
+                "epis": lista, "total": len(lista),
+                "vencidos": len(vencidos),
+            }, ensure_ascii=False)
         except Exception as e:
             return json.dumps({"erro": str(e)})
 

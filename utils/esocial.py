@@ -311,6 +311,87 @@ def gerar_s2240(funcionario: dict, empregador_cnpj: str, condicoes: dict) -> str
     return _pretty(raiz)
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# S-1200 — Remuneração Mensal
+# ─────────────────────────────────────────────────────────────────────────────
+
+def gerar_s1200(
+    funcionario: dict,
+    empregador_cnpj: str,
+    competencia: str,  # "YYYY-MM"
+    salario_bruto: float,
+    inss: float = 0.0,
+    irrf: float = 0.0,
+    fgts: float = 0.0,
+) -> str:
+    """Gera XML S-1200 — Remuneração do Trabalhador vinculado ao Empregador."""
+    cnpj_limpo = _cpf_limpo(empregador_cnpj)[:14]
+    ts = date.today().strftime("%Y%m%d%H%M%S")
+    raiz = Element("eSocial", xmlns="http://www.esocial.gov.br/schema/evt/evtRemun/v01_01_00")
+    evt = SubElement(raiz, "evtRemun", Id=f"ID1{cnpj_limpo}{ts}00001")
+
+    ide = SubElement(evt, "ideEvento")
+    SubElement(ide, "indRetif").text = "1"
+    SubElement(ide, "nrRec").text   = ""
+    SubElement(ide, "tpAmb").text   = _AMBIENTE
+    SubElement(ide, "procEmi").text = "1"
+    SubElement(ide, "verProc").text = "1.0"
+
+    ide_emp = SubElement(evt, "ideEmpregador")
+    SubElement(ide_emp, "tpInsc").text = "1"
+    SubElement(ide_emp, "nrInsc").text = cnpj_limpo
+
+    ide_per = SubElement(evt, "idePeriodo")
+    SubElement(ide_per, "iniValid").text = competencia
+    SubElement(ide_per, "fimValid").text = competencia
+
+    ide_estab = SubElement(evt, "ideEstab")
+    SubElement(ide_estab, "tpInsc").text = "1"
+    SubElement(ide_estab, "nrInsc").text = cnpj_limpo
+
+    ide_vinc = SubElement(ide_estab, "ideVinculo")
+    SubElement(ide_vinc, "cpfTrab").text  = _cpf_limpo(funcionario.get("cpf", ""))
+    SubElement(ide_vinc, "matricula").text = funcionario.get("matricula", "001")
+
+    dm = SubElement(ide_vinc, "dmDev")
+    SubElement(dm, "ideDmDev").text  = "1"
+    SubElement(dm, "codCateg").text  = "101"  # empregado geral
+
+    per_apur = SubElement(dm, "infoPerApur")
+    estab_lot = SubElement(per_apur, "ideEstabLot")
+    SubElement(estab_lot, "tpInsc").text    = "1"
+    SubElement(estab_lot, "nrInsc").text    = cnpj_limpo
+    SubElement(estab_lot, "codLotacao").text = "S01"
+
+    # Rubrica 0001 — salário mensal
+    verb = SubElement(estab_lot, "detVerbas")
+    SubElement(verb, "codRubr").text    = "0001"
+    SubElement(verb, "ideTabRubr").text = "S"
+    SubElement(verb, "vrRubr").text     = f"{salario_bruto:.2f}"
+    SubElement(verb, "indApurIR").text  = "0"
+
+    if inss > 0:
+        verb_inss = SubElement(estab_lot, "detVerbas")
+        SubElement(verb_inss, "codRubr").text    = "9001"
+        SubElement(verb_inss, "ideTabRubr").text = "S"
+        SubElement(verb_inss, "vrRubr").text     = f"{inss:.2f}"
+        SubElement(verb_inss, "indApurIR").text  = "9"
+
+    dep = SubElement(dm, "infoComplDep")
+    SubElement(dep, "qtdDepIRRF").text = "0"
+    SubElement(dep, "qtdDepSF").text   = "0"
+
+    irrf_info = SubElement(dm, "infoIRRF")
+    import calendar
+    _, last = calendar.monthrange(int(competencia[:4]), int(competencia[5:7]))
+    SubElement(irrf_info, "dtFimTPAnterior").text = f"{competencia}-{last:02d}"
+
+    ag_noc = SubElement(dm, "infoAgNocivo")
+    SubElement(ag_noc, "grauExp").text = "0"
+
+    return _pretty(raiz)
+
+
 def aba_esocial() -> None:
     try:
         from utils.ui_estilo import cabecalho_pagina
@@ -318,7 +399,7 @@ def aba_esocial() -> None:
         from ui_estilo import cabecalho_pagina
     cabecalho_pagina(
         "e-Social — Exportação XML",
-        subtitulo="Gera eventos S-2200, S-2210, S-2230, S-2240 e S-2299 no formato XML do e-Social S-1.3.",
+        subtitulo="Gera eventos S-1200, S-2200, S-2210, S-2230, S-2240 e S-2299 no formato XML do e-Social S-1.3.",
         icone="🏛️",
     )
 
@@ -339,7 +420,8 @@ def aba_esocial() -> None:
 
     st.divider()
 
-    tab_adm, tab_desl, tab_cat, tab_afas, tab_cond = st.tabs([
+    tab_rem, tab_adm, tab_desl, tab_cat, tab_afas, tab_cond = st.tabs([
+        "💰 S-1200 Remuneração",
         "📥 S-2200 Admissão",
         "📤 S-2299 Desligamento",
         "🚨 S-2210 CAT",
@@ -351,6 +433,58 @@ def aba_esocial() -> None:
         from utils.download_utils import download_button as _dl
     except ImportError:
         from download_utils import download_button as _dl
+
+    with tab_rem:
+        st.caption("Gera XML S-1200 para remuneração mensal de um trabalhador (obrigação mensal).")
+        try:
+            with get_connection() as conn:
+                rows_rem = conn.execute(
+                    "SELECT nome, cpf, COALESCE(salario_base,0), matricula "
+                    "FROM funcionarios WHERE status='Ativo' ORDER BY nome"
+                ).fetchall()
+            func_rem = {r[0]: r for r in rows_rem}
+        except Exception:
+            func_rem = {}
+
+        nome_rem = st.selectbox("Funcionário", list(func_rem.keys()), key="es_rem_nome")
+        c_comp1, c_comp2 = st.columns(2)
+        import datetime as _dt
+        _hoje = _dt.date.today()
+        competencia_ano  = c_comp1.number_input("Ano", value=_hoje.year, min_value=2020, max_value=2099,
+                                                 step=1, key="es_rem_ano")
+        competencia_mes  = c_comp2.number_input("Mês", value=_hoje.month, min_value=1, max_value=12,
+                                                 step=1, key="es_rem_mes")
+        competencia_str  = f"{int(competencia_ano):04d}-{int(competencia_mes):02d}"
+
+        r_rem = func_rem.get(nome_rem)
+        salario_default  = float(r_rem[2]) if r_rem else 0.0
+        salario_bruto    = st.number_input("Salário bruto (R$)", value=salario_default,
+                                            min_value=0.0, step=100.0, key="es_rem_sal")
+        c_i1, c_i2, c_i3 = st.columns(3)
+        inss_val = c_i1.number_input("INSS (R$)",  value=round(salario_bruto * 0.075, 2),
+                                      min_value=0.0, step=10.0, key="es_rem_inss")
+        irrf_val = c_i2.number_input("IRRF (R$)",  value=0.0,
+                                      min_value=0.0, step=10.0, key="es_rem_irrf")
+        fgts_val = c_i3.number_input("FGTS (R$)", value=round(salario_bruto * 0.08, 2),
+                                      min_value=0.0, step=10.0, key="es_rem_fgts")
+
+        if st.button("⚙️ Gerar S-1200", key="es_gerar_rem"):
+            if not cnpj_emp:
+                st.error("Informe o CNPJ do empregador.")
+            elif not nome_rem:
+                st.error("Selecione o funcionário.")
+            else:
+                func_dict = {
+                    "cpf": r_rem[1] if r_rem else "",
+                    "matricula": r_rem[3] if r_rem else "001",
+                }
+                xml = gerar_s1200(func_dict, cnpj_emp, competencia_str,
+                                   salario_bruto, inss_val, irrf_val, fgts_val)
+                st.code(xml, language="xml")
+                nome_f = nome_rem.replace(" ", "_")
+                _dl("⬇️ Baixar S-1200.xml", data=xml.encode("utf-8"),
+                    file_name=f"S1200_{nome_f}_{competencia_str}.xml",
+                    mime="application/xml", key="es_dl_rem")
 
     with tab_adm:
         try:

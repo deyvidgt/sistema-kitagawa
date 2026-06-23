@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.16 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.23 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -24,7 +24,7 @@ programa/
 │   ├── dashboard.py
 │   ├── dashboard_charts.py
 │   ├── dashboard_dados.py
-│   ├── dashboard_graficos.py
+│   ├── dashboard_graficos.py          # ✅ drill-down KPIs: 6 botões → abas (sessão 23, 2026-06-23)
 │   ├── escala.py
 │   ├── feriados.py
 │   ├── ferias.py
@@ -160,7 +160,7 @@ programa/
 │
 ├── temp/                          # ✅ Arquivos temporários
 │
-├── tests/                         # ✅ Testes — baseline: 4728 passed, 0 falhas (sessão 19+20)
+├── tests/                         # ✅ Testes — baseline: 4796 passed, 0 falhas (sessão 23, 2026-06-23)
 │   ├── __pycache__/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -380,7 +380,7 @@ programa/
 │   ├── automacao_google.py
 │   ├── backup.py                  # ✅ backup_automatico_diario() → sync Google Drive via storage_drive.salvar() (2026-06-20)
 │   ├── banco_horas.py
-│   ├── burnout_detector.py
+│   ├── burnout_detector.py            # ✅ export PDF/Excel/CSV via botoes_exportar (sessão 23)
 │   ├── cache.py
 │   ├── caged.py
 │   ├── calculos.py
@@ -399,8 +399,10 @@ programa/
 │   │                              #    Tabelas: beneficios_tipos, beneficio_funcionario
 │   ├── cargos_salarios.py         # ✅ Plano de cargos + compa-ratio (salário/mid×100) (2026-06-17)
 │   ├── chatbot_rh.py              # RAG chatbot + tool calling, 4 tiers (2026-06-14)
-│   │                              # ✅ 7 ferramentas: ponto, banco_horas, férias, alertas,
-│   │                              #    holerite (folha_mensal + estimativa INSS/IRRF), benefícios, funcionarios
+│   │                              # ✅ 9 ferramentas: ponto, banco_horas, férias, alertas,
+│   │                              #    holerite, benefícios, funcionarios,
+│   │                              #    query_ocorrencias (tipo/gravidade/data), query_epi (JOIN epis+entrega_epi)
+│   │                              #    (sessão 23, 2026-06-23)
 │   ├── cnh.py
 │   ├── comparativo_folha.py
 │   ├── constantes_trabalhistas.py
@@ -476,6 +478,7 @@ programa/
 │   ├── contrato_pdf.py            # ✅ Contratos CLT PDF: experiência/determinado/temporário/indeterminado (2026-06-17)
 │   ├── dirf.py                    # ✅ DIRF: informe rendimentos IRRF/INSS 2025 + PDF individual (2026-06-17)
 │   ├── esocial.py                 # ✅ e-Social XML S-1.3: S-2200 admissão + S-2299 demissão (2026-06-17)
+│   │                              # ✅ S-1200 remuneração mensal: gerar_s1200() + aba tab_rem (sessão 23)
 │   ├── gestao_contratos.py        # ✅ Contratos RH: alertas 30/60/90 dias, renovação auto (2026-06-17)
 │   ├── gfip.py                    # ✅ GFIP/SEFIP: FGTS + INSS patronal + arquivo .SEF (2026-06-17)
 │   ├── heatmap_absenteismo.py     # ✅ Heatmap absenteísmo por dia/semana Plotly (2026-06-17)
@@ -488,7 +491,8 @@ programa/
 │   │                              #    9 módulos órfãos adicionados (QR Ponto, Retenção Proativa, Custo Equipe,
 │   │                              #    KPIs RH, Crachá, Importar Funcionários, Gerenciar Backups, Hist. Salarial,
 │   │                              #    Convocação Urgente)
-│   ├── migrations.py              # Schema monolítico — migrações 3.1→4.4
+│   ├── migrations.py              # Schema monolítico — migrações 3.1→4.5
+│   │                              # ✅ v4.5 (2026-06-23): transporte_veiculos + transporte_viagens + 2 índices
 │   │                              # ✅ v4.0 (2026-06-17): 13 novas tabelas + 10 colunas em funcionarios
 │   │                              #    (pcd, tipo_cota, pis_pasep, agencia_banco, conta_banco, banco_codigo,
 │   │                              #     categoria_esocial, cbo, matricula, telefone)
@@ -508,6 +512,7 @@ programa/
 │   ├── organograma.py             # ✅ Organograma interativo (2026-06-15)
 │   │                              #    3 visualizações Plotly: treemap setor/função, sunburst, treemap gestor
 │   │                              #    aba_organograma() — usa gestor_direto (migração 3.9) quando populado
+│   │                              # ✅ PNG download: fig.to_image() via kaleido (sessão 23, 2026-06-23)
 │   ├── pcmso.py
 │   ├── pdf.py
 │   ├── pdf_base.py
@@ -531,6 +536,7 @@ programa/
 │   ├── relatorios_calculos.py
 │   ├── relatorios_espelho.py      # ✅ _EspelhoPDF extraída para módulo (sessão 22)
 │   ├── retencao_proativa.py       # ✅ aba_retencao_proativa() wrapper adicionado (sessão 10)
+│   │                              # ✅ export PDF/Excel/CSV via botoes_exportar (sessão 23)
 │   ├── sincronizar_funcionarios_ponto.py
 │   ├── tabelas_auto.py
 │   ├── kitagawa.secret
@@ -546,6 +552,10 @@ programa/
 │   ├── ferramentas.py             # ✅ Ferramentas rastreáveis: facões numerados, entrega/dev (2026-06-22)
 │   ├── wbgt.py                    # ✅ WBGT / calor: ISO 7243, NR-15 Quadro 3, alertas (2026-06-22)
 │   ├── dds.py                     # ✅ DDS: Diálogo Diário de Segurança; NR-31 art. 87 (2026-06-22)
+│   ├── transporte_nr31.py         # ✅ Transporte rural NR-31 art. 28 (sessão 23, 2026-06-23)
+│   │                              #    Frota: cadastro veículos, vistoria 6 meses obrigatória
+│   │                              #    Viagens: multiselect passageiros, validação capacidade
+│   │                              #    alertas_vistoria_vencendo() integrado ao dashboard_alertas
 │   ├── uploads_nomes.py
 │   ├── uploads_paths.py
 │   ├── atestados_importacao_lote.py
@@ -568,7 +578,7 @@ programa/
 │                                  #    Rota "Início" → aba_home_v2 (sessão 10)
 │                                  #    Status do Sistema: st.expander collapsed (sessão 10)
 ├── comandos.txt
-├── config.py                      # ✅ Configurações centralizadas (MIGRATION_VERSION=4.4)
+├── config.py                      # ✅ Configurações centralizadas (MIGRATION_VERSION=4.5)
 ├── conftest.py
 ├── estrutura do programa.txt
 ├── GERAR_EXE.bat
@@ -607,7 +617,8 @@ programa/
 │   ├── v3.8: catalogo_uniformes, entrega_uniforme
 │   ├── v3.9: solicitacoes_aprovacao (tipo/funcionario/gestor/status/dados_json)
 │   │         + coluna gestor_direto em funcionarios
-│   └── (total 40+ tabelas)
+│   ├── v4.5: transporte_veiculos (placa, vistoria), transporte_viagens (passageiros JSON, km)
+│   └── (total 45+ tabelas)
 ├── pytest.ini
 ├── pytest
 ├── requirements.txt               # ✅ Dependências Python (inclui duckduckgo-search>=6.0)
@@ -616,7 +627,7 @@ programa/
 └── tabelas_legais.json
 
 ============================================
-BANCO DE DADOS — SCHEMA SUMMARY (v4.2)
+BANCO DE DADOS — SCHEMA SUMMARY (v4.5)
 ============================================
 
 Tabelas principais (v3.x):
@@ -689,7 +700,8 @@ Categorias e abas:
     Atestados, Ocorrências, CAGED, WhatsApp, Advertências, Afastamentos, Convocação Urgente
   🦺 SST / Compliance:
     CNH, EPI, Cursos NR, Ordem de Serviço, PGRTR/PCMSO/LTCAT, Ambiental, CAT, PPP,
-    Compliance SST, Agenda de Exames
+    Compliance SST, Agenda de Exames, NR-31 Rural, Ferramentas Rastreáveis,
+    Monitoramento de Calor, DDS, Transporte Rural
   💰 Folha & Cálculos:
     Pagamentos e Trabalhistas, Guia do FGTS, Fechamento de Mês, Folha Mensal,
     Banco de Horas, Calculadora de Rescisão, Tabelas Legais, Férias, Benefícios VT/VA
@@ -771,6 +783,8 @@ Chatbot RH — Ferramentas (chatbot_rh.py):
   query_alertas        — CNH/NR/EPI/férias vencidos
   query_holerite       — folha_mensal fechada OU estimativa INSS/IRRF 2025
   query_beneficios     — VT/VA/VR cadastrados
+  query_ocorrencias    — ocorrências disciplinares/SST por funcionário (sessão 23)
+  query_epi            — EPIs entregues e vencidos (JOIN entrega_epi+epis) (sessão 23)
 
 API Webhooks (api/main.py):
   POST   /webhooks          — cadastrar endpoint (nome, url, evento, secret)

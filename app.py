@@ -1374,6 +1374,49 @@ def main():
         except Exception:
             pass
 
+        # ── Badge de aprovações pendentes ──────────────────────────────────
+        try:
+            from utils.aprovacao import _contar_pendentes as _n_aprov
+            _n_pend = _n_aprov()
+            if _n_pend > 0:
+                st.markdown(
+                    f"""<div style='background:#1e5099;color:white;border-radius:8px;
+                        padding:.4rem .75rem;margin-bottom:.5rem;font-size:.82rem;
+                        font-weight:600;cursor:pointer'
+                        onclick="">
+                        📋 {_n_pend} aprovação{"ões" if _n_pend > 1 else ""} pendente{"s" if _n_pend > 1 else ""}
+                    </div>""",
+                    unsafe_allow_html=True,
+                )
+                if st.button("→ Ver Aprovações", key="_btn_aprov_badge",
+                             use_container_width=True):
+                    st.session_state["_navegar_para_aba"] = "Aprovações"
+                    st.rerun()
+        except Exception:
+            pass
+
+        # ── Funcionários recentes ──────────────────────────────────────────
+        try:
+            _recentes = st.session_state.get("_func_recentes", [])
+            if _recentes:
+                st.markdown(
+                    "<div style='font-size:10px;font-weight:700;color:#6b8aaa;"
+                    "letter-spacing:.6px;text-transform:uppercase;margin-bottom:3px'>"
+                    "🕐 Recentes</div>",
+                    unsafe_allow_html=True,
+                )
+                for _r_nome in _recentes[:5]:
+                    if st.button(
+                        f"👤 {_r_nome}", key=f"_rec_{_r_nome}",
+                        use_container_width=True,
+                        help=f"Abrir ficha: {_r_nome}",
+                    ):
+                        st.session_state["busca_funcionario"] = _r_nome
+                        st.session_state["_navegar_para_aba"] = "Funcionários"
+                        st.rerun()
+        except Exception:
+            pass
+
         # ── Favoritos ─────────────────────────────────────────────────────
         try:
             from utils.menu_config import carregar_favoritos as _carregar_favs
@@ -1571,6 +1614,7 @@ def main():
         "Ferramentas Rastreáveis": _lazy("ferramentas",   "aba_ferramentas"),
         "Monitoramento de Calor":  _lazy("wbgt",          "aba_wbgt"),
         "DDS":                     _lazy("dds",           "aba_dds"),
+        "Transporte Rural":        _lazy("transporte_nr31", "aba_transporte_nr31"),
         "Chatbot RH":              _lazy("chatbot_rh",         "aba_chatbot_rh"),
         "Aprovações":              _lazy("aprovacao",          "aba_aprovacoes"),
         "Organograma":             _lazy("organograma",        "aba_organograma"),

@@ -168,6 +168,23 @@ def _kpis_dia(df_f: pd.DataFrame, df_esc: pd.DataFrame) -> None:
               delta_color="inverse" if falta_hoje > 0 else "normal")
     c6.metric("💰 Folha base/mês",     formatar_moeda(folha_base))
 
+    # ── Drill-down: botões de navegação sob cada KPI ──────────────────────────
+    _kd1, _kd2, _kd3, _kd4, _kd5, _kd6 = st.columns(6)
+    _NAV = [
+        (_kd1, "Funcionários",   "_kn_func"),
+        (_kd2, "Escala",         "_kn_esc"),
+        (_kd3, "Férias",         "_kn_fer"),
+        (_kd4, "Atestados",      "_kn_ates"),
+        (_kd5, "Banco de Horas", "_kn_bh"),
+        (_kd6, "Folha Mensal",   "_kn_folha"),
+    ]
+    for _col, _aba, _key in _NAV:
+        with _col:
+            if st.button(f"→ {_aba}", key=_key, use_container_width=True,
+                         help=f"Abrir {_aba}"):
+                st.session_state["_navegar_para_aba"] = _aba
+                st.rerun()
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # SEÇÃO 2 — GAUGE DE HORAS EXTRAS DA EQUIPE (mês atual)

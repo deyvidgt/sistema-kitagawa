@@ -1187,6 +1187,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.4: DDS — Diálogo Diário de Segurança ──────────
             migrar_para_4_4(conn)
 
+            # ── Migração 4.5: Transporte de trabalhadores rurais NR-31 ────
+            migrar_para_4_5(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -1974,6 +1977,48 @@ def migrar_para_4_3(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.3")
     logger.info("✓ Migração 4.3 concluída (nr31_checklist, ferramentas, monitoramento_calor).")
+
+
+def migrar_para_4_5(conn: sqlite3.Connection) -> None:
+    """Cria tabelas transporte_veiculos e transporte_viagens — NR-31 art. 28."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS transporte_veiculos (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            placa            TEXT NOT NULL UNIQUE,
+            tipo             TEXT NOT NULL DEFAULT 'Ônibus rural',
+            marca_modelo     TEXT DEFAULT '',
+            capacidade       INTEGER NOT NULL DEFAULT 1,
+            motorista        TEXT DEFAULT '',
+            data_vistoria    TEXT DEFAULT '',
+            validade_vistoria TEXT DEFAULT '',
+            ativo            INTEGER DEFAULT 1,
+            observacoes      TEXT DEFAULT '',
+            criado_em        TEXT DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS transporte_viagens (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            data             TEXT NOT NULL,
+            veiculo_id       INTEGER NOT NULL,
+            origem           TEXT DEFAULT '',
+            destino          TEXT DEFAULT '',
+            horario_saida    TEXT DEFAULT '',
+            horario_retorno  TEXT DEFAULT '',
+            passageiros      TEXT NOT NULL DEFAULT '[]',
+            motorista        TEXT DEFAULT '',
+            km_inicial       REAL DEFAULT 0,
+            km_final         REAL DEFAULT 0,
+            observacoes      TEXT DEFAULT '',
+            criado_por       TEXT DEFAULT '',
+            criado_em        TEXT DEFAULT (datetime('now','localtime')),
+            FOREIGN KEY (veiculo_id) REFERENCES transporte_veiculos(id)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_transp_viagem_data ON transporte_viagens(data)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_transp_viagem_veiculo ON transporte_viagens(veiculo_id)")
+    _salvar_versao(conn, "4.5")
+    logger.info("✓ Migração 4.5 concluída (transporte NR-31).")
 
 
 def migrar_para_4_4(conn: sqlite3.Connection) -> None:
