@@ -181,10 +181,12 @@ def _injetar_leitor_cookie() -> None:
         var url = new URL(window.parent.location.href);
         if (tok && !url.searchParams.get('_kit_tok')) {{
             url.searchParams.set('_kit_tok', tok);
-            // replaceState não é navegação — funciona dentro de iframe sandboxed.
-            // popstate força Streamlit a re-ler query_params sem recarregar a página.
             window.parent.history.replaceState(null, '', url.toString());
-            window.parent.dispatchEvent(new PopStateEvent('popstate', {{state: null}}));
+            // setTimeout evita "SessionInfo not initialized" — popstate chega após
+            // o handshake WebSocket do Streamlit estar concluído.
+            setTimeout(function() {{
+                window.parent.dispatchEvent(new PopStateEvent('popstate', {{state: null}}));
+            }}, 150);
         }}
     }})();
     </script>
