@@ -96,6 +96,17 @@ SUBPASTAS: list[str] = [
     "PGRTR,PCMSO,LTCAT",
 ]
 
+# URLs Google Drive por subpasta (abre em nova aba ao clicar em Abrir)
+_DRIVE_BASE = "https://drive.google.com/drive/folders/"
+DRIVE_URLS: dict[str, str] = {
+    "AMBIENTAL":           _DRIVE_BASE + "10iwQL14vtnDB0n4mcUezBh2VhJte9yJt",
+    "ASO (admissional)":   _DRIVE_BASE + "1MLUmrDR4V2XEtTY27KL0xI8ZQHITFjJn",
+    "CURSOS, CERTIFICADOS": _DRIVE_BASE + "1L9YGPORIlI0BVe3uyw4rxiCdNYY1hFyn",
+    "Ficha de EPI":        _DRIVE_BASE + "1Tq4tWA_5IaccI27qm9nCD3OX-oDWH_ad",
+    "PGRTR,PCMSO,LTCAT":   _DRIVE_BASE + "1xN8oMa_uFd8spgk4HqOB10pebrHQzf-o",
+}
+DRIVE_URL_GLOBAL = _DRIVE_BASE + "1QFL1NshnW6-w4Dh02ZClJPLIBM0ZrR5C"
+
 # Subpastas internas (nível 2): pasta_pai → [subpastas]
 SUBPASTAS_INTERNAS: dict[str, list[str]] = {
     "AMBIENTAL": [
@@ -942,15 +953,20 @@ def widget_explorador_uploads() -> None:
                 st.markdown(f"**{ico} {sub}**")
                 st.caption(desc)
                 st.metric("Arquivos", len(arquivos))
-                if st.button(
-                    "📂 Abrir",
-                    key=f"btn_abrir_{sub}",
-                    use_container_width=True,
-                    help=f"Abrir pasta {sub} no Explorer",
-                ):
-                    ok = abrir_pasta_explorer(sub)
-                    if not ok:
-                        st.info(f"Pasta: `uploads/{sub}/`")
+                _drive_url = DRIVE_URLS.get(sub)
+                if _drive_url:
+                    st.link_button(
+                        "📂 Abrir no Drive",
+                        url=_drive_url,
+                        use_container_width=True,
+                    )
+                else:
+                    if st.button(
+                        "📂 Abrir",
+                        key=f"btn_abrir_{sub}",
+                        use_container_width=True,
+                    ):
+                        abrir_pasta_explorer(sub)
 
     # Listagem expandida
     with st.expander("📋 Listar todos os arquivos", expanded=False):
