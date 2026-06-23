@@ -89,6 +89,7 @@ GRUPOS = {
         "📜 Histórico de Atividades",
         "💰 Histórico Salarial",
         "📁 Arquivo Digital",
+        "🧥 Uniformes",
         "📋 Escala",
         "🏖️ Férias",
         "📅 Feriados",
@@ -98,6 +99,7 @@ GRUPOS = {
     ],
     "💰 Financeiro": [
         "📅 Fechamento de Mês",
+        "💰 Folha Mensal",
         "💰 Pagamentos e Trabalhistas",
         "🏦 Guia do FGTS",
         "📊 Comparativo de Folha",
@@ -106,10 +108,13 @@ GRUPOS = {
         "🎁 Benefícios VT/VA",
         "📈 Previsão de Folha",
         "📊 Relatório Executivo",
+        "📋 Tabelas Legais",
     ],
     "🩺 RH": [
         "🩺 Atestados",
         "⚠️ Ocorrências",
+        "📋 Advertências",
+        "📋 Afastamentos",
         "🦺 EPI",
         "🚗 CNH",
         "📋 Ordem de Serviço",
@@ -120,6 +125,9 @@ GRUPOS = {
         "💬 Alertas de Férias (WhatsApp)",
         "📅 Agenda de Exames",
         "⏰ Jornada 12x36",
+        "📋 CAT",
+        "📄 PPP",
+        "🛡️ Compliance SST",
     ],
     "📊 Análise": [
         "📊 Dashboard e Alertas",
@@ -138,6 +146,12 @@ GRUPOS = {
         "💬 WhatsApp",
         "🚨 Convocação de Urgência",
         "🌿 Ambiental",
+        "📦 CAGED",
+        # Cana-de-açúcar / SST rural
+        "🌾 NR-31 Rural",
+        "🔪 Ferramentas Rastreáveis",
+        "🌡️ Monitoramento de Calor",
+        "💬 DDS",
     ],
     "🚀 RH Estratégico": [
         "🎯 Retenção Proativa",
@@ -168,6 +182,9 @@ GRUPOS = {
         "📋 Tabelas INSS e IRRF",
         "❓ Perguntas Frequentes",
         "💾 Gerenciar Backups",
+        "🔐 Permissões RBAC",
+        "❤️ Saúde do Sistema",
+        "📋 Changelog",
     ],
 }
 
@@ -258,6 +275,26 @@ _SECAO_PARA_ARQUIVO = {
     "♿ Cotas Sociais":               "Cotas_Sociais.md",
     # Sistema novo
     "💾 Gerenciar Backups":          "Gerenciar_Backups.md",
+    "🔐 Permissões RBAC":            "Permissoes_RBAC.md",
+    "❤️ Saúde do Sistema":           "Saude_do_Sistema.md",
+    "📋 Changelog":                  "Changelog_Sistema.md",
+    # Colaboradores novos
+    "🧥 Uniformes":                  "Uniformes.md",
+    # RH novos
+    "📋 Advertências":               "Advertencias.md",
+    "📋 Afastamentos":               "Afastamentos.md",
+    "📋 CAT":                        "CAT.md",
+    "📄 PPP":                        "PPP.md",
+    "🛡️ Compliance SST":             "Compliance_SST.md",
+    # Financeiro novos
+    "💰 Folha Mensal":               "Folha_Mensal.md",
+    "📋 Tabelas Legais":             "Tabelas_Legais.md",
+    # Operacional / SST rural
+    "📦 CAGED":                      "CAGED.md",
+    "🌾 NR-31 Rural":                "NR31_Rural.md",
+    "🔪 Ferramentas Rastreáveis":    "Ferramentas_Rastreaveis.md",
+    "🌡️ Monitoramento de Calor":     "Monitoramento_Calor.md",
+    "💬 DDS":                        "DDS.md",
 }
 
 # Carrega todos os conteúdos uma única vez na importação do módulo.
@@ -317,11 +354,32 @@ SECAO_PARA_ABA = {
     # Sub-abas dentro de Configurações
     "⚙️ Configurações e Backup":    "Configurações",
     "🚑 Recuperação de Emergência": "Configurações",  # aba 🚑 Recuperação de Emergência dentro de Configurações
-    # Novos módulos
+    # Novos módulos SST
     "🚗 CNH":                        "CNH",
     "📋 Ordem de Serviço":           "Ordem de Serviço",
     "🏦 Guia do FGTS":              "Guia do FGTS",
     "🌿 Ambiental":                  "Ambiental",
+    # Colaboradores
+    "🧥 Uniformes":                  "Uniformes",
+    # RH
+    "📋 Advertências":               "Advertências",
+    "📋 Afastamentos":               "Afastamentos",
+    "📋 CAT":                        "CAT",
+    "📄 PPP":                        "PPP",
+    "🛡️ Compliance SST":             "Compliance SST",
+    # Financeiro
+    "💰 Folha Mensal":               "Folha Mensal",
+    "📋 Tabelas Legais":             "Tabelas Legais",
+    # Operacional / SST rural
+    "📦 CAGED":                      "CAGED",
+    "🌾 NR-31 Rural":                "NR-31 Rural",
+    "🔪 Ferramentas Rastreáveis":    "Ferramentas Rastreáveis",
+    "🌡️ Monitoramento de Calor":     "Monitoramento de Calor",
+    "💬 DDS":                        "DDS",
+    # Sistema
+    "🔐 Permissões RBAC":            "Configurações",
+    "❤️ Saúde do Sistema":           "Saúde do Sistema",
+    "📋 Changelog":                  "Changelog",
 }
 
 # Dica adicional para seções que ficam dentro de sub-abas
@@ -338,6 +396,7 @@ _SECAO_HINT = {
     "🏭 Custo por Equipe":            "Pagamentos e Trabalhistas → Comparativo de Folha → sub-aba 🏭 Por Equipe",
     "🎂 Aniversariantes":             "🏠 Início → seção de Alertas do Sistema",
     "💬 Alertas de Férias (WhatsApp)":"🏖️ Férias → seção inferior 💬 Alertas de Férias",
+    "🔐 Permissões RBAC":             "Configurações → aba 👤 Usuários",
 }
 
 

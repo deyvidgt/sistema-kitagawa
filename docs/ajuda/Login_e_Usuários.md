@@ -22,13 +22,20 @@ O contador zera a cada login bem-sucedido.
 
 ---
 
-### Níveis de Acesso
+### Perfis de Acesso (RBAC)
 
-| Nível | O que pode fazer |
-|-------|-----------------|
-| **admin** | Acesso total — incluindo criar/excluir usuários e ver auditoria |
-| **gestor** | Acesso a todos os módulos operacionais, sem gerenciamento de usuários |
-| **operador** | Acesso restrito: registrar ponto, consultar próprios registros |
+O sistema usa **6 perfis** com permissões distintas por módulo:
+
+| Perfil | Ícone | O que pode acessar |
+|--------|-------|--------------------|
+| **admin** | 🛡️ | Sistema completo — inclui criar/excluir usuários, auditoria e configurações avançadas |
+| **gestor** | 🔐 | Acesso total a todos os módulos operacionais (exceto gerenciar usuários) |
+| **rh_estrategico** | 🚀 | RH completo: ponto, SST, funcionários, folha, obrigações legais, análises — **sem** configurações do sistema |
+| **rh_operacional** | 👤 | Ponto, SST, funcionários, férias, atestados, ocorrências — **sem** dados financeiros |
+| **financeiro** | 💰 | Folha, fechamento, FGTS, rescisão, obrigações legais (DIRF, GFIP, e-Social, CNAB) — **sem** SST |
+| **operador** | 🔑 | Leitura básica: registrar ponto, consultar dashboard, ver férias e alertas |
+
+> Para ver a tabela completa módulo por módulo, acesse **⚙️ Sistema → Permissões RBAC** no menu.
 
 ---
 
@@ -47,8 +54,8 @@ Menu lateral → "🔑 Alterar Senha"
 
 ```
 ⚙️ Configurações → "👤 Usuários"
-  → Criar novo usuário: informe nome, nível e senha inicial
-  → Editar nível: selecione o usuário e altere o nível
+  → Criar novo usuário: informe nome, perfil RBAC e senha inicial
+  → Editar perfil: selecione o usuário e altere o perfil
   → Redefinir senha: selecione o usuário → "🔑 Redefinir"
   → Desativar: toggle ao lado do nome (não exclui o histórico)
 ```
@@ -75,4 +82,15 @@ O sistema salva a sessão em um **cookie local** por segurança. Em uso normal:
 | CapsLock ativo | Observe o aviso ⇪ na tela de login — desative antes de digitar |
 | Conta bloqueada (5 falhas) | Aguarde 60 segundos e tente novamente |
 | Login não persiste | Verifique se o navegador aceita cookies locais (localStorage) |
-| Usuário não existe | O administrador deve cadastrar o usuário em `⚙️ Configurações → Usuários` |
+| Usuário não existe | O administrador deve cadastrar em `⚙️ Configurações → Usuários` |
+| "Módulo não autorizado" | Seu perfil não tem acesso — solicite ao admin a alteração do perfil |
+
+---
+
+### Boas Práticas de Segurança
+
+- Nunca compartilhe sua senha com outros colaboradores
+- Use perfis com **mínimo de privilégios** — atribua `rh_operacional` para quem só registra ponto
+- O perfil `operador` é ideal para colaboradores que acessam apenas o ponto próprio
+- Revise os usuários ativos mensalmente em `⚙️ Configurações → Usuários`
+- Toda ação no sistema fica registrada em **🔍 Auditoria** com usuário, IP e data/hora
