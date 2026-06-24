@@ -20,9 +20,36 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-# URL pública do CSV — configurável via UI (salva em config do sistema)
 _SHEETS_CSV_URL_KEY = "registros_app_sheets_url"
 _SHEETS_GAS_URL_KEY = "registros_app_gas_url"
+_CSV_URL_PADRAO = (
+    "https://docs.google.com/spreadsheets/d/e/"
+    "2PACX-1vTf1yxAlRvetPgRyg0aN0RyLygpG2xwo67s0QaMSrZtGFZobHMD338_2ukne2WSFYp1lwj53Z3USzit"
+    "/pub?gid=1199963350&single=true&output=csv"
+)
+
+
+def _ler_config(chave: str, padrao: str = "") -> str:
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT valor FROM configuracoes WHERE chave=?", (chave,)
+            ).fetchone()
+        return row[0] if row and row[0] else padrao
+    except Exception:
+        return padrao
+
+
+def _salvar_config(chave: str, valor: str) -> None:
+    try:
+        with get_connection() as conn:
+            conn.execute(
+                "INSERT INTO configuracoes(chave,valor) VALUES(?,?) "
+                "ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor, updated_at=datetime('now','localtime')",
+                (chave, valor),
+            )
+    except Exception as e:
+        logger.warning("_salvar_config %s: %s", chave, e)
 
 # Colunas esperadas do GAS (ordem padrão do payload do app)
 _COLS_SHEETS = ["id", "nome", "tipo", "timestamp", "propriedade", "servico",
@@ -262,6 +289,27 @@ def sincronizar_para_ponto_oficial(data_ini: str, data_fim: str) -> tuple[int, i
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# AUTO-SYNC (chamado pelo app.py a cada página)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def auto_sincronizar_sheets() -> None:
+    """Importa planilha e sincroniza ponto oficial. TTL de 5 min via cache do chamador."""
+    csv_url = _ler_config(_SHEETS_CSV_URL_KEY, _CSV_URL_PADRAO)
+    if not csv_url:
+        return
+    try:
+        ins, _ = importar_do_sheets(csv_url)
+        if ins > 0:
+            from datetime import date, timedelta
+            sincronizar_para_ponto_oficial(
+                str(date.today() - timedelta(days=90)), str(date.today())
+            )
+            logger.info("auto_sincronizar_sheets: %d novos registros sincronizados", ins)
+    except Exception as e:
+        logger.warning("auto_sincronizar_sheets: %s", e)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # UI
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -356,19 +404,19 @@ def aba_registros_app() -> None:
 
         csv_url = st.text_input(
             "URL CSV público (publicar → CSV)",
-            value=st.session_state.get(_SHEETS_CSV_URL_KEY, "https://docs.google.com/spreadsheets/d/e/2PACX-1vTf1yxAlRvetPgRyg0aN0RyLygpG2xwo67s0QaMSrZtGFZobHMD338_2ukne2WSFYp1lwj53Z3USzit/pub?gid=1199963350&single=true&output=csv"),
+            value=_ler_config(_SHEETS_CSV_URL_KEY, _CSV_URL_PADRAO),
             key="rap_csv_url",
         )
         gas_url = st.text_input(
             "URL Google Apps Script (para enviar dados)",
-            value=st.session_state.get(_SHEETS_GAS_URL_KEY, ""),
+            value=_ler_config(_SHEETS_GAS_URL_KEY, ""),
             key="rap_gas_url",
             placeholder="https://script.google.com/macros/s/.../exec",
         )
         if st.button("💾 Salvar configuração", key="rap_save_cfg"):
-            st.session_state[_SHEETS_CSV_URL_KEY] = csv_url
-            st.session_state[_SHEETS_GAS_URL_KEY] = gas_url
-            st.success("Configuração salva.")
+            _salvar_config(_SHEETS_CSV_URL_KEY, csv_url)
+            _salvar_config(_SHEETS_GAS_URL_KEY, gas_url)
+            st.success("Configuração salva. Sincronização automática ativa a cada 5 minutos.")
 
         st.divider()
 

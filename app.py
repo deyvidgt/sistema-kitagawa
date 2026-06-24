@@ -199,6 +199,19 @@ except Exception:
 
 
 @st.cache_data(ttl=300, show_spinner=False)
+def _auto_sync_ponto_app() -> None:
+    """Importa planilha do app e sincroniza ponto oficial. Cacheado 5 min."""
+    try:
+        from utils.registros_app import auto_sincronizar_sheets
+    except ImportError:
+        try:
+            from registros_app import auto_sincronizar_sheets
+        except ImportError:
+            return
+    auto_sincronizar_sheets()
+
+
+@st.cache_data(ttl=300, show_spinner=False)
 def _contar_alertas_criticos() -> tuple:
     """Conta e retorna alertas críticos/altos. Cacheado 5 min no nível do módulo."""
     if not _ALERTAS_DISPONIVEL or _GeradorAlertasRH is None:
@@ -501,6 +514,9 @@ if "saude_sistema" not in st.session_state:
 
 
 def main():
+    # ── Auto-sync: ponto do app móvel → ponto oficial (5 min TTL) ────────
+    _auto_sync_ponto_app()
+
     # ── PWA: manifest + ícones instaláveis ───────────────────────────────
     try:
         from utils.pwa import inicializar_pwa as _pwa
