@@ -199,7 +199,7 @@ programa/
 ├── utils/
 │   ├── db.py                   # get_connection() — única forma de acessar SQLite
 │   ├── db_core.py              # PRAGMA FK + _obter_db_path()
-│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.5)
+│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.6)
 │   ├── cache.py                # listar_nomes_funcionarios_ativos(), invalidar()
 │   ├── rbac.py                 # pode_acessar(), eh_admin() — 6 perfis
 │   ├── auth_core.py            # JWT, secret key mín 32 chars, NIVEIS
@@ -221,15 +221,24 @@ programa/
 │   ├── banco_horas.py / jornada_12x36.py
 │   ├── sincronizar_funcionarios_ponto.py  # flat module (ver regra monkeypatch)
 │   │
-│   ├── # — Financeiro —
+│   ├── # — Folha & Financeiro —
 │   ├── folha_mensal.py / decimo_terceiro.py / beneficios.py
 │   ├── provisoes.py / simulador_reajuste.py / previsao_folha.py
-│   ├── cnab.py / dirf.py / gfip.py / esocial.py
+│   │
+│   ├── # — Obrigações Legais —
+│   ├── cnab.py                 # CNAB 240 — remessa bancária (BB/CEF/Bradesco/Itaú)
+│   ├── cnab_retorno.py         # CNAB 240 — processa arquivo de retorno do banco
+│   ├── dirf.py                 # DIRF — informe de rendimentos + IRRF anual
+│   ├── gfip.py                 # GFIP/SEFIP — guia FGTS + INSS patronal + .SEF
+│   ├── esocial.py              # e-Social: S-1200, S-2200, S-2210 CAT, S-2230, S-2240, S-2299
+│   ├── efd_reinf.py            # EFD-Reinf: R-1000 (contribuinte), R-2010 (serv. tomados), R-9001 (fechamento)
+│   ├── rais.py                 # RAIS — GDRAIS Genérico (tab-delimitado) + Excel de revisão
 │   ├── caged.py / cat.py / ppp.py / quota_social.py
 │   │
 │   ├── # — RH Estratégico —
 │   ├── cargos_salarios.py / avaliacao_desempenho.py / pdi.py / nine_box.py
 │   ├── sucessao.py / turnover_risco.py / heatmap_absenteismo.py
+│   ├── pesquisa_clima.py       # Pesquisa de clima + NPS; tabelas pesquisa_clima/questoes/respostas
 │   ├── burnout_detector.py / retencao_proativa.py / analytics_ia.py
 │   ├── chatbot_rh.py           # Tool calling (9 ferramentas)
 │   ├── llm_local.py            # chamar_groq(), buscar_web()
@@ -247,7 +256,7 @@ programa/
 │   ├── pwa.py                  # PWA manifest (skip na web/cloud)
 │   └── menu_config.py          # ABAS_CATEGORIAS, favoritos, construir_menu_agrupado()
 └── config/
-    └── menu_ordem.json         # 83 itens, UTF-8 puro
+    └── menu_ordem.json         # 87 itens, UTF-8 puro
 ```
 
 ---
