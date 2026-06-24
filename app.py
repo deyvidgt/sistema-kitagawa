@@ -211,15 +211,6 @@ def _auto_sync_ponto_app() -> None:
     auto_sincronizar_sheets()
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
-def _auto_sync_google_forms() -> None:
-    """Importa batidas do Google Forms. Cacheado 1h."""
-    try:
-        from utils.automacao_google import atualizar_pontos_nuvem
-        atualizar_pontos_nuvem()
-    except Exception:
-        pass
-
 
 @st.cache_data(ttl=300, show_spinner=False)
 def _contar_alertas_criticos() -> tuple:
@@ -526,7 +517,6 @@ if "saude_sistema" not in st.session_state:
 def main():
     # ── Auto-sync: ponto (1h TTL) ─────────────────────────────────────────
     _auto_sync_ponto_app()
-    _auto_sync_google_forms()
 
     # ── PWA: manifest + ícones instaláveis ───────────────────────────────
     try:
