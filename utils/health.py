@@ -471,3 +471,19 @@ def renderizar_painel_saude() -> None:
         with st.expander(f"📋 {len(mensagens)} problema(s) detalhados"):
             for m in mensagens:
                 st.markdown(f"• {m}")
+
+    # ── Status de rede ────────────────────────────────────────────────────────
+    st.divider()
+    st.markdown("**🌐 Acesso à Rede**")
+    try:
+        import socket as _socket
+        _ip = _socket.gethostbyname(_socket.gethostname())
+    except Exception:
+        _ip = "127.0.0.1"
+    col_loc, col_net = st.columns(2)
+    with col_loc:
+        st.markdown("🖥️ [localhost:8501](http://localhost:8501)")
+        st.caption("Acesso local")
+    with col_net:
+        st.markdown(f"📶 [{_ip}:8501](http://{_ip}:8501)")
+        st.caption("Acesso rede local")

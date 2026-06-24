@@ -1528,23 +1528,6 @@ def main():
                     except Exception as _e_sync_ponto:
                         _exibir_erro(_e_sync_ponto, "App")
 
-        # ── Status do Sistema (infra — colapsado por padrão) ─────────────
-        with st.expander("Status do Sistema ⚙️", expanded=False):
-            _saude = st.session_state.get("saude_sistema", {})
-            if _saude:
-                _icone_saude = {"ok": "✅", "warning": "⚠️", "error": "❌", "unknown": "❓"}
-                st.write(f"{_icone_saude.get(_saude['status'], '❓')} {_saude['status'].upper()}")
-                for check in _saude.get("checks", []):
-                    icon = _icone_saude.get(check["status"], "❓")
-                    st.caption(f"{icon} {check['nome']}: {check['mensagem']}")
-            else:
-                st.caption("Acesse ❤️ Saúde do Sistema no menu para diagnóstico completo.")
-            _ip_local = get_ip()
-            _status_saude = st.session_state.get("saude_sistema", {}).get("status", "ok")
-            _icone_rodape = {"ok": "🟢", "warning": "🟡", "error": "🔴"}.get(_status_saude, "⚪")
-            st.caption(f"{_icone_rodape} [localhost:8501](http://localhost:8501)")
-            st.caption(f"📶 [rede: {_ip_local}:8501](http://{_ip_local}:8501)")
-
         # ── Rodapé ────────────────────────────────────────────────────────
         st.divider()
         st.caption("💻 Sistema Kitagawa · DGT 2026")
