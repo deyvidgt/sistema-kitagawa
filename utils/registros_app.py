@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 utils/registros_app.py — Leituras de ponto + horímetro recebidas do app móvel.
+Fonte dupla: SQLite (via API) + Google Sheets (CSV público).
 """
 from __future__ import annotations
 
+import logging
 from datetime import date, timedelta
 
 try:
@@ -11,9 +13,19 @@ try:
 except ImportError:
     from db import get_connection
 
+logger = logging.getLogger(__name__)
+
+# URL pública do CSV — configurável via UI (salva em config do sistema)
+_SHEETS_CSV_URL_KEY = "registros_app_sheets_url"
+_SHEETS_GAS_URL_KEY = "registros_app_gas_url"
+
+# Colunas esperadas do GAS (ordem padrão do payload do app)
+_COLS_SHEETS = ["id", "nome", "tipo", "timestamp", "propriedade", "servico",
+                "maquina", "frente", "horimetro"]
+
 
 # ─────────────────────────────────────────────────────────────────────────────
-# DB
+# DB LOCAL
 # ─────────────────────────────────────────────────────────────────────────────
 
 def listar_registros(data_ini: str, data_fim: str, maquina: str = "", nome: str = "") -> list[dict]:
@@ -48,7 +60,6 @@ def listar_maquinas() -> list[str]:
 
 
 def ultimas_leituras_horimetro() -> list[dict]:
-    """Última leitura de horímetro por máquina (entrada + saída mais recentes)."""
     with get_connection() as conn:
         rows = conn.execute(
             """
@@ -68,6 +79,88 @@ def ultimas_leituras_horimetro() -> list[dict]:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# GOOGLE SHEETS — leitura
+# ─────────────────────────────────────────────────────────────────────────────
+
+def buscar_do_sheets(csv_url: str) -> "pd.DataFrame":
+    import pandas as pd
+    try:
+        df = pd.read_csv(csv_url, dtype=str).fillna("")
+        # Normaliza nomes de colunas (lowercase, sem espaços)
+        df.columns = [c.strip().lower().replace(" ", "_") for c in df.columns]
+        return df
+    except Exception as e:
+        logger.warning("Erro ao ler planilha: %s", e)
+        return pd.DataFrame()
+
+
+def importar_do_sheets(csv_url: str) -> tuple[int, int]:
+    """Lê a planilha e salva registros novos no SQLite. Retorna (inseridos, duplicatas)."""
+    df = buscar_do_sheets(csv_url)
+    if df.empty:
+        return 0, 0
+
+    inseridos = 0
+    duplicatas = 0
+    with get_connection() as conn:
+        for _, row in df.iterrows():
+            uid = str(row.get("id", "")).strip()
+            if not uid:
+                continue
+            try:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO registros_app
+                        (id, nome, tipo, timestamp, propriedade, servico,
+                         maquina, frente, horimetro, origem)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'sheets')
+                    """,
+                    (
+                        uid,
+                        str(row.get("nome", "")).strip(),
+                        str(row.get("tipo", "")).strip(),
+                        str(row.get("timestamp", "")).strip(),
+                        str(row.get("propriedade", "")).strip(),
+                        str(row.get("servico", "")).strip(),
+                        str(row.get("maquina", "")).strip(),
+                        str(row.get("frente", "")).strip(),
+                        str(row.get("horimetro", "")).strip(),
+                    ),
+                )
+                if conn.execute("SELECT changes()").fetchone()[0]:
+                    inseridos += 1
+                else:
+                    duplicatas += 1
+            except Exception as e:
+                logger.warning("Erro ao importar linha: %s", e)
+    return inseridos, duplicatas
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# GOOGLE SHEETS — escrita via GAS
+# ─────────────────────────────────────────────────────────────────────────────
+
+def exportar_para_sheets(gas_url: str, registros: list[dict]) -> tuple[int, int]:
+    """Envia registros para o Google Apps Script (POST). Retorna (ok, erros)."""
+    import urllib.request, json as _json
+    ok = erros = 0
+    for reg in registros:
+        payload = _json.dumps(reg).encode("utf-8")
+        req = urllib.request.Request(
+            gas_url, data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            urllib.request.urlopen(req, timeout=10)
+            ok += 1
+        except Exception as e:
+            logger.warning("Erro ao exportar registro %s: %s", reg.get("id"), e)
+            erros += 1
+    return ok, erros
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # UI
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -80,9 +173,9 @@ def aba_registros_app() -> None:
 
     st.subheader("📱 Ponto + Horímetro — App Móvel")
 
-    tab_reg, tab_hor = st.tabs(["📋 Registros", "⏱️ Horímetro por Máquina"])
+    tab_reg, tab_hor, tab_sheets = st.tabs(["📋 Registros", "⏱️ Horímetro por Máquina", "📊 Google Sheets"])
 
-    # ── Registros ─────────────────────────────────────────────────────────────
+    # ── Registros locais ──────────────────────────────────────────────────────
     with tab_reg:
         c1, c2, c3, c4 = st.columns([1, 1, 1, 1])
         with c1:
@@ -99,28 +192,25 @@ def aba_registros_app() -> None:
         registros = listar_registros(str(d_ini), str(d_fim), filtro_maq, filtro_nome.strip())
 
         if not registros:
-            st.info("Nenhum registro no período.")
+            st.info("Nenhum registro no período. Use a aba **Google Sheets** para importar da planilha.")
         else:
             df = pd.DataFrame(registros)
-            df["Data"] = pd.to_datetime(df["timestamp"]).dt.strftime("%d/%m/%Y")
-            df["Hora"] = pd.to_datetime(df["timestamp"]).dt.strftime("%H:%M")
-            df["Horímetro"] = df["horimetro"].replace("", "—").replace("N/A", "N/A")
-
+            df["Data"] = pd.to_datetime(df["timestamp"], errors="coerce").dt.strftime("%d/%m/%Y")
+            df["Hora"] = pd.to_datetime(df["timestamp"], errors="coerce").dt.strftime("%H:%M")
             st.caption(f"{len(df)} registros")
             st.dataframe(
-                df[["Data", "Hora", "nome", "tipo", "maquina", "frente", "Horímetro", "propriedade", "servico"]].rename(columns={
+                df[["Data", "Hora", "nome", "tipo", "maquina", "frente", "horimetro", "propriedade", "servico"]].rename(columns={
                     "nome": "Funcionário", "tipo": "Tipo", "maquina": "Máquina",
-                    "frente": "Frente", "propriedade": "Propriedade", "servico": "Serviço",
+                    "frente": "Frente", "horimetro": "Horímetro",
+                    "propriedade": "Propriedade", "servico": "Serviço",
                 }),
-                use_container_width=True,
-                hide_index=True,
+                use_container_width=True, hide_index=True,
             )
-
             try:
                 import io
                 buf = io.BytesIO()
                 df.to_excel(buf, index=False)
-                st.download_button("⬇️ Exportar Excel", buf.getvalue(),
+                st.download_button("⬇️ Excel", buf.getvalue(),
                                    f"registros_app_{d_ini}_{d_fim}.xlsx",
                                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             except Exception:
@@ -128,14 +218,13 @@ def aba_registros_app() -> None:
 
     # ── Horímetro ─────────────────────────────────────────────────────────────
     with tab_hor:
-        st.caption("Última leitura de horímetro registrada por máquina (Entrada e Saída).")
+        st.caption("Última leitura de horímetro por máquina (Entrada e Saída).")
         leituras = ultimas_leituras_horimetro()
-
         if not leituras:
-            st.info("Nenhuma leitura de horímetro registrada ainda.")
+            st.info("Nenhuma leitura ainda. Importe da planilha ou registre pelo app.")
         else:
             df_h = pd.DataFrame(leituras)
-            df_h["Última leitura"] = pd.to_datetime(df_h["ultima_leitura"]).dt.strftime("%d/%m/%Y %H:%M")
+            df_h["Última leitura"] = pd.to_datetime(df_h["ultima_leitura"], errors="coerce").dt.strftime("%d/%m/%Y %H:%M")
             df_h["Horas trabalhadas"] = df_h.apply(
                 lambda r: _calc_horas(r["hor_entrada"], r["hor_saida"]), axis=1
             )
@@ -144,9 +233,69 @@ def aba_registros_app() -> None:
                     "maquina": "Máquina", "hor_entrada": "Horímetro Entrada",
                     "hor_saida": "Horímetro Saída", "operadores": "Operadores",
                 }),
-                use_container_width=True,
-                hide_index=True,
+                use_container_width=True, hide_index=True,
             )
+
+    # ── Google Sheets ─────────────────────────────────────────────────────────
+    with tab_sheets:
+        st.markdown("**Configuração da Planilha**")
+
+        csv_url = st.text_input(
+            "URL CSV público (publicar → CSV)",
+            value=st.session_state.get(_SHEETS_CSV_URL_KEY, "https://docs.google.com/spreadsheets/d/e/2PACX-1vTf1yxAlRvetPgRyg0aN0RyLygpG2xwo67s0QaMSrZtGFZobHMD338_2ukne2WSFYp1lwj53Z3USzit/pub?gid=1199963350&single=true&output=csv"),
+            key="rap_csv_url",
+        )
+        gas_url = st.text_input(
+            "URL Google Apps Script (para enviar dados)",
+            value=st.session_state.get(_SHEETS_GAS_URL_KEY, ""),
+            key="rap_gas_url",
+            placeholder="https://script.google.com/macros/s/.../exec",
+        )
+        if st.button("💾 Salvar configuração", key="rap_save_cfg"):
+            st.session_state[_SHEETS_CSV_URL_KEY] = csv_url
+            st.session_state[_SHEETS_GAS_URL_KEY] = gas_url
+            st.success("Configuração salva.")
+
+        st.divider()
+
+        # Visualizar planilha
+        if csv_url:
+            col_v, col_i = st.columns([1, 1])
+            with col_v:
+                if st.button("👁️ Visualizar planilha", key="rap_visualizar"):
+                    with st.spinner("Buscando..."):
+                        df_s = buscar_do_sheets(csv_url)
+                    if df_s.empty:
+                        st.warning("Planilha vazia ou inacessível. Verifique se está publicada como CSV.")
+                    else:
+                        st.caption(f"{len(df_s)} linhas na planilha")
+                        st.dataframe(df_s, use_container_width=True, hide_index=True)
+
+            with col_i:
+                if st.button("⬇️ Importar para o sistema", key="rap_importar", type="primary"):
+                    with st.spinner("Importando..."):
+                        ins, dup = importar_do_sheets(csv_url)
+                    if ins == 0 and dup == 0:
+                        st.warning("Planilha vazia ou sem registros válidos (coluna 'id' obrigatória).")
+                    else:
+                        st.success(f"✅ {ins} importados, {dup} já existiam.")
+                        st.rerun()
+
+        st.divider()
+
+        # Exportar SQLite → Sheets via GAS
+        if gas_url:
+            st.markdown("**Enviar registros locais para a planilha**")
+            d_exp_ini = st.date_input("De", value=date.today() - timedelta(days=30), key="rap_exp_ini")
+            d_exp_fim = st.date_input("Até", value=date.today(), key="rap_exp_fim")
+            if st.button("📤 Exportar para Google Sheets", key="rap_exportar"):
+                regs = listar_registros(str(d_exp_ini), str(d_exp_fim))
+                if not regs:
+                    st.info("Nenhum registro local no período.")
+                else:
+                    with st.spinner(f"Enviando {len(regs)} registros..."):
+                        ok, erros = exportar_para_sheets(gas_url, regs)
+                    st.success(f"✅ {ok} enviados. ❌ {erros} erros.")
 
 
 def _calc_horas(entrada: str, saida: str) -> str:
