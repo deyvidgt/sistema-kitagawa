@@ -75,6 +75,7 @@ def listar_registros(data_ini: str, data_fim: str, maquina: str = "", nome: str 
 
 
 def listar_maquinas() -> list[str]:
+    _garantir_tabela()
     with get_connection() as conn:
         rows = conn.execute(
             "SELECT DISTINCT maquina FROM registros_app WHERE maquina != '' ORDER BY maquina"
@@ -83,6 +84,7 @@ def listar_maquinas() -> list[str]:
 
 
 def ultimas_leituras_horimetro() -> list[dict]:
+    _garantir_tabela()
     with get_connection() as conn:
         rows = conn.execute(
             """
