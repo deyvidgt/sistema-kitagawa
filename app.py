@@ -198,9 +198,9 @@ except Exception:
     _ALERTAS_DISPONIVEL = False
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=3600, show_spinner=False)
 def _auto_sync_ponto_app() -> None:
-    """Importa planilha do app e sincroniza ponto oficial. Cacheado 5 min."""
+    """Importa planilha do app e sincroniza ponto oficial. Cacheado 1h."""
     try:
         from utils.registros_app import auto_sincronizar_sheets
     except ImportError:
@@ -209,6 +209,16 @@ def _auto_sync_ponto_app() -> None:
         except ImportError:
             return
     auto_sincronizar_sheets()
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _auto_sync_google_forms() -> None:
+    """Importa batidas do Google Forms. Cacheado 1h."""
+    try:
+        from utils.automacao_google import atualizar_pontos_nuvem
+        atualizar_pontos_nuvem()
+    except Exception:
+        pass
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -514,8 +524,9 @@ if "saude_sistema" not in st.session_state:
 
 
 def main():
-    # ── Auto-sync: ponto do app móvel → ponto oficial (5 min TTL) ────────
+    # ── Auto-sync: ponto (1h TTL) ─────────────────────────────────────────
     _auto_sync_ponto_app()
+    _auto_sync_google_forms()
 
     # ── PWA: manifest + ícones instaláveis ───────────────────────────────
     try:
@@ -1509,6 +1520,21 @@ def main():
 
         # ── Ações do sistema ─────────────────────────────────────────────
         with st.expander("⚙️ Ações do sistema", expanded=False):
+            # Horário da última sync automática
+            try:
+                from utils.db import get_connection as _gc
+                with _gc() as _conn:
+                    _row = _conn.execute(
+                        "SELECT valor FROM configuracoes WHERE chave='ultima_sync_ponto'"
+                    ).fetchone()
+                _ultima = _row[0] if _row else None
+            except Exception:
+                _ultima = None
+            if _ultima:
+                st.caption(f"🕐 Última sync automática: {_ultima}")
+            else:
+                st.caption("🕐 Sync automática: a cada 1 hora")
+
             if st.button("🔄 Sincronizar Pontos", use_container_width=True,
                          key="btn_sync_google",
                          help="Importa batidas do Google Forms"):
@@ -1516,6 +1542,7 @@ def main():
                     try:
                         from utils.automacao_google import atualizar_pontos_nuvem
                         novos = atualizar_pontos_nuvem()
+                        _auto_sync_google_forms.clear()
                         if novos > 0:
                             st.success(f"✅ {novos} registro(s) importado(s)!")
                             invalidar("registros")
@@ -1532,15 +1559,14 @@ def main():
 
             if st.button("📱 Sincronizar App de Ponto", use_container_width=True,
                          key="btn_sync_app_ponto",
-                         help="Envia lista de funcionários ativos para o app de ponto offline"):
-                with st.spinner("Enviando funcionários para o app de ponto..."):
+                         help="Importa planilha do app e sincroniza ponto oficial"):
+                with st.spinner("Sincronizando app de ponto..."):
                     try:
-                        from utils.sincronizar_funcionarios_ponto import sincronizar
-                        resultado = sincronizar(forcar=True)
-                        if resultado["ok"]:
-                            st.success(resultado["mensagem"])
-                        else:
-                            st.error(resultado["mensagem"])
+                        from utils.registros_app import auto_sincronizar_sheets
+                        auto_sincronizar_sheets()
+                        _auto_sync_ponto_app.clear()
+                        st.success("✅ Ponto do app sincronizado com o sistema.")
+                        invalidar("registros")
                     except Exception as _e_sync_ponto:
                         _exibir_erro(_e_sync_ponto, "App")
 

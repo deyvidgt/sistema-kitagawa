@@ -293,20 +293,23 @@ def sincronizar_para_ponto_oficial(data_ini: str, data_fim: str) -> tuple[int, i
 # ─────────────────────────────────────────────────────────────────────────────
 
 def auto_sincronizar_sheets() -> None:
-    """Importa planilha e sincroniza ponto oficial. TTL de 5 min via cache do chamador."""
+    """Importa planilha e sincroniza ponto oficial. TTL 1h via cache do chamador."""
     csv_url = _ler_config(_SHEETS_CSV_URL_KEY, _CSV_URL_PADRAO)
     if not csv_url:
         return
+    from datetime import datetime, date, timedelta
+    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
     try:
         ins, _ = importar_do_sheets(csv_url)
         if ins > 0:
-            from datetime import date, timedelta
             sincronizar_para_ponto_oficial(
                 str(date.today() - timedelta(days=90)), str(date.today())
             )
             logger.info("auto_sincronizar_sheets: %d novos registros sincronizados", ins)
     except Exception as e:
         logger.warning("auto_sincronizar_sheets: %s", e)
+    finally:
+        _salvar_config("ultima_sync_ponto", agora)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
