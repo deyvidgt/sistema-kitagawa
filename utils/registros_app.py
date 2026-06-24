@@ -125,12 +125,17 @@ def ultimas_leituras_horimetro() -> list[dict]:
         rows = conn.execute(
             """
             SELECT maquina,
-                   MAX(CASE WHEN tipo LIKE '%Entrada%' THEN horimetro END) as hor_entrada,
-                   MAX(CASE WHEN tipo LIKE '%Saída%'   THEN horimetro END) as hor_saida,
+                   MAX(CASE WHEN tipo LIKE '%ntrada%'
+                                THEN horimetro END) as hor_entrada,
+                   MAX(CASE WHEN (tipo LIKE '%Sa%da%' OR tipo LIKE '%sa%da%')
+                             AND tipo NOT LIKE '%lmo%'
+                             AND tipo NOT LIKE '%olta%'
+                                THEN horimetro END) as hor_saida,
                    MAX(timestamp) as ultima_leitura,
-                   COUNT(DISTINCT nome) as operadores
+                   GROUP_CONCAT(DISTINCT nome) as operadores
             FROM registros_app
-            WHERE maquina != '' AND horimetro != '' AND horimetro != 'N/A'
+            WHERE maquina != '' AND maquina != 'N/A'
+              AND horimetro != '' AND horimetro != 'N/A'
             GROUP BY maquina
             ORDER BY ultima_leitura DESC
             """
@@ -443,10 +448,14 @@ def aba_registros_app() -> None:
             df_h["Horas trabalhadas"] = df_h.apply(
                 lambda r: _calc_horas(r["hor_entrada"], r["hor_saida"]), axis=1
             )
+            # Formata lista de operadores: "João, Maria" → mais legível
+            df_h["Operadores"] = df_h["operadores"].apply(
+                lambda v: ", ".join(sorted(set(str(v).split(",")))) if v else "—"
+            )
             st.dataframe(
-                df_h[["maquina", "hor_entrada", "hor_saida", "Horas trabalhadas", "Última leitura", "operadores"]].rename(columns={
+                df_h[["maquina", "hor_entrada", "hor_saida", "Horas trabalhadas", "Última leitura", "Operadores"]].rename(columns={
                     "maquina": "Máquina", "hor_entrada": "Horímetro Entrada",
-                    "hor_saida": "Horímetro Saída", "operadores": "Operadores",
+                    "hor_saida": "Horímetro Saída",
                 }),
                 use_container_width=True, hide_index=True,
             )
