@@ -27,6 +27,10 @@ _CSV_URL_PADRAO = (
     "2PACX-1vTf1yxAlRvetPgRyg0aN0RyLygpG2xwo67s0QaMSrZtGFZobHMD338_2ukne2WSFYp1lwj53Z3USzit"
     "/pub?gid=1199963350&single=true&output=csv"
 )
+_GAS_URL_PADRAO = (
+    "https://script.google.com/macros/s/"
+    "AKfycbzfFZG4A_evieM3iKVkaJJcUdqjFDjYIvc72MKLIdCPNiw5ecmBwTBfOweA6vOXTcCl/exec"
+)
 
 
 def _ler_config(chave: str, padrao: str = "") -> str:
@@ -449,70 +453,54 @@ def aba_registros_app() -> None:
 
     # ── Google Sheets ─────────────────────────────────────────────────────────
     with tab_sheets:
-        st.markdown("**Configuração da Planilha**")
+        # URLs fixas — persiste no banco na primeira carga
+        csv_url = _ler_config(_SHEETS_CSV_URL_KEY, _CSV_URL_PADRAO)
+        gas_url = _ler_config(_SHEETS_GAS_URL_KEY, _GAS_URL_PADRAO)
+        if not _ler_config(_SHEETS_CSV_URL_KEY):
+            _salvar_config(_SHEETS_CSV_URL_KEY, _CSV_URL_PADRAO)
+        if not _ler_config(_SHEETS_GAS_URL_KEY):
+            _salvar_config(_SHEETS_GAS_URL_KEY, _GAS_URL_PADRAO)
 
-        csv_url = st.text_input(
-            "URL CSV público (publicar → CSV)",
-            value=_ler_config(_SHEETS_CSV_URL_KEY, _CSV_URL_PADRAO),
-            key="rap_csv_url",
-        )
-        gas_url = st.text_input(
-            "URL Google Apps Script (para enviar dados)",
-            value=_ler_config(_SHEETS_GAS_URL_KEY, ""),
-            key="rap_gas_url",
-            placeholder="https://script.google.com/macros/s/.../exec",
-        )
-        if st.button("💾 Salvar configuração", key="rap_save_cfg"):
-            _salvar_config(_SHEETS_CSV_URL_KEY, csv_url)
-            _salvar_config(_SHEETS_GAS_URL_KEY, gas_url)
-            st.success("Configuração salva. Sincronização automática ativa a cada 5 minutos.")
+        # Auto-importa ao abrir a aba
+        if "rap_auto_importado" not in st.session_state:
+            st.session_state["rap_auto_importado"] = True
+            with st.spinner("Importando registros da planilha..."):
+                ins, dup = importar_do_sheets(csv_url)
+            if ins > 0:
+                sincronizar_para_ponto_oficial(
+                    str(date.today() - timedelta(days=90)), str(date.today())
+                )
+                st.success(f"✅ {ins} novos registros importados automaticamente.")
+                st.rerun()
 
-        st.divider()
+        st.caption(f"📊 Planilha: Ponto Kitagawa · sync automático a cada 1h")
 
-        # Visualizar planilha
-        if csv_url:
-            col_v, col_i = st.columns([1, 1])
-            with col_v:
-                if st.button("👁️ Visualizar planilha", key="rap_visualizar"):
-                    with st.spinner("Buscando..."):
-                        df_s = buscar_do_sheets(csv_url)
-                    if df_s.empty:
-                        st.warning("Planilha vazia ou inacessível. Verifique se está publicada como CSV.")
-                    else:
-                        st.caption(f"{len(df_s)} linhas na planilha")
-                        st.dataframe(df_s, use_container_width=True, hide_index=True)
-
-            with col_i:
-                if st.button("⬇️ Importar para o sistema", key="rap_importar", type="primary"):
-                    with st.spinner("Importando..."):
-                        ins, dup = importar_do_sheets(csv_url)
-                    if ins == 0 and dup == 0:
-                        st.warning("Planilha vazia ou sem registros válidos (coluna 'id' obrigatória).")
-                    else:
-                        st.success(f"✅ {ins} importados, {dup} já existiam.")
-                        if ins > 0:
-                            s_ins, s_err = sincronizar_para_ponto_oficial(
-                                str(date.today() - timedelta(days=90)), str(date.today())
-                            )
-                            if s_ins:
-                                st.info(f"🔄 {s_ins} dia(s) sincronizados com o ponto oficial.")
-                        st.rerun()
-
-        st.divider()
-
-        # Exportar SQLite → Sheets via GAS
-        if gas_url:
-            st.markdown("**Enviar registros locais para a planilha**")
-            d_exp_ini = st.date_input("De", value=date.today() - timedelta(days=30), key="rap_exp_ini")
-            d_exp_fim = st.date_input("Até", value=date.today(), key="rap_exp_fim")
-            if st.button("📤 Exportar para Google Sheets", key="rap_exportar"):
-                regs = listar_registros(str(d_exp_ini), str(d_exp_fim))
-                if not regs:
-                    st.info("Nenhum registro local no período.")
+        col_v, col_i = st.columns([1, 1])
+        with col_v:
+            if st.button("👁️ Visualizar planilha", key="rap_visualizar"):
+                with st.spinner("Buscando..."):
+                    df_s = buscar_do_sheets(csv_url)
+                if df_s.empty:
+                    st.warning("Planilha vazia ou inacessível.")
                 else:
-                    with st.spinner(f"Enviando {len(regs)} registros..."):
-                        ok, erros = exportar_para_sheets(gas_url, regs)
-                    st.success(f"✅ {ok} enviados. ❌ {erros} erros.")
+                    st.caption(f"{len(df_s)} linhas na planilha")
+                    st.dataframe(df_s, use_container_width=True, hide_index=True)
+
+        with col_i:
+            if st.button("⬇️ Importar agora", key="rap_importar", type="primary"):
+                with st.spinner("Importando..."):
+                    ins, dup = importar_do_sheets(csv_url)
+                if ins == 0 and dup == 0:
+                    st.warning("Planilha vazia ou sem registros válidos.")
+                else:
+                    st.success(f"✅ {ins} importados, {dup} já existiam.")
+                    if ins > 0:
+                        s_ins, _ = sincronizar_para_ponto_oficial(
+                            str(date.today() - timedelta(days=90)), str(date.today())
+                        )
+                        if s_ins:
+                            st.info(f"🔄 {s_ins} dia(s) sincronizados com o ponto oficial.")
+                    st.rerun()
 
 
 def _calc_horas(entrada: str, saida: str) -> str:
