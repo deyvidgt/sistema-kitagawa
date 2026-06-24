@@ -1535,22 +1535,6 @@ def main():
             else:
                 st.caption("🕐 Sync automática: a cada 1 hora")
 
-            if st.button("🔄 Sincronizar Pontos", use_container_width=True,
-                         key="btn_sync_google",
-                         help="Importa batidas do Google Forms"):
-                with st.spinner("Sincronizando..."):
-                    try:
-                        from utils.automacao_google import atualizar_pontos_nuvem
-                        novos = atualizar_pontos_nuvem()
-                        _auto_sync_google_forms.clear()
-                        if novos > 0:
-                            st.success(f"✅ {novos} registro(s) importado(s)!")
-                            invalidar("registros")
-                        else:
-                            st.info("Nenhum registro novo encontrado.")
-                    except Exception as _e_sync:
-                        _exibir_erro(_e_sync, "App")
-
             if st.button("🔌 Diagnosticar Google", use_container_width=True,
                          key="btn_diag_google",
                          help="Testa conexão e mostra colunas, nomes e erros detalhados"):
