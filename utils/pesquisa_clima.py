@@ -28,6 +28,48 @@ except ImportError:
     def _exibir_erro(e, ctx="operação", **kw):
         st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
+
+def _garantir_tabelas() -> None:
+    """Cria as tabelas de pesquisa se não existirem — fallback para ambientes sem migração completa."""
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pesquisa_clima (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                titulo       TEXT NOT NULL,
+                descricao    TEXT DEFAULT '',
+                tipo         TEXT NOT NULL DEFAULT 'nps_clima',
+                data_inicio  TEXT NOT NULL,
+                data_fim     TEXT NOT NULL,
+                status       TEXT NOT NULL DEFAULT 'rascunho',
+                criado_em    TEXT DEFAULT (datetime('now','localtime'))
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pesquisa_questoes (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                pesquisa_id INTEGER NOT NULL,
+                texto       TEXT NOT NULL,
+                tipo        TEXT NOT NULL DEFAULT 'escala5',
+                opcoes_json TEXT DEFAULT '[]',
+                obrigatoria INTEGER DEFAULT 1,
+                ordem       INTEGER DEFAULT 1,
+                FOREIGN KEY (pesquisa_id) REFERENCES pesquisa_clima(id)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pesquisa_respostas (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                pesquisa_id INTEGER NOT NULL,
+                questao_id  INTEGER NOT NULL,
+                respondente TEXT NOT NULL,
+                resposta    TEXT NOT NULL DEFAULT '',
+                criado_em   TEXT DEFAULT (datetime('now','localtime')),
+                UNIQUE (questao_id, respondente),
+                FOREIGN KEY (pesquisa_id) REFERENCES pesquisa_clima(id),
+                FOREIGN KEY (questao_id) REFERENCES pesquisa_questoes(id)
+            )
+        """)
+
 logger = logging.getLogger(__name__)
 
 # ── Tipos de questão ──────────────────────────────────────────────────────────
@@ -90,6 +132,7 @@ def encerrar_pesquisa(pesquisa_id: int) -> None:
 
 
 def listar_pesquisas() -> list[dict]:
+    _garantir_tabelas()
     with get_connection() as conn:
         rows = conn.execute("""
             SELECT id, titulo, tipo, data_inicio, data_fim, status,

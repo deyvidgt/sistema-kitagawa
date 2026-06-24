@@ -28,7 +28,30 @@ _COLS_SHEETS = ["id", "nome", "tipo", "timestamp", "propriedade", "servico",
 # DB LOCAL
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _garantir_tabela() -> None:
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS registros_app (
+                id          TEXT PRIMARY KEY,
+                nome        TEXT NOT NULL,
+                tipo        TEXT NOT NULL,
+                timestamp   TEXT NOT NULL,
+                propriedade TEXT DEFAULT '',
+                servico     TEXT DEFAULT '',
+                maquina     TEXT DEFAULT '',
+                frente      TEXT DEFAULT '',
+                horimetro   TEXT DEFAULT '',
+                origem      TEXT DEFAULT 'app',
+                recebido_em TEXT DEFAULT (datetime('now','localtime'))
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_regapp_nome      ON registros_app(nome)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_regapp_timestamp ON registros_app(timestamp)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_regapp_maquina   ON registros_app(maquina)")
+
+
 def listar_registros(data_ini: str, data_fim: str, maquina: str = "", nome: str = "") -> list[dict]:
+    _garantir_tabela()
     filtros = ["date(timestamp) BETWEEN ? AND ?"]
     params: list = [data_ini, data_fim]
     if maquina:
