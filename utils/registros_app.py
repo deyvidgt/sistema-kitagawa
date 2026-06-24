@@ -10,8 +10,13 @@ from datetime import date, timedelta
 
 try:
     from utils.db import get_connection
+    from utils.db_registros import inserir_registro as _inserir_registro
 except ImportError:
     from db import get_connection
+    try:
+        from db_registros import inserir_registro as _inserir_registro
+    except ImportError:
+        _inserir_registro = None
 
 logger = logging.getLogger(__name__)
 
@@ -186,6 +191,77 @@ def exportar_para_sheets(gas_url: str, registros: list[dict]) -> tuple[int, int]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# SINCRONIZAÇÃO COM PONTO OFICIAL
+# ─────────────────────────────────────────────────────────────────────────────
+
+_TIPO_PARA_CAMPO = {
+    "Entrada":       "entrada",
+    "Saída Almoço":  "almoco_ida",
+    "Volta Almoço":  "almoco_retorno",
+    "Saída":         "saida",
+}
+_TIPOS_OBSERVACAO = {"Folga", "Falta", "Atestado", "Dispensa"}
+
+
+def sincronizar_para_ponto_oficial(data_ini: str, data_fim: str) -> tuple[int, int]:
+    """Agrega registros do app em linhas diárias e insere/atualiza tabela oficial.
+
+    Retorna (inseridos, erros).
+    """
+    from datetime import datetime
+    from collections import defaultdict
+
+    if _inserir_registro is None:
+        logger.error("inserir_registro indisponível")
+        return 0, 0
+
+    registros = listar_registros(data_ini, data_fim)
+    if not registros:
+        return 0, 0
+
+    grupos: dict[tuple, dict] = defaultdict(dict)
+
+    for r in registros:
+        nome = r.get("nome", "").strip()
+        ts   = r.get("timestamp", "")
+        tipo = r.get("tipo", "").strip()
+        if not nome or not ts:
+            continue
+        try:
+            ts_clean = ts[:19].replace("T", " ")
+            dt = datetime.strptime(ts_clean, "%Y-%m-%d %H:%M:%S")
+        except Exception:
+            continue
+
+        key      = (nome, dt.strftime("%Y-%m-%d"))
+        hora_str = dt.strftime("%H:%M")
+
+        col = _TIPO_PARA_CAMPO.get(tipo)
+        if col:
+            grupos[key][col] = hora_str
+        elif tipo in _TIPOS_OBSERVACAO:
+            obs = grupos[key].get("observacao", "")
+            grupos[key]["observacao"] = (obs + " " + tipo).strip() if obs else tipo
+
+    inseridos = erros = 0
+    with get_connection() as conn:
+        for (nome, data), campos in grupos.items():
+            dados = {"nome": nome, "data": data}
+            dados.update(campos)
+            try:
+                ok = _inserir_registro(conn, dados)
+                if ok:
+                    inseridos += 1
+                else:
+                    erros += 1
+            except Exception as e:
+                logger.warning("sincronizar_ponto %s %s: %s", nome, data, e)
+                erros += 1
+
+    return inseridos, erros
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # UI
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -215,6 +291,19 @@ def aba_registros_app() -> None:
             filtro_nome = st.text_input("Funcionário", key="rap_nome", placeholder="Buscar...")
 
         registros = listar_registros(str(d_ini), str(d_fim), filtro_maq, filtro_nome.strip())
+
+        col_sync, _ = st.columns([1, 3])
+        with col_sync:
+            if st.button("🔄 Sincronizar com Ponto Oficial", key="rap_sync",
+                         type="primary", use_container_width=True):
+                with st.spinner("Sincronizando..."):
+                    ins, errs = sincronizar_para_ponto_oficial(str(d_ini), str(d_fim))
+                if ins == 0 and errs == 0:
+                    st.info("Nenhum registro no período para sincronizar.")
+                elif errs == 0:
+                    st.success(f"✅ {ins} dia(s) sincronizado(s) com o ponto oficial.")
+                else:
+                    st.warning(f"⚠️ {ins} sincronizados, {errs} erros.")
 
         if not registros:
             st.info("Nenhum registro no período. Use a aba **Google Sheets** para importar da planilha.")
@@ -304,6 +393,12 @@ def aba_registros_app() -> None:
                         st.warning("Planilha vazia ou sem registros válidos (coluna 'id' obrigatória).")
                     else:
                         st.success(f"✅ {ins} importados, {dup} já existiam.")
+                        if ins > 0:
+                            s_ins, s_err = sincronizar_para_ponto_oficial(
+                                str(date.today() - timedelta(days=90)), str(date.today())
+                            )
+                            if s_ins:
+                                st.info(f"🔄 {s_ins} dia(s) sincronizados com o ponto oficial.")
                         st.rerun()
 
         st.divider()
