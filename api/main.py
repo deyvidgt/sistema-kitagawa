@@ -207,6 +207,20 @@ def health(_: str = Depends(_verify_api_key)):
     return {"status": "ok", "version": "1.0.0", "schema": versao}
 
 
+@app.get("/funcionarios/ativos", tags=["Funcionários"])
+def funcionarios_ativos() -> dict:
+    """Lista nomes dos funcionários ativos — endpoint público para o app de ponto."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT nome FROM funcionarios
+            WHERE COALESCE(status, 'ativo') NOT IN ('DEMITIDO', 'INATIVO')
+            ORDER BY nome
+            """
+        ).fetchall()
+    return {"ok": True, "funcionarios": [r[0] for r in rows if r[0]]}
+
+
 @app.get("/funcionarios", tags=["Funcionários"])
 def listar_funcionarios(_: str = Depends(_verify_api_key)) -> List[dict]:
     """Lista funcionários ativos com dados básicos."""
