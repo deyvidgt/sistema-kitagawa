@@ -1190,6 +1190,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.5: Transporte de trabalhadores rurais NR-31 ────
             migrar_para_4_5(conn)
 
+            # ── Migração 4.6: Pesquisa de Clima Organizacional + NPS ─────
+            migrar_para_4_6(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2019,6 +2022,56 @@ def migrar_para_4_5(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_transp_viagem_veiculo ON transporte_viagens(veiculo_id)")
     _salvar_versao(conn, "4.5")
     logger.info("✓ Migração 4.5 concluída (transporte NR-31).")
+
+
+def migrar_para_4_6(conn: sqlite3.Connection) -> None:
+    """Cria tabelas para Pesquisa de Clima Organizacional + NPS."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.6"):
+        return
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS pesquisa_clima (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            titulo       TEXT NOT NULL,
+            descricao    TEXT DEFAULT '',
+            tipo         TEXT NOT NULL DEFAULT 'nps_clima',
+            data_inicio  TEXT NOT NULL,
+            data_fim     TEXT NOT NULL,
+            status       TEXT NOT NULL DEFAULT 'rascunho',
+            criado_em    TEXT DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS pesquisa_questoes (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            pesquisa_id INTEGER NOT NULL,
+            texto       TEXT NOT NULL,
+            tipo        TEXT NOT NULL DEFAULT 'escala5',
+            opcoes_json TEXT DEFAULT '[]',
+            obrigatoria INTEGER DEFAULT 1,
+            ordem       INTEGER DEFAULT 1,
+            FOREIGN KEY (pesquisa_id) REFERENCES pesquisa_clima(id)
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS pesquisa_respostas (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            pesquisa_id INTEGER NOT NULL,
+            questao_id  INTEGER NOT NULL,
+            respondente TEXT NOT NULL,
+            resposta    TEXT NOT NULL DEFAULT '',
+            criado_em   TEXT DEFAULT (datetime('now','localtime')),
+            UNIQUE (questao_id, respondente),
+            FOREIGN KEY (pesquisa_id) REFERENCES pesquisa_clima(id),
+            FOREIGN KEY (questao_id) REFERENCES pesquisa_questoes(id)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pesq_resp_pesquisa ON pesquisa_respostas(pesquisa_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pesq_resp_questao  ON pesquisa_respostas(questao_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pesq_questao_pid   ON pesquisa_questoes(pesquisa_id)")
+    _salvar_versao(conn, "4.6")
+    logger.info("✓ Migração 4.6 concluída (pesquisa_clima, pesquisa_questoes, pesquisa_respostas).")
 
 
 def migrar_para_4_4(conn: sqlite3.Connection) -> None:

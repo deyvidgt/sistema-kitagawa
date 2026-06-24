@@ -1,5 +1,56 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.19 (2026-06-23)
+### Adicionado
+- **e-Social S-1200** (`utils/esocial.py`): novo evento XML de remuneração mensal; estrutura `evtRemun/v01_00/ideEstab/ideVinculo/dmDev/infoPerApur/infoIRRF`; nova aba `tab_rem` na UI; download direto por funcionário/competência
+- **CAT → e-Social**: botão "🏛️ XML S-2210 (e-Social)" no histórico de CAT navega para aba e-Social via `st.session_state["_navegar_para_aba"]`
+- **Chatbot RH — 2 novas ferramentas**: `query_ocorrencias` (tipo/gravidade/data/status/descrição) e `query_epi` (JOIN `entrega_epi`+`epis`, destaca vencidos por `data_validade < hoje`)
+- **Export Burnout + Retenção**: botões Excel/CSV/PDF adicionados em `burnout_detector.py` e `retencao_proativa.py`
+- **Sidebar — badge aprovações pendentes**: contagem em azul HTML ao lado do item "Aprovações" atualizada a cada renderização
+- **Sidebar — seção "🕐 Recentes"**: até 5 funcionários visitados recentemente (LIFO via `_func_recentes`); clique em "📁" na listagem registra o nome
+- **Dashboard drill-down KPIs**: 6 botões `→ [Aba]` abaixo dos KPIs em `_kpis_dia()` navegam diretamente para Funcionários/Escala/Férias/Atestados/Banco de Horas/Folha Mensal
+- **Transporte Rural** (`utils/transporte_nr31.py`): controle de frota NR-31 art. 28 — cadastro de veículos com vistoria obrigatória (6 meses), registro de viagens com multiselect de passageiros (validação de capacidade), semáforo de compliance; `alertas_vistoria_vencendo()` integrado ao dashboard
+- **Organograma — download PNG**: botão "⬇️ Baixar PNG" via `fig.to_image("png", width=1400, height=700, scale=2)`
+- **Alertas dashboard**: alerta EPI vencendo (CRÍTICA ≤30d, ALTA ≤90d) + alerta vistoria de veículo vencendo integrados ao `dashboard_alertas.py`
+
+### Técnico
+- **Migração 4.5**: tabelas `transporte_veiculos` (placa UNIQUE, tipo, capacidade, motorista, vistoria) + `transporte_viagens` (passageiros JSON, km_inicial/final, FK veículo) + 2 índices; `config.py` → `MIGRATION_VERSION = "4.5"`
+- Menu: rota "Transporte Rural" em SST / Compliance; `menu_ordem.json` atualizado
+- Baseline: **4796 passando, 0 falhas** (+68 vs versão anterior)
+
+---
+
+## 2026.18 (2026-06-22)
+### Qualidade de código — classes PDF
+- 9 classes PDF extraídas de dentro de funções para nível de módulo (regra: nunca definir classes dentro de funções):
+  - `cursos_nr.py`: `_PDF` → `_CursosNrHistoricoPDF`
+  - `escala_pdf.py`: `EscalaConsolidada` → `_EscalaConsolidadaPDF` (`n_funcs`, `ultimo_dia`)
+  - `export_utils.py`: `_PDF` → `_ExportTabelaPDF` (`titulo`, `subtitulo`)
+  - `exportacao_pdf.py`: `PDF` → `_ConsolidadoPDF` (`has_logo`, `logo_path`, `nome_mes`, `ano`)
+  - `ocorrencias_pdf.py`: `PDF` → `_TermoOcorrenciaPDF`; `Boletinho` → `_BoletinhoPDF` (`logo_path`)
+  - `ordem_servico.py`: `_PDF` → `_OrdemServicoPDF`; constantes `EMPRESA`/`CNPJ` → `_OS_EMPRESA`/`_OS_CNPJ` de módulo
+  - `relatorio_executivo.py`: `_PDF` → `_RelatorioExecutivoPDF` (`empresa`, `mes`, `ano`); `_MESES` → `_MESES_NOMES`
+  - `relatorios_espelho.py`: `_PDF` → `_EspelhoPDF`
+
+### UX sidebar
+- Botão `🏥 Saúde do Sistema` removido da seção "Ações do Sistema" (redundante com a aba dedicada no menu)
+
+### Técnico
+- Baseline: **4728 passando, 0 falhas** (inalterado)
+
+---
+
+## 2026.17 (2026-06-22)
+### Corrigido
+- **RBAC — 17 abas sem permissão**: perfil `rh_estrategico` ganhou acesso a 14 abas órfãs (QR Ponto, NR-31 Rural, Ferramentas Rastreáveis, Monitoramento de Calor, DDS, Convocação Urgente, Crachá, Importar Funcionários, Arquivo Digital, Histórico Salarial, Custo por Equipe, KPIs de RH, Retenção Proativa, Changelog); `rh_operacional` +10; `financeiro` +4; `operador` +1
+- **menu_ordem.json encoding**: arquivo reescrito em UTF-8 puro — corrige encoding duplo que exibia caracteres incorretos nos nomes acentuados (ex: `FuncionÃ¡rios` → `Funcionários`); 84 → 83 itens (QR Ponto removido do menu lateral — é sub-aba de Registrar Ponto)
+- Gerenciar Backups / Saúde do Sistema / Permissões RBAC mantidos bloqueados para perfis não-admin/gestor
+
+### Técnico
+- Baseline: **4728 passando, 0 falhas** (inalterado)
+
+---
+
 ## 2026.16 (2026-06-22)
 ### Documentação — Central de Ajuda
 - **16 novos arquivos docs/ajuda/**: Uniformes, Afastamentos, Advertencias, CAGED, CAT, PPP, Compliance_SST, NR31_Rural, Ferramentas_Rastreaveis, Monitoramento_Calor, DDS, Folha_Mensal, Tabelas_Legais, Permissoes_RBAC, Saude_do_Sistema, Changelog_Sistema
