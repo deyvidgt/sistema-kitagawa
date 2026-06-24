@@ -113,6 +113,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Permissões RBAC",          "shield-lock"),
     # ── Módulos previamente órfãos ────────────────────────────────────────────
     ("QR Ponto",                 "qr-code"),
+    ("Ponto App Móvel",          "phone"),
     ("Retenção Proativa",        "heart-arrow"),
     ("Custo por Equipe",         "currency-dollar"),
     ("KPIs de RH",               "speedometer2"),
@@ -222,6 +223,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Ajuda":                     "Sistema",
     # ── Módulos previamente órfãos ────────────────────────────────────────────
     "QR Ponto":                  "Ponto & Escala",
+    "Ponto App Móvel":           "Ponto & Escala",
     "Retenção Proativa":         "RH Estratégico",
     "Custo por Equipe":          "Relatórios & Análises",
     "KPIs de RH":                "Relatórios & Análises",

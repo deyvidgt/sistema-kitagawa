@@ -70,9 +70,9 @@ _CORS_ORIGINS = [o.strip() for o in os.environ.get("KITAGAWA_CORS_ORIGINS", "").
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_CORS_ORIGINS or ["*"],
-    allow_credentials=bool(_CORS_ORIGINS),   # credentials only when origins are explicit
-    allow_methods=["GET"],
-    allow_headers=["X-API-Key"],
+    allow_credentials=bool(_CORS_ORIGINS),
+    allow_methods=["GET", "POST"],
+    allow_headers=["X-API-Key", "Content-Type"],
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -219,6 +219,41 @@ def funcionarios_ativos() -> dict:
             """
         ).fetchall()
     return {"ok": True, "funcionarios": [r[0] for r in rows if r[0]]}
+
+
+@app.post("/ponto", tags=["Ponto"])
+async def registrar_ponto_app(request: Request) -> dict:
+    """Recebe registro de ponto do app móvel (sem autenticação — rede local interna)."""
+    try:
+        dados = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="JSON inválido.")
+
+    uid   = str(dados.get("id", "")).strip()
+    nome  = str(dados.get("nome", "")).strip()
+    tipo  = str(dados.get("tipo", "")).strip()
+    ts    = str(dados.get("timestamp", "")).strip()
+
+    if not uid or not nome or not tipo or not ts:
+        raise HTTPException(status_code=422, detail="Campos obrigatórios: id, nome, tipo, timestamp.")
+
+    prop      = str(dados.get("propriedade", "")).strip()
+    servico   = str(dados.get("servico", "")).strip()
+    maquina   = str(dados.get("maquina", "")).strip()
+    frente    = str(dados.get("frente", "")).strip()
+    horimetro = str(dados.get("horimetro", "")).strip()
+
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO registros_app
+                (id, nome, tipo, timestamp, propriedade, servico, maquina, frente, horimetro)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (uid, nome, tipo, ts, prop, servico, maquina, frente, horimetro),
+        )
+
+    return {"ok": True, "id": uid}
 
 
 @app.get("/funcionarios", tags=["Funcionários"])

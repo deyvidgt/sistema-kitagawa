@@ -1193,6 +1193,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.6: Pesquisa de Clima Organizacional + NPS ─────
             migrar_para_4_6(conn)
 
+            # ── Migração 4.7: Registros app móvel + horímetro ────────────
+            migrar_para_4_7(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2072,6 +2075,34 @@ def migrar_para_4_6(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_pesq_questao_pid   ON pesquisa_questoes(pesquisa_id)")
     _salvar_versao(conn, "4.6")
     logger.info("✓ Migração 4.6 concluída (pesquisa_clima, pesquisa_questoes, pesquisa_respostas).")
+
+
+def migrar_para_4_7(conn: sqlite3.Connection) -> None:
+    """Cria tabela registros_app — ponto + leituras de máquina/horímetro enviados pelo app móvel."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.7"):
+        return
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS registros_app (
+            id          TEXT PRIMARY KEY,
+            nome        TEXT NOT NULL,
+            tipo        TEXT NOT NULL,
+            timestamp   TEXT NOT NULL,
+            propriedade TEXT DEFAULT '',
+            servico     TEXT DEFAULT '',
+            maquina     TEXT DEFAULT '',
+            frente      TEXT DEFAULT '',
+            horimetro   TEXT DEFAULT '',
+            origem      TEXT DEFAULT 'app',
+            recebido_em TEXT DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_regapp_nome      ON registros_app(nome)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_regapp_timestamp ON registros_app(timestamp)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_regapp_maquina   ON registros_app(maquina)")
+    _salvar_versao(conn, "4.7")
+    logger.info("✓ Migração 4.7 concluída (registros_app — ponto móvel + horímetro).")
 
 
 def migrar_para_4_4(conn: sqlite3.Connection) -> None:

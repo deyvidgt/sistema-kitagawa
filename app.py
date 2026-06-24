@@ -1548,6 +1548,7 @@ def main():
         # ── Abas sempre necessárias (carregadas no boot) ──────────────────
         "Início":                  aba_home_v2,
         "Registrar Ponto":         aba_registro,
+        "Ponto App Móvel":         _lazy("registros_app", "aba_registros_app"),
         "Dashboard":               aba_dashboard,
         "Alertas":                 aba_alertas,
         "Relatórios de Ponto":     aba_relatorios,
