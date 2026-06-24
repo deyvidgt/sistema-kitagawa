@@ -347,19 +347,68 @@ def sincronizar_para_ponto_oficial(data_ini: str, data_fim: str) -> tuple[int, i
 # AUTO-SYNC (chamado pelo app.py a cada página)
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _push_funcionarios_para_gas() -> None:
+    """Envia lista de funcionários ativos para a aba Funcionarios do Sheets via GAS."""
+    gas_url = _ler_config(_SHEETS_GAS_URL_KEY, _GAS_URL_PADRAO)
+    if not gas_url:
+        return
+    import urllib.request, json as _json
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT nome FROM funcionarios WHERE status='Ativo' ORDER BY nome"
+            ).fetchall()
+        nomes = [r[0] for r in rows if r[0]]
+        if not nomes:
+            return
+        payload = _json.dumps({"acao": "sincronizar_funcionarios", "funcionarios": nomes}).encode("utf-8")
+        req = urllib.request.Request(
+            gas_url, data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        urllib.request.urlopen(req, timeout=15)
+        logger.info("_push_funcionarios_para_gas: %d funcionários enviados", len(nomes))
+    except Exception as e:
+        logger.warning("_push_funcionarios_para_gas: %s", e)
+
+
 def auto_sincronizar_sheets() -> None:
-    """Importa planilha e sincroniza ponto oficial. TTL 1h via cache do chamador."""
+    """Importa planilha, sincroniza ponto oficial e banco de horas. TTL 1h via cache do chamador."""
     csv_url = _ler_config(_SHEETS_CSV_URL_KEY, _CSV_URL_PADRAO)
     if not csv_url:
         return
     from datetime import datetime, date, timedelta
     agora = datetime.now().strftime("%d/%m/%Y %H:%M")
     try:
+        # 1. Push funcionários ativos → Sheets (para o app sempre ter lista atualizada)
+        _push_funcionarios_para_gas()
+
+        # 2. Importa batidas da planilha → registros_app
         ins, _ = importar_do_sheets(csv_url)
+
+        # 3. Agrega batidas → registros oficial (horas calculadas)
+        sincronizar_para_ponto_oficial(
+            str(date.today() - timedelta(days=90)), str(date.today())
+        )
+
+        # 4. Lança horas extras no banco de horas do mês atual e anterior
+        try:
+            from utils.banco_horas import importar_extras_todos_funcionarios
+        except ImportError:
+            try:
+                from banco_horas import importar_extras_todos_funcionarios
+            except ImportError:
+                importar_extras_todos_funcionarios = None
+        if importar_extras_todos_funcionarios:
+            hoje = date.today()
+            importar_extras_todos_funcionarios(hoje.month, hoje.year)
+            if hoje.month > 1:
+                importar_extras_todos_funcionarios(hoje.month - 1, hoje.year)
+            else:
+                importar_extras_todos_funcionarios(12, hoje.year - 1)
+
         if ins > 0:
-            sincronizar_para_ponto_oficial(
-                str(date.today() - timedelta(days=90)), str(date.today())
-            )
             logger.info("auto_sincronizar_sheets: %d novos registros sincronizados", ins)
     except Exception as e:
         logger.warning("auto_sincronizar_sheets: %s", e)

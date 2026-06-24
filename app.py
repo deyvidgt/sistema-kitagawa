@@ -1525,12 +1525,6 @@ def main():
             else:
                 st.caption("🕐 Sync automática: a cada 1 hora")
 
-            if st.button("🔌 Diagnosticar Google", use_container_width=True,
-                         key="btn_diag_google",
-                         help="Testa conexão e mostra colunas, nomes e erros detalhados"):
-                from utils.automacao_google import testar_conexao_google_forms
-                testar_conexao_google_forms()
-
             if st.button("📱 Sincronizar App de Ponto", use_container_width=True,
                          key="btn_sync_app_ponto",
                          help="Importa planilha do app e sincroniza ponto oficial"):
