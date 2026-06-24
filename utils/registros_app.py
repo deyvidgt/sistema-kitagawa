@@ -270,11 +270,57 @@ def sincronizar_para_ponto_oficial(data_ini: str, data_fim: str) -> tuple[int, i
             obs = grupos[key].get("observacao", "")
             grupos[key]["observacao"] = (obs + " " + tipo).strip() if obs else tipo
 
+    # Carrega escala dos funcionários uma vez
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT nome, tipo_escala, data_admissao FROM funcionarios"
+            ).fetchall()
+        escala_map = {r[0]: (r[1] or "5x2", r[2]) for r in rows}
+    except Exception:
+        escala_map = {}
+
+    try:
+        from utils.calculos import calcular_detalhes_kitagawa
+    except ImportError:
+        try:
+            from calculos import calcular_detalhes_kitagawa
+        except ImportError:
+            calcular_detalhes_kitagawa = None
+
     inseridos = erros = 0
     with get_connection() as conn:
-        for (nome, data), campos in grupos.items():
-            dados = {"nome": nome, "data": data}
+        for (nome, data_str), campos in grupos.items():
+            dados = {"nome": nome, "data": data_str}
             dados.update(campos)
+
+            # Calcula horas se entrada e saída presentes
+            if calcular_detalhes_kitagawa and campos.get("entrada") and campos.get("saida"):
+                try:
+                    from datetime import date as _date, time as _time
+                    def _parse_time(s):
+                        h, m = map(int, s.split(":"))
+                        return _time(h, m)
+                    dt = _date.fromisoformat(data_str)
+                    tipo_esc, admissao = escala_map.get(nome, ("5x2", None))
+                    dt_adm = _date.fromisoformat(admissao[:10]) if admissao else None
+                    res = calcular_detalhes_kitagawa(
+                        data=dt,
+                        h_ent=_parse_time(campos["entrada"]),
+                        h_sai=_parse_time(campos["saida"]),
+                        h_alm_sai=_parse_time(campos["almoco_ida"])     if campos.get("almoco_ida")     else None,
+                        h_alm_ret=_parse_time(campos["almoco_retorno"]) if campos.get("almoco_retorno") else None,
+                        tipo_escala=tipo_esc,
+                        data_inicio_escala=dt_adm,
+                    )
+                    dados["normal"]           = res.get("h_normal", 0)
+                    dados["extra_50"]         = res.get("h_extra_50", 0)
+                    dados["extra_100"]        = res.get("h_extra_100", 0)
+                    dados["adicional_noturno"]= res.get("adicional_noturno", 0)
+                    dados["total_horas"]      = res.get("total_liquido", 0)
+                except Exception as e:
+                    logger.warning("calcular_horas %s %s: %s", nome, data_str, e)
+
             try:
                 ok = _inserir_registro(conn, dados)
                 if ok:
@@ -282,7 +328,7 @@ def sincronizar_para_ponto_oficial(data_ini: str, data_fim: str) -> tuple[int, i
                 else:
                     erros += 1
             except Exception as e:
-                logger.warning("sincronizar_ponto %s %s: %s", nome, data, e)
+                logger.warning("sincronizar_ponto %s %s: %s", nome, data_str, e)
                 erros += 1
 
     return inseridos, erros
