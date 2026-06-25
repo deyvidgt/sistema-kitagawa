@@ -665,6 +665,30 @@ def processar_folha_ponto(
         resultado["erros"].append(erro_msg)
         logger.error(erro_msg, exc_info=True)
 
+    # Grava log do processamento (tabela exclusiva do OCR)
+    try:
+        from utils.db import get_connection as _gc
+        nome_arquivo = os.path.basename(image_path) if image_path else "desconhecido"
+        status_log = "sucesso" if resultado["sucesso"] else "erro"
+        erro_msg_log = resultado["erros"][0] if resultado["erros"] else None
+        with _gc() as _conn:
+            _conn.execute(
+                """
+                INSERT INTO logs_processamento
+                    (nome_arquivo, funcionario, registros_extraidos, status, mensagem_erro)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    nome_arquivo,
+                    nome_funcionario,
+                    resultado["registros_extraidos"],
+                    status_log,
+                    erro_msg_log,
+                ),
+            )
+    except Exception as _log_err:
+        logger.warning("Falha ao gravar log OCR: %s", _log_err)
+
     return resultado
 
 

@@ -324,13 +324,29 @@ def interface_streamlit_ocr():
     with tab2:
         st.write("### 📊 Últimos Processamentos OCR")
 
-        # Aqui você pode adicionar uma tabela de log dos processamentos
-        st.info("💡 Funcionalidade de histórico em desenvolvimento")
-
-        # Exemplo de como seria:
-        # df_logs = pd.read_sql("SELECT * FROM logs_processamento ORDER BY data DESC LIMIT 50", conn)
-        # if not df_logs.empty:
-        #     st.dataframe(df_logs, use_container_width=True)
+        try:
+            with get_connection() as _conn:
+                df_logs = pd.read_sql(
+                    """
+                    SELECT
+                        data_processamento AS "Data/Hora",
+                        funcionario       AS "Funcionário",
+                        nome_arquivo      AS "Arquivo",
+                        registros_extraidos AS "Extraídos",
+                        status            AS "Status",
+                        mensagem_erro     AS "Erro"
+                    FROM logs_processamento
+                    ORDER BY data_processamento DESC
+                    LIMIT 100
+                    """,
+                    _conn,
+                )
+            if df_logs.empty:
+                st.info("Nenhum processamento registrado ainda.")
+            else:
+                st.dataframe(df_logs, use_container_width=True, hide_index=True)
+        except Exception as _e:
+            st.warning(f"Histórico indisponível: {_e}")
 
 
 def processar_lote_imagens(pasta_imagens, nome_funcionario, conn):
