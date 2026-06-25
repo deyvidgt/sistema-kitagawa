@@ -514,60 +514,46 @@ def processar_qr_se_presente() -> bool:
     cor   = CORES_BATIDA.get(dados["tipo"], "#27ae60")
 
     if sucesso:
-        # FEATURE 4: botão de selfie opcional após confirmação
         import base64 as _b64
         nome_b64 = _b64.urlsafe_b64encode(dados["nome"].encode()).decode().rstrip("=")
         ip_local = _ip_local()
         url_hist = f"http://{ip_local}:{PORTA_STREAMLIT}/?historico={nome_b64}"
 
-        st.markdown(f"""
-        <div style='text-align:center;padding:2.5rem 1.5rem;font-family:sans-serif;
-                    background:linear-gradient(160deg,{cor}12,{cor}04);min-height:100vh'>
-          <div style='font-size:5rem'>{icone}</div>
-          <div style='display:inline-block;background:{cor};color:white;border-radius:50px;
-                      padding:.35rem 1.4rem;font-size:.9rem;font-weight:600;margin:.75rem 0'>
-            {label}
-          </div>
-          <h2 style='color:#2c3e50;margin:.5rem 0;font-size:1.6rem'>{dados["nome"].title()}</h2>
-          <p style='font-size:3rem;font-weight:700;color:{cor};margin:.25rem 0;
-                    letter-spacing:2px'>{hora_atual}</p>
-          <p style='color:#95a5a6;font-size:.9rem'>{data_atual}</p>
-          <div style='margin-top:1.5rem;padding:1rem;background:white;border-radius:12px;
-                      border:1px solid {cor}33;display:inline-block;min-width:200px'>
-            <p style='color:#27ae60;font-size:.85rem;margin:0'>✅ Ponto registrado com sucesso</p>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        # ── FEATURE 4: Captura de selfie (opcional) ──────────────────────
-        with st.expander("📸 Registrar selfie de presença (opcional)", expanded=False):
-            st.caption("A foto fica salva junto com o registro — prova de presença física.")
-            foto = st.camera_input("Tire uma selfie", key="qr_selfie")
-            if foto is not None:
-                try:
-                    from utils.db import get_connection
-                    foto_bytes = foto.getvalue()
-                    with get_connection() as conn:
-                        conn.execute(
-                            "UPDATE registros SET observacao=? WHERE nome=? AND data=?",
-                            (f"via QR Ponto | selfie:{len(foto_bytes)}bytes",
-                             dados["nome"], date.today().isoformat())
-                        )
-                    st.success("📸 Selfie registrada!")
-                except Exception as e:
-                    st.caption(f"Não foi possível salvar a selfie: {e}")
-
-        st.markdown(
-            f"<p style='text-align:center;margin-top:1rem'>"
-            f"<a href='{url_hist}' style='color:#3498db;font-size:.85rem'>"
-            f"Ver meu histórico de ponto deste mês</a></p>",
-            unsafe_allow_html=True
-        )
-        st.markdown(
-            "<p style='text-align:center;color:#ccc;font-size:.75rem;margin-top:1rem'>"
-            "Sistema Kitagawa — pode fechar esta página</p>",
-            unsafe_allow_html=True
-        )
+        _stcv1.html(f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+          <style>
+            body{{margin:0;font-family:sans-serif;background:linear-gradient(160deg,{cor}12,{cor}04);
+                  min-height:100vh;display:flex;flex-direction:column;align-items:center;
+                  justify-content:center;padding:2rem 1.5rem;box-sizing:border-box;text-align:center}}
+            .icone{{font-size:5rem;margin-bottom:.5rem}}
+            .badge{{display:inline-block;background:{cor};color:white;border-radius:50px;
+                    padding:.35rem 1.4rem;font-size:.9rem;font-weight:600;margin:.75rem 0}}
+            h2{{color:#2c3e50;margin:.5rem 0;font-size:1.6rem}}
+            .hora{{font-size:3rem;font-weight:700;color:{cor};margin:.25rem 0;letter-spacing:2px}}
+            .data{{color:#95a5a6;font-size:.9rem}}
+            .card{{margin-top:1.5rem;padding:1rem;background:white;border-radius:12px;
+                   border:1px solid {cor}33;min-width:200px}}
+            .ok{{color:#27ae60;font-size:.85rem;margin:0}}
+            .hist{{display:block;margin-top:1.5rem;color:#3498db;font-size:.85rem;text-decoration:none}}
+            .footer{{margin-top:1rem;color:#ccc;font-size:.75rem}}
+          </style>
+        </head>
+        <body>
+          <div class="icone">{icone}</div>
+          <div class="badge">{label}</div>
+          <h2>{dados["nome"].title()}</h2>
+          <p class="hora">{hora_atual}</p>
+          <p class="data">{data_atual}</p>
+          <div class="card"><p class="ok">✅ Ponto registrado com sucesso</p></div>
+          <a class="hist" href="{url_hist}">Ver meu histórico de ponto deste mês</a>
+          <p class="footer">Sistema Kitagawa — pode fechar esta página</p>
+        </body>
+        </html>
+        """, height=520, scrolling=False)
     else:
         st.markdown(f"""
         <div style='text-align:center;padding:3rem 1rem;font-family:sans-serif'>
