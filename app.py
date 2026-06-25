@@ -48,6 +48,13 @@ import random
 import logging
 import warnings
 
+warnings.filterwarnings(
+    "ignore",
+    message=r"`sklearn\.utils\.parallel\.delayed` should be used with",
+    category=UserWarning,
+    module=r"sklearn\.utils\.parallel",
+)
+
 
 class _SuppressWinError10054(logging.Filter):
     """Suprime ConnectionResetError WinError 10054 — ruído do asyncio no Windows."""
