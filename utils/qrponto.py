@@ -732,23 +732,47 @@ def aba_qr_ponto() -> None:
                 </div>
                 """, unsafe_allow_html=True)
 
-                if restam > 60:
-                    pct = restam / VALIDADE_SEGUNDOS
-                    cor_t = "#27ae60" if pct > 0.5 else ("#e67e22" if pct > 0.25 else "#c0392b")
-                    st.markdown(
-                        f"<p style='color:{cor_t};font-size:1.5rem;font-weight:700;"
-                        f"text-align:center;margin:0'>⏱️ {m:02d}:{s:02d}</p>"
-                        f"<p style='text-align:center;color:#aaa;font-size:.8rem'>"
-                        f"Validade restante</p>",
-                        unsafe_allow_html=True
-                    )
-                elif restam > 0:
-                    st.warning(f"⚠️ Expira em {restam}s")
-                else:
+                expira_em_ts = int(gerado_em + VALIDADE_SEGUNDOS)
+                _stcv1.html(f"""
+                <div id="qr_timer" style="text-align:center;padding:.5rem 0">
+                  <p id="qr_t_val" style="font-size:1.5rem;font-weight:700;margin:0;color:#27ae60">⏱️ --:--</p>
+                  <p style="color:#aaa;font-size:.8rem;margin:.25rem 0 0">Validade restante</p>
+                  <p id="qr_t_exp" style="color:#c0392b;font-size:.85rem;display:none;margin:.5rem 0 0">
+                    ⌛ Expirado — gere um novo.
+                  </p>
+                </div>
+                <script>
+                (function(){{
+                  var expira = {expira_em_ts};
+                  var el = document.getElementById("qr_t_val");
+                  var exp = document.getElementById("qr_t_exp");
+                  function tick(){{
+                    var restam = Math.max(0, expira - Math.floor(Date.now()/1000));
+                    var m = Math.floor(restam/60), s = restam%60;
+                    var mm = String(m).padStart(2,"0"), ss = String(s).padStart(2,"0");
+                    if(restam > 60){{
+                      var pct = restam/{VALIDADE_SEGUNDOS};
+                      el.style.color = pct>0.5?"#27ae60":(pct>0.25?"#e67e22":"#c0392b");
+                      el.textContent = "⏱️ "+mm+":"+ss;
+                    }} else if(restam > 0){{
+                      el.style.color = "#e67e22";
+                      el.textContent = "⚠️ Expira em "+restam+"s";
+                    }} else {{
+                      el.style.display = "none";
+                      exp.style.display = "block";
+                    }}
+                  }}
+                  tick();
+                  setInterval(tick, 1000);
+                }})();
+                </script>
+                """, height=90, scrolling=False)
+
+                if restam <= 0:
                     st.error("⌛ Expirado — gere um novo.")
                     st.session_state.pop("qr_token_atual", None)
 
-                st.caption(f"🌐 `{ip_atual}:{PORTA_STREAMLIT}`")
+                st.caption(f"🌐 `{ip_atual}:{PORTA_API}`")
 
     # ── TAB 2: Toda a Equipe ─────────────────────────────────────────────────
     with tab_lote:
