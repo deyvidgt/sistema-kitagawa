@@ -1196,6 +1196,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.7: Registros app móvel + horímetro ────────────
             migrar_para_4_7(conn)
 
+            # ── Migração 4.8: garantir entrega_epi + solicitacoes_aprovacao ──
+            migrar_para_4_8(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2103,6 +2106,61 @@ def migrar_para_4_7(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_regapp_maquina   ON registros_app(maquina)")
     _salvar_versao(conn, "4.7")
     logger.info("✓ Migração 4.7 concluída (registros_app — ponto móvel + horímetro).")
+
+
+def migrar_para_4_8(conn: sqlite3.Connection) -> None:
+    """Garante entrega_epi e solicitacoes_aprovacao no schema.
+
+    Ambas foram criadas em migrações 3.x mas podem estar ausentes em bancos
+    implantados no cloud onde o DB commitado já tinha schema >= 3.x sem passar
+    pelo caminho de criação dessas tabelas.
+    """
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.8"):
+        return
+
+    # ── entrega_epi (criada originalmente por epi_db._criar_tabelas) ──────
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS entrega_epi (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            funcionario    TEXT    NOT NULL,
+            epi_id         INTEGER NOT NULL,
+            tamanho        TEXT    DEFAULT '',
+            quantidade     INTEGER DEFAULT 1,
+            data_entrega   TEXT    NOT NULL,
+            data_validade  TEXT    DEFAULT '',
+            devolvido      INTEGER DEFAULT 0,
+            data_devolucao TEXT    DEFAULT '',
+            motivo_troca   TEXT    DEFAULT '',
+            responsavel    TEXT    DEFAULT '',
+            observacao     TEXT    DEFAULT '',
+            created_at     TEXT    DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (epi_id) REFERENCES epis(id)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_entrega_func ON entrega_epi (funcionario)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_entrega_epi  ON entrega_epi (epi_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_entrega_data ON entrega_epi (data_entrega)")
+
+    # ── solicitacoes_aprovacao (criada originalmente em migrar_para_3_9) ──
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS solicitacoes_aprovacao (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            tipo         TEXT    NOT NULL,
+            funcionario  TEXT    NOT NULL,
+            gestor       TEXT    DEFAULT '',
+            dados_json   TEXT    DEFAULT '{}',
+            status       TEXT    NOT NULL DEFAULT 'pendente',
+            criado_em    TEXT    DEFAULT (datetime('now','localtime')),
+            resolvido_em TEXT
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_aprov_status     ON solicitacoes_aprovacao (status)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_aprov_funcionario ON solicitacoes_aprovacao (funcionario)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_aprov_gestor      ON solicitacoes_aprovacao (gestor)")
+
+    _salvar_versao(conn, "4.8")
+    logger.info("✓ Migração 4.8 concluída (entrega_epi + solicitacoes_aprovacao garantidas).")
 
 
 def migrar_para_4_4(conn: sqlite3.Connection) -> None:
