@@ -194,6 +194,12 @@ def _fmt_date(d: Optional[str]) -> Optional[str]:
 # ENDPOINTS
 # ─────────────────────────────────────────────────────────────────────────────
 
+@app.get("/ping", tags=["Sistema"])
+def ping():
+    """Verifica se a API está no ar — sem autenticação."""
+    return {"ok": True}
+
+
 @app.get("/health", tags=["Sistema"])
 def health(_: str = Depends(_verify_api_key)):
     """Verifica status da API e versão do schema."""

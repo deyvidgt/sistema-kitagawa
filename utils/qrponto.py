@@ -422,13 +422,12 @@ def _ip_local() -> str:
 
 
 def _api_disponivel(ip: str) -> bool:
-    """Verifica se FastAPI está respondendo na porta 8001."""
+    """Confirma que nosso FastAPI está servindo /ping (não apenas porta aberta)."""
     try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(0.5)
-        resultado = s.connect_ex((ip, PORTA_API))
-        s.close()
-        return resultado == 0
+        import urllib.request as _req
+        url = f"http://{ip}:{PORTA_API}/ping"
+        with _req.urlopen(url, timeout=1) as r:
+            return r.status == 200
     except Exception:
         return False
 
