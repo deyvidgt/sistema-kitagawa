@@ -421,8 +421,23 @@ def _ip_local() -> str:
         return "localhost"
 
 
+def _api_disponivel(ip: str) -> bool:
+    """Verifica se FastAPI está respondendo na porta 8001."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.5)
+        resultado = s.connect_ex((ip, PORTA_API))
+        s.close()
+        return resultado == 0
+    except Exception:
+        return False
+
+
 def url_batida(token: str, tipo: str) -> str:
-    return f"http://{_ip_local()}:{PORTA_API}/qr?token={token}&tipo={tipo}"
+    ip = _ip_local()
+    if _api_disponivel(ip):
+        return f"http://{ip}:{PORTA_API}/qr?token={token}&tipo={tipo}"
+    return f"http://{ip}:{PORTA_STREAMLIT}/?qr={token}&tipo={tipo}"
 
 
 def _qr_html(url: str, cor: str = "#1a3a5c", tamanho: int = 240) -> str:
