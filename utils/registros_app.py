@@ -18,6 +18,14 @@ except ImportError:
     except ImportError:
         _inserir_registro = None
 
+
+def _invalidar_cache_registros() -> None:
+    try:
+        from utils.cache import invalidar
+        invalidar("registros")
+    except Exception:
+        pass
+
 logger = logging.getLogger(__name__)
 
 _SHEETS_CSV_URL_KEY = "registros_app_sheets_url"
@@ -410,6 +418,7 @@ def auto_sincronizar_sheets() -> None:
 
         if ins > 0:
             logger.info("auto_sincronizar_sheets: %d novos registros sincronizados", ins)
+            _invalidar_cache_registros()
     except Exception as e:
         logger.warning("auto_sincronizar_sheets: %s", e)
     finally:
@@ -456,8 +465,10 @@ def aba_registros_app() -> None:
                 if ins == 0 and errs == 0:
                     st.info("Nenhum registro no período para sincronizar.")
                 elif errs == 0:
+                    _invalidar_cache_registros()
                     st.success(f"✅ {ins} dia(s) sincronizado(s) com o ponto oficial.")
                 else:
+                    _invalidar_cache_registros()
                     st.warning(f"⚠️ {ins} sincronizados, {errs} erros.")
 
         if not registros:
@@ -528,6 +539,7 @@ def aba_registros_app() -> None:
                 sincronizar_para_ponto_oficial(
                     str(date.today() - timedelta(days=90)), str(date.today())
                 )
+                _invalidar_cache_registros()
                 st.success(f"✅ {ins} novos registros importados automaticamente.")
                 st.rerun()
 
@@ -557,6 +569,7 @@ def aba_registros_app() -> None:
                             str(date.today() - timedelta(days=90)), str(date.today())
                         )
                         if s_ins:
+                            _invalidar_cache_registros()
                             st.info(f"🔄 {s_ins} dia(s) sincronizados com o ponto oficial.")
                     st.rerun()
 
