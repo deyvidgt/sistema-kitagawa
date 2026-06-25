@@ -481,6 +481,105 @@ def url_batida(token: str, tipo: str) -> str:
     return f"{base}/?qr={token}&tipo={tipo}"
 
 
+def _token_consumido(token: str) -> bool:
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT usado FROM qr_tokens WHERE token=?", (token,)
+            ).fetchone()
+            return row is not None and bool(row[0])
+    except Exception:
+        return False
+
+
+@st.fragment(run_every=2)
+def _painel_qr_ativo(token: str, nome_exib: str, tipo_exib: str,
+                     gerado_em: float, ip_atual: str) -> None:
+    """Exibe QR e verifica a cada 2s se foi consumido (scan do celular)."""
+    if _token_consumido(token):
+        st.session_state.pop("qr_token_atual", None)
+        cor = CORES_BATIDA.get(tipo_exib, "#27ae60")
+        st.markdown(
+            f"<div style='text-align:center;padding:2rem 0'>"
+            f"<div style='font-size:4rem'>✅</div>"
+            f"<h3 style='color:{cor};margin:.5rem 0'>"
+            f"{LABELS_BATIDA.get(tipo_exib, tipo_exib)} registrada</h3>"
+            f"<p style='font-size:1.1rem;font-weight:600'>{nome_exib.title()}</p>"
+            f"<p style='color:#aaa;font-size:.85rem'>QR consumido — pode gerar um novo</p>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+        st.balloons()
+        time.sleep(3)
+        st.rerun(scope="app")
+        return
+
+    cor_exib = CORES_BATIDA[tipo_exib]
+    url      = url_batida(token, tipo_exib)
+    restam   = max(0, int(VALIDADE_SEGUNDOS - (time.time() - gerado_em)))
+
+    st.divider()
+    col_qr, col_info = st.columns([1, 1])
+
+    with col_qr:
+        _stcv1.html(_qr_html(url, cor=cor_exib, tamanho=260), height=360)
+
+    with col_info:
+        st.markdown(f"""
+        <div style='padding:1rem;border-radius:10px;border:1.5px solid {cor_exib}44;
+                    background:{cor_exib}08;margin-bottom:1rem'>
+          <p style='margin:0 0 .25rem;font-size:.8rem;color:#888'>Funcionário</p>
+          <p style='margin:0 0 .75rem;font-weight:700;font-size:1.1rem'>{nome_exib.title()}</p>
+          <p style='margin:0 0 .25rem;font-size:.8rem;color:#888'>Batida</p>
+          <p style='margin:0;font-size:1rem;color:{cor_exib};font-weight:600'>
+            {LABELS_BATIDA[tipo_exib]}
+          </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        expira_em_ts = int(gerado_em + VALIDADE_SEGUNDOS)
+        _stcv1.html(f"""
+        <div id="qr_timer" style="text-align:center;padding:.5rem 0">
+          <p id="qr_t_val" style="font-size:1.5rem;font-weight:700;margin:0;color:#27ae60">⏱️ --:--</p>
+          <p style="color:#aaa;font-size:.8rem;margin:.25rem 0 0">Validade restante</p>
+          <p id="qr_t_exp" style="color:#c0392b;font-size:.85rem;display:none;margin:.5rem 0 0">
+            ⌛ Expirado — gere um novo.
+          </p>
+        </div>
+        <script>
+        (function(){{
+          var expira = {expira_em_ts};
+          var el = document.getElementById("qr_t_val");
+          var exp = document.getElementById("qr_t_exp");
+          function tick(){{
+            var restam = Math.max(0, expira - Math.floor(Date.now()/1000));
+            var m = Math.floor(restam/60), s = restam%60;
+            var mm = String(m).padStart(2,"0"), ss = String(s).padStart(2,"0");
+            if(restam > 60){{
+              var pct = restam/{VALIDADE_SEGUNDOS};
+              el.style.color = pct>0.5?"#27ae60":(pct>0.25?"#e67e22":"#c0392b");
+              el.textContent = "⏱️ "+mm+":"+ss;
+            }} else if(restam > 0){{
+              el.style.color = "#e67e22";
+              el.textContent = "⚠️ Expira em "+restam+"s";
+            }} else {{
+              el.style.display = "none";
+              exp.style.display = "block";
+            }}
+          }}
+          tick();
+          setInterval(tick, 1000);
+        }})();
+        </script>
+        """, height=90, scrolling=False)
+
+        if restam <= 0:
+            st.error("⌛ Expirado — gere um novo.")
+            st.session_state.pop("qr_token_atual", None)
+
+        st.caption(f"🌐 `{ip_atual}:{PORTA_API}`")
+
+
 def _qr_html(url: str, cor: str = "#1a3a5c", tamanho: int = 240) -> str:
     """
     Gera HTML do QR Code.
@@ -758,77 +857,12 @@ def aba_qr_ponto() -> None:
             nome_exib = st.session_state.get("qr_nome_atual", nome_sel)
             tipo_exib = st.session_state.get("qr_tipo_atual", tipo_sel)
 
-            # Limpa se funcionário/tipo mudou
             if nome_exib != nome_sel or tipo_exib != tipo_sel:
                 st.session_state.pop("qr_token_atual", None)
                 st.rerun()
 
-            cor_exib  = CORES_BATIDA[tipo_exib]
-            url       = url_batida(token, tipo_exib)
             gerado_em = st.session_state.get("qr_gerado_em", time.time())
-            restam    = max(0, int(VALIDADE_SEGUNDOS - (time.time() - gerado_em)))
-            m, s      = restam // 60, restam % 60
-
-            st.divider()
-            col_qr, col_info = st.columns([1, 1])
-
-            with col_qr:
-                _stcv1.html(_qr_html(url, cor=cor_exib, tamanho=260), height=360)
-
-            with col_info:
-                st.markdown(f"""
-                <div style='padding:1rem;border-radius:10px;border:1.5px solid {cor_exib}44;
-                            background:{cor_exib}08;margin-bottom:1rem'>
-                  <p style='margin:0 0 .25rem;font-size:.8rem;color:#888'>Funcionário</p>
-                  <p style='margin:0 0 .75rem;font-weight:700;font-size:1.1rem'>{nome_exib.title()}</p>
-                  <p style='margin:0 0 .25rem;font-size:.8rem;color:#888'>Batida</p>
-                  <p style='margin:0;font-size:1rem;color:{cor_exib};font-weight:600'>
-                    {LABELS_BATIDA[tipo_exib]}
-                  </p>
-                </div>
-                """, unsafe_allow_html=True)
-
-                expira_em_ts = int(gerado_em + VALIDADE_SEGUNDOS)
-                _stcv1.html(f"""
-                <div id="qr_timer" style="text-align:center;padding:.5rem 0">
-                  <p id="qr_t_val" style="font-size:1.5rem;font-weight:700;margin:0;color:#27ae60">⏱️ --:--</p>
-                  <p style="color:#aaa;font-size:.8rem;margin:.25rem 0 0">Validade restante</p>
-                  <p id="qr_t_exp" style="color:#c0392b;font-size:.85rem;display:none;margin:.5rem 0 0">
-                    ⌛ Expirado — gere um novo.
-                  </p>
-                </div>
-                <script>
-                (function(){{
-                  var expira = {expira_em_ts};
-                  var el = document.getElementById("qr_t_val");
-                  var exp = document.getElementById("qr_t_exp");
-                  function tick(){{
-                    var restam = Math.max(0, expira - Math.floor(Date.now()/1000));
-                    var m = Math.floor(restam/60), s = restam%60;
-                    var mm = String(m).padStart(2,"0"), ss = String(s).padStart(2,"0");
-                    if(restam > 60){{
-                      var pct = restam/{VALIDADE_SEGUNDOS};
-                      el.style.color = pct>0.5?"#27ae60":(pct>0.25?"#e67e22":"#c0392b");
-                      el.textContent = "⏱️ "+mm+":"+ss;
-                    }} else if(restam > 0){{
-                      el.style.color = "#e67e22";
-                      el.textContent = "⚠️ Expira em "+restam+"s";
-                    }} else {{
-                      el.style.display = "none";
-                      exp.style.display = "block";
-                    }}
-                  }}
-                  tick();
-                  setInterval(tick, 1000);
-                }})();
-                </script>
-                """, height=90, scrolling=False)
-
-                if restam <= 0:
-                    st.error("⌛ Expirado — gere um novo.")
-                    st.session_state.pop("qr_token_atual", None)
-
-                st.caption(f"🌐 `{ip_atual}:{PORTA_API}`")
+            _painel_qr_ativo(token, nome_exib, tipo_exib, gerado_em, ip_atual)
 
     # ── TAB 2: Toda a Equipe ─────────────────────────────────────────────────
     with tab_lote:
