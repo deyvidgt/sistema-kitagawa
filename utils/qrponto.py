@@ -432,11 +432,36 @@ def _api_disponivel(ip: str) -> bool:
         return False
 
 
+def _base_url_publica() -> str:
+    """Retorna base URL acessível externamente.
+
+    No Streamlit Cloud, Host header é o domínio público (ex:
+    sistemarhkitagawa.streamlit.app) — usamos HTTPS. Em LAN, usamos
+    o IP local com porta 8501.
+    """
+    try:
+        import streamlit as _st
+        host = _st.context.headers.get("Host", "")
+        if host and not any(h in host for h in ("localhost", "127.0.0.1", "0.0.0.0")):
+            # Remove porta se presente — em cloud o Host não tem porta
+            hostname = host.split(":")[0]
+            porta_hdr = host.split(":")[1] if ":" in host else None
+            # Se parece cloud (sem porta explícita ou porta 443) → HTTPS
+            if porta_hdr is None or porta_hdr == "443":
+                return f"https://{hostname}"
+            # LAN com porta explícita → HTTP
+            return f"http://{host}"
+    except Exception:
+        pass
+    return f"http://{_ip_local()}:{PORTA_STREAMLIT}"
+
+
 def url_batida(token: str, tipo: str) -> str:
     ip = _ip_local()
     if _api_disponivel(ip):
         return f"http://{ip}:{PORTA_API}/qr?token={token}&tipo={tipo}"
-    return f"http://{ip}:{PORTA_STREAMLIT}/?qr={token}&tipo={tipo}"
+    base = _base_url_publica()
+    return f"{base}/?qr={token}&tipo={tipo}"
 
 
 def _qr_html(url: str, cor: str = "#1a3a5c", tamanho: int = 240) -> str:
