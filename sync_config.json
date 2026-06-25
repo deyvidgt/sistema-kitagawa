@@ -1,0 +1,29 @@
+{
+  "drive_folder_id": "1x2FrYDkQfpkioZiBdWDA9h706RaSIfKz",
+  "backup_path": "D:\\backup\\kitagawa",
+  "backup_interval_horas": 4,
+  "pull_interval_segundos": 60,
+  "debounce_segundos": 3,
+  "manter_backups": 10,
+  "exclude": [
+    ".sync_state.json",
+    "sync_config.json",
+    "credentials.json",
+    "token.json",
+    "__pycache__",
+    ".git",
+    ".claude",
+    "*.pyc",
+    "*.pyo",
+    "*.exe",
+    "*.db",
+    "*.db-wal",
+    "*.db-shm",
+    "kitagawa.key",
+    "kitagawa_secrets.env",
+    "python-3.12.10-amd64.exe",
+    "KITAGAWA_INSTALLER*.exe",
+    "KITAGAWA.lnk",
+    "KITAGAWA.spec"
+  ]
+}
