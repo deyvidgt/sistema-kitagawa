@@ -30,13 +30,30 @@ import logging
 import sqlite3
 import time
 import socket
-from datetime import datetime, date
+from datetime import datetime, date, timezone, timedelta
 from typing import Optional
 
 import streamlit as st
 import streamlit.components.v1 as _stcv1
 
 logger = logging.getLogger(__name__)
+
+# Brasília = UTC-3 (sem DST desde 2019)
+_TZ_BR = timezone(timedelta(hours=-3))
+
+
+def _agora_br() -> datetime:
+    """datetime atual no fuso de Brasília."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("America/Sao_Paulo"))
+    except Exception:
+        return datetime.now(_TZ_BR)
+
+
+def _hoje_br() -> date:
+    return _agora_br().date()
+
 
 MESES_PT = [
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -318,8 +335,8 @@ def registrar_batida(nome: str, tipo: str) -> tuple[bool, str]:
     Registra batida de ponto. Verifica férias, cria/atualiza registro
     e recalcula horas automaticamente ao registrar saída.
     """
-    hora_agora = datetime.now().strftime("%H:%M")
-    data_hoje  = date.today().isoformat()
+    hora_agora = _agora_br().strftime("%H:%M")
+    data_hoje  = _hoje_br().isoformat()
 
     if tipo not in TIPOS_BATIDA:
         return False, f"Tipo de batida inválido: {tipo}"
@@ -342,7 +359,7 @@ def registrar_batida(nome: str, tipo: str) -> tuple[bool, str]:
                 (nome, data_hoje)
             ).fetchone()
 
-            agora_iso = datetime.now().isoformat()
+            agora_iso = _agora_br().isoformat()
 
             if row:
                 registro_id = row[0]
@@ -534,8 +551,8 @@ def processar_qr_se_presente() -> bool:
     )
 
     dados      = validar_e_consumir(token)
-    hora_atual = datetime.now().strftime("%H:%M")
-    data_atual = date.today().strftime("%d/%m/%Y")
+    hora_atual = _agora_br().strftime("%H:%M")
+    data_atual = _hoje_br().strftime("%d/%m/%Y")
 
     if not dados:
         st.markdown(f"""
