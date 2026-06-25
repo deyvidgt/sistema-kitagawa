@@ -344,6 +344,35 @@ def iniciar_streamlit_thread(raiz: str, porta: int, endereco: str = "127.0.0.1")
     return t
 
 
+def iniciar_api_thread(raiz: str, porta: int = 8001, endereco: str = "127.0.0.1") -> None:
+    """Inicia o servidor FastAPI (QR Ponto + REST) em thread daemon."""
+    def _run_api() -> None:
+        try:
+            import uvicorn
+            api_path = os.path.join(raiz, "api", "main.py")
+            if not os.path.exists(api_path):
+                logger.warning("api/main.py não encontrado — API REST não iniciada.")
+                return
+            for _p in [raiz]:
+                if _p not in sys.path:
+                    sys.path.insert(0, _p)
+            logger.info("api: iniciando em %s:%d", endereco, porta)
+            uvicorn.run(
+                "api.main:app",
+                host=endereco,
+                port=porta,
+                log_level="warning",
+                access_log=False,
+            )
+        except ImportError:
+            logger.warning("uvicorn não instalado — API REST não iniciada.")
+        except Exception as _e:
+            logger.error("api thread: %s", _e)
+
+    t = threading.Thread(target=_run_api, daemon=True, name="api-worker")
+    t.start()
+
+
 def servidor_no_ar(porta: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(1)
@@ -935,6 +964,7 @@ def main_servidor() -> None:
 
     logger.info("servidor: iniciando em 0.0.0.0:%d", PORTA)
     iniciar_streamlit_thread(raiz, PORTA, "0.0.0.0")
+    iniciar_api_thread(raiz, 8001, "0.0.0.0")
 
     ok = aguardar_servidor(PORTA, TIMEOUT_MAX)
     if not ok:
@@ -1027,6 +1057,7 @@ def main() -> None:
     def iniciar_em_background():
         if not servidor_no_ar(PORTA):
             iniciar_streamlit_thread(raiz, PORTA, "127.0.0.1")
+            iniciar_api_thread(raiz, 8001, "0.0.0.0")
             ok = aguardar_servidor(PORTA, TIMEOUT_MAX)
             if not ok:
                 encerrar_streamlit()
