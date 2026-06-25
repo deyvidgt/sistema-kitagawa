@@ -474,24 +474,8 @@ def get_ip() -> str:
 if "boas_vindas" not in st.session_state:
     st.session_state.boas_vindas = random.choice(Config.ui.MENSAGENS_BOAS_VINDAS)
 
-# --- DARK MODE AUTOMÁTICO POR HORÁRIO ---
-# Aplica tema escuro das 18h às 6h automaticamente.
-# Só atua se o usuário ainda não escolheu um tema manualmente nesta sessão
-# (flag "_tema_manual" impede sobrescrever a preferência explícita do usuário).
 if "_tema_kitagawa" not in st.session_state:
-    try:
-        from datetime import datetime as _dt_tema
-        _hora_atual = _dt_tema.now().hour
-        _modo_noturno = _hora_atual >= 18 or _hora_atual < 6
-        st.session_state["_tema_kitagawa"] = "🌙 Escuro" if _modo_noturno else "🌞 Claro"
-        st.session_state["_tema_auto"] = True   # marcado como automático
-        logger.debug(
-            "dark mode automático: hora=%dh → tema='%s'",
-            _hora_atual, st.session_state["_tema_kitagawa"],
-        )
-    except Exception as _e_tema_auto:
-        logger.debug("dark mode automático: falhou — %s", _e_tema_auto)
-        st.session_state.setdefault("_tema_kitagawa", "🌞 Claro")
+    st.session_state["_tema_kitagawa"] = "🌞 Claro"
 
 # --- SISTEMA DE NOTIFICAÇÕES AUTOMÁTICAS ---
 # ✅ FIX: movido para dentro de main() — antes ficava no nível de módulo,
