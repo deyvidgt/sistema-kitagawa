@@ -219,14 +219,13 @@ def _tab_usuarios() -> None:
         "Após quantas horas sem interação o sistema pedirá novo login. "
         "A alteração entra em vigor ao reiniciar."
     )
-    from utils.db_config import get_configuracao as _get, set_configuracao as _set
     try:
         from config import Config as _C
         _default = int(_C.auth.SESSION_TTL_HORAS)
     except Exception:
         _default = 8
 
-    _ttl = int(_get("session_ttl_horas", default=_default))
+    _ttl = int(get_configuracao("session_ttl_horas", default=_default))
     col_v, col_b = st.columns([3, 1])
     with col_v:
         novo = st.slider(
@@ -238,7 +237,7 @@ def _tab_usuarios() -> None:
     with col_b:
         st.write("")
         if st.button("💾 Salvar", key="btn_salvar_ttl", use_container_width=True):
-            if _set("session_ttl_horas", int(novo)):
+            if set_configuracao("session_ttl_horas", int(novo)):
                 st.success(f"✅ Sessão: {novo} h — reinicie para aplicar.")
             else:
                 st.error("❌ Falha ao salvar.")

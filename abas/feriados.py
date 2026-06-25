@@ -1,13 +1,13 @@
-try:
-    from utils.download_utils import exibir_erro as _exibir_erro
-except ImportError:
-    def _exibir_erro(e, ctx="operação", **kw): pass
-
 # -*- coding: utf-8 -*-
 """
 Módulo de Gestão de Feriados e Pontos Facultativos
 Permite cadastro manual, importação automática via API e gerenciamento de feriados
 """
+
+try:
+    from utils.download_utils import exibir_erro as _exibir_erro
+except ImportError:
+    def _exibir_erro(e, ctx="operação", **kw): pass
 
 import streamlit as st
 import pandas as pd

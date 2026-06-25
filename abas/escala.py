@@ -1,8 +1,8 @@
-﻿try:
+# -*- coding: utf-8 -*-
+try:
     from utils.download_utils import download_button as _st_download_button
 except ImportError:
     from download_utils import download_button as _st_download_button
-# -*- coding: utf-8 -*-
 import streamlit as st
 import calendar
 from datetime import date
