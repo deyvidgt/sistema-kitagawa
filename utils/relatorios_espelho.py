@@ -35,11 +35,11 @@ except ImportError:
 class _EspelhoPDF(_FPDF_BASE):
     def header(self):
         self.set_font("Helvetica", "B", 13)
-        self.cell(0, 8, NOME_EMPRESA, ln=True, align="C")
+        self.cell(0, 8, NOME_EMPRESA, new_x="LMARGIN", new_y="NEXT", align="C")
         self.set_font("Helvetica", "", 9)
-        self.cell(0, 5, f"CNPJ: {CNPJ_EMPRESA}", ln=True, align="C")
+        self.cell(0, 5, f"CNPJ: {CNPJ_EMPRESA}", new_x="LMARGIN", new_y="NEXT", align="C")
         self.set_font("Helvetica", "B", 11)
-        self.cell(0, 7, "ESPELHO DE PONTO MENSAL", ln=True, align="C")
+        self.cell(0, 7, "ESPELHO DE PONTO MENSAL", new_x="LMARGIN", new_y="NEXT", align="C")
         self.set_draw_color(180, 180, 180)
         self.line(10, self.get_y(), 200, self.get_y())
         self.ln(2)
@@ -86,9 +86,9 @@ def _gerar_pdf_espelho(
     pdf.set_font("Helvetica", "B", 10)
     pdf.cell(90, 7, f"Funcionário: {nome}", border=1, fill=True)
     pdf.cell(60, 7, f"Função: {funcao or '--'}", border=1, fill=True)
-    pdf.cell(57, 7, f"Setor: {equipe or '--'}", border=1, fill=True, ln=True)
+    pdf.cell(57, 7, f"Setor: {equipe or '--'}", border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
     pdf.cell(90, 7, f"Competência: {mes_nome}/{ano}", border=1, fill=True)
-    pdf.cell(117, 7, f"Emissão: {date.today().strftime('%d/%m/%Y')}", border=1, fill=True, ln=True)
+    pdf.cell(117, 7, f"Emissão: {date.today().strftime('%d/%m/%Y')}", border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
     # Cabeçalho da tabela
@@ -173,15 +173,15 @@ def _gerar_pdf_espelho(
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(0, 5, f"Total horas: {t_total:.2f}h  |  Normais: {t_norm:.2f}h  |  "
              f"Extra 50%: {t_e50:.2f}h  |  Extra 100%: {t_e100:.2f}h  |  "
-             f"Ad. Noturno: {t_not:.2f}h", ln=True)
+             f"Ad. Noturno: {t_not:.2f}h", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(10)
 
     # Área de assinatura
     pdf.set_font("Helvetica", "", 9)
-    pdf.cell(130, 5, "_" * 55, ln=False)
-    pdf.cell(0, 5, "_" * 45, ln=True)
-    pdf.cell(130, 5, "Assinatura do Colaborador", ln=False)
-    pdf.cell(0, 5, "Responsável / RH", ln=True)
+    pdf.cell(130, 5, "_" * 55, new_x="RIGHT", new_y="TOP")
+    pdf.cell(0, 5, "_" * 45, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(130, 5, "Assinatura do Colaborador", new_x="RIGHT", new_y="TOP")
+    pdf.cell(0, 5, "Responsável / RH", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2)
     pdf.set_font("Helvetica", "I", 8)
     pdf.cell(0, 4,
