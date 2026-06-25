@@ -2109,11 +2109,11 @@ def migrar_para_4_7(conn: sqlite3.Connection) -> None:
 
 
 def migrar_para_4_8(conn: sqlite3.Connection) -> None:
-    """Garante entrega_epi e solicitacoes_aprovacao no schema.
+    """Garante tabelas ausentes no cloud: entrega_epi, solicitacoes_aprovacao, transporte_veiculos/viagens.
 
-    Ambas foram criadas em migrações 3.x mas podem estar ausentes em bancos
-    implantados no cloud onde o DB commitado já tinha schema >= 3.x sem passar
-    pelo caminho de criação dessas tabelas.
+    Tabelas criadas em migrações 3.x/4.x que ficaram ausentes em bancos
+    cloud onde schema_version já estava >= à versão que as criou,
+    fazendo o bloco de migrações ser pulado.
     """
     versao_atual = obter_versao_atual(conn)
     if _versao_tuple(versao_atual) >= _versao_tuple("4.8"):
@@ -2159,8 +2159,46 @@ def migrar_para_4_8(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_aprov_funcionario ON solicitacoes_aprovacao (funcionario)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_aprov_gestor      ON solicitacoes_aprovacao (gestor)")
 
+    # ── transporte_veiculos / transporte_viagens (migrar_para_4_5) ────────
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS transporte_veiculos (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            placa             TEXT    NOT NULL UNIQUE,
+            tipo              TEXT    NOT NULL DEFAULT 'Ônibus rural',
+            marca_modelo      TEXT    DEFAULT '',
+            capacidade        INTEGER NOT NULL DEFAULT 1,
+            motorista         TEXT    DEFAULT '',
+            data_vistoria     TEXT    DEFAULT '',
+            validade_vistoria TEXT    DEFAULT '',
+            ativo             INTEGER DEFAULT 1,
+            observacoes       TEXT    DEFAULT '',
+            criado_em         TEXT    DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS transporte_viagens (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            data            TEXT    NOT NULL,
+            veiculo_id      INTEGER NOT NULL,
+            origem          TEXT    DEFAULT '',
+            destino         TEXT    DEFAULT '',
+            horario_saida   TEXT    DEFAULT '',
+            horario_retorno TEXT    DEFAULT '',
+            passageiros     TEXT    NOT NULL DEFAULT '[]',
+            motorista       TEXT    DEFAULT '',
+            km_inicial      REAL    DEFAULT 0,
+            km_final        REAL    DEFAULT 0,
+            observacoes     TEXT    DEFAULT '',
+            criado_por      TEXT    DEFAULT '',
+            criado_em       TEXT    DEFAULT (datetime('now','localtime')),
+            FOREIGN KEY (veiculo_id) REFERENCES transporte_veiculos(id)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_transp_viagem_data    ON transporte_viagens(data)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_transp_viagem_veiculo ON transporte_viagens(veiculo_id)")
+
     _salvar_versao(conn, "4.8")
-    logger.info("✓ Migração 4.8 concluída (entrega_epi + solicitacoes_aprovacao garantidas).")
+    logger.info("✓ Migração 4.8 concluída (entrega_epi + solicitacoes_aprovacao + transporte garantidas).")
 
 
 def migrar_para_4_4(conn: sqlite3.Connection) -> None:

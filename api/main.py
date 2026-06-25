@@ -595,3 +595,90 @@ async def log_webhooks(_key: str = Depends(_verify_api_key)):
         return [{"evento": r[0], "status": r[1], "resposta": r[2], "em": r[3]} for r in rows]
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# QR PONTO — confirmação via FastAPI (HTML puro, sem Streamlit JS)
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/qr", tags=["QR Ponto"])
+async def confirmar_qr(token: str = Query(...), tipo: str = Query(...)):
+    """
+    Página de confirmação QR para celular — sem autenticação, sem Streamlit.
+    Retorna HTML puro → carrega instantaneamente no celular.
+    """
+    from fastapi.responses import HTMLResponse
+    from datetime import datetime, date
+
+    try:
+        from utils.qrponto import validar_e_consumir, registrar_batida, LABELS_BATIDA, ICONES_BATIDA, CORES_BATIDA
+    except ImportError:
+        from qrponto import validar_e_consumir, registrar_batida, LABELS_BATIDA, ICONES_BATIDA, CORES_BATIDA
+
+    hora_atual = datetime.now().strftime("%H:%M")
+    data_atual = date.today().strftime("%d/%m/%Y")
+
+    dados = validar_e_consumir(token)
+
+    if not dados:
+        html = f"""<!DOCTYPE html><html><head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+        <title>QR Ponto</title>
+        <style>body{{margin:0;font-family:sans-serif;display:flex;align-items:center;
+          justify-content:center;min-height:100vh;background:#fff8f8;text-align:center;padding:2rem}}
+        </style></head><body>
+        <div>
+          <div style="font-size:5rem">❌</div>
+          <h2 style="color:#c0392b">QR Code inválido ou expirado</h2>
+          <p style="color:#888">Peça ao gestor gerar um novo QR Code.</p>
+          <p style="color:#bbb;font-size:.8rem">{hora_atual} — {data_atual}</p>
+        </div>
+        </body></html>"""
+        return HTMLResponse(content=html, status_code=400)
+
+    sucesso, _ = registrar_batida(dados["nome"], dados["tipo"])
+    icone = ICONES_BATIDA.get(dados["tipo"], "✅")
+    label = LABELS_BATIDA.get(dados["tipo"], dados["tipo"])
+    cor   = CORES_BATIDA.get(dados["tipo"], "#27ae60")
+
+    if sucesso:
+        html = f"""<!DOCTYPE html><html><head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+        <title>Ponto Registrado</title>
+        <style>
+          body{{margin:0;font-family:sans-serif;background:linear-gradient(160deg,{cor}12,{cor}04);
+               min-height:100vh;display:flex;flex-direction:column;align-items:center;
+               justify-content:center;padding:2rem;box-sizing:border-box;text-align:center}}
+          .badge{{display:inline-block;background:{cor};color:white;border-radius:50px;
+                  padding:.35rem 1.4rem;font-size:.9rem;font-weight:600;margin:.75rem 0}}
+          .hora{{font-size:3rem;font-weight:700;color:{cor};letter-spacing:2px;margin:.25rem 0}}
+          .card{{margin-top:1.5rem;padding:1rem;background:white;border-radius:12px;
+                 border:1px solid {cor}33;min-width:200px}}
+          .footer{{margin-top:1.5rem;color:#ccc;font-size:.75rem}}
+        </style></head><body>
+        <div style="font-size:5rem">{icone}</div>
+        <div class="badge">{label}</div>
+        <h2 style="color:#2c3e50;margin:.5rem 0;font-size:1.6rem">{dados["nome"].title()}</h2>
+        <p class="hora">{hora_atual}</p>
+        <p style="color:#95a5a6;font-size:.9rem">{data_atual}</p>
+        <div class="card"><p style="color:#27ae60;font-size:.85rem;margin:0">✅ Ponto registrado com sucesso</p></div>
+        <p class="footer">Sistema Kitagawa — pode fechar esta página</p>
+        </body></html>"""
+    else:
+        html = f"""<!DOCTYPE html><html><head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+        <title>Erro</title>
+        <style>body{{margin:0;font-family:sans-serif;display:flex;align-items:center;
+          justify-content:center;min-height:100vh;background:#fffdf8;text-align:center;padding:2rem}}
+        </style></head><body>
+        <div>
+          <div style="font-size:5rem">⚠️</div>
+          <h2 style="color:#e67e22">Não foi possível registrar</h2>
+          <p style="color:#888">{hora_atual} — {data_atual}</p>
+        </div>
+        </body></html>"""
+
+    return HTMLResponse(content=html)

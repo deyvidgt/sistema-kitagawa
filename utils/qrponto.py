@@ -49,6 +49,7 @@ MESES_PT = [
 
 VALIDADE_SEGUNDOS = 30 * 60   # 30 minutos
 PORTA_STREAMLIT   = 8501
+PORTA_API         = 8001
 
 # ✅ SUG 3: Rate limiting — proteção contra força bruta de tokens QR
 LIMITE_FALHAS_QR   = 10    # tentativas inválidas antes de bloquear
@@ -421,7 +422,7 @@ def _ip_local() -> str:
 
 
 def url_batida(token: str, tipo: str) -> str:
-    return f"http://{_ip_local()}:{PORTA_STREAMLIT}/?qr={token}&tipo={tipo}"
+    return f"http://{_ip_local()}:{PORTA_API}/qr?token={token}&tipo={tipo}"
 
 
 def _qr_html(url: str, cor: str = "#1a3a5c", tamanho: int = 240) -> str:
