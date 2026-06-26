@@ -55,7 +55,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
 | Testes | pytest — baseline **0 falhas / 4796 passando** |
-| Versão migrations | `4.5` — definida em `config.py` como `MIGRATION_VERSION` |
+| Versão migrations | `4.9` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
 
@@ -184,7 +184,7 @@ Tipos: `acidente_trabalho | quase_acidente | comportamental | desempenho | falta
 
 ```
 programa/
-├── app.py                      # Entrada principal; _lazy() + _ROTAS (83+ itens)
+├── app.py                      # Entrada principal; _lazy() + _ROTAS (66+ abas)
 ├── config.py                   # MIGRATION_VERSION, SCHEMA_VERSION, constantes
 ├── api/
 │   ├── main.py                 # FastAPI REST (port 8001, X-API-Key, rate limit 120/60s)
@@ -199,7 +199,7 @@ programa/
 ├── utils/
 │   ├── db.py                   # get_connection() — única forma de acessar SQLite
 │   ├── db_core.py              # PRAGMA FK + _obter_db_path()
-│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.6)
+│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.9)
 │   ├── cache.py                # listar_nomes_funcionarios_ativos(), invalidar()
 │   ├── rbac.py                 # pode_acessar(), eh_admin() — 6 perfis
 │   ├── auth_core.py            # JWT, secret key mín 32 chars, NIVEIS
@@ -214,6 +214,8 @@ programa/
 │   ├── funcionarios.py / funcionarios_cadastro.py / funcionarios_listagem.py
 │   ├── ficha_funcionario.py    # UI ficha digital + painel 360°
 │   ├── onboarding.py           # Checklist auto-trigger no cadastro
+│   ├── aprovacao.py            # Workflow aprovações: ferias/hora_extra/abono_falta/troca_escala
+│   ├── organograma.py          # Organograma Plotly: treemap/sunburst/gestor; PNG download via kaleido
 │   ├── advertencia.py / afastamentos.py / atestados.py
 │   ├── historico_salarial.py / cnh.py / uniformes.py
 │   │
@@ -228,6 +230,7 @@ programa/
 │   ├── # — Obrigações Legais —
 │   ├── cnab.py                 # CNAB 240 — remessa bancária (BB/CEF/Bradesco/Itaú)
 │   ├── cnab_retorno.py         # CNAB 240 — processa arquivo de retorno do banco
+│   ├── contrato_pdf.py         # Contratos CLT PDF: experiência/determinado/temporário/indeterminado
 │   ├── dirf.py                 # DIRF — informe de rendimentos + IRRF anual
 │   ├── gfip.py                 # GFIP/SEFIP — guia FGTS + INSS patronal + .SEF
 │   ├── esocial.py              # e-Social: S-1200, S-2200, S-2210 CAT, S-2230, S-2240, S-2299
@@ -238,6 +241,9 @@ programa/
 │   ├── # — RH Estratégico —
 │   ├── cargos_salarios.py / avaliacao_desempenho.py / pdi.py / nine_box.py
 │   ├── sucessao.py / turnover_risco.py / heatmap_absenteismo.py
+│   ├── relatorio_turnover.py   # DB/cálculos turnover (UI em relatorio_turnover_ui.py)
+│   ├── relatorio_turnover_ui.py # Gráficos Plotly + aba_turnover()
+│   ├── gestao_contratos.py     # Contratos RH: alertas 30/60/90d, renovação automática
 │   ├── pesquisa_clima.py       # Pesquisa de clima + NPS; tabelas pesquisa_clima/questoes/respostas
 │   ├── burnout_detector.py / retencao_proativa.py / analytics_ia.py
 │   ├── chatbot_rh.py           # Tool calling (9 ferramentas)
@@ -253,10 +259,11 @@ programa/
 │   ├── # — Infraestrutura —
 │   ├── backup.py / gerenciar_backups.py / recuperacao_emergencia.py
 │   ├── storage_drive.py        # Google Drive backup (GDRIVE_* env vars)
-│   ├── pwa.py                  # PWA manifest (skip na web/cloud)
+│   ├── changelog_ui.py         # Leitor CHANGELOG.md com expanders por versão
+│   ├── pwa.py                  # PWA manifest + service worker; fallback Blob URL no cloud
 │   └── menu_config.py          # ABAS_CATEGORIAS, favoritos, construir_menu_agrupado()
 └── config/
-    └── menu_ordem.json         # 87 itens, UTF-8 puro
+    └── menu_ordem.json         # 83 itens, UTF-8 puro
 ```
 
 ---

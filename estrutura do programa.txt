@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.23 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.25 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -160,7 +160,7 @@ programa/
 │
 ├── temp/                          # ✅ Arquivos temporários
 │
-├── tests/                         # ✅ Testes — baseline: 4796 passed, 0 falhas (sessão 23, 2026-06-23)
+├── tests/                         # ✅ Testes — baseline: 4796 passed, 0 falhas (sessão 23+)
 │   ├── __pycache__/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -434,8 +434,8 @@ programa/
 │   ├── epi_db.py
 │   ├── epi_importacao_lote.py
 │   ├── epi_pdf.py
-│   ├── pwa.py                     # ✅ _injetar_manifest_web(): Blob URL no document.head (sem escrita em disco) (2026-06-20)
-│   │                              #    inicializar_pwa() skip em web; só copia static/ quando frozen/KITAGAWA_EXE
+│   ├── pwa.py                     # ✅ PWA universal (2026-06-25): service worker JS registrado; copia manifest+ícones
+│   │                              #    para static/ do Streamlit + patcha index.html; Blob URL como fallback cloud
 │   ├── export_utils.py            # ✅ botoes_exportar(): Excel/CSV/PDF unificado (2026-06-20)
 │   │                              # ✅ _ExportTabelaPDF extraída para módulo (sessão 22)
 │   │                              #    Plugado em 15 módulos (gfip, dirf, provisoes, turnover_risco,
@@ -491,7 +491,11 @@ programa/
 │   │                              #    9 módulos órfãos adicionados (QR Ponto, Retenção Proativa, Custo Equipe,
 │   │                              #    KPIs RH, Crachá, Importar Funcionários, Gerenciar Backups, Hist. Salarial,
 │   │                              #    Convocação Urgente)
-│   ├── migrations.py              # Schema monolítico — migrações 3.1→4.5
+│   ├── migrations.py              # Schema monolítico — migrações 3.1→4.9
+│   │                              # ✅ v4.9 (2026-06-25): backup_history (arquivo, tipo, tamanho_bytes, status)
+│   │                              # ✅ v4.8 (2026-06-25): garantia cloud — entrega_epi + solicitacoes_aprovacao + transporte (idempotente)
+│   │                              # ✅ v4.7 (2026-06-24): registros_app (ponto móvel + maquina + horimetro)
+│   │                              # ✅ v4.6 (2026-06-24): pesquisa_clima + pesquisa_questoes + pesquisa_respostas
 │   │                              # ✅ v4.5 (2026-06-23): transporte_veiculos + transporte_viagens + 2 índices
 │   │                              # ✅ v4.0 (2026-06-17): 13 novas tabelas + 10 colunas em funcionarios
 │   │                              #    (pcd, tipo_cota, pis_pasep, agencia_banco, conta_banco, banco_codigo,
@@ -578,7 +582,7 @@ programa/
 │                                  #    Rota "Início" → aba_home_v2 (sessão 10)
 │                                  #    Status do Sistema: st.expander collapsed (sessão 10)
 ├── comandos.txt
-├── config.py                      # ✅ Configurações centralizadas (MIGRATION_VERSION=4.5)
+├── config.py                      # ✅ Configurações centralizadas (MIGRATION_VERSION=4.9)
 ├── conftest.py
 ├── estrutura do programa.txt
 ├── GERAR_EXE.bat
@@ -618,7 +622,10 @@ programa/
 │   ├── v3.9: solicitacoes_aprovacao (tipo/funcionario/gestor/status/dados_json)
 │   │         + coluna gestor_direto em funcionarios
 │   ├── v4.5: transporte_veiculos (placa, vistoria), transporte_viagens (passageiros JSON, km)
-│   └── (total 45+ tabelas)
+│   ├── v4.6: pesquisa_clima, pesquisa_questoes, pesquisa_respostas
+│   ├── v4.7: registros_app (ponto móvel + maquina/horimetro)
+│   ├── v4.9: backup_history (arquivo, tipo, tamanho_bytes, status, usuario)
+│   └── (total 50+ tabelas)
 ├── pytest.ini
 ├── pytest
 ├── requirements.txt               # ✅ Dependências Python (inclui duckduckgo-search>=6.0)
@@ -627,7 +634,7 @@ programa/
 └── tabelas_legais.json
 
 ============================================
-BANCO DE DADOS — SCHEMA SUMMARY (v4.5)
+BANCO DE DADOS — SCHEMA SUMMARY (v4.9)
 ============================================
 
 Tabelas principais (v3.x):
@@ -648,6 +655,13 @@ Tabelas principais (v3.x):
   entrega_uniforme      — entregas por funcionário (v3.8)
   solicitacoes_aprovacao — workflow aprovação (v3.9)
   schema_version        — controle de migrações
+
+Tabelas v4.6–4.9 (novas):
+  pesquisa_clima        — ciclos NPS/clima organizacional (v4.6)
+  pesquisa_questoes     — questões por pesquisa, tipos: escala5/nps/texto (v4.6)
+  pesquisa_respostas    — UNIQUE(questao_id, respondente) (v4.6)
+  registros_app         — ponto + horímetro enviados pelo app móvel (v4.7)
+  backup_history        — rastreio de todos os backups: arquivo, tipo, status, usuario (v4.9)
 
 Tabelas v4.0 (novas — migração 4.0):
   plano_sucessao        — cargo_critico + titular + substituto + prontidão

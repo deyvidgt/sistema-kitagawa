@@ -1,5 +1,47 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.21 (2026-06-25)
+### Adicionado
+- **Backup History** (`utils/gerenciar_backups.py`): aba reestruturada em 3 tabs — Histórico (lê `backup_history` do DB), Arquivos, Restaurar; métricas de backups realizados com tipo/tamanho/status
+- **RBAC — Ativar/Desativar usuário** (`utils/rbac.py`): botões Desativar/Reativar com `_toggle_ativo()`; usuários inativos em expander separado; data de criação exibida por usuário
+- **PWA universal**: `pwa.py` sempre tenta copiar `manifest.json` + ícones para `static/` e patchar `index.html`; `service worker` registrado via JS; Blob URL mantido como fallback em ambientes read-only (cloud)
+- **Log backup manual**: `backup.py` registra entrada em `backup_history` após cada backup manual bem-sucedido
+
+### Corrigido
+- **QR Ponto — API FastAPI**: auto-iniciar porta 8001 junto com Streamlit; URL usa domínio público no Streamlit Cloud via `Host` header; fallback para Streamlit se FastAPI não responder
+- **QR Ponto — celular**: `st.camera_input` removido da confirmação (travava); QR some automaticamente após scan; timer decrescente via JS puro (não dependia de rerun Streamlit)
+- **QR Ponto — fuso**: batidas registradas em UTC-3 (Brasília), não UTC
+- **Chatbot RH — folha_mensal**: colunas `nome_funcionario→funcionario`, `competencia→mes/ano`, `total_bruto/desconto/liquido→JSON parsing` corrigidas
+- **fpdf2 deprecation**: `ln=True/False` substituído por `new_x/new_y` em toda base de PDFs
+- **Tema — dark mode automático**: removido; tema sempre inicia como Claro; usuário controla via seletor manual
+
+### Técnico
+- **Migração 4.8**: garante tabelas ausentes em bancos cloud (`entrega_epi`, `solicitacoes_aprovacao`, `transporte_veiculos/viagens`) — schema idempotente
+- **Migração 4.9**: tabela `backup_history` (arquivo, tipo, tamanho_bytes, status, usuario, criado_em) + 2 índices; `MIGRATION_VERSION = "4.9"`
+- **SQLite PRAGMAs** (`db_core.py`): `synchronous=NORMAL`, `cache_size=-16000` (16 MB), `temp_store=MEMORY`, `ANALYZE` na primeira conexão por processo
+- **data_layer cache**: TTL process-local em 8 funções de leitura (60–1800 s) + `clear_cache()`; `test_data_layer` isola cache entre testes
+- Cobertura adicionada para 6 módulos críticos sem testes
+
+---
+
+## 2026.20 (2026-06-24)
+### Adicionado
+- **RAIS** (`utils/rais.py`): geração GDRAIS Genérico (tab-delimitado) + Excel de revisão
+- **CNAB 240 Retorno** (`utils/cnab_retorno.py`): leitura e processamento de arquivo de retorno bancário
+- **EFD-Reinf** (`utils/efd_reinf.py`): R-1000 (contribuinte), R-2010 (serviços tomados), R-9001 (fechamento)
+- **Pesquisa de Clima** (`utils/pesquisa_clima.py`): NPS organizacional com ciclos, questões configuráveis e respostas anônimas
+- **Google Sheets — integração de ponto**: leitura, importação e exportação de registros de ponto; auto-sync a cada 5 min + botão manual com reset de cache; push de funcionários e banco de horas para GAS
+- **Horímetro** (`api/main.py`): campo `maquina`/`horimetro` no app de ponto; endpoint `GET /funcionarios/ativos` público; `registros_app` sincronizados ao ponto oficial com cálculo de horas normais/extras
+- **OCR — Histórico de processamento**: `logs_processamento` gravados no DB; histórico exibido na UI de OCR
+- **Status do Sistema**: movido do sidebar para aba dedicada "Saúde do Sistema"
+
+### Técnico
+- **Migração 4.6**: tabelas `pesquisa_clima`, `pesquisa_questoes`, `pesquisa_respostas` + 3 índices
+- **Migração 4.7**: tabela `registros_app` (ponto móvel + horímetro: nome, tipo, maquina, horimetro, frente, origem) + 3 índices
+- QR Ponto removido de `menu_ordem.json` — é sub-aba de Registrar Ponto (83 itens)
+
+---
+
 ## 2026.19 (2026-06-23)
 ### Adicionado
 - **e-Social S-1200** (`utils/esocial.py`): novo evento XML de remuneração mensal; estrutura `evtRemun/v01_00/ideEstab/ideVinculo/dmDev/infoPerApur/infoIRRF`; nova aba `tab_rem` na UI; download direto por funcionário/competência
