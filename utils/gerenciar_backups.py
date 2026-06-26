@@ -446,6 +446,53 @@ if __name__ == "__main__":
         menu_interativo()
 
 
+def _historico_db() -> None:
+    """Seção com histórico de backups registrados na tabela backup_history."""
+    import streamlit as _st
+    import pandas as _pd
+    try:
+        from utils.db_core import get_connection as _gc
+    except ImportError:
+        from db_core import get_connection as _gc
+
+    try:
+        with _gc() as conn:
+            df = _pd.read_sql(
+                "SELECT arquivo, tipo, tamanho_bytes, status, usuario, criado_em "
+                "FROM backup_history ORDER BY criado_em DESC LIMIT 50",
+                conn,
+            )
+    except Exception:
+        df = _pd.DataFrame()
+
+    if df.empty:
+        _st.info("Nenhum backup registrado ainda. O histórico será preenchido após o próximo backup.")
+        return
+
+    # Métricas rápidas
+    total = len(df)
+    ultimo = df["criado_em"].iloc[0]
+    tam_total_mb = df["tamanho_bytes"].sum() / (1024 * 1024)
+    m1, m2, m3 = _st.columns(3)
+    m1.metric("Total registrado", total)
+    m2.metric("Último backup", ultimo[:16] if ultimo else "-")
+    m3.metric("Tamanho acumulado", f"{tam_total_mb:.1f} MB")
+
+    df["tamanho"] = df["tamanho_bytes"].apply(
+        lambda b: f"{b/1024/1024:.1f} MB" if b >= 1024*1024 else f"{b/1024:.0f} KB"
+    )
+    df["tipo"] = df["tipo"].replace({
+        "manual": "🖱️ Manual",
+        "auto_diario": "🕑 Auto-diário",
+        "pre_restauracao": "🔄 Pré-restauração",
+    })
+    _st.dataframe(
+        df[["criado_em", "arquivo", "tipo", "tamanho", "status", "usuario"]],
+        use_container_width=True,
+        hide_index=True,
+    )
+
+
 def aba_gerenciar_backups() -> None:
     """Aba Streamlit para gerenciamento de backups do banco de dados."""
     import streamlit as _st
@@ -455,48 +502,60 @@ def aba_gerenciar_backups() -> None:
         from ui_estilo import cabecalho_pagina
     cabecalho_pagina("💾 Gerenciar Backups", "Backups do banco de dados SQLite")
 
-    c1, c2, c3 = _st.columns(3)
-    with c1:
-        if _st.button("💾 Criar Backup Agora", use_container_width=True, key="bkp_criar"):
-            with _st.spinner("Criando backup..."):
-                resultado = realizar_backup()
-            if resultado:
-                _st.success(f"✅ Backup criado: {resultado}")
-            else:
-                _st.error("❌ Falha ao criar backup.")
-    with c2:
-        if _st.button("🧹 Limpar Antigos", use_container_width=True, key="bkp_limpar"):
-            with _st.spinner("Limpando backups antigos..."):
-                limpar_backups_antigos()
-            _st.success("✅ Limpeza concluída.")
-    with c3:
-        if _st.button("📊 Estatísticas", use_container_width=True, key="bkp_stats"):
-            _st.session_state["_bkp_stats"] = True
+    tab_hist, tab_arquivos, tab_restaurar = _st.tabs(
+        ["📜 Histórico", "📁 Arquivos em Disco", "♻️ Restaurar"]
+    )
 
-    if _st.session_state.get("_bkp_stats"):
-        with _st.expander("📊 Estatísticas de Backup", expanded=True):
-            stats = estatisticas_backups()
-            if stats:
-                _st.json(stats)
+    with tab_hist:
+        _st.subheader("Histórico de Backups")
+        _historico_db()
 
-    _st.divider()
-    _st.subheader("📋 Backups Disponíveis")
-    backups = listar_backups()
-    if not backups:
-        _st.info("Nenhum backup encontrado.")
-        return
+    with tab_arquivos:
+        c1, c2, c3 = _st.columns(3)
+        with c1:
+            if _st.button("💾 Criar Backup Agora", use_container_width=True, key="bkp_criar"):
+                with _st.spinner("Criando backup..."):
+                    resultado = realizar_backup()
+                if resultado:
+                    _st.success(f"✅ Backup criado: {resultado}")
+                else:
+                    _st.error("❌ Falha ao criar backup.")
+        with c2:
+            if _st.button("🧹 Limpar Antigos", use_container_width=True, key="bkp_limpar"):
+                with _st.spinner("Limpando backups antigos..."):
+                    limpar_backups_antigos()
+                _st.success("✅ Limpeza concluída.")
+        with c3:
+            if _st.button("📊 Estatísticas", use_container_width=True, key="bkp_stats"):
+                _st.session_state["_bkp_stats"] = True
 
-    import pandas as _pd
-    df_bkp = _pd.DataFrame(backups)
-    _st.dataframe(df_bkp, use_container_width=True, hide_index=True)
+        if _st.session_state.get("_bkp_stats"):
+            with _st.expander("📊 Estatísticas de Backup", expanded=True):
+                stats = estatisticas_backups()
+                if stats:
+                    _st.json(stats)
 
-    _st.subheader("♻️ Restaurar Backup")
-    _st.warning("⚠️ Restaurar substitui o banco atual. Crie um backup antes.")
-    confirmar = _st.checkbox("Confirmo que desejo restaurar um backup", key="bkp_conf_rest")
-    opcoes = [b.get("arquivo", str(i)) for i, b in enumerate(backups)]
-    escolha = _st.selectbox("Selecione o backup", opcoes, key="bkp_sel_rest")
-    if _st.button("♻️ Restaurar Selecionado", key="bkp_btn_rest",
-                  type="secondary", disabled=not confirmar):
-        with _st.spinner("Restaurando..."):
-            restaurar_backup(backup_file=escolha)
-        _st.success("✅ Backup restaurado. Reinicie o sistema para aplicar.")
+        _st.divider()
+        _st.subheader("📋 Backups em Disco")
+        backups = listar_backups()
+        if backups:
+            import pandas as _pd
+            _st.dataframe(_pd.DataFrame(backups), use_container_width=True, hide_index=True)
+        else:
+            _st.info("Nenhum arquivo de backup encontrado.")
+
+    with tab_restaurar:
+        _st.subheader("♻️ Restaurar Backup")
+        _st.warning("⚠️ Restaurar substitui o banco atual. Crie um backup antes.")
+        backups = listar_backups()
+        if not backups:
+            _st.info("Nenhum backup disponível para restauração.")
+            return
+        confirmar = _st.checkbox("Confirmo que desejo restaurar um backup", key="bkp_conf_rest")
+        opcoes = [b.get("arquivo", str(i)) for i, b in enumerate(backups)]
+        escolha = _st.selectbox("Selecione o backup", opcoes, key="bkp_sel_rest")
+        if _st.button("♻️ Restaurar Selecionado", key="bkp_btn_rest",
+                      type="secondary", disabled=not confirmar):
+            with _st.spinner("Restaurando..."):
+                restaurar_backup(backup_file=escolha)
+            _st.success("✅ Backup restaurado. Reinicie o sistema para aplicar.")

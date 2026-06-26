@@ -26,20 +26,34 @@ def _listar_usuarios_perfil() -> list[dict]:
     try:
         with _conn() as conn:
             rows = conn.execute(
-                "SELECT usuario, nivel, perfil, ativo FROM usuarios_sistema ORDER BY usuario"
+                "SELECT usuario, nivel, perfil, ativo, created_at FROM usuarios_sistema ORDER BY usuario"
             ).fetchall()
         return [
             {
-                "usuario": r[0],
-                "nivel":   r[1],
-                "perfil":  r[2] or r[1],   # fallback para nivel se perfil não definido
-                "ativo":   bool(r[3]),
+                "usuario":    r[0],
+                "nivel":      r[1],
+                "perfil":     r[2] or r[1],
+                "ativo":      bool(r[3]),
+                "created_at": r[4] or "",
             }
             for r in rows
         ]
     except Exception as e:
         logger.warning("rbac_config_ui._listar_usuarios_perfil: %s", e)
         return []
+
+
+def _toggle_ativo(usuario: str, ativo: bool) -> tuple[bool, str]:
+    try:
+        with _conn() as conn:
+            n = conn.execute(
+                "UPDATE usuarios_sistema SET ativo=? WHERE LOWER(usuario)=LOWER(?)",
+                (1 if ativo else 0, usuario),
+            ).rowcount
+        estado = "ativado" if ativo else "desativado"
+        return (True, f"Usuário '{usuario}' {estado}.") if n else (False, "Usuário não encontrado.")
+    except Exception as e:
+        return False, f"Erro: {e}"
 
 
 def _salvar_perfil(usuario: str, perfil: str) -> tuple[bool, str]:
@@ -91,12 +105,14 @@ def _secao_usuarios() -> None:
     perfis_opts = list(PERFIS.keys())
     perfis_labels = {k: v for k, v in PERFIS.items()}
 
-    for u in usuarios:
-        if not u["ativo"]:
-            continue
+    ativos   = [u for u in usuarios if u["ativo"]]
+    inativos = [u for u in usuarios if not u["ativo"]]
+
+    for u in ativos:
         perfil_atual = u["perfil"] if u["perfil"] in PERFIS else u["nivel"]
-        c1, c2, c3 = st.columns([2, 3, 1])
-        c1.markdown(f"**{u['usuario']}**  \n`{u['nivel']}`")
+        c1, c2, c3, c4 = st.columns([2, 3, 1, 1])
+        criado = u["created_at"][:10] if u["created_at"] else ""
+        c1.markdown(f"**{u['usuario']}**  \n`{u['nivel']}`" + (f"  \n<sub>{criado}</sub>" if criado else ""), unsafe_allow_html=True)
         idx = perfis_opts.index(perfil_atual) if perfil_atual in perfis_opts else 0
         novo = c2.selectbox(
             "Perfil",
@@ -108,10 +124,23 @@ def _secao_usuarios() -> None:
         )
         if c3.button("Salvar", key=f"rbac_sv_{u['usuario']}"):
             ok, msg = _salvar_perfil(u["usuario"], novo)
+            st.success(msg) if ok else st.error(msg)
+        if c4.button("Desativar", key=f"rbac_off_{u['usuario']}", type="secondary"):
+            ok, msg = _toggle_ativo(u["usuario"], False)
+            st.warning(msg) if ok else st.error(msg)
             if ok:
-                st.success(msg)
-            else:
-                st.error(msg)
+                st.rerun()
+
+    if inativos:
+        with st.expander(f"Usuários inativos ({len(inativos)})"):
+            for u in inativos:
+                c1, c2 = st.columns([4, 1])
+                c1.markdown(f"~~{u['usuario']}~~ `{u['nivel']}`")
+                if c2.button("Reativar", key=f"rbac_on_{u['usuario']}"):
+                    ok, msg = _toggle_ativo(u["usuario"], True)
+                    st.success(msg) if ok else st.error(msg)
+                    if ok:
+                        st.rerun()
 
 
 def _secao_mapa() -> None:

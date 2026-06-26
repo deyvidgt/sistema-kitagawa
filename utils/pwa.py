@@ -91,6 +91,8 @@ def inicializar_pwa() -> None:
     Garante que manifest.json e ícones estão no static do Streamlit
     e que index.html contém <link rel="manifest">.
 
+    Sempre tenta copiar para static/ (funciona em dev e EXE).
+    Em ambientes read-only (cloud), injeta via Blob URL como fallback.
     Idempotente — opera apenas se os arquivos mudaram ou estiverem ausentes.
     """
     global _pwa_inicializado
@@ -98,52 +100,45 @@ def inicializar_pwa() -> None:
         return
     _pwa_inicializado = True
 
-    if not getattr(sys, "frozen", False) and os.environ.get("KITAGAWA_EXE") != "1":
+    pwa_dir = _app_root() / "pwa"
+    if not pwa_dir.is_dir():
+        logger.warning("pwa: pasta pwa/ não encontrada em %s", _app_root())
         _injetar_manifest_web()
         return
 
     st_static = _st_static()
-    if not st_static:
-        logger.warning("pwa: diretório static do Streamlit não encontrado")
-        return
 
-    pwa_dir = _app_root() / "pwa"
-    if not pwa_dir.is_dir():
-        logger.warning("pwa: pasta pwa/ não encontrada em %s", _app_root())
-        return
+    # ── Tenta copiar arquivos PWA para static/ (dev, EXE, qualquer modo) ─────
+    if st_static:
+        for src in pwa_dir.iterdir():
+            if not src.is_file():
+                continue
+            dest = st_static / src.name
+            if not dest.exists() or src.stat().st_mtime > dest.stat().st_mtime:
+                try:
+                    shutil.copy2(src, dest)
+                    logger.info("pwa: copiado %s → %s", src.name, dest)
+                except Exception as e:
+                    logger.debug("pwa: não foi possível copiar %s: %s", src.name, e)
 
-    # ── Copia arquivos PWA para static/ ──────────────────────────────────────
-    for src in pwa_dir.iterdir():
-        if not src.is_file():
-            continue
-        dest = st_static / src.name
-        if not dest.exists() or src.stat().st_mtime > dest.stat().st_mtime:
+        # ── Patcha index.html ─────────────────────────────────────────────────
+        index_html = st_static / "index.html"
+        if index_html.exists():
             try:
-                shutil.copy2(src, dest)
-                logger.info("pwa: copiado %s → %s", src.name, dest)
+                html = index_html.read_text(encoding="utf-8")
+                manifest_tag = '<link rel="manifest" href="./manifest.json"/>'
+                theme_tag    = '<meta name="theme-color" content="#1e5099"/>'
+                apple_tag    = '<link rel="apple-touch-icon" href="./icon-192.png"/>'
+                changed = False
+                for tag in (manifest_tag, theme_tag, apple_tag):
+                    if tag not in html:
+                        html = html.replace("<title>", f"{tag}<title>", 1)
+                        changed = True
+                if changed:
+                    index_html.write_text(html, encoding="utf-8")
+                    logger.info("pwa: index.html patchado com manifest + theme-color + apple-touch-icon")
             except Exception as e:
-                logger.warning("pwa: erro ao copiar %s: %s", src.name, e)
+                logger.debug("pwa: erro ao patchar index.html: %s", e)
 
-    # ── Patcha index.html para adicionar <link rel="manifest"> ───────────────
-    index_html = st_static / "index.html"
-    if not index_html.exists():
-        return
-
-    try:
-        html = index_html.read_text(encoding="utf-8")
-        manifest_tag = '<link rel="manifest" href="./manifest.json"/>'
-        theme_tag    = '<meta name="theme-color" content="#1e5099"/>'
-        apple_tag    = '<link rel="apple-touch-icon" href="./icon-192.png"/>'
-
-        changed = False
-        for tag in (manifest_tag, theme_tag, apple_tag):
-            if tag not in html:
-                html = html.replace("<title>", f"{tag}<title>", 1)
-                changed = True
-
-        if changed:
-            index_html.write_text(html, encoding="utf-8")
-            logger.info("pwa: index.html patchado com manifest + theme-color + apple-touch-icon")
-
-    except Exception as e:
-        logger.warning("pwa: erro ao patchar index.html: %s", e)
+    # ── Fallback Blob URL — funciona quando static é read-only (cloud) ────────
+    _injetar_manifest_web()
