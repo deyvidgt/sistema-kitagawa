@@ -64,18 +64,22 @@ def _injetar_manifest_web() -> None:
   try {{
     if (window.parent && window.parent.document) {{
       var d = window.parent.document;
-      if (d.querySelector('link[rel="manifest"]')) return;
-      var data = atob('{manifest_b64}');
-      var blob = new Blob([data], {{type:'application/manifest+json'}});
-      var url  = URL.createObjectURL(blob);
-      var link = d.createElement('link');
-      link.rel  = 'manifest';
-      link.href = url;
-      d.head.appendChild(link);
-      var meta = d.createElement('meta');
-      meta.name = 'theme-color';
-      meta.content = '#1e5099';
-      d.head.appendChild(meta);
+      if (!d.querySelector('link[rel="manifest"]')) {{
+        var data = atob('{manifest_b64}');
+        var blob = new Blob([data], {{type:'application/manifest+json'}});
+        var url  = URL.createObjectURL(blob);
+        var link = d.createElement('link');
+        link.rel  = 'manifest';
+        link.href = url;
+        d.head.appendChild(link);
+        var meta = d.createElement('meta');
+        meta.name = 'theme-color';
+        meta.content = '#1e5099';
+        d.head.appendChild(meta);
+      }}
+      if ('serviceWorker' in navigator) {{
+        navigator.serviceWorker.register('/static/sw.js', {{scope: '/'}}).catch(function(){{}});
+      }}
     }}
   }} catch(e) {{ /* cross-origin ou sem contexto — ignorado */ }}
 }})();

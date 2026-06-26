@@ -29,6 +29,18 @@ BACKUP_AUTO_DIAS = 7  # Dias para manter backups automáticos
 # =====================================================
 
 
+def _log_backup_history(arquivo: str, tipo: str, tamanho_bytes: int) -> None:
+    # Usa DB_NAME (patchável por testes) em vez de get_connection() para não contaminar DBs de teste.
+    try:
+        with sqlite3.connect(DB_NAME, timeout=10) as conn:
+            conn.execute(
+                "INSERT INTO backup_history (arquivo, tipo, tamanho_bytes, status) VALUES (?,?,?,'ok')",
+                (arquivo, tipo, tamanho_bytes),
+            )
+    except Exception as e:
+        logger.debug("backup_history: não registrado (%s)", e)
+
+
 def criar_pasta_backup():
     """Cria a pasta de backups se não existir"""
     if not os.path.exists(BACKUP_DIR):
@@ -77,12 +89,11 @@ def realizar_backup(descricao=None):
             with sqlite3.connect(backup_file, timeout=30) as dst:
                 src.backup(dst)
 
-        # Verifica o tamanho do backup
-        tamanho_mb = os.path.getsize(backup_file) / (1024 * 1024)
+        tamanho_bytes = os.path.getsize(backup_file)
+        tamanho_mb = tamanho_bytes / (1024 * 1024)
 
-        # ✅ FIX: print() substituído por logger — em produção (Streamlit) stdout
-        # não é visível; o logger centralizado garante rastreabilidade no kitagawa.log
         logger.info("✅ Backup realizado com sucesso: %s (%.2f MB)", backup_file, tamanho_mb)
+        _log_backup_history(os.path.basename(backup_file), "manual", tamanho_bytes)
 
         limpar_backups_antigos()
         return backup_file
