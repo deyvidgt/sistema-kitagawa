@@ -125,6 +125,7 @@ class BackupManager:
                         # Verifica integridade do ZIP criado
                         if self._verificar_integridade(caminho_backup):
                             logger.info("✅ Backup ZIP criado: %s", caminho_backup.name)
+                            self._registrar_historico(caminho_backup, nome_customizado or "manual")
                             return caminho_backup
                         logger.error("❌ Backup ZIP corrompido: %s", caminho_backup.name)
                         caminho_backup.unlink(missing_ok=True)
@@ -134,6 +135,7 @@ class BackupManager:
                         caminho_backup = self.backup_dir / f"{nome_base}.db"
                         shutil.copy2(self.db_path, caminho_backup)
                         if self._verificar_integridade(caminho_backup):
+                            self._registrar_historico(caminho_backup, nome_customizado or "manual")
                             return caminho_backup
                         caminho_backup.unlink(missing_ok=True)
                         return None
@@ -143,6 +145,7 @@ class BackupManager:
                     shutil.copy2(self.db_path, caminho_backup)
                     if self._verificar_integridade(caminho_backup):
                         logger.info("✅ Backup .db criado: %s", caminho_backup.name)
+                        self._registrar_historico(caminho_backup, nome_customizado or "manual")
                         return caminho_backup
                     logger.error("❌ Backup corrompido: %s", caminho_backup.name)
                     caminho_backup.unlink(missing_ok=True)
@@ -338,10 +341,26 @@ class BackupManager:
                 logger.error("Erro ao restaurar backup: %s", e)
                 return False
     
+    def _registrar_historico(self, caminho: Path, tipo: str, usuario: str = "") -> None:
+        """Insere registro em backup_history. Falha silenciosa — não deve interromper backup."""
+        try:
+            try:
+                from utils.db_core import get_connection
+            except ImportError:
+                from db_core import get_connection
+            with get_connection() as conn:
+                conn.execute(
+                    "INSERT INTO backup_history (arquivo, tipo, tamanho_bytes, status, usuario) "
+                    "VALUES (?, ?, ?, 'ok', ?)",
+                    (caminho.name, tipo, caminho.stat().st_size, usuario),
+                )
+        except Exception as e:
+            logger.debug("backup_history: não registrado (%s)", e)
+
     # ========================================================================
     # MÉTODOS PRIVADOS
     # ========================================================================
-    
+
     def _checkpoint_wal(self):
         """
         Força checkpoint do WAL (Write-Ahead Log) antes do backup.

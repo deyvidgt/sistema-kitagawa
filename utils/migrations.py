@@ -1199,6 +1199,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.8: garantir entrega_epi + solicitacoes_aprovacao ──
             migrar_para_4_8(conn)
 
+            # ── Migração 4.9: histórico de backups ───────────────────────────
+            migrar_para_4_9(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2220,4 +2223,27 @@ def migrar_para_4_4(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_dds_condutor ON dds(condutor)")
     _salvar_versao(conn, "4.4")
     logger.info("✓ Migração 4.4 concluída (dds).")
+
+
+def migrar_para_4_9(conn: sqlite3.Connection) -> None:
+    """Cria tabela backup_history para rastreio de todos os backups realizados."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.9"):
+        return
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS backup_history (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            arquivo       TEXT    NOT NULL,
+            tipo          TEXT    NOT NULL DEFAULT 'manual',
+            tamanho_bytes INTEGER DEFAULT 0,
+            status        TEXT    NOT NULL DEFAULT 'ok',
+            usuario       TEXT    DEFAULT '',
+            criado_em     TEXT    DEFAULT (datetime('now','localtime'))
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_bkh_criado ON backup_history (criado_em)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_bkh_tipo   ON backup_history (tipo)")
+    _salvar_versao(conn, "4.9")
+    logger.info("✓ Migração 4.9 concluída (backup_history).")
 
