@@ -109,8 +109,11 @@ def conn_ctx(mem_conn):
 
 @pytest.fixture
 def patch_conn(conn_ctx):
+    import utils.data_layer as _dl
+    _dl.clear_cache()
     with patch("utils.data_layer.get_connection", side_effect=conn_ctx):
         yield
+    _dl.clear_cache()
 
 
 @pytest.fixture

@@ -32,7 +32,9 @@ USO
 from __future__ import annotations
 
 import logging
+import time as _time
 from datetime import date
+from functools import wraps
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -41,11 +43,39 @@ from utils.db import get_connection
 
 logger = logging.getLogger(__name__)
 
+_CACHE: dict = {}
+
+
+def clear_cache() -> None:
+    """Limpa todo o cache de data_layer. Útil em testes e após writes."""
+    _CACHE.clear()
+
+
+def _ttl(seconds: int):
+    """Process-local TTL cache — no streamlit dependency."""
+    def deco(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            try:
+                key = (fn.__name__,) + args + tuple(sorted(kwargs.items()))
+            except TypeError:
+                return fn(*args, **kwargs)
+            entry = _CACHE.get(key)
+            now = _time.monotonic()
+            if entry and now - entry[0] < seconds:
+                return entry[1]
+            result = fn(*args, **kwargs)
+            _CACHE[key] = (now, result)
+            return result
+        return wrapper
+    return deco
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # FUNCIONÁRIOS
 # ─────────────────────────────────────────────────────────────────────────────
 
+@_ttl(120)
 def get_funcionarios_ativos(
     campos: str = "nome, funcao, equipe, turno, tipo_escala, salario_base, "
                   "data_admissao, data_inicio_escala, matricula, status",
@@ -89,6 +119,7 @@ def funcionario_existe(nome: str) -> bool:
         return False
 
 
+@_ttl(300)
 def get_configuracao_funcionario(nome: str) -> Dict[str, Any]:
     """
     Retorna dicionário com dados de configuração de um funcionário.
@@ -123,6 +154,7 @@ def get_configuracao_funcionario(nome: str) -> Dict[str, Any]:
 # REGISTROS DE PONTO
 # ─────────────────────────────────────────────────────────────────────────────
 
+@_ttl(120)
 def get_registros_mes(
     mes: int,
     ano: int,
@@ -167,6 +199,7 @@ def get_registros_mes(
         return pd.DataFrame()
 
 
+@_ttl(120)
 def get_registros_funcionario(nome: str) -> pd.DataFrame:
     """
     Retorna todos os registros de ponto de um funcionário, ordenados por data.
@@ -206,6 +239,7 @@ def registro_existe(nome: str, data_str: str) -> bool:
 # ESCALA
 # ─────────────────────────────────────────────────────────────────────────────
 
+@_ttl(120)
 def get_escala_mes(mes: int, ano: int, nome: Optional[str] = None) -> pd.DataFrame:
     """
     Retorna escala do mês, opcionalmente filtrada por funcionário.
@@ -235,6 +269,7 @@ def get_escala_mes(mes: int, ano: int, nome: Optional[str] = None) -> pd.DataFra
         return pd.DataFrame(columns=["nome", "data", "status"])
 
 
+@_ttl(60)
 def get_status_escala(nome: str, data_alvo: date) -> str:
     """Retorna status de escala de um funcionário em uma data. Padrão: 'FOLGA'."""
     try:
@@ -253,6 +288,7 @@ def get_status_escala(nome: str, data_alvo: date) -> str:
 # FÉRIAS
 # ─────────────────────────────────────────────────────────────────────────────
 
+@_ttl(300)
 def get_ferias_funcionario(nome: str) -> pd.DataFrame:
     """
     Retorna todos os períodos de férias de um funcionário.
@@ -320,6 +356,7 @@ def get_saldo_banco_horas(nome: str) -> float:
 # FERIADOS
 # ─────────────────────────────────────────────────────────────────────────────
 
+@_ttl(1800)
 def get_feriados_ano(ano: int) -> pd.DataFrame:
     """Retorna feriados cadastrados no banco para o ano indicado."""
     try:
@@ -339,6 +376,7 @@ def get_feriados_ano(ano: int) -> pd.DataFrame:
 # CONFIGURAÇÕES DO SISTEMA
 # ─────────────────────────────────────────────────────────────────────────────
 
+@_ttl(300)
 def get_configuracao_sistema(chave: str, default: Any = None) -> Any:
     """
     Lê um valor da tabela 'configuracoes' do banco.

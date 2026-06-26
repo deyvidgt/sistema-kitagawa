@@ -27,6 +27,20 @@ logger = logging.getLogger(__name__)
 
 import re as _re
 
+_analyze_done = False
+
+
+def _run_analyze_once(conn) -> None:
+    global _analyze_done
+    if _analyze_done:
+        return
+    try:
+        conn.execute("PRAGMA analysis_limit=400;")
+        conn.execute("ANALYZE;")
+        _analyze_done = True
+    except Exception:
+        pass
+
 _REGEX_HORA = _re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -132,6 +146,13 @@ def get_connection() -> Iterator[Any]:
             conn.execute("PRAGMA journal_mode=WAL;")
         except Exception:
             pass
+        try:
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA cache_size=-16000;")
+            conn.execute("PRAGMA temp_store=MEMORY;")
+        except Exception:
+            pass
+        _run_analyze_once(conn)
 
     try:
         conn.execute("PRAGMA foreign_keys = ON;")

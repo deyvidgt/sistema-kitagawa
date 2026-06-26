@@ -897,16 +897,19 @@ def _executar_ferramenta(tool_name: str, tool_input: dict, nome_ctx: str, nivel:
             with get_connection() as conn:
                 # Tenta folha_mensal fechada
                 row_fm = conn.execute(
-                    "SELECT total_bruto, total_desconto, total_liquido, inss, irrf FROM folha_mensal WHERE nome_funcionario=? AND competencia LIKE ? LIMIT 1",
-                    (nome, f"{periodo}%"),
+                    "SELECT salario_base, proventos_json, descontos_json, liquido FROM folha_mensal WHERE funcionario=? AND mes=? AND ano=? LIMIT 1",
+                    (nome, int(mes), int(ano)),
                 ).fetchone()
                 if row_fm:
+                    import json as _json_fm
+                    _prov = _json_fm.loads(row_fm[1] or "{}")
+                    _desc = _json_fm.loads(row_fm[2] or "{}")
                     resultado.update({
-                        "bruto":    round(row_fm[0] or 0, 2),
-                        "desconto": round(row_fm[1] or 0, 2),
-                        "liquido":  round(row_fm[2] or 0, 2),
-                        "inss":     round(row_fm[3] or 0, 2),
-                        "irrf":     round(row_fm[4] or 0, 2),
+                        "bruto":    round(_prov.get("total_proventos", row_fm[0]) or 0, 2),
+                        "desconto": round(_desc.get("total_descontos", 0) or 0, 2),
+                        "liquido":  round(row_fm[3] or 0, 2),
+                        "inss":     round(_desc.get("inss", 0) or 0, 2),
+                        "irrf":     round(_desc.get("irrf", 0) or 0, 2),
                         "fonte":    "folha_fechada",
                     })
                 else:
