@@ -1,5 +1,12 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.23 (2026-06-27)
+### Técnico
+- **Split `banco_horas.py`** (facade pattern): lógica DB + `_listar_funcionarios_ativos` + constantes permanecem em `banco_horas.py` (329 linhas); toda camada Streamlit movida para `utils/banco_horas_ui.py` (725 linhas); `aba_banco_horas()` em `banco_horas.py` é stub facade; `chatbot_rh.py` já tinha split concluído (`chatbot_rh_ui.py` 377 linhas)
+- **Testes**: 4993 passed, 0 falhas após split
+
+---
+
 ## 2026.22 (2026-06-27)
 ### Adicionado
 - **Wizard de Configuração Inicial** (`utils/setup_wizard.py`): 3 passos guiados (Empresa → Jornada → Confirmar); persiste `empresa_nome`, `empresa_cnpj`, `empresa_endereco`, `jornada_padrao`, `horario_inicio/fim`, `intervalo_almoco_min` em `configuracoes`; `wizard_concluido()` detecta estado; rota "Configuração Inicial" no menu

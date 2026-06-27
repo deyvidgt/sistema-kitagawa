@@ -126,6 +126,8 @@ def aba_exemplo() -> None:
 | `uploads_manager.py` | `ficha_funcionario.py` |
 | `cursos_nr.py` | `cursos_nr_ui.py` |
 | `ocorrencias.py` | `ocorrencias_ui.py` |
+| `banco_horas.py` | `banco_horas_ui.py` |
+| `chatbot_rh.py` | `chatbot_rh_ui.py` |
 
 **Módulos que NÃO devem ser divididos:**
 - `app.py` — já usa `_lazy()` pattern internamente
@@ -220,7 +222,9 @@ programa/
 │   ├── historico_salarial.py / cnh.py / uniformes.py
 │   │
 │   ├── # — Ponto e Jornada —
-│   ├── banco_horas.py / jornada_12x36.py
+│   ├── banco_horas.py          # DB layer + constantes + facade aba_banco_horas()
+│   ├── banco_horas_ui.py       # UI Streamlit (visão geral, extrato, lançamento, excluir)
+│   ├── jornada_12x36.py
 │   ├── sincronizar_funcionarios_ponto.py  # flat module (ver regra monkeypatch)
 │   │
 │   ├── # — Folha & Financeiro —
@@ -246,7 +250,8 @@ programa/
 │   ├── gestao_contratos.py     # Contratos RH: alertas 30/60/90d, renovação automática
 │   ├── pesquisa_clima.py       # Pesquisa de clima + NPS; tabelas pesquisa_clima/questoes/respostas
 │   ├── burnout_detector.py / retencao_proativa.py / analytics_ia.py
-│   ├── chatbot_rh.py           # Tool calling (9 ferramentas)
+│   ├── chatbot_rh.py           # Tool calling (9 ferramentas) + facade aba_chatbot_rh()
+│   ├── chatbot_rh_ui.py        # UI Streamlit (_painel_cid_analise, aba_chatbot_rh)
 │   ├── llm_local.py            # chamar_groq(), buscar_web()
 │   ├── ocorrencias_nlp.py      # 3 tiers: Claude → Groq → regras
 │   │
