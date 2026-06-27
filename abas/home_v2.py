@@ -364,7 +364,7 @@ def _acesso_rapido(pode_acessar_fn) -> None:
                     with col:
                         if st.button(
                             f"{ico}  {nome}",
-                            key=f"hv2_{dest}",
+                            key=f"hv2_{nome}",
                             use_container_width=True,
                         ):
                             st.session_state["_navegar_para_aba"] = dest
