@@ -694,6 +694,22 @@ def aba_home_v2() -> None:
     # ── [1] Cabeçalho slim ────────────────────────────────────────────────────
     _header_slim(usuario)
 
+    # ── [1.5] Banner de configuração inicial (admin, wizard não concluído) ────
+    if nivel in ("admin", "rh"):
+        try:
+            from utils.setup_wizard import wizard_concluido
+            if not wizard_concluido():
+                st.warning(
+                    "⚙️ **Sistema não configurado.** Complete a **Configuração Inicial** "
+                    "para ativar contratos PDF, relatórios e exportações com os dados da empresa.",
+                    icon="⚠️",
+                )
+                if st.button("🚀 Iniciar Configuração", key="home_wizard_btn", type="primary"):
+                    st.session_state["_menu_escolha"] = "Configuração Inicial"
+                    st.rerun()
+        except Exception:
+            pass
+
     # ── [2] KPI bar ───────────────────────────────────────────────────────────
     with st.spinner("Carregando indicadores..."):
         _kpi_bar()

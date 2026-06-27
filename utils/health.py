@@ -202,11 +202,12 @@ def check_tabelas_vazias() -> dict:
     """Tabelas críticas sem nenhum registro podem indicar problema de migração."""
     criticas = ["funcionarios"]   # só alerta se funcionários estiver vazio
     try:
-        from utils.db import get_connection
+        from utils.db import get_connection, _validar_identificador
         with get_connection() as conn:
             vazias = []
             for tabela in criticas:
                 try:
+                    _validar_identificador(tabela, "health/check_tabelas_vazias")
                     total = conn.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
                     if total == 0:
                         vazias.append(tabela)

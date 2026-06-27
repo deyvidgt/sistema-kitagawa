@@ -1202,6 +1202,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.9: histórico de backups ───────────────────────────
             migrar_para_4_9(conn)
 
+            # ── Migração 4.10: índice de performance em historico_alteracoes ─
+            migrar_para_4_10(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2246,4 +2249,30 @@ def migrar_para_4_9(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_bkh_tipo   ON backup_history (tipo)")
     _salvar_versao(conn, "4.9")
     logger.info("✓ Migração 4.9 concluída (backup_history).")
+
+
+def migrar_para_4_10(conn: sqlite3.Connection) -> None:
+    """Adiciona índice de performance em historico_alteracoes(usuario, <col_data>).
+
+    A coluna de data pode ser 'timestamp' (schema atual) ou 'data_alteracao'
+    (schema legado de instalações antigas). Detecta qual existe antes de criar.
+    """
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.10"):
+        return
+
+    try:
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(historico_alteracoes)")}
+        if "usuario" in cols:
+            col_data = "timestamp" if "timestamp" in cols else "data_alteracao" if "data_alteracao" in cols else None
+            if col_data:
+                conn.execute(
+                    f"CREATE INDEX IF NOT EXISTS idx_hist_usuario "
+                    f"ON historico_alteracoes (usuario, {col_data})"
+                )
+    except Exception as e:
+        logger.warning("migrar_para_4_10: não foi possível criar índice: %s", e)
+
+    _salvar_versao(conn, "4.10")
+    logger.info("✓ Migração 4.10 concluída (idx_hist_usuario).")
 

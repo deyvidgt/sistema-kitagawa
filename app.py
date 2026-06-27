@@ -1630,6 +1630,8 @@ def main():
         "Previsão de Folha":       _lazy("previsao_folha",        "aba_previsao_folha"),
         "Comparativo de Folha":    _lazy("comparativo_folha",     "aba_comparativo_folha"),
         "Permissões RBAC":         _lazy("rbac_config_ui",        "aba_rbac"),
+        "Configuração Inicial":    _lazy("setup_wizard",           "aba_setup_wizard"),
+        "Assistente de Folha":     _lazy("assistente_folha",       "aba_assistente_folha"),
         # ── Módulos previamente órfãos — agora com rota ──────────────────────
         "QR Ponto":                _lazy("qrponto",               "aba_qr_ponto"),
         "Retenção Proativa":       _lazy("retencao_proativa",     "aba_retencao_proativa"),

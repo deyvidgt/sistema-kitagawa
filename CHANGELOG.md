@@ -1,5 +1,24 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.22 (2026-06-27)
+### Adicionado
+- **Wizard de Configuração Inicial** (`utils/setup_wizard.py`): 3 passos guiados (Empresa → Jornada → Confirmar); persiste `empresa_nome`, `empresa_cnpj`, `empresa_endereco`, `jornada_padrao`, `horario_inicio/fim`, `intervalo_almoco_min` em `configuracoes`; `wizard_concluido()` detecta estado; rota "Configuração Inicial" no menu
+- **Assistente de Lançamento de Folha** (`utils/assistente_folha.py`): agrega registros de ponto do mês (`apurar_ponto()`), calcula prévia completa (`calcular_previa()`) via `calcular_folha_funcionario()`, persiste em `folha_mensal` como rascunho (`lancar_folha()`); ajustes individuais por funcionário (periculosidade, insalubridade, VT, outros); rota "Assistente de Folha" no menu após "Folha Mensal"
+- **Banner de setup no Início** (`abas/home_v2.py`): aparece para admin/rh quando `wizard_concluido() == False`; botão "Iniciar Configuração" navega direto para o wizard
+
+### Corrigido
+- **`contrato_pdf.py` — cursor fpdf2**: `multi_cell(0, 7, txt)` sem `new_x/new_y` explícitos deixava cursor na borda direita após cada linha; `FPDFException: Not enough horizontal space`; corrigido com `new_x="LMARGIN", new_y="NEXT"`
+- **`contrato_pdf.py` — em-dash**: `—` em `_TIPOS_CONTRATO` e cláusulas causava `FPDFUnicodeEncodingException` (Helvetica core / latin-1); substituído por `-`
+- **`backup.py` — contaminação de teste**: `_registrar_historico` abria banco de produção via `get_connection()` global; substituído por `sqlite3.connect(str(self.db_path))`; eliminou 13 erros de teardown
+- **`health.py:210` — SQL injection**: `f"SELECT COUNT(*) FROM {tabela}"` sem validação; adicionado `_validar_identificador()` antes do execute
+
+### Técnico
+- **Migração 4.10**: índice `idx_hist_usuario` em `historico_alteracoes(usuario, timestamp|data_alteracao)`; detecta coluna via `PRAGMA table_info` (compatível com schema legado); `MIGRATION_VERSION = "4.10"`
+- **BOM removido**: 19 arquivos Python com UTF-8 BOM corrigidos — `abas/dashboard.py`, `abas/ferias.py`, `abas/home.py`, `abas/registro.py`, `abas/relatorios.py`, `abas/whatsapp.py` e 13 em `utils/`
+- **Testes**: `test_previsao_folha.py` (26), `test_pcmso.py` (24), `test_contrato_pdf.py` (24), `test_setup_wizard.py` (18), `test_assistente_folha.py` (18) — **+110 testes**; baseline atualizado para **4993 passando**
+
+---
+
 ## 2026.21 (2026-06-25)
 ### Adicionado
 - **Backup History** (`utils/gerenciar_backups.py`): aba reestruturada em 3 tabs — Histórico (lê `backup_history` do DB), Arquivos, Restaurar; métricas de backups realizados com tipo/tamanho/status

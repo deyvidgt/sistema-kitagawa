@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 import html as _html_mod
 Aba WhatsApp — Sistema KITAGAWA

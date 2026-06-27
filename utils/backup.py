@@ -344,16 +344,16 @@ class BackupManager:
     def _registrar_historico(self, caminho: Path, tipo: str, usuario: str = "") -> None:
         """Insere registro em backup_history. Falha silenciosa — não deve interromper backup."""
         try:
+            conn = sqlite3.connect(str(self.db_path), timeout=5)
             try:
-                from utils.db_core import get_connection
-            except ImportError:
-                from db_core import get_connection
-            with get_connection() as conn:
                 conn.execute(
                     "INSERT INTO backup_history (arquivo, tipo, tamanho_bytes, status, usuario) "
                     "VALUES (?, ?, ?, 'ok', ?)",
                     (caminho.name, tipo, caminho.stat().st_size, usuario),
                 )
+                conn.commit()
+            finally:
+                conn.close()
         except Exception as e:
             logger.debug("backup_history: não registrado (%s)", e)
 

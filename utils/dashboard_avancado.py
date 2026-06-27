@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 import logging
 import streamlit as st
 from utils.download_utils import plotly_chart as _plotly_chart

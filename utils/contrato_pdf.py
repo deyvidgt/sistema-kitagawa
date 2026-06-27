@@ -59,7 +59,8 @@ def gerar_pdf_contrato(
         raise RuntimeError("FPDF2 não instalado. Execute: pip install fpdf2")
 
     emp = empresa_nome or _empresa_nome()
-    tipo_label = _TIPOS_CONTRATO.get(tipo, tipo)
+    # Fonte Helvetica core só suporta latin-1 — substitui em-dash por hífen
+    tipo_label = _TIPOS_CONTRATO.get(tipo, tipo).replace("—", "-")
     adm = data_admissao[:10] if data_admissao else date.today().isoformat()
     adm_fmt = "/".join(reversed(adm.split("-")))
 
@@ -138,7 +139,7 @@ def gerar_pdf_contrato(
     ]
 
     for linha in linhas:
-        pdf.multi_cell(0, 7, linha)
+        pdf.multi_cell(0, 7, linha.replace("—", "-"), new_x="LMARGIN", new_y="NEXT")
 
     buf = io.BytesIO()
     pdf.output(buf)

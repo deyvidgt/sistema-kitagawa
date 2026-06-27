@@ -54,8 +54,8 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 4796 passando** |
-| Versão migrations | `4.9` — definida em `config.py` como `MIGRATION_VERSION` |
+| Testes | pytest — baseline **0 falhas / 4993 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Versão migrations | `4.10` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
 
@@ -261,9 +261,12 @@ programa/
 │   ├── storage_drive.py        # Google Drive backup (GDRIVE_* env vars)
 │   ├── changelog_ui.py         # Leitor CHANGELOG.md com expanders por versão
 │   ├── pwa.py                  # PWA manifest + service worker; fallback Blob URL no cloud
+│   ├── health.py               # Painel saúde do sistema; _validar_identificador() nas queries
+│   ├── setup_wizard.py         # Wizard 3 passos (empresa → jornada → confirmar); wizard_concluido()
+│   ├── assistente_folha.py     # Assistente folha via ponto: apurar_ponto(), calcular_previa(), lancar_folha()
 │   └── menu_config.py          # ABAS_CATEGORIAS, favoritos, construir_menu_agrupado()
 └── config/
-    └── menu_ordem.json         # 83 itens, UTF-8 puro
+    └── menu_ordem.json         # 91 itens, UTF-8 puro
 ```
 
 ---

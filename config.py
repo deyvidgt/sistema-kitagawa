@@ -78,8 +78,8 @@ class Config:
         DB_FILENAME: str = "ponto_funcionarios.db"
 
         # Versão atual do schema — fonte única de verdade para migrations.py e utils/db.py
-        MIGRATION_VERSION: str = "4.9"
-        SCHEMA_VERSION:    str = "4.9"  # alias: migrations.py
+        MIGRATION_VERSION: str = "4.10"
+        SCHEMA_VERSION:    str = "4.10"  # alias: migrations.py
 
         CONNECTION_TIMEOUT: int = 30
         TIMEOUT:            int = 30     # alias: utils/db.py (sqlite3.connect timeout)

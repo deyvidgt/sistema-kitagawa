@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 abas/home.py — Página Inicial do Sistema Kitagawa
 ===================================================

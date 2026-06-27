@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 utils/fechamento_mes.py — Fechamento de Mês com Um Clique
 ==========================================================
