@@ -468,6 +468,14 @@ def _historico_db() -> None:
 
     try:
         with _gc() as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS backup_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    arquivo TEXT, tipo TEXT, tamanho_bytes INTEGER,
+                    status TEXT DEFAULT 'ok', usuario TEXT,
+                    criado_em TEXT DEFAULT (datetime('now','localtime'))
+                )
+            """)
             df = _pd.read_sql(
                 "SELECT arquivo, tipo, tamanho_bytes, status, usuario, criado_em "
                 "FROM backup_history ORDER BY criado_em DESC LIMIT 50",

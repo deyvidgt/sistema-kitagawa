@@ -116,6 +116,7 @@ except Exception as _e:
 # ── Helpers de banco ──────────────────────────────────────────────────────────
 
 def listar_veiculos(apenas_ativos: bool = True) -> pd.DataFrame:
+    _criar_tabelas()
     q = "SELECT * FROM transporte_veiculos"
     if apenas_ativos:
         q += " WHERE ativo = 1"
@@ -236,6 +237,7 @@ def listar_viagens(dias: int = 30) -> pd.DataFrame:
 
 def alertas_vistoria_vencendo() -> list[dict]:
     """Veículos com vistoria vencida ou vencendo em ≤ 30 dias."""
+    _criar_tabelas()
     hoje = str(date.today())
     limite = str(date.today() + timedelta(days=DIAS_ALERTA_VISTORIA))
     alertas = []

@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 _GRUPOS_ATALHOS: list[tuple[str, list[tuple[str, str, str]]]] = [
     ("⏱️ Rotina Diária", [
         ("✏️", "Registrar Ponto",     "Registrar Ponto"),
-        ("📲", "QR Ponto",            "QR Ponto"),
+        ("📲", "QR Ponto",            "Registrar Ponto"),
         ("📋", "Escala",              "Escala"),
         ("⏱️", "Banco de Horas",     "Banco de Horas"),
         ("🏖️","Férias",              "Férias"),

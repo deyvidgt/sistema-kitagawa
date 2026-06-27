@@ -174,6 +174,7 @@ def importar_do_sheets(csv_url: str) -> tuple[int, int]:
     if df.empty:
         return 0, 0
 
+    _garantir_tabela()
     inseridos = 0
     duplicatas = 0
     with get_connection() as conn:
