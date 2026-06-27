@@ -197,11 +197,11 @@ def _header_slim(usuario: str) -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# [2] KPI BAR — headcount, alertas críticos, extras hoje, aniversários
+# [2] KPI BAR — headcount, alertas críticos, extras hoje
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _kpi_bar() -> None:
-    headcount, criticos, extras_hoje, anivs = 0, 0, 0.0, 0
+    headcount, criticos, extras_hoje = 0, 0, 0.0
 
     try:
         with get_connection() as conn:
@@ -228,37 +228,14 @@ def _kpi_bar() -> None:
     except Exception:
         pass
 
-    try:
-        hoje  = date.today()
-        daqui7 = hoje + timedelta(days=7)
-        with get_connection() as conn:
-            rows = conn.execute(
-                "SELECT data_nascimento FROM funcionarios WHERE status='Ativo' "
-                "AND data_nascimento IS NOT NULL AND TRIM(data_nascimento)!=''"
-            ).fetchall()
-        for (dn,) in rows:
-            try:
-                s = str(dn).strip()
-                mes_n = int(s[5:7]) if s[4] in "-/" else int(s[3:5])
-                dia_n = int(s[8:10]) if s[4] in "-/" else int(s[:2])
-                aniv  = date(hoje.year, mes_n, dia_n)
-                if hoje <= aniv <= daqui7:
-                    anivs += 1
-            except Exception:
-                pass
-    except Exception:
-        pass
-
     cor_crit = "#c62828" if criticos > 0 else "#2e7d32"
-    cor_aniv = "#e65100" if anivs > 0 else "#888"
 
     k = [
-        (str(headcount),     "👥 Ativos",              "#1565c0"),
-        (str(criticos),      "🔴 Alertas Críticos",    cor_crit),
-        (f"{extras_hoje:.0f}h","⏱️ Extras Hoje",       "#e65100"),
-        (str(anivs),         "🎂 Aniversários (7d)",   cor_aniv),
+        (str(headcount),        "👥 Ativos",           "#1565c0"),
+        (str(criticos),         "🔴 Alertas Críticos", cor_crit),
+        (f"{extras_hoje:.0f}h", "⏱️ Extras Hoje",      "#e65100"),
     ]
-    cols = st.columns(4)
+    cols = st.columns(3)
     for col, (num, lbl, cor) in zip(cols, k):
         with col:
             st.markdown(
