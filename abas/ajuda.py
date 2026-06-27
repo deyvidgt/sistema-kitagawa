@@ -80,11 +80,13 @@ GRUPOS = {
     "🕐 Ponto": [
         "✏️ Registrar Ponto",
         "📱 QR Ponto",           # sub-aba dentro de Registrar Ponto
+        "📲 Ponto App Móvel",
         "📄 Relatórios de Ponto",
     ],
     "👥 Colaboradores": [
         # Funcionários contém sub-abas: Cadastro, Crachá, Histórico de Atividades, Histórico Salarial
         "👥 Funcionários",
+        "📋 Ficha do Funcionário",
         "🏷️ Crachá",
         "📜 Histórico de Atividades",
         "💰 Histórico Salarial",
@@ -96,10 +98,12 @@ GRUPOS = {
         "✅ Aprovações",
         "🔀 Organograma",
         "📥 Importar Funcionários",
+        "🚀 Onboarding",
     ],
     "💰 Financeiro": [
         "📅 Fechamento de Mês",
         "💰 Folha Mensal",
+        "🤖 Assistente de Folha",
         "💰 Pagamentos e Trabalhistas",
         "🏦 Guia do FGTS",
         "📊 Comparativo de Folha",
@@ -109,6 +113,7 @@ GRUPOS = {
         "📈 Previsão de Folha",
         "📊 Relatório Executivo",
         "📋 Tabelas Legais",
+        "📋 Calculadora de Rescisão",
     ],
     "🩺 RH": [
         "🩺 Atestados",
@@ -139,6 +144,7 @@ GRUPOS = {
         "💬 Chatbot RH",
         "📊 KPIs de RH",
         "🗺️ Heatmap de Absenteísmo",
+        "🌡️ Pesquisa de Clima",
     ],
     "🌾 Operacional": [
         "🌾 Período Operacional",
@@ -147,6 +153,7 @@ GRUPOS = {
         "🚨 Convocação de Urgência",
         "🌿 Ambiental",
         "📦 CAGED",
+        "🚐 Transporte Rural",
         # Cana-de-açúcar / SST rural
         "🌾 NR-31 Rural",
         "🔪 Ferramentas Rastreáveis",
@@ -171,11 +178,15 @@ GRUPOS = {
         "💼 DIRF",
         "🏦 GFIP/SEFIP",
         "💳 CNAB 240",
+        "🔁 CNAB Retorno",
+        "📋 RAIS",
+        "📋 EFD-Reinf",
         "♿ Cotas Sociais",
     ],
     "⚙️ Sistema": [
         # Configurações contém sub-aba: Recuperação de Emergência
         "⚙️ Configurações e Backup",
+        "🚀 Configuração Inicial",
         "🚑 Recuperação de Emergência",
         "🔍 Auditoria",
         "🧮 Regras de Cálculo",
@@ -295,6 +306,19 @@ _SECAO_PARA_ARQUIVO = {
     "🔪 Ferramentas Rastreáveis":    "Ferramentas_Rastreaveis.md",
     "🌡️ Monitoramento de Calor":     "Monitoramento_Calor.md",
     "💬 DDS":                        "DDS.md",
+    # Novos módulos (2026.23+)
+    "📋 Ficha do Funcionário":       "Ficha_do_Funcionario.md",
+    "🚀 Onboarding":                 "Onboarding.md",
+    "🚐 Transporte Rural":           "Transporte_Rural.md",
+    "🤖 Assistente de Folha":        "Assistente_de_Folha.md",
+    "📋 Calculadora de Rescisão":    "Calculadora_de_Rescisao.md",
+    "📲 Ponto App Móvel":            "Ponto_App_Movel.md",
+    "🗺️ Heatmap de Absenteísmo":     "Heatmap_Absenteismo.md",
+    "🔁 CNAB Retorno":               "CNAB_Retorno.md",
+    "📋 RAIS":                       "RAIS.md",
+    "📋 EFD-Reinf":                  "EFD_Reinf.md",
+    "🌡️ Pesquisa de Clima":          "Pesquisa_de_Clima.md",
+    "🚀 Configuração Inicial":       "Configuracao_Inicial.md",
 }
 
 # Carrega todos os conteúdos uma única vez na importação do módulo.
@@ -380,6 +404,19 @@ SECAO_PARA_ABA = {
     "🔐 Permissões RBAC":            "Configurações",
     "❤️ Saúde do Sistema":           "Saúde do Sistema",
     "📋 Changelog":                  "Changelog",
+    # Novos módulos (2026.23+)
+    "📋 Ficha do Funcionário":       "Ficha do Funcionário",
+    "🚀 Onboarding":                 "Onboarding",
+    "🚐 Transporte Rural":           "Transporte Rural",
+    "🤖 Assistente de Folha":        "Assistente de Folha",
+    "📋 Calculadora de Rescisão":    "Calculadora de Rescisão",
+    "📲 Ponto App Móvel":            "Ponto App Móvel",
+    "🗺️ Heatmap de Absenteísmo":     "Heatmap Absenteísmo",
+    "🔁 CNAB Retorno":               "CNAB Retorno",
+    "📋 RAIS":                       "RAIS",
+    "📋 EFD-Reinf":                  "EFD-Reinf",
+    "🌡️ Pesquisa de Clima":          "Pesquisa de Clima",
+    "🚀 Configuração Inicial":       "Configuração Inicial",
 }
 
 # Dica adicional para seções que ficam dentro de sub-abas
