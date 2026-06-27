@@ -1,5 +1,22 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.24 (2026-06-27)
+### Corrigido
+- **Race condition — `registros_app`**: `importar_do_sheets()` fazia INSERT antes de chamar `_garantir_tabela()`; adicionado `_garantir_tabela()` no início da função
+- **Race condition — `transporte_nr31`**: `_criar_tabelas()` silenciada por try/except no import; `listar_veiculos()` e `alertas_vistoria_vencendo()` podiam falhar se migrações ainda não tivessem rodado; adicionado `_criar_tabelas()` defensivo no início de ambas
+- **Race condition — `gerenciar_backups`**: `_historico_db()` fazia SELECT em `backup_history` sem garantir que a tabela existia; adicionado `CREATE TABLE IF NOT EXISTS backup_history (...)` antes do SELECT
+- **UI duplicada — Convocação Urgente**: "Convocação Urgente" aparecia como item independente no menu (index 15 do `menu_ordem.json`) E como sub-aba em WhatsApp; removido do menu (90 itens agora); feature mantida como sub-aba em `abas/whatsapp.py`
+- **UI duplicada — QR Ponto**: atalho na Home navegava para rota "QR Ponto" (standalone), porém existe apenas como sub-aba em "Registrar Ponto"; atalho alterado para destino "Registrar Ponto"
+
+### Adicionado
+- **+12 arquivos `.md` de ajuda** em `docs/ajuda/`: `Ficha_do_Funcionario.md`, `Onboarding.md`, `Transporte_Rural.md`, `Assistente_de_Folha.md`, `Calculadora_de_Rescisao.md`, `Ponto_App_Movel.md`, `CNAB_Retorno.md`, `RAIS.md`, `EFD_Reinf.md`, `Pesquisa_de_Clima.md`, `Configuracao_Inicial.md`, mais `Heatmap_Absenteismo.md` já existente
+- **Central de Ajuda** (`abas/ajuda.py`): expandida de 87 → **99 seções** com novos grupos em Colaboradores, Financeiro, Ponto, Análise, Operacional, Obrigações Legais e Sistema
+
+### Técnico
+- **`estrutura do programa.txt`** atualizada: v2026.27, MIGRATION_VERSION 4.10, 90 itens de menu, 4993 testes, todos os novos módulos registrados (`banco_horas_ui`, `chatbot_rh_ui`, `setup_wizard`, `assistente_folha`, etc.)
+
+---
+
 ## 2026.23 (2026-06-27)
 ### Técnico
 - **Split `banco_horas.py`** (facade pattern): lógica DB + `_listar_funcionarios_ativos` + constantes permanecem em `banco_horas.py` (329 linhas); toda camada Streamlit movida para `utils/banco_horas_ui.py` (725 linhas); `aba_banco_horas()` em `banco_horas.py` é stub facade; `chatbot_rh.py` já tinha split concluído (`chatbot_rh_ui.py` 377 linhas)

@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.25 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.27 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -13,7 +13,8 @@ programa/
 ├── abas/                          # ✅ Módulos de interface
 │   ├── __pycache__/
 │   ├── __init__.py
-│   ├── ajuda.py
+│   ├── ajuda.py                   # ✅ Central de Ajuda: 99 seções em 10 grupos; GRUPOS, _SECAO_PARA_ARQUIVO,
+│   │                              #    SECAO_PARA_ABA; carrega .md de docs/ajuda/ no import
 │   ├── compliance.py              # ✅ Dashboard SST/compliance (2026-06-13)
 │   ├── config_secoes.py           # ✅ Espelho de configuracoes_tema.py para testes (8 temas)
 │   ├── configuracoes.py
@@ -24,7 +25,7 @@ programa/
 │   ├── dashboard.py
 │   ├── dashboard_charts.py
 │   ├── dashboard_dados.py
-│   ├── dashboard_graficos.py          # ✅ drill-down KPIs: 6 botões → abas (sessão 23, 2026-06-23)
+│   ├── dashboard_graficos.py      # ✅ drill-down KPIs: 6 botões → abas (sessão 23, 2026-06-23)
 │   ├── escala.py
 │   ├── feriados.py
 │   ├── ferias.py
@@ -32,8 +33,8 @@ programa/
 │   ├── home_v2.py                 # ✅ Tela inicial redesenhada (sessão 10, 2026-06-17)
 │   │                              #    KPI bar (6 métricas), faixa alertas, 5 grupos atalhos,
 │   │                              #    col direita período/aniversários/sazonalidade, clima Open-Meteo
-│   │                              #    home_v3.py deletado (2026-06-22 sessão 17)
-│   ├── registro.py                # ✅ cabecalho_pagina() aplicado (2026-06-15)
+│   │                              # ✅ Banner wizard: alerta para admin/rh quando setup não concluído (2026-06-27)
+│   ├── registro.py                # ✅ Sub-aba "QR Ponto" embutida; cabecalho_pagina() (2026-06-15)
 │   ├── registro_importacao.py
 │   ├── relatorios.py
 │   ├── relatorios_dados.py
@@ -45,109 +46,116 @@ programa/
 │   ├── tab_holerite.py
 │   ├── tab_provisoes.py
 │   ├── tab_rescisao.py
-│   └── whatsapp.py                # ✅ cabecalho_pagina() aplicado (2026-06-15)
+│   └── whatsapp.py                # ✅ Sub-aba "Convocação de Urgência" embutida (2026-06-15)
 │
 ├── backups/                       # ✅ Cópias de segurança
 │
 ├── config/
-│   └── menu_ordem.json            # ✅ 83 itens; encoding UTF-8 corrigido (sessão 21, 2026-06-22)
-│                                  #    QR Ponto removido (sub-aba, não aparece no menu lateral)
+│   └── menu_ordem.json            # ✅ 90 itens; UTF-8 puro; "Convocação Urgente" removido
+│                                  #    (era duplicata da sub-aba em WhatsApp, 2026-06-27)
 │
 ├── docs/
-│   └── ajuda/
+│   └── ajuda/                     # ✅ 99 arquivos .md — um por seção da Central de Ajuda
 │       ├── Absenteísmo.md
+│       ├── Advertencias.md
+│       ├── Afastamentos.md
+│       ├── Agenda_Exames.md
 │       ├── Alertas_WhatsApp.md
 │       ├── Ambiental.md
 │       ├── Aniversariantes.md
+│       ├── Aprovacoes.md
 │       ├── Arquivo_Digital.md
+│       ├── Assistente_de_Folha.md     # ✅ NOVO (2026-06-27): fluxo 3 passos + cálculos + dicas
 │       ├── Atestados.md
 │       ├── Auditoria.md
+│       ├── Avaliacao_360.md
 │       ├── Banco_de_Horas.md
+│       ├── Beneficios_VT_VA.md
 │       ├── Burnout.md
+│       ├── CAGED.md
+│       ├── Calculadora_de_Rescisao.md # ✅ NOVO (2026-06-27): tipos rescisão + verbas + TRCT
+│       ├── Cargos_e_Salarios.md
+│       ├── CAT.md
+│       ├── Changelog_Sistema.md
+│       ├── Chatbot_RH.md
+│       ├── CNAB_240.md
+│       ├── CNAB_Retorno.md            # ✅ NOVO (2026-06-27): arquivo .ret, rejeições, bancos
 │       ├── CNH.md
-│       ├── Comparativo_Folha.md
-│       ├── Configurações_e_Backup.md
-│       ├── Agenda_Exames.md           # ✅ (sessão 10)
-│       ├── Aprovacoes.md              # ✅ (sessão 10)
-│       ├── Avaliacao_360.md           # ✅ (sessão 10)
-│       ├── Beneficios_VT_VA.md        # ✅ (sessão 10)
-│       ├── Cargos_e_Salarios.md       # ✅ (sessão 10)
-│       ├── Chatbot_RH.md              # ✅ (sessão 10)
-│       ├── CNAB_240.md                # ✅ (sessão 10)
-│       ├── Contrato_PDF.md            # ✅ (sessão 10)
+│       ├── Compliance_SST.md
+│       ├── Configuracoes_e_Backup.md
+│       ├── Configuracao_Inicial.md    # ✅ NOVO (2026-06-27): wizard 3 passos + reconfigurar
+│       ├── Contrato_PDF.md
 │       ├── Convocação_de_Urgência.md
 │       ├── Crachá.md
 │       ├── Cursos_NR.md
 │       ├── Custo_por_Equipe.md
 │       ├── Dashboard_e_Alertas.md
-│       ├── DIRF.md                    # ✅ (sessão 10)
+│       ├── DDS.md
+│       ├── DIRF.md
+│       ├── EFD_Reinf.md               # ✅ NOVO (2026-06-27): R-1000/R-2010/R-9001 + periodicidade
 │       ├── EPI.md
 │       ├── Escala.md
-│       ├── eSocial_XML.md             # ✅ (sessão 10)
+│       ├── eSocial_XML.md
 │       ├── Fechamento_de_Mês.md
 │       ├── Feriados.md
+│       ├── Ferramentas_Rastreaveis.md
 │       ├── Férias.md
-│       ├── Gerenciar_Backups.md       # ✅ (sessão 10)
-│       ├── Gestao_de_Contratos.md     # ✅ (sessão 10)
-│       ├── GFIP_SEFIP.md              # ✅ (sessão 10)
-│       ├── Guia_do_FGTS.md
+│       ├── Ficha_do_Funcionario.md    # ✅ NOVO (2026-06-27): painel 360° + documentos + atividades
+│       ├── Folha_Mensal.md
 │       ├── Funcionários.md
-│       ├── Heatmap_Absenteismo.md     # ✅ (sessão 10)
+│       ├── Gerenciar_Backups.md
+│       ├── Gestao_de_Contratos.md
+│       ├── GFIP_SEFIP.md
+│       ├── Guia_do_FGTS.md
+│       ├── Heatmap_Absenteismo.md
 │       ├── Histórico_de_Atividades.md
 │       ├── Histórico_Salarial.md
 │       ├── IA_Avançada.md
-│       ├── Importar_Funcionarios.md   # ✅ (sessão 10)
-│       ├── Jornada_12x36.md           # ✅ (sessão 10)
-│       ├── KPIs_de_RH.md              # ✅ (sessão 10)
+│       ├── Importar_Funcionarios.md
+│       ├── Jornada_12x36.md
+│       ├── KPIs_de_RH.md
 │       ├── Login_e_Usuários.md
-│       ├── Nine_Box.md                # ✅ (sessão 10)
+│       ├── Monitoramento_Calor.md
+│       ├── Nine_Box.md
+│       ├── NR31_Rural.md
 │       ├── Ocorrências.md
+│       ├── Onboarding.md              # ✅ NOVO (2026-06-27): checklist auto-trigger + tarefas + status
 │       ├── Ordem_de_Serviço.md
-│       ├── Organograma.md             # ✅ (sessão 10)
+│       ├── Organograma.md
 │       ├── Pagamentos_e_Trabalhistas.md
-│       ├── PDI.md                     # ✅ (sessão 10)
+│       ├── PDI.md
 │       ├── Perguntas_Frequentes.md
-│       ├── Planejamento_Sucessao.md   # ✅ (sessão 10)
-│       ├── Previsao_de_Folha.md       # ✅ (sessão 10)
-│       ├── Provisoes_Automaticas.md   # ✅ (sessão 10)
 │       ├── Período_Operacional.md
+│       ├── Permissoes_RBAC.md
+│       ├── Pesquisa_de_Clima.md       # ✅ NOVO (2026-06-27): eNPS + ciclos + questões + resultados
 │       ├── PGRTR_PCMSO_LTCAT.md
+│       ├── Planejamento_Sucessao.md
+│       ├── Ponto_App_Movel.md         # ✅ NOVO (2026-06-27): sync GAS + horímetro + filtros
+│       ├── PPP.md
+│       ├── Previsao_de_Folha.md
 │       ├── Previsão_ML.md
 │       ├── Primeiros_Passos.md
 │       ├── Produtividade.md
+│       ├── Provisoes_Automaticas.md
 │       ├── QR_Ponto.md
+│       ├── RAIS.md                    # ✅ NOVO (2026-06-27): GDRAIS Genérico + PIS obrigatório
 │       ├── Recuperação_de_Emergência.md
 │       ├── Registrar_Ponto.md
 │       ├── Regras_de_Cálculo.md
-│       ├── Relatorio_Executivo.md     # ✅ (sessão 10)
+│       ├── Relatorio_Executivo.md
 │       ├── Relatórios_de_Ponto.md
-│       ├── Retencao_Proativa.md       # ✅ (sessão 10)
-│       ├── Risco_de_Turnover.md       # ✅ (sessão 10)
-│       ├── Simulador_Reajuste.md      # ✅ (sessão 10)
+│       ├── Retencao_Proativa.md
+│       ├── Risco_de_Turnover.md
+│       ├── Saude_do_Sistema.md
+│       ├── Simulador_Reajuste.md
 │       ├── Tabelas_INSS_e_IRRF.md
-│       ├── WhatsApp.md
-│       ├── Advertencias.md            # ✅ (sessão 20)
-│       ├── Afastamentos.md            # ✅ (sessão 20)
-│       ├── CAGED.md                   # ✅ (sessão 20)
-│       ├── CAT.md                     # ✅ (sessão 20)
-│       ├── Changelog_Sistema.md       # ✅ (sessão 20)
-│       ├── Compliance_SST.md          # ✅ (sessão 20)
-│       ├── DDS.md                     # ✅ (sessão 20)
-│       ├── Ferramentas_Rastreaveis.md # ✅ (sessão 20)
-│       ├── Folha_Mensal.md            # ✅ (sessão 20)
-│       ├── Monitoramento_Calor.md     # ✅ (sessão 20)
-│       ├── NR31_Rural.md              # ✅ (sessão 20)
-│       ├── Permissoes_RBAC.md         # ✅ tabela módulo×perfil para 6 perfis (sessão 20)
-│       ├── PPP.md                     # ✅ (sessão 20)
-│       ├── Saude_do_Sistema.md        # ✅ (sessão 20)
-│       ├── Tabelas_Legais.md          # ✅ (sessão 20)
-│       └── Uniformes.md               # ✅ (sessão 20)
+│       ├── Tabelas_Legais.md
+│       ├── Transporte_Rural.md        # ✅ NOVO (2026-06-27): NR-31 frota + viagens + alertas vistoria
+│       ├── Uniformes.md
+│       └── WhatsApp.md
 │
 ├── exports/                       # ✅ Arquivos exportados
 │   ├── AMBIENTAL/
-│   │	├── KIT - MITIGAÇÃO AMBIENTAL  (FOTOS)/
-│   │	└── DEVOLUÇÃO DE EMBALAGENS/
-│   │
 │   ├── CNH/
 │   ├── folha de ponto/
 │   ├── GUIA DO FGTS/
@@ -156,11 +164,11 @@ programa/
 │   └── funcionarios/
 │
 ├── logs/                          # ✅ Logs do sistema
-│   └── kitagawa.log               # ✅ Log principal
+│   └── kitagawa.log
 │
 ├── temp/                          # ✅ Arquivos temporários
 │
-├── tests/                         # ✅ Testes — baseline: 4796 passed, 0 falhas (sessão 23+)
+├── tests/                         # ✅ Testes — baseline: 4993 passed, 0 falhas (2026-06-27)
 │   ├── __pycache__/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -173,12 +181,13 @@ programa/
 │   ├── test_analytics_ia_avançado.py
 │   ├── test_api_main.py               # ✅ REST API auth + helpers + rate limit (2026-06-13/20)
 │   ├── test_arquivo_digital.py
-│   ├── test_atestados
+│   ├── test_atestados.py
 │   ├── test_audit.py
 │   ├── test_auth.py
 │   ├── test_auth_core.py
 │   ├── test_auth_core_unit.py
 │   ├── test_auth_extra.py
+│   ├── test_assistente_folha.py       # ✅ NOVO: apurar_ponto+calcular_previa+lancar_folha (18 testes) (2026-06-27)
 │   ├── test_automacao_google.py
 │   ├── test_backup.py
 │   ├── test_banco_horas.py
@@ -204,6 +213,7 @@ programa/
 │   ├── test_compliance_rescisao.py    # ✅ compliance helpers + rescisão lógica pura (2026-06-13)
 │   ├── test_configuracoes.py
 │   ├── test_configuracoes_extra.py
+│   ├── test_contrato_pdf.py           # ✅ NOVO: geração PDF CLT 4 tipos + cursor fpdf2 (24 testes) (2026-06-27)
 │   ├── test_cpf_cripto.py
 │   ├── test_cpf_cripto_extra.py
 │   ├── test_cracha.py
@@ -288,23 +298,26 @@ programa/
 │   ├── test_ocorrencias_pdf.py
 │   ├── test_ordem_servico.py
 │   ├── test_pastas_globais.py
+│   ├── test_pcmso.py                  # ✅ NOVO: PCMSO funções, periocidade, pdf (24 testes) (2026-06-27)
 │   ├── test_pcmso_escala.py
 │   ├── test_pdf.py
 │   ├── test_pdf_folha.py
 │   ├── test_pdf_geracao.py
 │   ├── test_periodo_empresa.py
 │   ├── test_periodo_empresa_extra.py
-│   ├── test_previsao_ml
+│   ├── test_previsao_folha.py         # ✅ NOVO: Ridge ML + IC + fallback salários (26 testes) (2026-06-27)
+│   ├── test_previsao_ml.py
 │   ├── test_qrponto.py
 │   ├── test_registro.py
 │   ├── test_relatorio_absenteismo.py
 │   ├── test_relatorio_absenteismo_extra.py
 │   ├── test_relatorio_turnover.py
-│   ├── test_relatorios_turnover_calculos.py  # ✅ turnover calculos + escala IA smoke (2026-06-13)
+│   ├── test_relatorios_turnover_calculos.py
 │   ├── test_relatorios.py
 │   ├── test_relatorios_avancados.py
 │   ├── test_relatorios_dados_extra.py
 │   ├── test_seguranca.py
+│   ├── test_setup_wizard.py           # ✅ NOVO: wizard_concluido+salvar_empresa+salvar_jornada (18 testes) (2026-06-27)
 │   ├── test_sincronizar_capslock_ajuda.py
 │   ├── test_smoke_abas.py
 │   ├── test_tab_decimo_13.py
@@ -327,20 +340,7 @@ programa/
 │
 ├── uploads/                       # ✅ Uploads de usuário
 │   ├── AMBIENTAL/
-│   │	├── KIT - MITIGAÇÃO AMBIENTAL  (FOTOS)/
-│   │	└── DEVOLUÇÃO DE EMBALAGENS/
-│   │
 │   ├── CURSOS, CERTIFICADOS/
-│   │	├── Outros/
-│   │	├── direção defensiva/
-│   │	├── NR 01/
-│   │	├── NR 06/
-│   │	├── NR 12/
-│   │	├── NR 31/
-│   │	├── NR 35/
-│   │	├── prevenção e combate a incêndios/
-│   │   └── Primeiros Socorros/
-│   │
 │   ├── ASO (admissional)/
 │   ├── CNH/
 │   ├── Ficha de EPI/
@@ -359,27 +359,28 @@ programa/
 │   ├── analytics_ia.py
 │   ├── analytics_ia_avancado.py
 │   ├── analytics_modelos.py           # ✅ Facade + _chamar_claude (sessão 10, 2026-06-17)
-│   │                              #    Dividido em 3 sub-módulos para manutenção:
 │   ├── analytics_modelos_turnover.py  # ✅ Risco de turnover: score+IA+aba (sessão 10)
 │   ├── analytics_modelos_sazonalidade.py # ✅ Sazonalidade safra/entressafra+IA (sessão 10)
-│   ├── analytics_modelos_cid.py      # ✅ Dados CID-10 + IA (aba em avancado.py) (sessão 10)
-│   ├── aprovacao.py               # ✅ Fluxo de aprovação (2026-06-15)
-│   │                              #    DB: criar_solicitacao(), listar_solicitacoes(), resolver_solicitacao()
-│   │                              #    UI: aba_aprovacoes() — tabs Nova/Pendentes/Histórico
-│   │                              #    Tipos: ferias | hora_extra | abono_falta | troca_escala
+│   ├── analytics_modelos_cid.py       # ✅ Dados CID-10 + IA (sessão 10)
+│   ├── aprovacao.py                   # ✅ Fluxo aprovação: ferias/hora_extra/abono_falta/troca_escala (2026-06-15)
 │   ├── arquivo_digital.py
+│   ├── assistente_folha.py            # ✅ NOVO (2026-06-27): agrega ponto → prévia folha → lança rascunho
+│   │                                  #    apurar_ponto(mes, ano) → DataFrame; calcular_previa(df, ajustes)
+│   │                                  #    lancar_folha(df, mes, ano) → (ok, err); via calcular_folha_funcionario()
 │   ├── atestados.py
 │   ├── atestados_importacao_lote.py
-│   ├── audit.py                   # ✅ AuditLog singleton — cobertura completa (2026-06-20)
-│   │                              #    ferias (INSERT+DELETE), historico_salarial (INSERT+DELETE),
-│   │                              #    uniformes (catalogo/entrega/devolução), ocorrencias_ui (INSERT/UPDATE/DELETE)
-│   │                              #    + aprovacao, epi, funcionarios_cadastro (sessões anteriores)
+│   ├── audit.py                       # ✅ AuditLog singleton — cobertura completa (2026-06-20)
 │   ├── auth.py
 │   ├── auth_core.py
 │   ├── auth_ui.py
 │   ├── automacao_google.py
-│   ├── backup.py                  # ✅ backup_automatico_diario() → sync Google Drive via storage_drive.salvar() (2026-06-20)
-│   ├── banco_horas.py
+│   ├── backup.py                      # ✅ backup_automatico_diario() → sync Google Drive (2026-06-20)
+│   ├── banco_horas.py                 # ✅ DB layer + constantes + _listar_funcionarios_ativos (329 linhas)
+│   │                                  #    facade: aba_banco_horas() → banco_horas_ui.py
+│   ├── banco_horas_ui.py              # ✅ NOVO (2026-06-27): UI Streamlit banco de horas (725 linhas)
+│   │                                  #    _secao_visao_geral (heatmap saldo, fechamento lote)
+│   │                                  #    _secao_extrato, _secao_lancamento, _secao_excluir
+│   │                                  #    Export Excel/CSV/PDF com layout profissional
 │   ├── burnout_detector.py            # ✅ export PDF/Excel/CSV via botoes_exportar (sessão 23)
 │   ├── cache.py
 │   ├── caged.py
@@ -391,36 +392,33 @@ programa/
 │   ├── calculos_trabalhistas.py
 │   ├── calculos_validacao.py
 │   ├── capslock_detector.py
-│   ├── agenda_exames.py           # ✅ Agenda ASO: agendar_exame(), gerar_proximos_periodicos() (2026-06-17)
-│   │                              #    NR-7: periodicidade baixo/médio/alto risco; lembrete WhatsApp
-│   ├── avaliacao_desempenho.py    # ✅ Avaliação 360°: ciclos configuráveis, avaliador/avaliado/pares (2026-06-17)
-│   ├── beneficios.py              # ✅ VT/VA/VR: cálculo 6% desconto legal Lei 7.418/85 (2026-06-17)
-│   │                              #    calcular_vt_funcionario(), calcular_beneficios_folha()
-│   │                              #    Tabelas: beneficios_tipos, beneficio_funcionario
-│   ├── cargos_salarios.py         # ✅ Plano de cargos + compa-ratio (salário/mid×100) (2026-06-17)
-│   ├── chatbot_rh.py              # RAG chatbot + tool calling, 4 tiers (2026-06-14)
-│   │                              # ✅ 9 ferramentas: ponto, banco_horas, férias, alertas,
-│   │                              #    holerite, benefícios, funcionarios,
-│   │                              #    query_ocorrencias (tipo/gravidade/data), query_epi (JOIN epis+entrega_epi)
-│   │                              #    (sessão 23, 2026-06-23)
+│   ├── agenda_exames.py               # ✅ Agenda ASO + lembrete WhatsApp (2026-06-17)
+│   ├── avaliacao_desempenho.py        # ✅ Avaliação 360°: ciclos configuráveis (2026-06-17)
+│   ├── beneficios.py                  # ✅ VT/VA/VR: desconto 6% Lei 7.418/85 (2026-06-17)
+│   ├── cargos_salarios.py             # ✅ Plano de cargos + compa-ratio (2026-06-17)
+│   ├── changelog_ui.py                # ✅ Leitor CHANGELOG.md com expanders por versão (2026-06-20)
+│   ├── chatbot_rh.py                  # ✅ RAG chatbot + 9 ferramentas + facade → chatbot_rh_ui.py
+│   ├── chatbot_rh_ui.py               # ✅ UI Streamlit chatbot: _painel_cid_analise + aba_chatbot_rh (377 linhas)
+│   ├── cnab.py                        # ✅ CNAB 240: remessa bancária BB/CEF/Bradesco/Itaú (2026-06-17)
+│   ├── cnab_retorno.py                # ✅ CNAB 240 retorno: processa .ret, status por lançamento (2026-06-24)
 │   ├── cnh.py
 │   ├── comparativo_folha.py
 │   ├── constantes_trabalhistas.py
+│   ├── contrato_pdf.py                # ✅ Contratos CLT PDF: 4 tipos; cursor fpdf2 corrigido (2026-06-27)
+│   │                                  #    new_x="LMARGIN", new_y="NEXT" em todo multi_cell
 │   ├── convocacao_urgencia.py
 │   ├── cpf_cripto.py
 │   ├── cracha.py
-│   ├── cursos_nr.py               # DB/lógica de cursos NR (stub facade → cursos_nr_ui)
-│   │                              # ✅ _CursosNrHistoricoPDF extraída para módulo (sessão 22)
-│   ├── cursos_nr_ui.py            # ✅ UI de cursos NR (extraído de cursos_nr.py 2026-06)
+│   ├── cursos_nr.py                   # DB/lógica cursos NR + facade → cursos_nr_ui
+│   ├── cursos_nr_ui.py                # ✅ UI cursos NR (extraído de cursos_nr.py)
 │   ├── custo_equipe.py
 │   ├── dashboard_alertas.py
 │   ├── dashboard_avancado.py
-│   ├── dashboard_kpis_rh.py       # ✅ aba_dashboard_kpis_rh() wrapper adicionado (sessão 10)
+│   ├── dashboard_kpis_rh.py
 │   ├── data_layer.py
-│   ├── db.py                      # get_connection() — context manager único para SQLite
-│   │                              # _validar_identificador() — proteção SQL injection identificadores
+│   ├── db.py                          # get_connection() + _validar_identificador()
 │   ├── db_config.py
-│   ├── db_core.py                 # PRAGMA WAL + foreign_keys=ON em toda conexão
+│   ├── db_core.py                     # PRAGMA WAL + foreign_keys=ON; SAVEPOINT _backfill
 │   ├── db_funcionarios.py
 │   ├── db_helpers.py
 │   ├── db_registros.py
@@ -429,40 +427,40 @@ programa/
 │   ├── decimo_pdf.py
 │   ├── decimo_terceiro.py
 │   ├── descontos.py
-│   ├── download_utils.py          # exibir_erro() — helper padronizado para IO
+│   ├── dirf.py                        # ✅ DIRF: informe rendimentos IRRF/INSS anual (2026-06-17)
+│   ├── download_utils.py
+│   ├── efd_reinf.py                   # ✅ EFD-Reinf: R-1000, R-2010, R-9001 (2026-06-24)
 │   ├── epi.py
 │   ├── epi_db.py
 │   ├── epi_importacao_lote.py
 │   ├── epi_pdf.py
-│   ├── pwa.py                     # ✅ PWA universal (2026-06-25): service worker JS registrado; copia manifest+ícones
-│   │                              #    para static/ do Streamlit + patcha index.html; Blob URL como fallback cloud
-│   ├── export_utils.py            # ✅ botoes_exportar(): Excel/CSV/PDF unificado (2026-06-20)
-│   │                              # ✅ _ExportTabelaPDF extraída para módulo (sessão 22)
-│   │                              #    Plugado em 15 módulos (gfip, dirf, provisoes, turnover_risco,
-│   │                              #    simulador, gestao_contratos, nine_box, agenda_exames,
-│   │                              #    cargos_salarios, organograma, beneficios, avaliacao_desempenho,
-│   │                              #    heatmap_absenteismo, jornada_12x36, rescisao)
 │   ├── escala_ia.py
 │   ├── escala_mural.py
-│   ├── escala_pdf.py              # ✅ _EscalaConsolidadaPDF extraída para módulo (sessão 22)
+│   ├── escala_pdf.py
+│   ├── esocial.py                     # ✅ e-Social XML S-1.3: S-1200/S-2200/S-2210/S-2230/S-2240/S-2299
 │   ├── excel_helpers.py
+│   ├── export_utils.py                # ✅ botoes_exportar(): Excel/CSV/PDF (2026-06-20)
 │   ├── exportacao_consolidada.py
 │   ├── exportacao_excel.py
-│   ├── exportacao_pdf.py          # ✅ _ConsolidadoPDF extraída para módulo (sessão 22)
-│   ├── fechamento_mes.py          # ✅ aba "🏦 CNAB 240" adicionada: gera remessa bancária direto do fechamento (2026-06-20)
-│   ├── ficha_funcionario.py       # ✅ UI ficha/painel 360° (extraído de uploads_manager 2026-06)
+│   ├── exportacao_pdf.py
+│   ├── fechamento_mes.py              # ✅ aba CNAB 240 embutida (2026-06-20)
+│   ├── ferramentas.py                 # ✅ Ferramentas rastreáveis (2026-06-22)
+│   ├── ficha_funcionario.py           # ✅ UI ficha/painel 360° (extraído de uploads_manager)
 │   ├── formatadores.py
 │   ├── funcionarios.py
 │   ├── funcionarios_cadastro.py
 │   ├── funcionarios_export_tabs.py
 │   ├── funcionarios_exportacao.py
 │   ├── funcionarios_listagem.py
-│   ├── gerenciar_backups.py       # ✅ aba_gerenciar_backups() wrapper Streamlit (sessão 10)
+│   ├── gerenciar_backups.py           # ✅ aba_gerenciar_backups() + _historico_db() com CREATE IF NOT EXISTS (2026-06-27)
+│   ├── gestao_contratos.py            # ✅ alertas 30/60/90 dias, renovação automática (2026-06-17)
+│   ├── gfip.py                        # ✅ GFIP/SEFIP: FGTS + INSS patronal + .SEF (2026-06-17)
 │   ├── guia_fgts.py
-│   ├── health.py
+│   ├── health.py                      # ✅ _validar_identificador() nas queries; SQL injection fix (2026-06-27)
+│   ├── heatmap_absenteismo.py         # ✅ Heatmap absenteísmo Plotly (2026-06-17)
 │   ├── historico_atividades.py
-│   ├── historico_salarial.py      # ✅ aba_historico_salarial() wrapper adicionado (sessão 10)
-│   ├── importar.py                # ✅ aba_importar() wrapper adicionado (sessão 10)
+│   ├── historico_salarial.py
+│   ├── importar.py
 │   ├── importar_cnh_lote.py
 │   ├── importar_epi_lote.py
 │   ├── importar_fgts_lote.py
@@ -472,169 +470,121 @@ programa/
 │   ├── importar_relatorio_fgts.py
 │   ├── integracao_ocr_kitagawa.py
 │   ├── interface_ocr_ponto.py
-│   ├── changelog_ui.py            # ✅ Leitor de CHANGELOG.md com expanders por versão (2026-06-20)
-│   ├── cnab.py                    # ✅ CNAB 240: arquivo bancário salários BB/CEF/Bradesco/Itaú (2026-06-17)
-│   │                              #    240 chars/linha exatos: header/lote/segA+B/trailer
-│   ├── contrato_pdf.py            # ✅ Contratos CLT PDF: experiência/determinado/temporário/indeterminado (2026-06-17)
-│   ├── dirf.py                    # ✅ DIRF: informe rendimentos IRRF/INSS 2025 + PDF individual (2026-06-17)
-│   ├── esocial.py                 # ✅ e-Social XML S-1.3: S-2200 admissão + S-2299 demissão (2026-06-17)
-│   │                              # ✅ S-1200 remuneração mensal: gerar_s1200() + aba tab_rem (sessão 23)
-│   ├── gestao_contratos.py        # ✅ Contratos RH: alertas 30/60/90 dias, renovação auto (2026-06-17)
-│   ├── gfip.py                    # ✅ GFIP/SEFIP: FGTS + INSS patronal + arquivo .SEF (2026-06-17)
-│   ├── heatmap_absenteismo.py     # ✅ Heatmap absenteísmo por dia/semana Plotly (2026-06-17)
-│   ├── jornada_12x36.py           # ✅ Escala 12x36: geração + validação CLT 180h/folga mínima 36h (2026-06-17)
-│   ├── llm_local.py               # ✅ Groq backend: chamar_groq(), verificar_groq(), buscar_web() (2026-06-14)
+│   ├── jornada_12x36.py               # ✅ Escala 12x36: validação CLT (2026-06-17)
+│   ├── kitagawa.secret
+│   ├── llm_local.py                   # ✅ Groq: chamar_groq(), verificar_groq(), buscar_web() (2026-06-14)
 │   ├── logo.png
-│   ├── menu_config.py             # ✅ ABAS_MENU (67+ itens), ABAS_CATEGORIAS, CATEGORIAS_MENU (sessão 10)
-│   │                              #    Categorias: Funcionários, Gestão, SST/Compliance, Folha&Cálculos,
-│   │                              #    Ponto&Escala, Relatórios&Análises, RH Estratégico, Obrigações Legais, Sistema
-│   │                              #    9 módulos órfãos adicionados (QR Ponto, Retenção Proativa, Custo Equipe,
-│   │                              #    KPIs RH, Crachá, Importar Funcionários, Gerenciar Backups, Hist. Salarial,
-│   │                              #    Convocação Urgente)
-│   ├── migrations.py              # Schema monolítico — migrações 3.1→4.9
-│   │                              # ✅ v4.9 (2026-06-25): backup_history (arquivo, tipo, tamanho_bytes, status)
-│   │                              # ✅ v4.8 (2026-06-25): garantia cloud — entrega_epi + solicitacoes_aprovacao + transporte (idempotente)
-│   │                              # ✅ v4.7 (2026-06-24): registros_app (ponto móvel + maquina + horimetro)
-│   │                              # ✅ v4.6 (2026-06-24): pesquisa_clima + pesquisa_questoes + pesquisa_respostas
-│   │                              # ✅ v4.5 (2026-06-23): transporte_veiculos + transporte_viagens + 2 índices
-│   │                              # ✅ v4.0 (2026-06-17): 13 novas tabelas + 10 colunas em funcionarios
-│   │                              #    (pcd, tipo_cota, pis_pasep, agencia_banco, conta_banco, banco_codigo,
-│   │                              #     categoria_esocial, cbo, matricula, telefone)
+│   ├── menu_config.py                 # ✅ ABAS_CATEGORIAS + construir_menu_agrupado()
+│   ├── migrations.py                  # ✅ Schema monolítico — migrações 3.1 → 4.10
+│   │                                  # ✅ v4.10 (2026-06-27): idx_hist_usuario em historico_alteracoes
+│   │                                  # ✅ v4.9 (2026-06-25): backup_history
+│   │                                  # ✅ v4.8 (2026-06-25): garantia cloud idempotente
+│   │                                  # ✅ v4.7 (2026-06-24): registros_app
+│   │                                  # ✅ v4.6 (2026-06-24): pesquisa_clima/questoes/respostas
+│   │                                  # ✅ v4.5 (2026-06-23): transporte_veiculos/viagens
+│   │                                  # ✅ v4.0 (2026-06-17): 13 tabelas + 10 colunas em funcionarios
 │   ├── migrations_runner.py
-│   ├── notificacao_desktop.py     # ✅ flags módulo substituem st.session_state em threads (sem ScriptRunContext) (2026-06-20)
+│   ├── nine_box.py                    # ✅ 9-Box: potencial×desempenho, 9 quadrantes (2026-06-17)
+│   ├── notificacao_desktop.py
 │   ├── notificacoes.py
-│   ├── nine_box.py                # ✅ 9-Box matrix: potencial×desempenho, scatter 9 quadrantes (2026-06-17)
-│   ├── ocorrencias.py             # Stub facade + re-exports (→ ocorrencias_ui)
+│   ├── nr31.py                        # ✅ NR-31 checklist rural: 27 itens, 6 categorias (2026-06-22)
+│   ├── ocorrencias.py                 # Stub facade + re-exports (→ ocorrencias_ui)
 │   ├── ocorrencias_db.py
-│   ├── ocorrencias_nlp.py         # ✅ NLP classificação automática de ocorrências (2026-06-17)
-│   │                              #    classificar_ocorrencia(): Claude→Groq→regras offline
-│   │                              #    widget_classificar_ocorrencia(): embed na UI de ocorrências
-│   ├── ocorrencias_pdf.py         # ✅ _TermoOcorrenciaPDF + _BoletinhoPDF extraídas (sessão 22)
-│   ├── ocorrencias_ui.py          # ✅ UI de ocorrências (extraído de ocorrencias.py 2026-06)
+│   ├── ocorrencias_nlp.py             # ✅ NLP: Claude→Groq→regras offline (2026-06-17)
+│   ├── ocorrencias_pdf.py
+│   ├── ocorrencias_ui.py              # ✅ UI ocorrências (extraído de ocorrencias.py)
 │   ├── ocr_ponto_melhorado.py
-│   ├── ordem_servico.py           # ✅ _OrdemServicoPDF extraída; _OS_EMPRESA/_OS_CNPJ constantes (sessão 22)
-│   ├── organograma.py             # ✅ Organograma interativo (2026-06-15)
-│   │                              #    3 visualizações Plotly: treemap setor/função, sunburst, treemap gestor
-│   │                              #    aba_organograma() — usa gestor_direto (migração 3.9) quando populado
-│   │                              # ✅ PNG download: fig.to_image() via kaleido (sessão 23, 2026-06-23)
+│   ├── ordem_servico.py
+│   ├── organograma.py                 # ✅ Treemap/sunburst/gestor Plotly + PNG kaleido (2026-06-23)
 │   ├── pcmso.py
 │   ├── pdf.py
 │   ├── pdf_base.py
 │   ├── pdf_folha.py
+│   ├── pdi.py                         # ✅ PDI: ações, responsáveis, prazos, status (2026-06-17)
 │   ├── periodo_empresa.py
-│   ├── pdi.py                     # ✅ PDI: ações, responsáveis, prazos, status (2026-06-17)
-│   ├── previsao_folha.py          # ✅ Previsão custo folha ML Ridge Regression (2026-06-17)
-│   │                              #    prever_proximos_meses(): IC ±7%, fallback estático
-│   │                              #    Features: idx, mes_seno/cos, headcount, lag1/lag2
-│   ├── previsao_ml.py             # Previsão de faltas: RandomForest (2026-06-13)
+│   ├── pesquisa_clima.py              # ✅ Pesquisa clima + eNPS; tabelas pesquisa_clima/questoes/respostas (2026-06-24)
+│   ├── previsao_folha.py              # ✅ ML Ridge: IC ±7%, features idx/mes_seno/cos/headcount/lag (2026-06-17)
+│   ├── previsao_ml.py
+│   ├── pwa.py                         # ✅ PWA universal: manifest+SW+Blob fallback (2026-06-25)
 │   ├── qrponto.py
+│   ├── quota_social.py                # ✅ Cotas PCD + aprendiz (Leis 8.213/91 e 10.097/00) (2026-06-17)
+│   ├── rais.py                        # ✅ RAIS: GDRAIS Genérico + Excel revisão (2026-06-24)
+│   ├── rbac.py                        # ✅ 6 perfis; ativar/desativar usuário; _ABAS_POR_PERFIL (2026-06-22/25)
 │   ├── recuperacao_emergencia.py
-│   ├── quota_social.py            # ✅ Cotas PCD + aprendiz (Leis 8.213/91 e 10.097/00) (2026-06-17)
+│   ├── registros_app.py               # ✅ Ponto app móvel + horímetro; importar_do_sheets chama _garantir_tabela() (2026-06-27)
 │   ├── relatorio_absenteismo.py
-│   ├── relatorio_executivo.py     # ✅ PDF executivo mensal: KPIs, headcount, folha, alertas (2026-06-17)
-│   │                              #    gerar_relatorio_executivo_pdf(): FPDF2, layout 8 KPIs + tabelas
-│   │                              # ✅ _RelatorioExecutivoPDF extraída; _MESES_NOMES constante (sessão 22)
-│   ├── relatorio_turnover.py          # ✅ DB/cálculos + stubs UI — ~748L (sessão 10, 2026-06-17)
-│   │                              #    Dividido: UI → relatorio_turnover_ui.py
-│   ├── relatorio_turnover_ui.py   # ✅ Gráficos Plotly + aba_turnover() (sessão 10, 2026-06-17)
+│   ├── relatorio_executivo.py         # ✅ PDF executivo mensal: 8 KPIs + headcount + SST (2026-06-17)
+│   ├── relatorio_turnover.py          # ✅ DB/cálculos turnover; facade → relatorio_turnover_ui
+│   ├── relatorio_turnover_ui.py       # ✅ Gráficos Plotly + aba_turnover()
 │   ├── relatorios_calculos.py
-│   ├── relatorios_espelho.py      # ✅ _EspelhoPDF extraída para módulo (sessão 22)
-│   ├── retencao_proativa.py       # ✅ aba_retencao_proativa() wrapper adicionado (sessão 10)
-│   │                              # ✅ export PDF/Excel/CSV via botoes_exportar (sessão 23)
+│   ├── relatorios_espelho.py
+│   ├── retencao_proativa.py
+│   ├── setup_wizard.py                # ✅ NOVO (2026-06-27): Wizard 3 passos onboarding admin
+│   │                                  #    Passo 1: empresa (nome, CNPJ, endereço)
+│   │                                  #    Passo 2: jornada (horas/dia, horário, intervalo)
+│   │                                  #    Passo 3: confirmar; wizard_concluido() → configuracoes table
+│   ├── simulador_reajuste.py          # ✅ Reajuste salarial em lote (2026-06-17)
 │   ├── sincronizar_funcionarios_ponto.py
+│   ├── sucessao.py                    # ✅ Planejamento sucessão: prontidão 4 níveis (2026-06-17)
 │   ├── tabelas_auto.py
-│   ├── kitagawa.secret
 │   ├── tooltips.py
+│   ├── transporte_nr31.py             # ✅ Transporte rural NR-31; _criar_tabelas() em cada query (2026-06-27)
+│   │                                  #    alertas_vistoria_vencendo() + listar_veiculos() com defensive create
 │   ├── turnover_calculos.py
-│   ├── ui_estilo.py               # ✅ Design system: cabecalho_pagina(), card_metrica(), divisor_secao()
-│   │                              #    CSS tokens --kit-*, _STATUS_POR_TEMA para 8 temas (2026-06-15)
-│   ├── simulador_reajuste.py      # ✅ Reajuste salarial em lote (2026-06-17)
-│   ├── sucessao.py                # ✅ Planejamento de sucessão: prontidão 4 níveis (2026-06-17)
-│   ├── turnover_risco.py          # ✅ Predição risco turnover: score 0-100, 6 features (2026-06-17)
-│   ├── uniformes.py               # ✅ Controle de uniformes (2026-06-13)
-│   ├── nr31.py                    # ✅ NR-31 checklist rural: 27 itens, 6 cats, histórico (2026-06-22)
-│   ├── ferramentas.py             # ✅ Ferramentas rastreáveis: facões numerados, entrega/dev (2026-06-22)
-│   ├── wbgt.py                    # ✅ WBGT / calor: ISO 7243, NR-15 Quadro 3, alertas (2026-06-22)
-│   ├── dds.py                     # ✅ DDS: Diálogo Diário de Segurança; NR-31 art. 87 (2026-06-22)
-│   ├── transporte_nr31.py         # ✅ Transporte rural NR-31 art. 28 (sessão 23, 2026-06-23)
-│   │                              #    Frota: cadastro veículos, vistoria 6 meses obrigatória
-│   │                              #    Viagens: multiselect passageiros, validação capacidade
-│   │                              #    alertas_vistoria_vencendo() integrado ao dashboard_alertas
+│   ├── turnover_risco.py              # ✅ Predição risco turnover: score 0-100 (2026-06-17)
+│   ├── ui_estilo.py                   # ✅ Design system: cabecalho_pagina(), card_metrica() (2026-06-15)
+│   ├── uniformes.py
+│   ├── uploads_manager.py             # Stub facade → ficha_funcionario
 │   ├── uploads_nomes.py
 │   ├── uploads_paths.py
-│   ├── atestados_importacao_lote.py
 │   ├── vencimentos.py
-│   ├── rbac.py                    # ✅ RBAC: 6 perfis; _ABAS_POR_PERFIL corrigido (sessão 21, 2026-06-22)
-│   │                              #    rh_estrategico: 14 abas adicionadas (NR-31, DDS, Crachá, etc.)
-│   │                              #    rh_operacional: 10 abas; financeiro: 4; operador: 1 (Changelog)
-│   └── uploads_manager.py         # Stub facade para widget_ficha_funcionario/painel_360 (→ ficha_funcionario)
+│   ├── wbgt.py                        # ✅ WBGT/calor: ISO 7243, NR-15 Quadro 3 (2026-06-22)
+│   └── dds.py                         # ✅ DDS: Diálogo Diário de Segurança, NR-31 art. 87 (2026-06-22)
 │
 ├── venv/                          # ✅ Ambiente virtual
 │
-├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.16 (2026-06-22)
+├── api/                           # ✅ REST API
+│   ├── __init__.py
+│   ├── main.py                    # FastAPI: 7 endpoints + webhooks; X-API-Key; rate limit 120/60s
+│   └── run.py                     # uvicorn porta 8001
+│
+├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.23
+├── CLAUDE.md                      # ✅ Regras e arquitetura para Claude Code
 ├── .coveragerc
 ├── .gitignore
 ├── .python-version
-├── app.py                         # ✅ Aplicação principal
-│                                  #    Sidebar nativo: st.expander() + st.button() (sem streamlit_option_menu)
-│                                  #    Seleção via st.session_state["_menu_escolha"]
-│                                  #    _ROTAS: 66+ abas registradas (lazy-load para módulos pesados)
-│                                  #    Rota "Início" → aba_home_v2 (sessão 10)
-│                                  #    Status do Sistema: st.expander collapsed (sessão 10)
+├── app.py                         # ✅ Aplicação principal; _ROTAS 66+ abas; _lazy() pattern
+│                                  #    Rota "Início" → aba_home_v2; sidebar nativo st.expander+st.button
 ├── comandos.txt
-├── config.py                      # ✅ Configurações centralizadas (MIGRATION_VERSION=4.9)
+├── config.py                      # ✅ MIGRATION_VERSION="4.10", SCHEMA_VERSION="4.10"
 ├── conftest.py
-├── estrutura do programa.txt
+├── estrutura do programa.txt      # ✅ Este arquivo
 ├── GERAR_EXE.bat
 ├── GERAR_INSTALLER.bat
 ├── GUIA_RAPIDO.md
 ├── hook_jaraco_fix.py
 ├── hook_logging_early.py
 ├── hook_utils_alias.py
-├── iniciar programa.bat           # ✅ Inicializador Windows
+├── iniciar programa.bat
 ├── parar programa.bat
 ├── KITAGAWA.exe
-├── KITAGAWA.ink
-├── KITAGAWA_INSTALLER.nsi
-├── kitagawa_secrets.env
 ├── KITAGAWA.spec
 ├── kitagawa_usuarios.db
-├── launcher.py                    # ✅ Streamlit in-process thread (sem python.exe externo)
-│                                  #    main_servidor(): bind 0.0.0.0 para acesso rede
+├── launcher.py                    # ✅ Streamlit in-process thread; main_servidor() bind 0.0.0.0
 ├── launcher.cfg
 ├── LICENSE.txt
 ├── logo.ico
 ├── logo.png
-├── api/                           # ✅ REST API (2026-06-13)
-│   ├── __init__.py
-│   ├── main.py                    # FastAPI — 7 endpoints: /funcionarios, /ponto, /banco_horas,
-│   │                              #   /ferias, /alertas, /saude, /uniformes + webhooks
-│   │                              #   Autenticação X-API-Key; CORS via env
-│   │                              # ✅ Rate limiting: sliding-window 120 req/60s por chave (2026-06-20)
-│   │                              #   HTTP 429 + Retry-After; configurável via env KITAGAWA_RATE_*
-│   └── run.py                     # uvicorn startup helper (porta 8001, KITAGAWA_API_PORT env var)
-│
 ├── ponto kitagawa.html
-├── ponto_funcionarios.db          # ✅ Banco de dados SQLite (WAL mode, foreign_keys=ON)
-│   ├── v3.5: cnh_funcionarios, banco_horas, cursos_nr, ordens_servico, guias_fgts
-│   ├── v3.7: 6 índices de performance (idx_reg_*, idx_func_*, idx_banco_*)
-│   ├── v3.8: catalogo_uniformes, entrega_uniforme
-│   ├── v3.9: solicitacoes_aprovacao (tipo/funcionario/gestor/status/dados_json)
-│   │         + coluna gestor_direto em funcionarios
-│   ├── v4.5: transporte_veiculos (placa, vistoria), transporte_viagens (passageiros JSON, km)
-│   ├── v4.6: pesquisa_clima, pesquisa_questoes, pesquisa_respostas
-│   ├── v4.7: registros_app (ponto móvel + maquina/horimetro)
-│   ├── v4.9: backup_history (arquivo, tipo, tamanho_bytes, status, usuario)
-│   └── (total 50+ tabelas)
+├── ponto_funcionarios.db          # ✅ Banco SQLite (WAL, foreign_keys=ON)
 ├── pytest.ini
-├── pytest
-├── requirements.txt               # ✅ Dependências Python (inclui duckduckgo-search>=6.0)
-├── requirements-dev.txt           # ✅ Dependências Python dev
+├── requirements.txt
+├── requirements-dev.txt
 ├── reset_usuario.py
 └── tabelas_legais.json
 
 ============================================
-BANCO DE DADOS — SCHEMA SUMMARY (v4.9)
+BANCO DE DADOS — SCHEMA SUMMARY (v4.10)
 ============================================
 
 Tabelas principais (v3.x):
@@ -642,7 +592,7 @@ Tabelas principais (v3.x):
                           conta_banco, banco_codigo, categoria_esocial, cbo, matricula, telefone)
   registros_ponto       — batidas de ponto
   banco_horas           — saldo e lançamentos
-  ferias                — períodos e gozo (v2.9: periodo_numero, ciclo_inicio)
+  ferias                — períodos e gozo
   cnh_funcionarios      — habilitações e vencimentos
   cursos_nr             — treinamentos NR
   epi_entregas          — fichas de entrega de EPI
@@ -656,155 +606,130 @@ Tabelas principais (v3.x):
   solicitacoes_aprovacao — workflow aprovação (v3.9)
   schema_version        — controle de migrações
 
-Tabelas v4.6–4.9 (novas):
-  pesquisa_clima        — ciclos NPS/clima organizacional (v4.6)
-  pesquisa_questoes     — questões por pesquisa, tipos: escala5/nps/texto (v4.6)
-  pesquisa_respostas    — UNIQUE(questao_id, respondente) (v4.6)
-  registros_app         — ponto + horímetro enviados pelo app móvel (v4.7)
-  backup_history        — rastreio de todos os backups: arquivo, tipo, status, usuario (v4.9)
+Tabelas v4.0 (novas):
+  plano_sucessao, plano_cargos, avaliacao_ciclos, avaliacao_respostas,
+  pdi, pdi_acoes, nine_box_potencial, contratos_rh, agenda_exames,
+  webhooks_config, webhooks_log, beneficios_tipos, beneficio_funcionario
 
-Tabelas v4.0 (novas — migração 4.0):
-  plano_sucessao        — cargo_critico + titular + substituto + prontidão
-  plano_cargos          — cargo UNIQUE + faixas salariais + CBO
-  avaliacao_ciclos      — ciclos de avaliação 360° com perguntas configuráveis
-  avaliacao_respostas   — respostas por ciclo/avaliado/avaliador (UNIQUE tripla)
-  pdi                   — Plano de Desenvolvimento Individual
-  pdi_acoes             — ações do PDI com status individual
-  nine_box_potencial    — nota de potencial por funcionário (UNIQUE)
-  contratos_rh          — contratos CLT/PJ com vencimento e renovação
-  agenda_exames         — ASO periódicos/admissionais/demissionais
-  webhooks_config       — endpoints registrados por evento
-  webhooks_log          — log de disparos com status HTTP
-  beneficios_tipos      — tipos VT/VA/VR com valor/dia e operadora
-  beneficio_funcionario — vínculo funcionário↔benefício com desconto %
+Tabelas v4.5–4.10:
+  transporte_veiculos   — frota, placa, vistoria 6 meses (v4.5)
+  transporte_viagens    — passageiros JSON, km (v4.5)
+  pesquisa_clima        — ciclos NPS/clima (v4.6)
+  pesquisa_questoes     — questões por pesquisa (v4.6)
+  pesquisa_respostas    — UNIQUE(questao_id, respondente) (v4.6)
+  registros_app         — ponto + horímetro app móvel (v4.7)
+  backup_history        — rastreio backups: arquivo/tipo/status/usuario (v4.9)
+  (v4.10: idx_hist_usuario em historico_alteracoes — não cria tabela nova)
 
 Índices de performance (v3.7+):
-  idx_reg_funcionario, idx_reg_data, idx_reg_func_data
-  idx_func_status, idx_func_setor, idx_banco_funcionario
-  idx_aprov_status, idx_aprov_funcionario, idx_aprov_gestor
-  idx_contratos_func, idx_contratos_venc
-  idx_agenda_func, idx_agenda_prev
-
-Colunas adicionadas em funcionarios (v4.0):
-  pcd (INTEGER DEFAULT 0)       — portador de deficiência (0/1)
-  tipo_cota TEXT                — 'pcd' | 'aprendiz' | ''
-  pis_pasep TEXT                — PIS/PASEP para e-Social
-  agencia_banco TEXT            — agência bancária (CNAB 240)
-  conta_banco TEXT              — conta bancária (CNAB 240)
-  banco_codigo TEXT             — código FEBRABAN (001/104/237/341)
-  categoria_esocial TEXT        — padrão '01' (empregado CLT)
-  cbo TEXT                      — CBO da função
-  matricula TEXT                — matrícula interna
-  telefone TEXT                 — telefone para WhatsApp
+  idx_reg_*, idx_func_*, idx_banco_*, idx_aprov_*, idx_contratos_*,
+  idx_agenda_*, idx_transp_*, idx_regapp_*, idx_hist_usuario (v4.10)
 
 ============================================
-MENU LATERAL — CATEGORIAS (v2026-06-17 sessão 10)
+FACADE PATTERN — MÓDULOS DIVIDIDOS
 ============================================
 
-Sidebar nativo (st.expander + st.button), sem dependência externa.
-Seleção: st.session_state["_menu_escolha"]
-Filtro inline: st.text_input → lista flat filtrada
+  Original               → UI extraída
+  ─────────────────────────────────────────
+  uploads_manager.py     → ficha_funcionario.py
+  cursos_nr.py           → cursos_nr_ui.py
+  ocorrencias.py         → ocorrencias_ui.py
+  banco_horas.py         → banco_horas_ui.py    ✅ (2026-06-27)
+  chatbot_rh.py          → chatbot_rh_ui.py     ✅ (2026-06-27)
 
-Categorias e abas:
+Padrão:
+  def aba_xxx() -> None:
+      try: from utils.xxx_ui import aba_xxx as _fn
+      except ImportError: from xxx_ui import aba_xxx as _fn
+      _fn()
+
+============================================
+MENU LATERAL — CATEGORIAS (v2026-06-27)
+============================================
+
   🏠 Início (fixo, topo) — aba_home_v2
   🧑‍💼 Funcionários:
-    Funcionários, Ficha do Funcionário, Uniformes, Aprovações, Organograma, Onboarding,
-    Crachá, Importar Funcionários
+    Funcionários, Ficha do Funcionário, Uniformes, Aprovações,
+    Organograma, Onboarding, Crachá, Importar Funcionários
   📋 Gestão:
-    Atestados, Ocorrências, CAGED, WhatsApp, Advertências, Afastamentos, Convocação Urgente
+    Atestados, Ocorrências, CAGED, WhatsApp, Advertências, Afastamentos
+    [Convocação Urgente removido — sub-aba de WhatsApp]
   🦺 SST / Compliance:
-    CNH, EPI, Cursos NR, Ordem de Serviço, PGRTR/PCMSO/LTCAT, Ambiental, CAT, PPP,
-    Compliance SST, Agenda de Exames, NR-31 Rural, Ferramentas Rastreáveis,
-    Monitoramento de Calor, DDS, Transporte Rural
+    CNH, EPI, Cursos NR, Ordem de Serviço, PGRTR/PCMSO/LTCAT, Ambiental,
+    CAT, PPP, Compliance SST, Agenda de Exames, NR-31 Rural,
+    Ferramentas Rastreáveis, Monitoramento de Calor, DDS, Transporte Rural
   💰 Folha & Cálculos:
     Pagamentos e Trabalhistas, Guia do FGTS, Fechamento de Mês, Folha Mensal,
-    Banco de Horas, Calculadora de Rescisão, Tabelas Legais, Férias, Benefícios VT/VA
+    Assistente de Folha, Banco de Horas, Calculadora de Rescisão,
+    Tabelas Legais, Férias, Benefícios VT/VA
   ⏱️ Ponto & Escala:
-    Registrar Ponto, Escala, Relatórios de Ponto, Período Operacional, Feriados,
-    Jornada 12x36, QR Ponto
+    Registrar Ponto, Ponto App Móvel, Escala, Relatórios de Ponto,
+    Período Operacional, Feriados, Jornada 12x36
+    [QR Ponto = sub-aba de Registrar Ponto, não item de menu]
   📊 Relatórios & Análises:
-    Dashboard, Alertas, Absenteísmo, Produtividade, IA Avançada, Chatbot RH, Burnout,
-    Relatório Executivo, Previsão de Folha, Custo por Equipe, KPIs de RH, Heatmap Absenteísmo
+    Dashboard, Alertas, Absenteísmo, Produtividade, IA Avançada, Chatbot RH,
+    Burnout, Relatório Executivo, Previsão de Folha, Custo por Equipe,
+    KPIs de RH, Heatmap Absenteísmo, Pesquisa de Clima
   🚀 RH Estratégico:
-    Simulador de Reajuste, Provisões Automáticas, Cargos e Salários, Avaliação 360°,
-    PDI, 9-Box Matrix, Gestão de Contratos, Risco de Turnover, Heatmap Absenteísmo,
-    Planejamento de Sucessão, Retenção Proativa, Histórico Salarial
+    Simulador de Reajuste, Provisões Automáticas, Cargos e Salários,
+    Avaliação 360°, PDI, 9-Box Matrix, Gestão de Contratos, Risco de Turnover,
+    Planejamento de Sucessão, Retenção Proativa, Histórico Salarial,
+    Comparativo de Folha
   ⚖️ Obrigações Legais:
-    Contrato PDF, e-Social XML, DIRF, GFIP/SEFIP, CNAB 240, Cotas Sociais
+    Contrato PDF, e-Social XML, DIRF, GFIP/SEFIP, CNAB 240, CNAB Retorno,
+    RAIS, EFD-Reinf, Cotas Sociais
   ⚙️ Sistema:
-    Configurações, Auditoria, Ajuda, Gerenciar Backups
+    Configuração Inicial, Configurações, Auditoria, Ajuda,
+    Gerenciar Backups, Saúde do Sistema, Changelog
+
+  Total: 90 itens em menu_ordem.json
 
 ============================================
-TEMAS VISUAIS (8 temas — v2026-06-15)
+TEMAS VISUAIS (8 temas)
 ============================================
 
-  🌞 Claro          — padrão claro
-  🌙 Escuro         — padrão escuro
-  🏭 Kitagawa Azul  — azul corporativo claro
-  🌿 Kitagawa Verde — verde escuro corporativo
-  ☕ Solarized       — creme quente claro
-  🌊 Oceano          — ciano/navy escuro
-  🌅 Pôr do Sol      — âmbar/laranja claro
-  🖤 Midnight        — preto OLED + violeta escuro
+  🌞 Claro | 🌙 Escuro | 🏭 Kitagawa Azul | 🌿 Kitagawa Verde
+  ☕ Solarized | 🌊 Oceano | 🌅 Pôr do Sol | 🖤 Midnight
 
-Definidos em: abas/configuracoes_tema.py (UI) + abas/config_secoes.py (testes, deve permanecer em sincronia)
-Layout seletor: 4 temas/linha (2 linhas)
-Status colors por tema: utils/ui_estilo.py → _STATUS_POR_TEMA
+  abas/configuracoes_tema.py + abas/config_secoes.py (sincronia)
 
 ============================================
 MODOS DE EXECUÇÃO
 ============================================
 
-  Desktop:         KITAGAWA.exe               → bind 127.0.0.1:8501 (janela pywebview)
-  Servidor:        KITAGAWA.exe --servidor    → bind 0.0.0.0:8501 (acesso rede local)
-  Servidor+boot:   KITAGAWA.exe --servidor --startup → registra no HKCU startup
+  Desktop:       KITAGAWA.exe               → bind 127.0.0.1:8501
+  Servidor:      KITAGAWA.exe --servidor    → bind 0.0.0.0:8501
+  Servidor+boot: KITAGAWA.exe --servidor --startup → HKCU startup
 
-Outros PCs: http://<IP-servidor>:8501
-API REST:   http://<IP-servidor>:8001 (X-API-Key requerido)
+  API REST: http://<IP>:8001 (X-API-Key requerido)
 
 ============================================
-MÓDULOS ESTRATÉGICOS — REFERÊNCIA RÁPIDA (v4.0)
+MÓDULOS ESTRATÉGICOS — REFERÊNCIA RÁPIDA
 ============================================
+
+Setup Wizard (setup_wizard.py):
+  wizard_concluido() → bool via configuracoes table
+  _salvar_empresa(nome, cnpj, endereco) → set_configuracao ×3
+  _salvar_jornada(horas, inicio, fim, intervalo) → set_configuracao ×4
+  aba_setup_wizard() → Streamlit 3 passos + reconfig button
+
+Assistente de Folha (assistente_folha.py):
+  apurar_ponto(mes, ano) → DataFrame[nome, horas_normais, extra50/100, noturno, faltas, salario_base]
+  calcular_previa(df, ajustes=None) → DataFrame[nome, proventos, inss, irrf, fgts, liquido]
+  lancar_folha(df, mes, ano, usuario) → (ok_count, err_count)
 
 NLP Ocorrências (ocorrencias_nlp.py):
   classificar_ocorrencia(descricao) → {tipo, gravidade, acao_recomendada, justificativa, fonte}
   Tiers: Claude API → Groq → regras offline (9 padrões regex)
-  Tipos: acidente_trabalho | quase_acidente | comportamental | desempenho | faltas_atrasos |
-         conflito_interpessoal | dano_patrimonio | epi_seguranca | saude_higiene | outros
-  Gravidades: baixa | media | alta | critica
-
-Relatório Executivo PDF (relatorio_executivo.py):
-  gerar_relatorio_executivo_pdf(mes, ano, empresa) → bytes
-  Seções: 8 KPIs (headcount, admissões, demissões, absenteísmo, folha bruta/líquida,
-          horas extras, alertas críticos) + headcount por setor + ocorrências SST + alertas top 10
 
 Previsão de Folha ML (previsao_folha.py):
   prever_proximos_meses(n_meses) → DataFrame[competencia, previsao, ic_baixo, ic_alto]
-  Modelo: Ridge(alpha=1.0) + StandardScaler
-  Features: idx, mes_seno, mes_cos, headcount, var_head, folha_lag1, folha_lag2
-  Fonte: folha_mensal fechada → fallback salários × 1.30
+  Modelo: Ridge(alpha=1.0); Features: idx, mes_seno/cos, headcount, lag1/lag2; IC ±7%
 
-Benefícios VT/VA (beneficios.py):
-  calcular_vt_funcionario(salario, valor_dia, dias) → {valor_total, desconto_func, custo_empresa}
-  Desconto VT: min(salario × 0.06, valor_total) — Lei 7.418/85
-  calcular_beneficios_folha(mes, ano) → DataFrame com custo empresa + desconto por funcionário
-
-Chatbot RH — Ferramentas (chatbot_rh.py):
-  query_funcionarios   — dados cadastrais + salário (acesso por nível)
-  query_ponto          — registros de ponto por mês
-  query_banco_horas    — saldo atual
-  query_ferias         — férias agendadas + período aquisitivo
-  query_alertas        — CNH/NR/EPI/férias vencidos
-  query_holerite       — folha_mensal fechada OU estimativa INSS/IRRF 2025
-  query_beneficios     — VT/VA/VR cadastrados
-  query_ocorrencias    — ocorrências disciplinares/SST por funcionário (sessão 23)
-  query_epi            — EPIs entregues e vencidos (JOIN entrega_epi+epis) (sessão 23)
+Chatbot RH — 9 ferramentas (chatbot_rh.py):
+  query_funcionarios, query_ponto, query_banco_horas, query_ferias,
+  query_alertas, query_holerite, query_beneficios, query_ocorrencias, query_epi
 
 API Webhooks (api/main.py):
-  POST   /webhooks          — cadastrar endpoint (nome, url, evento, secret)
-  GET    /webhooks          — listar configurados
-  DELETE /webhooks/{id}     — remover
-  POST   /webhooks/disparar/{evento} — disparo manual com payload JSON
-  GET    /webhooks/log      — últimos 100 disparos
-  Assinatura: HMAC-SHA256 via header X-Kitagawa-Signature (se secret configurado)
-  Disparo assíncrono: httpx.AsyncClient, timeout 10s, log de status HTTP
+  POST/GET/DELETE /webhooks; POST /webhooks/disparar/{evento}
+  Assinatura HMAC-SHA256; disparo assíncrono httpx; log status HTTP
