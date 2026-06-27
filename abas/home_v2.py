@@ -506,15 +506,18 @@ def _insight_mini() -> None:
                 conn,
             )
     except Exception:
+        st.caption("Sem dados de ponto disponíveis.")
         return
 
     if df.empty or len(df) < 6:
+        st.caption("Histórico insuficiente — necessário ao menos 6 meses de registros.")
         return
 
     df["mes_num"] = df["mes"].str[5:7].astype(int)
     media_mes   = df.groupby("mes_num")["extras"].mean()
     media_geral = media_mes.mean()
     if media_geral == 0:
+        st.caption("Nenhuma hora extra registrada no período.")
         return
 
     mes_atual = date.today().month
