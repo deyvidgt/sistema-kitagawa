@@ -19,7 +19,7 @@ import streamlit as st
 
 try:
     from utils.db import get_connection
-except ImportError:
+except (ImportError, KeyError):
     from db import get_connection
 
 logger = logging.getLogger(__name__)

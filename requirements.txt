@@ -74,7 +74,7 @@ pyinstaller
 urllib3>=2.2.0,<3
 charset-normalizer>=3.3.0,<4
 
-kaleido>=0.2.1
+kaleido==0.2.1
 
 # ── Notificações Desktop (Windows) ───────────────────────────────────────────
 # Para notificações push nativas no Windows (aniversários, alertas críticos).

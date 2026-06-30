@@ -11,14 +11,17 @@ if _caminho_projeto not in sys.path:
 import streamlit as st
 try:
     from utils.download_utils import exibir_erro as _exibir_erro
-except ImportError:
+except (ImportError, KeyError):
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 import pandas as pd
 import socket
 from pathlib import Path
 from typing import Union, Optional  # ✅ FIX: Substituído 'str | Path' e 'str | None' (Python 3.10+) por Union / Optional (3.7+)
 from PIL import Image
-from abas.home_v2 import aba_home_v2
+
+def aba_home_v2():
+    from abas.home_v2 import aba_home_v2 as _fn
+    return _fn()
 
 # --- Carrega logo antes do set_page_config para usá-la como favicon ---
 # Em modo frozen (PyInstaller), logo.png fica em _MEIPASS ou ao lado do exe.

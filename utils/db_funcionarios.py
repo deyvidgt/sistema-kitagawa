@@ -19,7 +19,7 @@ import pandas as pd
 
 try:
     from utils.db_core import get_connection
-except ImportError:
+except (ImportError, KeyError):
     from db_core import get_connection
 
 logger = logging.getLogger(__name__)
