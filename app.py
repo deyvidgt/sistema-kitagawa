@@ -1329,10 +1329,10 @@ def main():
     }
 
     with st.sidebar:
-        # CSS: botões de navegação compactos no sidebar
+        # CSS: navegação compacta no sidebar
         st.markdown(
             """<style>
-            /* Botões de item: transparentes, compactos */
+            /* Itens: transparentes, compactos */
             section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
                 background: transparent !important; border: none !important;
                 box-shadow: none !important; color: inherit !important;
@@ -1348,26 +1348,23 @@ def main():
                 font-size: 13.5px !important; border-radius: 7px !important;
                 min-height: 0 !important;
             }
-            /* Marcador invisível de header de categoria */
-            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr) {
-                height: 0 !important; overflow: hidden !important;
-                margin: 0 !important; padding: 0 !important;
+            /* Expander header: fundo levemente escuro para diferenciar dos itens */
+            section[data-testid="stSidebar"] details summary {
+                background: rgba(0,0,0,0.05) !important;
+                border-radius: 6px !important;
+                padding: 4px 8px !important;
+                font-size: 13px !important;
+                font-weight: 600 !important;
             }
-            /* Botão imediatamente após o marcador = header de categoria */
-            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
-              + [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
-                font-size: 10.5px !important; font-weight: 700 !important;
-                text-transform: uppercase !important; letter-spacing: 0.7px !important;
-                color: rgba(120,120,120,0.85) !important;
-                padding: 12px 10px 2px !important;
-                background: transparent !important;
-                border-radius: 0 !important;
-                cursor: pointer !important;
+            section[data-testid="stSidebar"] details[open] summary {
+                background: rgba(0,0,0,0.09) !important;
+                border-radius: 6px 6px 0 0 !important;
             }
-            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
-              + [data-testid="stButton"] button[data-testid="baseButton-secondary"]:hover {
-                background: transparent !important;
-                color: rgba(70,70,70,1) !important;
+            /* Remove espaço extra entre expanders */
+            section[data-testid="stSidebar"] [data-testid="stExpander"] {
+                margin-bottom: 2px !important;
+                border: none !important;
+                box-shadow: none !important;
             }
             </style>""",
             unsafe_allow_html=True,
@@ -1487,44 +1484,26 @@ def main():
 
         # ── Categorias colapsáveis ────────────────────────────────────────
         if _menu_agrupado:
-            # Categoria da aba atual
+            # Detecta categoria ativa pela aba selecionada
             _active_cat_now = next(
-                (c for c, _, its in _menu_agrupado if _menu_escolha in its),
-                None,
+                (c for c, _, its in _menu_agrupado if _menu_escolha in its), None,
             )
-            # Recolhe automaticamente ao mudar de categoria
+            # Ao mudar de categoria, incrementa geração → expanders reinicializam
             if st.session_state.get("_last_nav_cat") != _active_cat_now:
-                st.session_state["_cats_open"] = {_active_cat_now: True}
+                st.session_state["_cat_gen"] = st.session_state.get("_cat_gen", 0) + 1
                 st.session_state["_last_nav_cat"] = _active_cat_now
-            if "_cats_open" not in st.session_state:
-                st.session_state["_cats_open"] = {_active_cat_now: True}
+            _gen = st.session_state.get("_cat_gen", 0)
 
             for _cat_nome, _cat_emoji, _cat_itens in _menu_agrupado:
-                _destino_cat = _navegar_para_final if _navegar_para_final else None
+                _destino_cat = _navegar_para_final or None
                 _is_active_cat = (
                     _menu_escolha in _cat_itens
                     or (bool(_destino_cat) and _destino_cat in _cat_itens)
                 )
-                _is_open = st.session_state["_cats_open"].get(_cat_nome, _is_active_cat)
-
-                # Marcador invisível → CSS aplica estilo de label no botão seguinte
-                st.markdown('<span class="cat-hdr"></span>', unsafe_allow_html=True)
-                if st.button(
-                    f"{_cat_emoji} {_cat_nome}",
-                    key=f"_cat_{_cat_nome}",
-                    use_container_width=True,
-                ):
-                    if not _is_open:
-                        # Acordeão: abre esta e fecha todas as outras
-                        st.session_state["_cats_open"] = {
-                            c: False for c, _, _ in _menu_agrupado
-                        }
-                        st.session_state["_cats_open"][_cat_nome] = True
-                    else:
-                        st.session_state["_cats_open"][_cat_nome] = False
-                    st.rerun()
-
-                if _is_open:
+                # Sufixo invisível muda com a geração → força Streamlit a recriar
+                # o expander com o valor correto de expanded quando muda de categoria
+                _sfx = chr(0x200B + (_gen % 16))
+                with st.expander(f"{_cat_emoji} {_cat_nome}{_sfx}", expanded=_is_active_cat):
                     for _item in _cat_itens:
                         _ativo = (
                             (_menu_escolha == _item and not _destino_cat)

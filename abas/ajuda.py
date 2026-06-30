@@ -728,7 +728,10 @@ def aba_ajuda() -> None:
     with col_conteudo:
         secao_atual = st.session_state.get("ajuda_secao_sel", TODAS_SECOES[0])
         conteudo = SECOES.get(secao_atual, "")
-        if conteudo:
-            st.markdown(conteudo)
-        else:
-            st.info("Selecione uma seção no menu à esquerda.")
+        # Container com scroll interno — nav da esquerda permanece visível
+        # enquanto o usuário rola o artigo longo à direita.
+        with st.container(height=650, border=False):
+            if conteudo:
+                st.markdown(conteudo)
+            else:
+                st.info("Selecione uma seção no menu à esquerda.")
