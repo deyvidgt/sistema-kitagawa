@@ -1372,6 +1372,19 @@ def main():
             </style>""",
             unsafe_allow_html=True,
         )
+        # ── Estilo visual do menu (configurável em Aparência) ──────────────
+        try:
+            from abas.configuracoes_tema import _css_estilo_menu as _fn_css_menu
+        except ImportError:
+            try:
+                from configuracoes_tema import _css_estilo_menu as _fn_css_menu
+            except ImportError:
+                _fn_css_menu = lambda _: ""  # noqa: E731
+        _css_menu_style = _fn_css_menu(
+            st.session_state.get("_estilo_menu", "01 | Clean Moderno")
+        )
+        if _css_menu_style:
+            st.markdown(f"<style>{_css_menu_style}</style>", unsafe_allow_html=True)
         # ── Cabeçalho ─────────────────────────────────────────────────────
         if img_logo is not None:
             st.image(img_logo, width=290)

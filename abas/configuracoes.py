@@ -35,6 +35,7 @@ try:
     from abas.configuracoes_tema import (   # noqa: F401
         _aplicar_tema_css,
         _secao_aparencia,
+        _secao_estilo_menu,
         _secao_resolucao_janela,
         _secao_ordem_menu,
     )
@@ -42,6 +43,7 @@ except ImportError:
     from configuracoes_tema import (   # noqa: F401
         _aplicar_tema_css,
         _secao_aparencia,
+        _secao_estilo_menu,
         _secao_resolucao_janela,
         _secao_ordem_menu,
     )
@@ -250,6 +252,10 @@ def _tab_usuarios() -> None:
 def _tab_aparencia() -> None:
     _card("Tema Visual", "🎨")
     _secao_aparencia()
+
+    _divisor()
+    _card("Estilo do Menu Lateral", "🖌️")
+    _secao_estilo_menu()
 
     _divisor()
     _card("Ordem do Menu Lateral", "📋")

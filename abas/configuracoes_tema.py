@@ -586,6 +586,330 @@ def _secao_aparencia() -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# ESTILOS DE MENU
+# ─────────────────────────────────────────────────────────────────────────────
+
+_ESTILOS_MENU: dict[str, dict] = {
+    "01 | Clean Moderno": {
+        "desc": "Design leve, ícones lineares com destaque em azul.",
+        "preview_bg": "#ffffff",
+        "preview_ativo_bg": "#e8f0fe",
+        "preview_ativo_border": "#1a3a5c",
+        "preview_ativo_color": "#1a3a5c",
+        "preview_inativo_color": "#555",
+        "preview_sidebar_bg": "#f8f9fb",
+        "css": """
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
+    background: transparent !important; border: none !important;
+    border-radius: 6px !important; padding: 5px 10px 5px 14px !important;
+    font-size: 13px !important; color: var(--text-primary) !important;
+    text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
+    background: rgba(26,58,92,0.08) !important; color: var(--accent) !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
+    background: rgba(26,58,92,0.10) !important; border: none !important;
+    border-left: 3px solid var(--accent) !important;
+    border-radius: 0 6px 6px 0 !important; color: var(--accent) !important;
+    font-weight: 600 !important; text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] p,
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] span {
+    color: var(--accent) !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
+    background: rgba(0,0,0,0.05) !important; color: rgba(50,50,50,0.85) !important;
+}
+""",
+    },
+    "02 | Escuro Profissional": {
+        "desc": "Moderno e elegante, ideal para uso prolongado e foco.",
+        "preview_bg": "#111827",
+        "preview_ativo_bg": "rgba(59,130,246,0.25)",
+        "preview_ativo_border": "#60a5fa",
+        "preview_ativo_color": "#93c5fd",
+        "preview_inativo_color": "#d1d5db",
+        "preview_sidebar_bg": "#111827",
+        "css": """
+section[data-testid="stSidebar"] {
+    background: #111827 !important;
+}
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] small {
+    color: #d1d5db !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
+    background: rgba(255,255,255,0.03) !important; border: none !important;
+    border-radius: 6px !important; color: #d1d5db !important;
+    padding: 5px 10px 5px 14px !important; font-size: 13px !important;
+    text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
+    background: rgba(255,255,255,0.10) !important; color: #ffffff !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
+    background: rgba(59,130,246,0.20) !important; border: none !important;
+    border-left: 3px solid #60a5fa !important;
+    border-radius: 0 6px 6px 0 !important; color: #93c5fd !important;
+    font-weight: 600 !important; text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] p,
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] span {
+    color: #93c5fd !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
+    background: rgba(255,255,255,0.06) !important; color: #9ca3af !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]:hover {
+    background: rgba(255,255,255,0.11) !important; color: #e5e7eb !important;
+}
+""",
+    },
+    "03 | Suave & Amigável": {
+        "desc": "Cores suaves e cantos arredondados para leveza.",
+        "preview_bg": "#f9fafb",
+        "preview_ativo_bg": "#e8f5e9",
+        "preview_ativo_border": "#81c784",
+        "preview_ativo_color": "#1b5e20",
+        "preview_inativo_color": "#4a5568",
+        "preview_sidebar_bg": "#f9fafb",
+        "css": """
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
+    background: transparent !important; border: none !important;
+    border-radius: 14px !important; padding: 7px 12px 7px 16px !important;
+    font-size: 13.5px !important; color: var(--text-primary) !important;
+    text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
+    background: #e8f5e9 !important; color: #2e7d32 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
+    background: #e8f5e9 !important; border: 2px solid #81c784 !important;
+    border-radius: 14px !important; color: #1b5e20 !important;
+    font-weight: 600 !important; text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] p,
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] span {
+    color: #1b5e20 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
+    background: #f1f8e9 !important; color: #558b2f !important;
+    border-radius: 12px !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]:hover {
+    background: #dcedc8 !important;
+}
+""",
+    },
+    "04 | Gradiente & Marca": {
+        "desc": "Visual moderno com gradiente e identidade forte.",
+        "preview_bg": "#0a1628",
+        "preview_ativo_bg": "linear-gradient(90deg,#00b4d8,#0077b6)",
+        "preview_ativo_border": "#00b4d8",
+        "preview_ativo_color": "#ffffff",
+        "preview_inativo_color": "#b8cfe8",
+        "preview_sidebar_bg": "#0a1628",
+        "css": """
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0a1628 0%, #0d2040 60%, #112255 100%) !important;
+}
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] small {
+    color: #b8cfe8 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
+    background: transparent !important; border: none !important;
+    border-radius: 6px !important; color: #b8cfe8 !important;
+    padding: 5px 10px 5px 14px !important; font-size: 13px !important;
+    text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
+    background: rgba(0,180,216,0.15) !important; color: #00d4f7 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
+    background: linear-gradient(90deg, #00b4d8 0%, #0077b6 100%) !important;
+    border: none !important; border-radius: 6px !important;
+    color: #ffffff !important; font-weight: 600 !important;
+    text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] p,
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] span {
+    color: #ffffff !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
+    background: rgba(0,180,216,0.08) !important; color: #7ec8d8 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]:hover {
+    background: rgba(0,180,216,0.15) !important; color: #b8cfe8 !important;
+}
+""",
+    },
+    "05 | Ícones & Cores": {
+        "desc": "Ícones coloridos para fácil identificação dos módulos.",
+        "preview_bg": "#ffffff",
+        "preview_ativo_bg": "rgba(26,58,92,0.07)",
+        "preview_ativo_border": "#1a3a5c",
+        "preview_ativo_color": "#1a3a5c",
+        "preview_inativo_color": "#555",
+        "preview_sidebar_bg": "#f8f9fb",
+        "css": """
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
+    background: transparent !important; border: none !important;
+    border-left: 3px solid transparent !important;
+    border-radius: 0 6px 6px 0 !important; padding: 5px 10px 5px 12px !important;
+    font-size: 13px !important; color: var(--text-primary) !important;
+    text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
+    background: rgba(0,0,0,0.04) !important;
+    border-left-color: var(--accent) !important; color: var(--accent) !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
+    background: rgba(26,58,92,0.07) !important; border: none !important;
+    border-left: 4px solid var(--accent) !important;
+    border-radius: 0 6px 6px 0 !important; color: var(--accent) !important;
+    font-weight: 600 !important; text-align: left !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] p,
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] span {
+    color: var(--accent) !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
+    border-left: none !important; border-radius: 5px !important;
+    background: rgba(0,0,0,0.05) !important;
+}
+""",
+    },
+    "06 | Compacto Minimalista": {
+        "desc": "Mais espaço para o conteúdo, ícones compactos e limpos.",
+        "preview_bg": "#f8f9fb",
+        "preview_ativo_bg": "#1a3a5c",
+        "preview_ativo_border": "#1a3a5c",
+        "preview_ativo_color": "#ffffff",
+        "preview_inativo_color": "#555",
+        "preview_sidebar_bg": "#f8f9fb",
+        "css": """
+section[data-testid="stSidebar"] {
+    min-width: 72px !important; max-width: 72px !important; width: 72px !important;
+}
+.stMainBlockContainer, [data-testid="stMain"] {
+    margin-left: 72px !important; width: calc(100% - 72px) !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"],
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
+    width: 50px !important; min-height: 40px !important; max-width: 50px !important;
+    padding: 6px 2px !important; border-radius: 10px !important;
+    overflow: hidden !important; white-space: nowrap !important;
+    text-align: center !important; min-height: 0 !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] p,
+section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] span,
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] p,
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] span {
+    max-width: 22px !important; overflow: hidden !important;
+    white-space: nowrap !important; font-size: 17px !important;
+    line-height: 1.3 !important; display: block !important; margin: 0 auto !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
+    background: var(--accent) !important; border: none !important;
+}
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] p,
+section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] span {
+    color: #ffffff !important;
+}
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+section[data-testid="stSidebar"] .stCaption,
+section[data-testid="stSidebar"] hr {
+    display: none !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+  ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
+    background: transparent !important; font-size: 12px !important;
+    text-transform: none !important; letter-spacing: 0 !important;
+    color: var(--text-primary) !important;
+}
+""",
+    },
+}
+
+
+def _css_estilo_menu(estilo: str) -> str:
+    """Retorna o CSS do estilo de menu selecionado. String vazia se não encontrado."""
+    return _ESTILOS_MENU.get(estilo, {}).get("css", "")
+
+
+def _secao_estilo_menu() -> None:
+    """Seletor visual de estilo do menu lateral."""
+    with st.container(border=True):
+        st.markdown("### 🖌️ Estilo do Menu Lateral")
+        st.caption("Escolha como os itens de navegação aparecem na barra lateral.")
+
+        estilo_atual = st.session_state.get("_estilo_menu", "01 | Clean Moderno")
+        estilos = list(_ESTILOS_MENU.keys())
+
+        _ROW = 3
+        for row_start in range(0, len(estilos), _ROW):
+            row_estilos = estilos[row_start:row_start + _ROW]
+            cols = st.columns(_ROW)
+            for col, estilo in zip(cols, row_estilos):
+                info = _ESTILOS_MENU[estilo]
+                ativo = estilo == estilo_atual
+                borda = "border: 3px solid #e74c3c;" if ativo else "border: 1px solid #ddd;"
+                num, nome = estilo.split(" | ", 1)
+                sb_bg = info["preview_sidebar_bg"]
+                at_bg = info["preview_ativo_bg"]
+                at_col = info["preview_ativo_color"]
+                at_bor = info["preview_ativo_border"]
+                in_col = info["preview_inativo_color"]
+                with col:
+                    st.markdown(
+                        f"""<div style="{borda} border-radius:10px; overflow:hidden;
+                            margin-bottom:6px; cursor:pointer;">
+                          <div style="background:{sb_bg}; padding:8px 6px; min-height:100px;">
+                            <div style="font-size:8px; color:{in_col}; opacity:0.6;
+                                padding:2px 4px; margin-bottom:3px;">📅 Data</div>
+                            <div style="background:{at_bg}; border-left:3px solid {at_bor};
+                                border-radius:0 4px 4px 0; padding:4px 6px;
+                                font-size:9px; color:{at_col}; font-weight:700;
+                                margin-bottom:2px;">🏠 Início</div>
+                            <div style="padding:3px 6px; font-size:9px;
+                                color:{in_col};">👥 Funcionários</div>
+                            <div style="padding:3px 6px; font-size:9px;
+                                color:{in_col};">💼 Gestão</div>
+                            <div style="padding:3px 6px; font-size:9px;
+                                color:{in_col};">🛡️ SST</div>
+                          </div>
+                          <div style="background:#f5f5f5; padding:6px 8px;">
+                            <div style="font-size:10px; font-weight:700;
+                                color:#333;">{num} | {nome}</div>
+                            <div style="font-size:9px; color:#666;
+                                margin-top:2px;">{info["desc"]}</div>
+                          </div>
+                        </div>""",
+                        unsafe_allow_html=True,
+                    )
+                    label = "✅ Ativo" if ativo else "Selecionar"
+                    if st.button(label, key=f"btn_estilo_{estilo}", use_container_width=True,
+                                 type="primary" if ativo else "secondary"):
+                        if not ativo:
+                            st.session_state["_estilo_menu"] = estilo
+                            st.rerun()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # SEÇÃO: RESOLUÇÃO DA JANELA
 # ─────────────────────────────────────────────────────────────────────────────
 
