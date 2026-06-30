@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from datetime import datetime
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
 import pandas as pd
 
@@ -48,7 +48,7 @@ def _invalidar_cache() -> None:
 
 _COLUNAS_LISTAGEM = (
     "id, nome, funcao, setor, status, data_admissao, data_demissao, telefone, "
-    "COALESCE(salario_base, salario, 0) AS salario_base"
+    "COALESCE(salario_base, 0) AS salario_base"
 )
 
 def get_funcionarios(status: str = "ativo", colunas: str = "*") -> pd.DataFrame:
@@ -167,3 +167,62 @@ def atualizar_funcionario(funcionario_id: int, dados: Dict[str, Any]) -> bool:
 def desativar_funcionario(funcionario_id: int) -> bool:
     """Desativa um funcionário (soft delete — status → 'inativo')."""
     return atualizar_funcionario(funcionario_id, {"status": "inativo"})
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# BUSCA FILTRADA
+# ─────────────────────────────────────────────────────────────────────────────
+
+def buscar_filtrado(
+    setor: Optional[str] = None,
+    status: Optional[str] = None,
+    sal_min: Optional[float] = None,
+    sal_max: Optional[float] = None,
+    funcao: Optional[str] = None,
+    equipe: Optional[str] = None,
+) -> pd.DataFrame:
+    """Busca funcionários com múltiplos critérios combinados.
+
+    Parâmetros opcionais — só os informados viram filtros.
+    status='todos' remove qualquer filtro de status.
+    status=None (padrão) exclui DEMITIDO e INATIVO automaticamente.
+    Retorna DataFrame com as colunas de _COLUNAS_LISTAGEM.
+    """
+    conds: list = []
+    params: list = []
+
+    if status and status.strip().lower() == "todos":
+        pass
+    elif status:
+        conds.append("TRIM(UPPER(COALESCE(status,''))) = UPPER(?)")
+        params.append(status.strip())
+    else:
+        conds.append("TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO')")
+
+    if setor:
+        conds.append("UPPER(TRIM(COALESCE(setor,''))) LIKE UPPER(?)")
+        params.append(f"%{setor.strip()}%")
+    if sal_min is not None:
+        conds.append("COALESCE(salario_base, 0) >= ?")
+        params.append(sal_min)
+    if sal_max is not None:
+        conds.append("COALESCE(salario_base, 0) <= ?")
+        params.append(sal_max)
+    if funcao:
+        conds.append("UPPER(TRIM(COALESCE(funcao,''))) LIKE UPPER(?)")
+        params.append(f"%{funcao.strip()}%")
+    if equipe:
+        conds.append("UPPER(TRIM(COALESCE(equipe,''))) = UPPER(?)")
+        params.append(equipe.strip())
+
+    where = ("WHERE " + " AND ".join(conds)) if conds else ""
+    sql = f"SELECT {_COLUNAS_LISTAGEM} FROM funcionarios {where} ORDER BY nome ASC"
+
+    try:
+        with get_connection() as conn:
+            if params:
+                return pd.read_sql(sql, conn, params=params)
+            return pd.read_sql(sql, conn)
+    except Exception as e:
+        logger.error("buscar_filtrado: %s", e)
+        return pd.DataFrame()

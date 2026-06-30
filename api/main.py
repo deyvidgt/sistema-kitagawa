@@ -14,13 +14,15 @@ Autenticação:
     Produção: defina a variável de ambiente KITAGAWA_API_KEY
 
 Endpoints:
-    GET /health
-    GET /funcionarios
-    GET /funcionarios/{nome}/ponto?mes=YYYY-MM
-    GET /funcionarios/{nome}/banco_horas
-    GET /funcionarios/{nome}/ferias
-    GET /relatorios/fechamento?mes=YYYY-MM
-    GET /alertas/compliance
+    GET  /health
+    GET  /funcionarios?page=&limit=       (com paginação)
+    GET  /funcionarios/{nome}/ponto?mes=YYYY-MM
+    GET  /funcionarios/{nome}/banco_horas
+    GET  /funcionarios/{nome}/ferias
+    POST /ponto/entrada                   (integração relógio físico)
+    POST /ponto/saida                     (integração relógio físico)
+    GET  /relatorios/fechamento?mes=YYYY-MM
+    GET  /alertas/compliance
 """
 from __future__ import annotations
 
@@ -220,7 +222,7 @@ def funcionarios_ativos() -> dict:
         rows = conn.execute(
             """
             SELECT nome FROM funcionarios
-            WHERE COALESCE(status, 'ativo') NOT IN ('DEMITIDO', 'INATIVO')
+            WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO')
             ORDER BY nome
             """
         ).fetchall()
@@ -262,10 +264,112 @@ async def registrar_ponto_app(request: Request) -> dict:
     return {"ok": True, "id": uid}
 
 
-@app.get("/funcionarios", tags=["Funcionários"])
-def listar_funcionarios(_: str = Depends(_verify_api_key)) -> List[dict]:
-    """Lista funcionários ativos com dados básicos."""
+class _PontoBatidaPayload(BaseModel):
+    nome: str
+    data: Optional[str] = None   # YYYY-MM-DD; padrão = hoje
+    hora: Optional[str] = None   # HH:MM; padrão = agora
+    observacao: str = ""
+
+
+@app.post("/ponto/entrada", tags=["Ponto"])
+async def registrar_entrada_hardware(
+    payload: _PontoBatidaPayload,
+    _: str = Depends(_verify_api_key),
+) -> dict:
+    """Registra entrada na tabela `registros` — integração com relógios físicos."""
+    nome = _validar_nome(payload.nome)
+    data = payload.data or str(date.today())
+    hora = payload.hora or datetime.now().strftime("%H:%M")
+    try:
+        datetime.strptime(data, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="'data' deve ser YYYY-MM-DD.")
+
     with get_connection() as conn:
+        existe = conn.execute(
+            "SELECT id FROM registros WHERE nome=? AND data=?", (nome, data)
+        ).fetchone()
+        if existe:
+            conn.execute(
+                "UPDATE registros SET entrada=?, observacao=? WHERE nome=? AND data=?",
+                (hora, payload.observacao, nome, data),
+            )
+            acao = "atualizado"
+        else:
+            conn.execute(
+                "INSERT INTO registros (nome, data, entrada, observacao) VALUES (?,?,?,?)",
+                (nome, data, hora, payload.observacao),
+            )
+            acao = "registrado"
+
+    await _disparar_webhooks("ponto.entrada", {"nome": nome, "data": data, "hora": hora})
+    return {"ok": True, "acao": acao, "nome": nome, "data": data, "entrada": hora}
+
+
+@app.post("/ponto/saida", tags=["Ponto"])
+async def registrar_saida_hardware(
+    payload: _PontoBatidaPayload,
+    _: str = Depends(_verify_api_key),
+) -> dict:
+    """Registra saída e recalcula total de horas na tabela `registros`."""
+    nome = _validar_nome(payload.nome)
+    data = payload.data or str(date.today())
+    hora = payload.hora or datetime.now().strftime("%H:%M")
+    try:
+        datetime.strptime(data, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="'data' deve ser YYYY-MM-DD.")
+
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT entrada, almoco_ida, almoco_retorno FROM registros WHERE nome=? AND data=?",
+            (nome, data),
+        ).fetchone()
+        if not row:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Nenhum registro de entrada para '{nome}' em {data}.",
+            )
+        entrada_str, almoco_ida, alm_ret = row
+
+        def _hm(s: str) -> int:
+            h, m = s.split(":")
+            return int(h) * 60 + int(m)
+
+        total_h = 0.0
+        try:
+            if entrada_str:
+                mins = _hm(hora) - _hm(entrada_str)
+                if almoco_ida and alm_ret:
+                    mins -= max(0, _hm(alm_ret) - _hm(almoco_ida))
+                total_h = round(max(0, mins) / 60, 2)
+        except Exception:
+            pass
+
+        conn.execute(
+            "UPDATE registros SET saida=?, total_horas=? WHERE nome=? AND data=?",
+            (hora, total_h, nome, data),
+        )
+
+    await _disparar_webhooks(
+        "ponto.saida", {"nome": nome, "data": data, "hora": hora, "total_horas": total_h}
+    )
+    return {"ok": True, "nome": nome, "data": data, "saida": hora, "total_horas": total_h}
+
+
+@app.get("/funcionarios", tags=["Funcionários"])
+def listar_funcionarios(
+    page: int = Query(1, ge=1, description="Página (começa em 1)"),
+    limit: int = Query(50, ge=1, le=200, description="Itens por página"),
+    _: str = Depends(_verify_api_key),
+) -> dict:
+    """Lista funcionários ativos com paginação. Retorna total, página atual e itens."""
+    offset = (page - 1) * limit
+    with get_connection() as conn:
+        total = conn.execute(
+            "SELECT COUNT(*) FROM funcionarios "
+            "WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO')"
+        ).fetchone()[0]
         rows = conn.execute(
             """
             SELECT nome, COALESCE(cargo, funcao, '') as cargo,
@@ -274,11 +378,13 @@ def listar_funcionarios(_: str = Depends(_verify_api_key)) -> List[dict]:
                    COALESCE(data_admissao, '') as data_admissao,
                    COALESCE(CAST(salario_base AS TEXT), '0') as salario_base
             FROM funcionarios
-            WHERE status NOT IN ('DEMITIDO', 'INATIVO')
+            WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO')
             ORDER BY nome
-            """
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset),
         ).fetchall()
-    return [
+    items = [
         {
             "nome": r[0], "cargo": r[1], "equipe": r[2],
             "status": r[3], "data_admissao": _fmt_date(r[4]),
@@ -286,6 +392,13 @@ def listar_funcionarios(_: str = Depends(_verify_api_key)) -> List[dict]:
         }
         for r in rows
     ]
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "pages": max(1, (total + limit - 1) // limit),
+        "items": items,
+    }
 
 
 @app.get("/funcionarios/{nome}/ponto", tags=["Ponto"])

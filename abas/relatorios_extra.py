@@ -5,8 +5,10 @@ abas/relatorios_extra.py
 Seções avançadas do módulo de relatórios — Sistema Kitagawa.
 Extraído de relatorios.py para reduzir tamanho e melhorar responsividade.
 Contém:
-  • pagina_dashboard_pessoal   — visão individual por funcionário
-  • secao_produtividade_equipe — ranking e gráficos de produtividade
+  • pagina_dashboard_pessoal      — visão individual por funcionário
+  • secao_produtividade_equipe    — ranking e gráficos de produtividade
+  • secao_custo_por_setor         — custo de folha por setor com export
+  • secao_qr_dashboard_pessoal   — QR Code para acesso pessoal do funcionário
 """
 import logging
 import streamlit as st
@@ -60,7 +62,7 @@ def pagina_dashboard_pessoal(nome_func: str) -> None:
         with get_connection() as conn:
             # Dados do funcionário
             func_row = conn.execute(
-                "SELECT COALESCE(salario_base, salario, 0) AS salario_base, tipo_escala, equipe, funcao, turno "
+                "SELECT COALESCE(salario_base, 0) AS salario_base, tipo_escala, equipe, funcao, turno "
                 "FROM funcionarios WHERE UPPER(TRIM(nome))=UPPER(TRIM(?)) LIMIT 1",
                 (nome_func,)
             ).fetchone()
@@ -302,11 +304,12 @@ def secao_produtividade_equipe() -> None:
             equipe=("equipe", "first"),
         ).reset_index().sort_values("total_h", ascending=False)
 
+        df_rank_exib = df_rank.rename(columns={
+            "nome": "Funcionário", "total_h": "Total Horas",
+            "extras": "H. Extras", "equipe": "Equipe",
+        })
         st.dataframe(
-            df_rank.rename(columns={
-                "nome": "Funcionário", "total_h": "Total Horas",
-                "extras": "H. Extras", "equipe": "Equipe",
-            }),
+            df_rank_exib,
             use_container_width=True, hide_index=True,
             column_config={
                 "Total Horas": st.column_config.ProgressColumn(
@@ -316,5 +319,151 @@ def secao_produtividade_equipe() -> None:
             }
         )
 
+        try:
+            from utils.export_utils import botoes_exportar as _botoes_exportar
+        except ImportError:
+            from export_utils import botoes_exportar as _botoes_exportar
+        _botoes_exportar(
+            df_rank_exib,
+            nome="produtividade_equipe",
+            key_prefix="prod_exp",
+            titulo_pdf="Produtividade por Equipe",
+            subtitulo_pdf=f"Últimos 3 meses — gerado em {date.today().strftime('%d/%m/%Y')}",
+        )
+
     except Exception as e:
         st.error(f"Não foi possível carregar os dados de produtividade: {e}")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CUSTO POR SETOR
+# ─────────────────────────────────────────────────────────────────────────────
+
+def secao_custo_por_setor() -> None:
+    """Custo estimado de folha por setor (soma de salários base dos ativos)."""
+    _reset_plotly_counter()
+
+    st.subheader("💰 Custo por Setor")
+    st.caption("Soma dos salários base dos funcionários ativos agrupada por setor.")
+
+    try:
+        with get_connection() as conn:
+            df = pd.read_sql(
+                """SELECT COALESCE(NULLIF(TRIM(setor),''), 'Sem setor') AS setor,
+                          COUNT(*) AS funcionarios,
+                          SUM(COALESCE(salario_base, 0)) AS custo_folha
+                   FROM funcionarios
+                   WHERE TRIM(UPPER(COALESCE(status,''))) = 'ATIVO'
+                   GROUP BY 1
+                   ORDER BY custo_folha DESC""",
+                conn,
+            )
+    except Exception as e:
+        st.error(f"Não foi possível carregar os dados: {e}")
+        return
+
+    if df.empty:
+        st.info("Nenhum funcionário ativo com setor cadastrado.")
+        return
+
+    total_folha = df["custo_folha"].sum()
+    total_funcs = int(df["funcionarios"].sum())
+    media = total_folha / total_funcs if total_funcs else 0.0
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Folha total", formatar_moeda(total_folha))
+    c2.metric("Funcionários ativos", total_funcs)
+    c3.metric("Custo médio/funcionário", formatar_moeda(media))
+
+    try:
+        import plotly.express as px
+        fig = px.bar(
+            df, x="setor", y="custo_folha", color="setor",
+            text="funcionarios",
+            labels={"setor": "Setor", "custo_folha": "Custo folha (R$)", "funcionarios": "Qtd."},
+            title="Custo de Folha por Setor",
+            color_discrete_sequence=px.colors.qualitative.Set2,
+        )
+        fig.update_traces(texttemplate="%{text} func.", textposition="outside")
+        fig.update_yaxes(tickprefix="R$ ", tickformat=",.0f")
+        fig.update_layout(
+            plot_bgcolor="white", paper_bgcolor="white",
+            showlegend=False, font=dict(family="sans-serif", size=12),
+        )
+        _plotly_chart(fig, use_container_width=True)
+    except Exception:
+        pass
+
+    st.divider()
+    df_exib = df.copy()
+    df_exib["% do Total"] = (df["custo_folha"] / total_folha * 100).round(1).astype(str) + "%"
+    df_exib["custo_folha"] = df_exib["custo_folha"].apply(formatar_moeda)
+    st.dataframe(
+        df_exib.rename(columns={
+            "setor": "Setor", "funcionarios": "Funcionários", "custo_folha": "Custo Folha",
+        }),
+        use_container_width=True, hide_index=True,
+    )
+
+    try:
+        from utils.export_utils import botoes_exportar as _botoes_exportar
+    except ImportError:
+        from export_utils import botoes_exportar as _botoes_exportar
+
+    df_export = df.rename(columns={
+        "setor": "Setor", "funcionarios": "Funcionários", "custo_folha": "Custo Folha (R$)",
+    })
+    _botoes_exportar(
+        df_export,
+        nome="custo_por_setor",
+        key_prefix="cst_setor",
+        titulo_pdf="Custo de Folha por Setor",
+        subtitulo_pdf=f"Gerado em {date.today().strftime('%d/%m/%Y')}",
+        colunas_moeda=["Custo Folha (R$)"],
+    )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# QR CODE — ACESSO PESSOAL DO FUNCIONÁRIO
+# ─────────────────────────────────────────────────────────────────────────────
+
+def secao_qr_dashboard_pessoal() -> None:
+    """Gera QR Code para o funcionário acessar seu histórico de ponto pelo celular."""
+    import base64
+    import streamlit.components.v1 as _stcv1
+
+    st.subheader("📱 QR Code — Acesso Pessoal")
+    st.caption(
+        "Gere um QR Code para que o funcionário acesse seus dados de ponto, "
+        "banco de horas e folgas pelo celular — sem precisar fazer login."
+    )
+
+    df = get_funcionarios_cached()
+    if df.empty:
+        st.info("Nenhum funcionário cadastrado.")
+        return
+
+    nomes = sorted(df["nome"].dropna().tolist())
+    nome_sel = st.selectbox("Selecione o funcionário", nomes, key="qr_dash_pessoal_func")
+    if not nome_sel:
+        return
+
+    try:
+        from utils.qrponto import _ip_local, PORTA_STREAMLIT, _qr_html
+    except ImportError:
+        from qrponto import _ip_local, PORTA_STREAMLIT, _qr_html
+
+    ip = _ip_local()
+    nome_b64 = base64.urlsafe_b64encode(nome_sel.encode()).rstrip(b"=").decode()
+    url = f"http://{ip}:{PORTA_STREAMLIT}/?historico={nome_b64}"
+
+    col1, col2 = st.columns([1, 1])
+    with col1:
+        _stcv1.html(_qr_html(url, cor="#1F4E79", tamanho=220), height=320)
+    with col2:
+        st.markdown(f"**Funcionário:** {nome_sel.title()}")
+        st.markdown(f"**Link:** `{url}`")
+        st.info(
+            "O funcionário escaneia o QR com o celular para ver os registros do mês, "
+            "saldo do banco de horas e próximas folgas — sem login.",
+        )
