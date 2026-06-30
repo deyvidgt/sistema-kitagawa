@@ -309,10 +309,67 @@ details > summary span {{
 [data-testid="stMarkdownContainer"] li {{
     color: var(--text-primary) !important;
 }}
-/* tabs */
+/* ── Abas mestres (nível raiz — estilo bloco preenchido) ─────────────────── */
 [data-testid="stTabs"] button[role="tab"] {{
     color: var(--text-primary) !important;
+    font-weight: 600;
+    font-size: 0.88rem;
+    padding: 7px 18px !important;
+    border-radius: 6px 6px 0 0 !important;
+    background: var(--btn-bg, var(--bg-secondary)) !important;
+    border: 1px solid var(--border) !important;
+    border-bottom: 3px solid transparent !important;
+    margin-right: 2px;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
 }}
+[data-testid="stTabs"] button[role="tab"]:hover {{
+    background: var(--card-bg) !important;
+    color: var(--accent) !important;
+}}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+    background: var(--accent) !important;
+    color: #ffffff !important;
+    border-color: var(--accent) !important;
+    border-bottom-color: var(--accent) !important;
+}}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] p,
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] span {{
+    color: #ffffff !important;
+}}
+/* ── Sub-abas (dentro de tabpanel — underline sutil) ─────────────────────── */
+[role="tabpanel"] [data-testid="stTabs"] button[role="tab"] {{
+    font-weight: 400;
+    font-size: 0.84rem;
+    padding: 5px 12px !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    color: var(--text-primary) !important;
+    opacity: 0.75;
+    margin-right: 0;
+    transition: opacity 0.12s, border-color 0.12s, color 0.12s;
+}}
+[role="tabpanel"] [data-testid="stTabs"] button[role="tab"]:hover {{
+    opacity: 1;
+    color: var(--accent) !important;
+    background: transparent !important;
+    border-bottom-color: var(--accent2, var(--accent)) !important;
+}}
+[role="tabpanel"] [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+    background: transparent !important;
+    color: var(--accent) !important;
+    border-bottom: 2px solid var(--accent) !important;
+    opacity: 1;
+    font-weight: 600;
+}}
+[role="tabpanel"] [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p,
+[role="tabpanel"] [data-testid="stTabs"] button[role="tab"][aria-selected="true"] span {{
+    color: var(--accent) !important;
+}}
+/* Remove indicador padrão do BaseWeb (barra inferior animada) */
+[data-baseweb="tab-highlight"] {{ display: none !important; }}
+[data-baseweb="tab-border"] {{ background: var(--border) !important; }}
 /* inputs */
 [data-baseweb="input"] input,
 [data-baseweb="textarea"] textarea {{
