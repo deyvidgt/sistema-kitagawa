@@ -789,8 +789,8 @@ def main():
         pass  # tema indisponível (primeiro carregamento ou import faltando)
 
     # ── Estilo visual do menu ─────────────────────────────────────────────
-    # Injetado APÓS aplicar_estilos() no fluxo principal para garantir que
-    # fica depois do CSS do sidebar no DOM (sidebar é renderizado antes do main)
+    # Usa JS para injetar no document.head diretamente, garantindo que o CSS
+    # fica APÓS todos os estilos do Streamlit independente da ordem do DOM.
     try:
         from abas.configuracoes_tema import _css_estilo_menu as _fn_css_menu
     except ImportError:
@@ -802,7 +802,22 @@ def main():
         st.session_state.get("_estilo_menu", "01 | Clean Moderno")
     )
     if _css_menu_atual:
-        st.markdown(f"<style>{_css_menu_atual}</style>", unsafe_allow_html=True)
+        import streamlit.components.v1 as _stcv1_m
+        _css_js = _css_menu_atual.replace("\\", "\\\\").replace("`", "\\`")
+        _stcv1_m.html(
+            f"""<script>
+            (function(){{
+                var _id='__kit_menu_style__';
+                var _ex=window.parent.document.getElementById(_id);
+                if(_ex)_ex.parentNode.removeChild(_ex);
+                var _s=window.parent.document.createElement('style');
+                _s.id=_id;
+                _s.textContent=`{_css_js}`;
+                window.parent.document.head.appendChild(_s);
+            }})();
+            </script>""",
+            height=0,
+        )
 
     # ── Busca rápida — sidebar ────────────────────────────────────────────
     # CSS para estilizar o campo e os resultados da busca
