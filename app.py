@@ -788,6 +788,22 @@ def main():
     except Exception:
         pass  # tema indisponível (primeiro carregamento ou import faltando)
 
+    # ── Estilo visual do menu ─────────────────────────────────────────────
+    # Injetado APÓS aplicar_estilos() no fluxo principal para garantir que
+    # fica depois do CSS do sidebar no DOM (sidebar é renderizado antes do main)
+    try:
+        from abas.configuracoes_tema import _css_estilo_menu as _fn_css_menu
+    except ImportError:
+        try:
+            from configuracoes_tema import _css_estilo_menu as _fn_css_menu
+        except ImportError:
+            _fn_css_menu = lambda _: ""  # noqa: E731
+    _css_menu_atual = _fn_css_menu(
+        st.session_state.get("_estilo_menu", "01 | Clean Moderno")
+    )
+    if _css_menu_atual:
+        st.markdown(f"<style>{_css_menu_atual}</style>", unsafe_allow_html=True)
+
     # ── Busca rápida — sidebar ────────────────────────────────────────────
     # CSS para estilizar o campo e os resultados da busca
     st.sidebar.markdown("""
@@ -1372,19 +1388,6 @@ def main():
             </style>""",
             unsafe_allow_html=True,
         )
-        # ── Estilo visual do menu (configurável em Aparência) ──────────────
-        try:
-            from abas.configuracoes_tema import _css_estilo_menu as _fn_css_menu
-        except ImportError:
-            try:
-                from configuracoes_tema import _css_estilo_menu as _fn_css_menu
-            except ImportError:
-                _fn_css_menu = lambda _: ""  # noqa: E731
-        _css_menu_style = _fn_css_menu(
-            st.session_state.get("_estilo_menu", "01 | Clean Moderno")
-        )
-        if _css_menu_style:
-            st.markdown(f"<style>{_css_menu_style}</style>", unsafe_allow_html=True)
         # ── Cabeçalho ─────────────────────────────────────────────────────
         if img_logo is not None:
             st.image(img_logo, width=290)
