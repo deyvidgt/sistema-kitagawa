@@ -1,5 +1,17 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.26 (2026-06-30)
+### Técnico
+- **Split de 5 módulos grandes** (facade pattern — mesmo padrão de `banco_horas`, `cursos_nr`, `ocorrencias`): arquivos >900 linhas que misturavam lógica de banco com camada Streamlit foram divididos em pares lógica + UI:
+  - `dashboard_alertas.py` (911 → 682) + `dashboard_alertas_ui.py` (259): `AlertaRH`, `GeradorAlertasRH` e `alertas_experiencia_vencendo` ficam no módulo lógico; 8 importadores (`funcionarios`, `health`, `notificacao_desktop`, `previsao_ml`, `relatorio_executivo`, `dashboard`, `home`, `home_v2`) não carregam mais Streamlit via dependência transitiva
+  - `custo_equipe.py` (975 → 502) + `custo_equipe_ui.py` (510): coleta de dados por equipe e exportações Excel/PDF separadas da aba Plotly com KPIs e gráficos
+  - `cracha.py` (994 → 785) + `cracha_ui.py` (241): geração PDF do crachá separada do fluxo de seleção/configuração Streamlit
+  - `qrponto.py` (1051 → 719) + `qrponto_ui.py` (365): tokens HMAC, validação e registro separados do painel QR (`@st.fragment`) e da aba principal
+  - `pcmso.py` (1063 → 557) + `pcmso_ui.py` (538): tabelas DB, cálculo de vigência e exportação Excel separados das seções de upload, funções e médico
+- Todos os 4993 testes continuam passando (0 regressões)
+
+---
+
 ## 2026.25 (2026-06-30)
 ### Adicionado
 - **Pasta Digital → Google Drive** (`utils/storage_drive.py`, `utils/ficha_funcionario.py`, `utils/arquivo_digital.py`): botão "Criar pasta" cria `exports/funcionarios/{nome}` no Drive quando credenciais estão configuradas em `st.secrets`; botão "Abrir pasta" vira `st.link_button` abrindo diretamente a pasta no Google Drive; URL cacheada em `session_state` para não repetir chamada de API em cada rerun; fallback silencioso para filesystem local sem credenciais
