@@ -1332,6 +1332,7 @@ def main():
         # CSS: botões de navegação compactos no sidebar
         st.markdown(
             """<style>
+            /* Botões de item: transparentes, compactos */
             section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
                 background: transparent !important; border: none !important;
                 box-shadow: none !important; color: inherit !important;
@@ -1342,20 +1343,31 @@ def main():
             section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
                 background: rgba(0,0,0,0.07) !important; border: none !important;
             }
-            /* Categoria: negrito + leve destaque de fundo */
-            section[data-testid="stSidebar"] [data-nav-cat] button[data-testid="baseButton-secondary"] {
-                font-weight: 600 !important; font-size: 13px !important;
-                padding: 5px 8px !important;
-            }
-            /* Itens de nav: recuados visualmente via coluna */
-            section[data-testid="stSidebar"] [data-nav-items] button[data-testid="baseButton-secondary"],
-            section[data-testid="stSidebar"] [data-nav-items] button[data-testid="baseButton-primary"] {
-                font-size: 13px !important; padding: 3px 8px !important;
-            }
             section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
                 text-align: left !important; padding: 4px 10px !important;
                 font-size: 13.5px !important; border-radius: 7px !important;
                 min-height: 0 !important;
+            }
+            /* Marcador invisível de header de categoria */
+            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr) {
+                height: 0 !important; overflow: hidden !important;
+                margin: 0 !important; padding: 0 !important;
+            }
+            /* Botão imediatamente após o marcador = header de categoria */
+            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+              + [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
+                font-size: 10.5px !important; font-weight: 700 !important;
+                text-transform: uppercase !important; letter-spacing: 0.7px !important;
+                color: rgba(120,120,120,0.85) !important;
+                padding: 12px 10px 2px !important;
+                background: transparent !important;
+                border-radius: 0 !important;
+                cursor: pointer !important;
+            }
+            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+              + [data-testid="stButton"] button[data-testid="baseButton-secondary"]:hover {
+                background: transparent !important;
+                color: rgba(70,70,70,1) !important;
             }
             </style>""",
             unsafe_allow_html=True,
@@ -1494,11 +1506,11 @@ def main():
                     or (bool(_destino_cat) and _destino_cat in _cat_itens)
                 )
                 _is_open = st.session_state["_cats_open"].get(_cat_nome, _is_active_cat)
-                _arrow = "▼" if _is_open else "▶"
 
-                st.markdown('<div data-nav-cat="1">', unsafe_allow_html=True)
+                # Marcador invisível → CSS aplica estilo de label no botão seguinte
+                st.markdown('<span class="cat-hdr"></span>', unsafe_allow_html=True)
                 if st.button(
-                    f"{_arrow} {_cat_emoji} {_cat_nome}",
+                    f"{_cat_emoji} {_cat_nome}",
                     key=f"_cat_{_cat_nome}",
                     use_container_width=True,
                 ):
@@ -1511,26 +1523,21 @@ def main():
                     else:
                         st.session_state["_cats_open"][_cat_nome] = False
                     st.rerun()
-                st.markdown("</div>", unsafe_allow_html=True)
 
                 if _is_open:
-                    _ci, _cb = st.columns([0.05, 0.95])
-                    with _cb:
-                        st.markdown('<div data-nav-items="1">', unsafe_allow_html=True)
-                        for _item in _cat_itens:
-                            _ativo = (
-                                (_menu_escolha == _item and not _destino_cat)
-                                or (_destino_cat == _item)
-                            )
-                            if st.button(
-                                _item,
-                                key=f"_nav_{_item}",
-                                use_container_width=True,
-                                type="primary" if _ativo else "secondary",
-                            ):
-                                st.session_state["_menu_escolha"] = _item
-                                st.rerun()
-                        st.markdown("</div>", unsafe_allow_html=True)
+                    for _item in _cat_itens:
+                        _ativo = (
+                            (_menu_escolha == _item and not _destino_cat)
+                            or (_destino_cat == _item)
+                        )
+                        if st.button(
+                            _item,
+                            key=f"_nav_{_item}",
+                            use_container_width=True,
+                            type="primary" if _ativo else "secondary",
+                        ):
+                            st.session_state["_menu_escolha"] = _item
+                            st.rerun()
         else:
             # Fallback: menu plano único (quando construir_menu_agrupado falha)
             _fb_idx = _OPCOES.index(_navegar_para) if (
