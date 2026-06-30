@@ -846,13 +846,39 @@ section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
 }
 
 
+_ESTILO_IMGS = {
+    "01 | Clean Moderno":        "01_clean_moderno.png",
+    "02 | Escuro Profissional":  "02_escuro_profissional.png",
+    "03 | Suave & Amigável":     "03_suave_amigavel.png",
+    "04 | Gradiente & Marca":    "04_gradiente_marca.png",
+    "05 | Ícones & Cores":       "05_icones_cores.png",
+    "06 | Compacto Minimalista": "06_compacto_minimalista.png",
+}
+
+_IMG_B64_CACHE: dict[str, str] = {}
+
+
+def _img_b64(filename: str) -> str:
+    """Carrega a imagem de preview como base64 (cacheado em memória)."""
+    if filename in _IMG_B64_CACHE:
+        return _IMG_B64_CACHE[filename]
+    from pathlib import Path
+    import base64
+    img_path = Path(__file__).parent.parent / "static" / "menu_estilos" / filename
+    try:
+        _IMG_B64_CACHE[filename] = base64.b64encode(img_path.read_bytes()).decode()
+    except Exception:
+        _IMG_B64_CACHE[filename] = ""
+    return _IMG_B64_CACHE[filename]
+
+
 def _css_estilo_menu(estilo: str) -> str:
     """Retorna o CSS do estilo de menu selecionado. String vazia se não encontrado."""
     return _ESTILOS_MENU.get(estilo, {}).get("css", "")
 
 
 def _secao_estilo_menu() -> None:
-    """Seletor visual de estilo do menu lateral."""
+    """Seletor visual de estilo do menu lateral com previews reais."""
     with st.container(border=True):
         st.markdown("### 🖌️ Estilo do Menu Lateral")
         st.caption("Escolha como os itens de navegação aparecem na barra lateral.")
@@ -867,38 +893,21 @@ def _secao_estilo_menu() -> None:
             for col, estilo in zip(cols, row_estilos):
                 info = _ESTILOS_MENU[estilo]
                 ativo = estilo == estilo_atual
-                borda = "border: 3px solid #e74c3c;" if ativo else "border: 1px solid #ddd;"
-                num, nome = estilo.split(" | ", 1)
-                sb_bg = info["preview_sidebar_bg"]
-                at_bg = info["preview_ativo_bg"]
-                at_col = info["preview_ativo_color"]
-                at_bor = info["preview_ativo_border"]
-                in_col = info["preview_inativo_color"]
+                borda_cor = "#e74c3c" if ativo else "#ddd"
+                borda_w = "3px" if ativo else "1px"
+                b64 = _img_b64(_ESTILO_IMGS.get(estilo, ""))
+                img_html = (
+                    f'<img src="data:image/png;base64,{b64}"'
+                    f' style="width:100%;display:block;">'
+                    if b64 else
+                    f'<div style="padding:20px;text-align:center;font-size:11px;">{estilo}</div>'
+                )
                 with col:
                     st.markdown(
-                        f"""<div style="{borda} border-radius:10px; overflow:hidden;
-                            margin-bottom:6px; cursor:pointer;">
-                          <div style="background:{sb_bg}; padding:8px 6px; min-height:100px;">
-                            <div style="font-size:8px; color:{in_col}; opacity:0.6;
-                                padding:2px 4px; margin-bottom:3px;">📅 Data</div>
-                            <div style="background:{at_bg}; border-left:3px solid {at_bor};
-                                border-radius:0 4px 4px 0; padding:4px 6px;
-                                font-size:9px; color:{at_col}; font-weight:700;
-                                margin-bottom:2px;">🏠 Início</div>
-                            <div style="padding:3px 6px; font-size:9px;
-                                color:{in_col};">👥 Funcionários</div>
-                            <div style="padding:3px 6px; font-size:9px;
-                                color:{in_col};">💼 Gestão</div>
-                            <div style="padding:3px 6px; font-size:9px;
-                                color:{in_col};">🛡️ SST</div>
-                          </div>
-                          <div style="background:#f5f5f5; padding:6px 8px;">
-                            <div style="font-size:10px; font-weight:700;
-                                color:#333;">{num} | {nome}</div>
-                            <div style="font-size:9px; color:#666;
-                                margin-top:2px;">{info["desc"]}</div>
-                          </div>
-                        </div>""",
+                        f'<div style="border:{borda_w} solid {borda_cor};'
+                        f'border-radius:10px;overflow:hidden;margin-bottom:6px;">'
+                        f'<div style="max-height:290px;overflow:hidden;">{img_html}</div>'
+                        f'</div>',
                         unsafe_allow_html=True,
                     )
                     label = "✅ Ativo" if ativo else "Selecionar"
