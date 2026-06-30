@@ -53,7 +53,7 @@ def _buscar_dados_funcionario(nome: str) -> dict:
         with get_connection() as conn:
             row = conn.execute(
                 "SELECT COALESCE(salario_base,0), COALESCE(data_admissao,'') "
-                "FROM funcionarios WHERE nome=? AND status NOT IN ('DEMITIDO','INATIVO')",
+                "FROM funcionarios WHERE nome=? AND TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO')",
                 (nome,),
             ).fetchone()
         if row:
@@ -175,7 +175,7 @@ def aba_rescisao() -> None:
         with get_connection() as conn:
             nomes = [
                 r[0] for r in conn.execute(
-                    "SELECT nome FROM funcionarios WHERE status NOT IN ('DEMITIDO','INATIVO') "
+                    "SELECT nome FROM funcionarios WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO') "
                     "ORDER BY nome"
                 ).fetchall()
             ]

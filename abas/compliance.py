@@ -100,8 +100,7 @@ def _secao_cnh(hoje: date) -> pd.DataFrame:
                        COALESCE(f.equipe, '') as equipe
                 FROM cnh_funcionarios c
                 LEFT JOIN funcionarios f ON f.nome = c.nome_funcionario
-                WHERE f.status NOT IN ('DEMITIDO', 'INATIVO')
-                   OR f.status IS NULL
+                WHERE TRIM(UPPER(COALESCE(f.status,''))) NOT IN ('DEMITIDO', 'INATIVO')
                 ORDER BY c.validade ASC
                 """,
                 conn,
@@ -162,7 +161,7 @@ def _secao_nr(hoje: date) -> pd.DataFrame:
                 FROM cursos_nr c
                 LEFT JOIN funcionarios f ON f.nome = c.nome_funcionario
                 WHERE c.ativo = 1
-                  AND (f.status NOT IN ('DEMITIDO','INATIVO') OR f.status IS NULL)
+                  AND TRIM(UPPER(COALESCE(f.status,''))) NOT IN ('DEMITIDO','INATIVO')
                 ORDER BY c.data_vencimento ASC NULLS LAST
                 """,
                 conn,
@@ -277,7 +276,7 @@ def _secao_ferias(hoje: date) -> pd.DataFrame:
                        COALESCE(equipe,'') as equipe,
                        data_admissao
                 FROM funcionarios
-                WHERE status NOT IN ('DEMITIDO','INATIVO')
+                WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO')
                   AND data_admissao IS NOT NULL AND data_admissao != ''
                 ORDER BY nome
                 """,
@@ -360,7 +359,7 @@ def _secao_consolidada(hoje: date) -> None:
         with get_connection() as conn:
             nomes_ativos = [
                 r[0] for r in conn.execute(
-                    "SELECT nome FROM funcionarios WHERE status NOT IN ('DEMITIDO','INATIVO') ORDER BY nome"
+                    "SELECT nome FROM funcionarios WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO','INATIVO') ORDER BY nome"
                 ).fetchall()
             ]
             # CNH
@@ -437,14 +436,14 @@ def aba_compliance() -> None:
             n_cnh_venc = conn.execute(
                 "SELECT COUNT(*) FROM cnh_funcionarios c "
                 "JOIN funcionarios f ON f.nome=c.nome_funcionario "
-                "WHERE c.validade < ? AND f.status NOT IN ('DEMITIDO','INATIVO')",
+                "WHERE c.validade < ? AND TRIM(UPPER(COALESCE(f.status,''))) NOT IN ('DEMITIDO','INATIVO')",
                 (str(hoje),)
             ).fetchone()[0]
             n_nr_venc = conn.execute(
                 "SELECT COUNT(*) FROM cursos_nr c "
                 "JOIN funcionarios f ON f.nome=c.nome_funcionario "
                 "WHERE c.data_vencimento < ? AND c.ativo=1 "
-                "AND f.status NOT IN ('DEMITIDO','INATIVO')",
+                "AND TRIM(UPPER(COALESCE(f.status,''))) NOT IN ('DEMITIDO','INATIVO')",
                 (str(hoje),)
             ).fetchone()[0]
             n_epi_venc = conn.execute(
