@@ -128,6 +128,11 @@ def aba_exemplo() -> None:
 | `ocorrencias.py` | `ocorrencias_ui.py` |
 | `banco_horas.py` | `banco_horas_ui.py` |
 | `chatbot_rh.py` | `chatbot_rh_ui.py` |
+| `dashboard_alertas.py` | `dashboard_alertas_ui.py` |
+| `custo_equipe.py` | `custo_equipe_ui.py` |
+| `cracha.py` | `cracha_ui.py` |
+| `qrponto.py` | `qrponto_ui.py` |
+| `pcmso.py` | `pcmso_ui.py` |
 
 **Módulos que NÃO devem ser divididos:**
 - `app.py` — já usa `_lazy()` pattern internamente
@@ -221,16 +226,22 @@ programa/
 │   ├── organograma.py          # Organograma Plotly: treemap/sunburst/gestor; PNG download via kaleido
 │   ├── advertencia.py / afastamentos.py / atestados.py
 │   ├── historico_salarial.py / cnh.py / uniformes.py
+│   ├── cracha.py               # Geração PDF crachá (lógica) + facade aba_cracha()
+│   ├── cracha_ui.py            # UI Streamlit aba_cracha()
 │   │
 │   ├── # — Ponto e Jornada —
 │   ├── banco_horas.py          # DB layer + constantes + facade aba_banco_horas()
 │   ├── banco_horas_ui.py       # UI Streamlit (visão geral, extrato, lançamento, excluir)
 │   ├── jornada_12x36.py
 │   ├── sincronizar_funcionarios_ponto.py  # flat module (ver regra monkeypatch)
+│   ├── qrponto.py              # QR code ponto: tokens HMAC, validação, registro + facade aba_qr_ponto()
+│   ├── qrponto_ui.py           # UI Streamlit (_painel_qr_ativo, aba_qr_ponto)
 │   │
 │   ├── # — Folha & Financeiro —
 │   ├── folha_mensal.py / decimo_terceiro.py / beneficios.py
 │   ├── provisoes.py / simulador_reajuste.py / previsao_folha.py
+│   ├── custo_equipe.py         # Coleta/exporta dados de custo por equipe + facade aba_custo_por_equipe()
+│   ├── custo_equipe_ui.py      # UI Streamlit aba_custo_por_equipe() (Plotly, KPIs, exportações)
 │   │
 │   ├── # — Obrigações Legais —
 │   ├── cnab.py                 # CNAB 240 — remessa bancária (BB/CEF/Bradesco/Itaú)
@@ -255,9 +266,13 @@ programa/
 │   ├── chatbot_rh_ui.py        # UI Streamlit (_painel_cid_analise, aba_chatbot_rh)
 │   ├── llm_local.py            # chamar_groq(), buscar_web()
 │   ├── ocorrencias_nlp.py      # 3 tiers: Claude → Groq → regras
+│   ├── dashboard_alertas.py    # AlertaRH, GeradorAlertasRH, alertas_experiencia_vencendo + facade aba_alertas()
+│   ├── dashboard_alertas_ui.py # UI Streamlit (cards, filtros, export CSV, aba_alertas)
 │   │
 │   ├── # — SST / Compliance —
-│   ├── epi.py / cursos_nr.py / cursos_nr_ui.py / pcmso.py
+│   ├── epi.py / cursos_nr.py / cursos_nr_ui.py
+│   ├── pcmso.py                # DB PGRTR/PCMSO/LTCAT + facade aba_pcmso()
+│   ├── pcmso_ui.py             # UI Streamlit (seções de upload, vigência, funções, aba_pcmso)
 │   ├── ocorrencias.py / ocorrencias_db.py / ocorrencias_pdf.py / ocorrencias_ui.py
 │   ├── nr31.py / wbgt.py / dds.py / ferramentas.py
 │   ├── transporte_nr31.py / agenda_exames.py
