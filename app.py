@@ -1676,7 +1676,7 @@ def main():
         "Importar Funcionários":   _lazy("importar",              "aba_importar"),
         "Gerenciar Backups":       _lazy("gerenciar_backups",     "aba_gerenciar_backups"),
         "Histórico Salarial":      _lazy("historico_salarial",    "aba_historico_salarial"),
-        "Convocação Urgente":      _lazy("convocacao_urgencia",   "aba_convocacao_urgencia"),
+        "Convocação de Urgência":  _lazy("convocacao_urgencia",   "aba_convocacao_urgencia"),
         "Saúde do Sistema":        lambda: __import__("utils.health", fromlist=["renderizar_painel_saude"]).renderizar_painel_saude(),
         "Changelog":               lambda: __import__("utils.changelog_ui", fromlist=["aba_changelog"]).aba_changelog(),
     }
