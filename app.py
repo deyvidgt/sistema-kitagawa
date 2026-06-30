@@ -788,22 +788,6 @@ def main():
     except Exception:
         pass  # tema indisponível (primeiro carregamento ou import faltando)
 
-    # ── Estilo visual do menu ─────────────────────────────────────────────
-    # Usa JS para injetar no document.head diretamente, garantindo que o CSS
-    # fica APÓS todos os estilos do Streamlit independente da ordem do DOM.
-    try:
-        from abas.configuracoes_tema import _css_estilo_menu as _fn_css_menu
-    except ImportError:
-        try:
-            from configuracoes_tema import _css_estilo_menu as _fn_css_menu
-        except ImportError:
-            _fn_css_menu = lambda _: ""  # noqa: E731
-    _css_menu_atual = _fn_css_menu(
-        st.session_state.get("_estilo_menu", "01 | Clean Moderno")
-    )
-    if _css_menu_atual:
-        st.markdown(f"<style>{_css_menu_atual}</style>", unsafe_allow_html=True)
-
     # ── Busca rápida — sidebar ────────────────────────────────────────────
     # CSS para estilizar o campo e os resultados da busca
     st.sidebar.markdown("""
