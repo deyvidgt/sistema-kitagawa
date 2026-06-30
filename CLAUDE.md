@@ -201,7 +201,7 @@ programa/
 ├── utils/
 │   ├── db.py                   # get_connection() — única forma de acessar SQLite
 │   ├── db_core.py              # PRAGMA FK + _obter_db_path()
-│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.9)
+│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.10)
 │   ├── cache.py                # listar_nomes_funcionarios_ativos(), invalidar()
 │   ├── rbac.py                 # pode_acessar(), eh_admin() — 6 perfis
 │   ├── auth_core.py            # JWT, secret key mín 32 chars, NIVEIS
@@ -215,6 +215,7 @@ programa/
 │   ├── # — Colaboradores —
 │   ├── funcionarios.py / funcionarios_cadastro.py / funcionarios_listagem.py
 │   ├── ficha_funcionario.py    # UI ficha digital + painel 360°
+│   │                           # "Abrir pasta": st.link_button (Drive) ou os.startfile (local)
 │   ├── onboarding.py           # Checklist auto-trigger no cadastro
 │   ├── aprovacao.py            # Workflow aprovações: ferias/hora_extra/abono_falta/troca_escala
 │   ├── organograma.py          # Organograma Plotly: treemap/sunburst/gestor; PNG download via kaleido
@@ -263,7 +264,9 @@ programa/
 │   │
 │   ├── # — Infraestrutura —
 │   ├── backup.py / gerenciar_backups.py / recuperacao_emergencia.py
-│   ├── storage_drive.py        # Google Drive backup (GDRIVE_* env vars)
+│   ├── storage_drive.py        # Google Drive: backup + pasta digital funcionários
+│   │                           # garantir_pasta_funcionario_drive(nome_san) → folder_id
+│   │                           # url_pasta_funcionario_drive(nome_san) → webViewLink
 │   ├── changelog_ui.py         # Leitor CHANGELOG.md com expanders por versão
 │   ├── pwa.py                  # PWA manifest + service worker; fallback Blob URL no cloud
 │   ├── health.py               # Painel saúde do sistema; _validar_identificador() nas queries
@@ -271,7 +274,7 @@ programa/
 │   ├── assistente_folha.py     # Assistente folha via ponto: apurar_ponto(), calcular_previa(), lancar_folha()
 │   └── menu_config.py          # ABAS_CATEGORIAS, favoritos, construir_menu_agrupado()
 └── config/
-    └── menu_ordem.json         # 91 itens, UTF-8 puro
+    └── menu_ordem.json         # 90 itens, UTF-8 puro
 ```
 
 ---

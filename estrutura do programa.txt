@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.27 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.06.30 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -363,16 +363,16 @@ programa/
 │   ├── analytics_modelos_sazonalidade.py # ✅ Sazonalidade safra/entressafra+IA (sessão 10)
 │   ├── analytics_modelos_cid.py       # ✅ Dados CID-10 + IA (sessão 10)
 │   ├── aprovacao.py                   # ✅ Fluxo aprovação: ferias/hora_extra/abono_falta/troca_escala (2026-06-15)
-│   ├── arquivo_digital.py
+│   ├── arquivo_digital.py             # ✅ "Criar pasta" cria no Drive quando credenciais disponíveis (2026-06-30)
 │   ├── assistente_folha.py            # ✅ NOVO (2026-06-27): agrega ponto → prévia folha → lança rascunho
 │   │                                  #    apurar_ponto(mes, ano) → DataFrame; calcular_previa(df, ajustes)
 │   │                                  #    lancar_folha(df, mes, ano) → (ok, err); via calcular_folha_funcionario()
 │   ├── atestados.py
 │   ├── atestados_importacao_lote.py
 │   ├── audit.py                       # ✅ AuditLog singleton — cobertura completa (2026-06-20)
-│   ├── auth.py
+│   ├── auth.py                        # ✅ imports com try/except (ImportError, KeyError) — Python 3.12 fix (2026-06-30)
 │   ├── auth_core.py
-│   ├── auth_ui.py
+│   ├── auth_ui.py                     # ✅ imports com try/except (ImportError, KeyError) — Python 3.12 fix (2026-06-30)
 │   ├── automacao_google.py
 │   ├── backup.py                      # ✅ backup_automatico_diario() → sync Google Drive (2026-06-20)
 │   ├── banco_horas.py                 # ✅ DB layer + constantes + _listar_funcionarios_ativos (329 linhas)
@@ -446,6 +446,7 @@ programa/
 │   ├── fechamento_mes.py              # ✅ aba CNAB 240 embutida (2026-06-20)
 │   ├── ferramentas.py                 # ✅ Ferramentas rastreáveis (2026-06-22)
 │   ├── ficha_funcionario.py           # ✅ UI ficha/painel 360° (extraído de uploads_manager)
+│   │                                  #    "Abrir pasta": st.link_button Drive ou os.startfile local (2026-06-30)
 │   ├── formatadores.py
 │   ├── funcionarios.py
 │   ├── funcionarios_cadastro.py
@@ -511,6 +512,9 @@ programa/
 │   ├── rais.py                        # ✅ RAIS: GDRAIS Genérico + Excel revisão (2026-06-24)
 │   ├── rbac.py                        # ✅ 6 perfis; ativar/desativar usuário; _ABAS_POR_PERFIL (2026-06-22/25)
 │   ├── recuperacao_emergencia.py
+│   ├── storage_drive.py               # ✅ Google Drive: backup + pasta digital funcionários (2026-06-30)
+│   │                                  #    garantir_pasta_funcionario_drive(nome_san) → cria exports/funcionarios/{nome}
+│   │                                  #    url_pasta_funcionario_drive(nome_san) → webViewLink para st.link_button
 │   ├── registros_app.py               # ✅ Ponto app móvel + horímetro; importar_do_sheets chama _garantir_tabela() (2026-06-27)
 │   ├── relatorio_absenteismo.py
 │   ├── relatorio_executivo.py         # ✅ PDF executivo mensal: 8 KPIs + headcount + SST (2026-06-17)
@@ -548,13 +552,14 @@ programa/
 │   ├── main.py                    # FastAPI: 7 endpoints + webhooks; X-API-Key; rate limit 120/60s
 │   └── run.py                     # uvicorn porta 8001
 │
-├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.23
+├── CHANGELOG.md                   # ✅ Histórico de versões 2026.0–2026.25
 ├── CLAUDE.md                      # ✅ Regras e arquitetura para Claude Code
 ├── .coveragerc
 ├── .gitignore
 ├── .python-version
 ├── app.py                         # ✅ Aplicação principal; _ROTAS 66+ abas; _lazy() pattern
-│                                  #    Rota "Início" → aba_home_v2; sidebar nativo st.expander+st.button
+│                                  #    Rota "Início" → aba_home_v2; sidebar acordeão via st.button+_cats_open
+│                                  #    "Convocação de Urgência" removido como rota isolada (sub-aba WhatsApp)
 ├── comandos.txt
 ├── config.py                      # ✅ MIGRATION_VERSION="4.10", SCHEMA_VERSION="4.10"
 ├── conftest.py

@@ -1,5 +1,19 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.25 (2026-06-30)
+### Adicionado
+- **Pasta Digital → Google Drive** (`utils/storage_drive.py`, `utils/ficha_funcionario.py`, `utils/arquivo_digital.py`): botão "Criar pasta" cria `exports/funcionarios/{nome}` no Drive quando credenciais estão configuradas em `st.secrets`; botão "Abrir pasta" vira `st.link_button` abrindo diretamente a pasta no Google Drive; URL cacheada em `session_state` para não repetir chamada de API em cada rerun; fallback silencioso para filesystem local sem credenciais
+  - Novas funções em `storage_drive.py`: `garantir_pasta_funcionario_drive(nome_san)` → folder_id; `url_pasta_funcionario_drive(nome_san)` → webViewLink
+
+### Corrigido
+- **Menu acordeão — recolhimento automático**: `st.expander` ignora `expanded=` após interação do usuário — gerador de sufixo invisível no label não era suficiente; substituído por `st.button` para headers de categoria com `_cats_open` em `session_state`; recolhimento ao trocar de categoria funciona de forma confiável (`app.py`)
+- **`KeyError: 'utils.auth_core'` no Python 3.12**: `utils/auth.py` e `utils/auth_ui.py` faziam imports diretos sem try/except; adicionado `except (ImportError, KeyError)` (mesmo padrão aplicado anteriormente para `utils.download_utils` e `utils.db`)
+- **Aba Ajuda — texto sumia ao rolar**: nav da esquerda (`col_nav`) estendia a página com muitos botões enquanto `col_conteudo` tinha container fixo de 650px; ambas as colunas agora em `st.container(height=650, border=True)` com scroll independente — página não precisa mais rolar
+- **"Convocação Urgente" removido do sidebar**: item isolado era duplicata da sub-aba "Convocação de Urgência" dentro de WhatsApp (mesma função `aba_convocacao_urgencia()`); removido de `app.py` (_ROTAS), `menu_config.py` (lista + categoria) e `rbac.py` (permissões)
+- **`kaleido==0.2.1`** fixado em `requirements.txt`; `kaleido>=0.2.1` puxava v1.3.0 incompatível com Plotly 5.24.1 (`fig.write_image()` quebrava no Streamlit Cloud)
+
+---
+
 ## 2026.24 (2026-06-27)
 ### Corrigido
 - **Race condition — `registros_app`**: `importar_do_sheets()` fazia INSERT antes de chamar `_garantir_tabela()`; adicionado `_garantir_tabela()` no início da função
