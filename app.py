@@ -1342,6 +1342,16 @@ def main():
             section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
                 background: rgba(0,0,0,0.07) !important; border: none !important;
             }
+            /* Categoria: negrito + leve destaque de fundo */
+            section[data-testid="stSidebar"] [data-nav-cat] button[data-testid="baseButton-secondary"] {
+                font-weight: 600 !important; font-size: 13px !important;
+                padding: 5px 8px !important;
+            }
+            /* Itens de nav: recuados visualmente via coluna */
+            section[data-testid="stSidebar"] [data-nav-items] button[data-testid="baseButton-secondary"],
+            section[data-testid="stSidebar"] [data-nav-items] button[data-testid="baseButton-primary"] {
+                font-size: 13px !important; padding: 3px 8px !important;
+            }
             section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
                 text-align: left !important; padding: 4px 10px !important;
                 font-size: 13.5px !important; border-radius: 7px !important;
@@ -1465,26 +1475,62 @@ def main():
 
         # ── Categorias colapsáveis ────────────────────────────────────────
         if _menu_agrupado:
+            # Categoria da aba atual
+            _active_cat_now = next(
+                (c for c, _, its in _menu_agrupado if _menu_escolha in its),
+                None,
+            )
+            # Recolhe automaticamente ao mudar de categoria
+            if st.session_state.get("_last_nav_cat") != _active_cat_now:
+                st.session_state["_cats_open"] = {_active_cat_now: True}
+                st.session_state["_last_nav_cat"] = _active_cat_now
+            if "_cats_open" not in st.session_state:
+                st.session_state["_cats_open"] = {_active_cat_now: True}
+
             for _cat_nome, _cat_emoji, _cat_itens in _menu_agrupado:
                 _destino_cat = _navegar_para_final if _navegar_para_final else None
                 _is_active_cat = (
                     _menu_escolha in _cat_itens
                     or (bool(_destino_cat) and _destino_cat in _cat_itens)
                 )
-                with st.expander(f"{_cat_emoji} {_cat_nome}", expanded=_is_active_cat):
-                    for _item in _cat_itens:
-                        _ativo = (
-                            (_menu_escolha == _item and not _destino_cat)
-                            or (_destino_cat == _item)
-                        )
-                        if st.button(
-                            _item,
-                            key=f"_nav_{_item}",
-                            use_container_width=True,
-                            type="primary" if _ativo else "secondary",
-                        ):
-                            st.session_state["_menu_escolha"] = _item
-                            st.rerun()
+                _is_open = st.session_state["_cats_open"].get(_cat_nome, _is_active_cat)
+                _arrow = "▼" if _is_open else "▶"
+
+                st.markdown('<div data-nav-cat="1">', unsafe_allow_html=True)
+                if st.button(
+                    f"{_arrow} {_cat_emoji} {_cat_nome}",
+                    key=f"_cat_{_cat_nome}",
+                    use_container_width=True,
+                ):
+                    if not _is_open:
+                        # Acordeão: abre esta e fecha todas as outras
+                        st.session_state["_cats_open"] = {
+                            c: False for c, _, _ in _menu_agrupado
+                        }
+                        st.session_state["_cats_open"][_cat_nome] = True
+                    else:
+                        st.session_state["_cats_open"][_cat_nome] = False
+                    st.rerun()
+                st.markdown("</div>", unsafe_allow_html=True)
+
+                if _is_open:
+                    _ci, _cb = st.columns([0.05, 0.95])
+                    with _cb:
+                        st.markdown('<div data-nav-items="1">', unsafe_allow_html=True)
+                        for _item in _cat_itens:
+                            _ativo = (
+                                (_menu_escolha == _item and not _destino_cat)
+                                or (_destino_cat == _item)
+                            )
+                            if st.button(
+                                _item,
+                                key=f"_nav_{_item}",
+                                use_container_width=True,
+                                type="primary" if _ativo else "secondary",
+                            ):
+                                st.session_state["_menu_escolha"] = _item
+                                st.rerun()
+                        st.markdown("</div>", unsafe_allow_html=True)
         else:
             # Fallback: menu plano único (quando construir_menu_agrupado falha)
             _fb_idx = _OPCOES.index(_navegar_para) if (
