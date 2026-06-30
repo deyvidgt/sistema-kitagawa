@@ -172,7 +172,7 @@ def funcionarios_sem_os() -> list[str]:
         with get_connection() as conn:
             _garantir_tabela(conn)
             todos = [r[0] for r in conn.execute(
-                "SELECT nome FROM funcionarios WHERE status='ativo' ORDER BY nome"
+                "SELECT nome FROM funcionarios WHERE status='Ativo' ORDER BY nome"
             ).fetchall()]
             com_os = {r[0] for r in conn.execute(
                 "SELECT DISTINCT nome_funcionario FROM ordens_servico"
@@ -305,7 +305,7 @@ def aba_ordem_servico() -> None:
             with get_connection() as conn:
                 _garantir_tabela(conn)
                 funcs = [r[0] for r in conn.execute(
-                    "SELECT nome FROM funcionarios WHERE status='ativo' ORDER BY nome"
+                    "SELECT nome FROM funcionarios WHERE status='Ativo' ORDER BY nome"
                 ).fetchall()]
         except Exception:
             funcs = []

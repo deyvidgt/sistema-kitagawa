@@ -726,7 +726,7 @@ def relatorio_asos_vencimento(df_funcs=None) -> list[dict]:
                 LEFT JOIN atestados a ON a.nome_funcionario = f.nome
                     AND UPPER(TRIM(a.tipo)) IN ('ASO', 'PERIÓDICO', 'PERIODICO',
                                                 'ASO PERIÓDICO', 'PERIODICO - ASO')
-                WHERE f.status = 'ativo'
+                WHERE f.status = 'Ativo'
                 GROUP BY f.nome, f.funcao
                 ORDER BY f.nome
             """).fetchall()

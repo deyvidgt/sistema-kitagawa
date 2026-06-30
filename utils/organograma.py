@@ -47,7 +47,7 @@ def _carregar_funcionarios() -> pd.DataFrame:
             COALESCE(gestor_direto, '')    AS gestor_direto,
             status
         FROM funcionarios
-        WHERE status = 'ativo'
+        WHERE status = 'Ativo'
         ORDER BY setor, funcao, nome
     """
     try:

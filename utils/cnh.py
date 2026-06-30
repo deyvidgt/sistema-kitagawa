@@ -333,7 +333,7 @@ def aba_cnh() -> None:
         try:
             with get_connection() as conn:
                 funcs = [r[0] for r in conn.execute(
-                    "SELECT nome FROM funcionarios WHERE status='ativo' ORDER BY nome"
+                    "SELECT nome FROM funcionarios WHERE status='Ativo' ORDER BY nome"
                 ).fetchall()]
         except Exception:
             funcs = []
@@ -480,7 +480,7 @@ def aba_cnh() -> None:
             with get_connection() as _conn_lote:
                 _garantir_tabela(_conn_lote)
                 _funcs_lote = [r[0] for r in _conn_lote.execute(
-                    "SELECT nome FROM funcionarios WHERE status='ativo' ORDER BY nome"
+                    "SELECT nome FROM funcionarios WHERE status='Ativo' ORDER BY nome"
                 ).fetchall()]
         except Exception:
             _funcs_lote = []

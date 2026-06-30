@@ -31,12 +31,12 @@ def _make_db():
         );
         CREATE TABLE IF NOT EXISTS funcionarios (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT, status TEXT DEFAULT 'ativo'
+            nome TEXT, status TEXT DEFAULT 'Ativo'
         );
         INSERT INTO funcionarios (nome, status) VALUES
-            ('LUIZ MIRANDA FELIPE JUNIOR', 'ativo'),
-            ('LUIS CARLOS RODRIGUES TEIXEIRA DIAS', 'ativo'),
-            ('ABELCI VIEIRA DE FREITAS', 'ativo');
+            ('LUIZ MIRANDA FELIPE JUNIOR', 'Ativo'),
+            ('LUIS CARLOS RODRIGUES TEIXEIRA DIAS', 'Ativo'),
+            ('ABELCI VIEIRA DE FREITAS', 'Ativo');
     """)
     conn.commit()
     return conn

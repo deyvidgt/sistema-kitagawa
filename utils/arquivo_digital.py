@@ -491,7 +491,7 @@ def aba_arquivo_digital() -> None:
             try:
                 with _gc_g() as _conn_g:
                     _lista_funcs_g = [r[0] for r in _conn_g.execute(
-                        "SELECT nome FROM funcionarios WHERE status='ativo' ORDER BY nome"
+                        "SELECT nome FROM funcionarios WHERE status='Ativo' ORDER BY nome"
                     ).fetchall()]
             except Exception:
                 _lista_funcs_g = []

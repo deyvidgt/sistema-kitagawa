@@ -684,7 +684,7 @@ def _secao_importacao_lote_nr() -> None:
         st.caption("Upload de certificados individuais com formulário por arquivo.")
         with get_connection() as _c:
             _funcs = [r[0] for r in _c.execute(
-                "SELECT nome FROM funcionarios WHERE status='ativo' ORDER BY nome"
+                "SELECT nome FROM funcionarios WHERE status='Ativo' ORDER BY nome"
             ).fetchall()]
 
         arquivos = st.file_uploader("📎 Selecione os certificados",

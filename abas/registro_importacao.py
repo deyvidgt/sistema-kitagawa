@@ -179,7 +179,7 @@ def _secao_importacao_massa() -> None:
     try:
         with get_connection() as conn:
             nomes_validos = {r[0] for r in conn.execute(
-                "SELECT nome FROM funcionarios WHERE status='ativo'"
+                "SELECT nome FROM funcionarios WHERE status='Ativo'"
             ).fetchall()}
     except Exception:
         nomes_validos = set()

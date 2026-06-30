@@ -136,7 +136,7 @@ def widget_ficha_funcionario(nome: str) -> None:
                 ("Data de Nascimento","data_nascimento", None),
                 ("Telefone",          "telefone",        None),
                 ("Status",            "status",          None),
-                ("Salário",           "salario",         None),
+                ("Salário",           "salario_base",    None),
             ]
             for i, (label, col, val_fixo) in enumerate(campos):
                 if val_fixo is not None:

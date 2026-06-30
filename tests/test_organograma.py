@@ -51,7 +51,7 @@ def _patch_conn(monkeypatch, mem_conn):
 
 def _inserir_func(conn, nome, setor, cargo, gestor=None):
     conn.execute(
-        "INSERT INTO funcionarios (nome, cargo, funcao, setor, status, gestor_direto) VALUES (?,?,?,?,'ativo',?)",
+        "INSERT INTO funcionarios (nome, cargo, funcao, setor, status, gestor_direto) VALUES (?,?,?,?,'Ativo',?)",
         (nome, cargo, cargo, setor, gestor)
     )
     conn.commit()
