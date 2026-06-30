@@ -282,6 +282,49 @@ def url_pasta_funcionario_drive(nome_sanitizado: str) -> Optional[str]:
         return None
 
 
+def upload_documento_funcionario(
+    nome_sanitizado: str,
+    tipo_doc: str,
+    nome_arquivo: str,
+    dados: bytes,
+    mime: str = "application/octet-stream",
+) -> bool:
+    """
+    Faz upload de um documento para a pasta do funcionário no Drive.
+    Hierarquia: GDRIVE/exports/funcionarios/{nome_san}/{tipo_doc}/{arquivo}
+    Retorna True se OK. No-op silencioso (True) se Drive indisponível.
+    """
+    if not _modo_drive():
+        return True
+    service = _get_service()
+    if service is None:
+        return True
+    try:
+        secrets = _obter_secrets()
+        root_id = secrets["folder_id"]
+        tipo_san = tipo_doc.replace("/", "-").replace("\\", "-").strip()
+        parent_id = _navegar_pastas(
+            service,
+            ["exports", "funcionarios", nome_sanitizado, tipo_san],
+            root_id,
+        )
+        from googleapiclient.http import MediaInMemoryUpload
+        media = MediaInMemoryUpload(dados, mimetype=mime, resumable=False)
+        fid = _buscar_arquivo(service, nome_arquivo, parent_id)
+        if fid:
+            service.files().update(fileId=fid, media_body=media).execute()
+        else:
+            meta = {"name": nome_arquivo, "parents": [parent_id]}
+            service.files().create(body=meta, media_body=media).execute()
+        logger.info(
+            "storage_drive: upload OK → %s/%s/%s", nome_sanitizado, tipo_san, nome_arquivo
+        )
+        return True
+    except Exception as exc:
+        logger.error("storage_drive: upload_documento_funcionario: %s", exc)
+        return False
+
+
 def sync_se_disponivel(caminho_local: Path, conteudo: bytes, raiz: Optional[Path] = None) -> None:
     """
     Sincroniza um arquivo já escrito localmente para o Drive.

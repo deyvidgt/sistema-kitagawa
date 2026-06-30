@@ -455,13 +455,43 @@ def aba_arquivo_digital() -> None:
                                 conteudo=bytes_arq,
                                 nome_funcionario=nome_up,
                             )
-                            st.success(
-                                f"✅ `{arquivo.name}` salvo no banco e em "
-                                f"`exports/funcionarios/{nome_up}/`!"
-                            )
                         except Exception as _e:
                             logger.warning("arquivo_digital: disco falhou: %s", _e)
-                            st.success(f"✅ `{arquivo.name}` salvo no banco.")
+
+                    # 4) Upload para o Google Drive (se configurado)
+                    _drive_up = False
+                    try:
+                        try:
+                            from utils.storage_drive import (
+                                upload_documento_funcionario as _up_drive,
+                                _modo_drive as _dm,
+                            )
+                        except (ImportError, KeyError):
+                            from storage_drive import (
+                                upload_documento_funcionario as _up_drive,
+                                _modo_drive as _dm,
+                            )
+                        if _dm():
+                            try:
+                                from utils.uploads_manager import _sanitizar_nome as _san
+                            except (ImportError, KeyError):
+                                from uploads_manager import _sanitizar_nome as _san
+                            _drive_up = _up_drive(
+                                _san(nome_up), tipo_doc, arquivo.name,
+                                bytes_arq, arquivo.type or "application/octet-stream",
+                            )
+                    except Exception as _e_d:
+                        logger.warning("arquivo_digital: drive upload: %s", _e_d)
+
+                    if _drive_up:
+                        st.success(
+                            f"✅ `{arquivo.name}` salvo no banco e enviado ao **Google Drive**!"
+                        )
+                    elif _UPLOADS_MGR:
+                        st.success(
+                            f"✅ `{arquivo.name}` salvo no banco e em "
+                            f"`exports/funcionarios/{nome_up}/`!"
+                        )
                     else:
                         st.success(f"✅ `{arquivo.name}` salvo com sucesso!")
                     st.rerun()
