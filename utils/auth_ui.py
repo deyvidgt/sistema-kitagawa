@@ -112,6 +112,9 @@ def _injetar_fundo_login() -> None:
       }}
         """
 
+    _url_bg_extra = (",\n            url('data:image/png;base64," + _b64 + "')") if _b64 else ""
+    _size_extra = ", min(82vw, 82vh)" if _b64 else ""
+
     st.markdown(f"""
     <style>
       /* ── esconde chrome do Streamlit ── */
@@ -129,11 +132,11 @@ def _injetar_fundo_login() -> None:
               rgba(10,22,40,0.92) 0%,
               rgba(15,36,68,0.88) 45%,
               rgba(22,46,82,0.85) 75%,
-              rgba(10,22,40,0.92) 100%){(",\n            url('data:image/png;base64," + _b64 + "')" if _b64 else "")} !important;
+              rgba(10,22,40,0.92) 100%){_url_bg_extra} !important;
           background-repeat: no-repeat !important;
           background-position: center center !important;
           background-size:
-            100% 100%{", min(82vw, 82vh)" if _b64 else ""} !important;
+            100% 100%{_size_extra} !important;
           background-attachment: fixed !important;
           min-height: 100vh;
       }}
