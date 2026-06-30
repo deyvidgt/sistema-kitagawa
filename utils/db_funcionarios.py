@@ -108,7 +108,7 @@ def inserir_funcionario(dados: Dict[str, Any]) -> bool:
             dados.setdefault("turno",         "diurno")
             dados.setdefault("equipe",        "A")
             dados.setdefault("tipo_escala",   "5x2")
-            dados.setdefault("status",        "ativo")
+            dados.setdefault("status",        "Ativo")
 
             colunas      = ", ".join(dados.keys())
             placeholders = ", ".join(["?"] * len(dados))

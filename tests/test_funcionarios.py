@@ -42,7 +42,7 @@ def banco_em_memoria(tmp_path, monkeypatch):
             tipo_escala     TEXT DEFAULT '5x2',
             data_admissao   TEXT,
             data_inicio_escala TEXT,
-            status          TEXT DEFAULT 'ativo',
+            status          TEXT DEFAULT 'Ativo',
             created_at      TEXT DEFAULT CURRENT_TIMESTAMP,
             updated_at      TEXT DEFAULT CURRENT_TIMESTAMP
         );
@@ -111,7 +111,7 @@ def _dados_funcionario(**extras):
         "turno": "T.A",
         "salario_base": 2500.00,
         "tipo_escala": "5x2",
-        "status": "ativo",
+        "status": "Ativo",
     }
     base.update(extras)
     return base
@@ -167,7 +167,7 @@ class TestInserirFuncionario:
         inserir_funcionario({"nome": "ANA PAULA"})
         salvo = _buscar_no_banco(banco_em_memoria, "ANA PAULA")
         assert salvo is not None
-        assert salvo["status"] == "ativo"
+        assert salvo["status"] == "Ativo"
         assert salvo["tipo_escala"] == "5x2"
 
 

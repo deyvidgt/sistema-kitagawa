@@ -314,7 +314,7 @@ def _init_db_schema(conn, c) -> None:
             tipo_escala TEXT DEFAULT '5x2',
             data_admissao TEXT,
             data_inicio_escala TEXT,
-            status TEXT DEFAULT 'ativo',
+            status TEXT DEFAULT 'Ativo',
             cpf TEXT,
             matricula TEXT,
             contratado_proprietario TEXT DEFAULT '',

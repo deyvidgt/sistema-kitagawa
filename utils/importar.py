@@ -440,6 +440,7 @@ class ExcelImporter:
                                 "data_inicio_escala": row.get(
                                     "data_admissao", "2025-01-01"
                                 ),
+                                "status": "Ativo",
                             }
 
                             colunas = ",".join(dados.keys())
@@ -784,11 +785,11 @@ def importar_da_planilha(file_buffer) -> int:
                     """
                     INSERT OR REPLACE INTO funcionarios
                     (nome, funcao, turno, tipo_escala, data_admissao, salario_base,
-                     equipe, matricula, data_inicio_escala, cpf)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     equipe, matricula, data_inicio_escala, cpf, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (nome, funcao, turno, escala,
-                     admissao, salario_final, equipe, matricula, data_inicio, cpf_enc),
+                     admissao, salario_final, equipe, matricula, data_inicio, cpf_enc, "Ativo"),
                 )
                 sucesso += 1
             # commit gerenciado pelo context-manager de get_connection()
