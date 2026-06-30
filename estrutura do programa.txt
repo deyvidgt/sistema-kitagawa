@@ -477,13 +477,6 @@ programa/
 │   ├── logo.png
 │   ├── menu_config.py                 # ✅ ABAS_CATEGORIAS + construir_menu_agrupado()
 │   ├── migrations.py                  # ✅ Schema monolítico — migrações 3.1 → 4.10
-│   │                                  # ✅ v4.10 (2026-06-27): idx_hist_usuario em historico_alteracoes
-│   │                                  # ✅ v4.9 (2026-06-25): backup_history
-│   │                                  # ✅ v4.8 (2026-06-25): garantia cloud idempotente
-│   │                                  # ✅ v4.7 (2026-06-24): registros_app
-│   │                                  # ✅ v4.6 (2026-06-24): pesquisa_clima/questoes/respostas
-│   │                                  # ✅ v4.5 (2026-06-23): transporte_veiculos/viagens
-│   │                                  # ✅ v4.0 (2026-06-17): 13 tabelas + 10 colunas em funcionarios
 │   ├── migrations_runner.py
 │   ├── nine_box.py                    # ✅ 9-Box: potencial×desempenho, 9 quadrantes (2026-06-17)
 │   ├── notificacao_desktop.py
@@ -515,6 +508,8 @@ programa/
 │   ├── storage_drive.py               # ✅ Google Drive: backup + pasta digital funcionários (2026-06-30)
 │   │                                  #    garantir_pasta_funcionario_drive(nome_san) → cria exports/funcionarios/{nome}
 │   │                                  #    url_pasta_funcionario_drive(nome_san) → webViewLink para st.link_button
+│   │                                  #    upload_documento_funcionario(nome_san, tipo_doc, nome_arquivo, dados, mime)
+│   │                                  #    uploads_manager._sync_drive() cobre: atestados, cnh, cursos_nr, epi, ocorrencias, pcmso
 │   ├── registros_app.py               # ✅ Ponto app móvel + horímetro; importar_do_sheets chama _garantir_tabela() (2026-06-27)
 │   ├── relatorio_absenteismo.py
 │   ├── relatorio_executivo.py         # ✅ PDF executivo mensal: 8 KPIs + headcount + SST (2026-06-17)
