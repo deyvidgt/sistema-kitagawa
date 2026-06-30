@@ -670,51 +670,44 @@ def aba_ajuda() -> None:
     # ── Layout: navegação à esquerda, conteúdo à direita ──────────────────
     col_nav, col_conteudo = st.columns([1, 3], gap="large")
 
+    secao_atual = st.session_state.get("ajuda_secao_sel", TODAS_SECOES[0])
+
     with col_nav:
-        st.markdown("#### Seções")
+        # Painel de nav com altura fixa + scroll — mesma altura que o conteúdo
+        with st.container(height=650, border=True):
+            st.markdown("#### Seções")
+            for grupo, secoes in GRUPOS.items():
+                st.markdown(
+                    f"<div style='font-size:11px;font-weight:700;text-transform:uppercase;"
+                    f"letter-spacing:.06em;color:#6b8aaa;margin:10px 0 3px;'>{grupo}</div>",
+                    unsafe_allow_html=True,
+                )
+                for s in secoes:
+                    if st.button(s, key=f"nav_{s}", use_container_width=True):
+                        st.session_state["ajuda_secao_sel"] = s
+                        st.rerun()
 
-        secao_atual = st.session_state.get("ajuda_secao_sel", TODAS_SECOES[0])
-
-        for grupo, secoes in GRUPOS.items():
-            st.markdown(
-                f"<div style='font-size:11px;font-weight:700;text-transform:uppercase;"
-                f"letter-spacing:.06em;color:#6b8aaa;margin:12px 0 4px;'>{grupo}</div>",
-                unsafe_allow_html=True,
-            )
-            for s in secoes:
-                if st.button(s, key=f"nav_{s}", use_container_width=True):
-                    st.session_state["ajuda_secao_sel"] = s
-                    secao_atual = s
-                    st.rerun()
-
-        st.divider()
-
-        # Link para ir para a aba real
+        # Botão "Ir para" e download ficam fora do container, abaixo do painel
         aba_real = SECAO_PARA_ABA.get(secao_atual)
         if aba_real:
             hint = _SECAO_HINT.get(secao_atual)
             if hint:
-                st.info(f"📍 Esta funcionalidade fica dentro de: **{hint}**")
-            label_btn = f"➡️ Ir para: {hint or aba_real}"
+                st.info(f"📍 Dentro de: **{hint}**")
             if st.button(
-                label_btn,
+                f"➡️ Ir para: {hint or aba_real}",
                 key="btn_ir_aba",
                 use_container_width=True,
                 type="primary",
-                help=f"Abre '{aba_real}' no menu lateral" + (f" e selecione a sub-aba indicada" if hint else ""),
+                help=f"Abre '{aba_real}' no menu lateral",
             ):
                 st.session_state["_navegar_para_aba"] = aba_real
                 st.rerun()
 
-        # Download do manual
         try:
             from config import Config as _Cfg
             _guia = _Cfg.paths.ROOT_DIR / "GUIA_RAPIDO.md"
         except Exception:
-            # __file__ está em  programa/abas/ajuda.py  →  .parent = abas/
-            # GUIA_RAPIDO.md está em  programa/  →  .parent.parent
             _guia = Path(__file__).parent.parent / "GUIA_RAPIDO.md"
-
         if _guia.exists():
             _st_download_button(
                 "📥 Baixar Guia Rápido (.md)",
@@ -722,15 +715,13 @@ def aba_ajuda() -> None:
                 file_name=f"Manual_Kitagawa_{date.today().strftime('%Y%m%d')}.md",
                 mime="text/markdown",
                 use_container_width=True,
-                help="Guia rápido em formato Markdown (abra no VS Code, Obsidian ou qualquer editor de texto)",
             )
 
     with col_conteudo:
-        secao_atual = st.session_state.get("ajuda_secao_sel", TODAS_SECOES[0])
         conteudo = SECOES.get(secao_atual, "")
-        # Container com scroll interno — nav da esquerda permanece visível
-        # enquanto o usuário rola o artigo longo à direita.
-        with st.container(height=650, border=False):
+        # Painel de conteúdo com mesma altura — scroll interno mantém os dois
+        # painéis alinhados; a página não precisa rolar para ler o artigo.
+        with st.container(height=650, border=True):
             if conteudo:
                 st.markdown(conteudo)
             else:
