@@ -27,24 +27,40 @@ from typing import Optional
 
 import streamlit as st
 
-from utils.capslock_detector import injetar_detector_capslock as _injetar_capslock
-from utils.auth_core import (
-    # Constantes
-    _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX,
-    # Token / cookie
-    _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
-    _restaurar_sessao_do_token, _gerar_token,
-    # Hash
-    _verificar_senha, _hash_senha,
-    # DB
-    _conn, _criar_tabela_usuarios, _contar_usuarios, _registrar_acesso,
-    _buscar_usuario, _listar_usuarios,
-    # Gestão pública
-    criar_usuario, alterar_senha, alterar_senha_gestor,
-    desativar_usuario, reativar_usuario, excluir_usuario,
-    # Estado de sessão
-    esta_autenticado, nivel_acesso, usuario_logado, logout,
-)
+try:
+    from utils.capslock_detector import injetar_detector_capslock as _injetar_capslock
+except (ImportError, KeyError):
+    from capslock_detector import injetar_detector_capslock as _injetar_capslock
+try:
+    from utils.auth_core import (
+        # Constantes
+        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX,
+        # Token / cookie
+        _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
+        _restaurar_sessao_do_token, _gerar_token,
+        # Hash
+        _verificar_senha, _hash_senha,
+        # DB
+        _conn, _criar_tabela_usuarios, _contar_usuarios, _registrar_acesso,
+        _buscar_usuario, _listar_usuarios,
+        # Gestão pública
+        criar_usuario, alterar_senha, alterar_senha_gestor,
+        desativar_usuario, reativar_usuario, excluir_usuario,
+        # Estado de sessão
+        esta_autenticado, nivel_acesso, usuario_logado, logout,
+    )
+except (ImportError, KeyError):
+    from auth_core import (
+        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX,
+        _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
+        _restaurar_sessao_do_token, _gerar_token,
+        _verificar_senha, _hash_senha,
+        _conn, _criar_tabela_usuarios, _contar_usuarios, _registrar_acesso,
+        _buscar_usuario, _listar_usuarios,
+        criar_usuario, alterar_senha, alterar_senha_gestor,
+        desativar_usuario, reativar_usuario, excluir_usuario,
+        esta_autenticado, nivel_acesso, usuario_logado, logout,
+    )
 
 logger = logging.getLogger(__name__)
 

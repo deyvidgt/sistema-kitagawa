@@ -14,32 +14,56 @@ Uso (inalterado):
     exigir_login()
 """
 import logging
-from utils.auth_core import (
-    # Constantes
-    _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR,
-    _USERS_DB_NAME, _PBKDF2_ITERACOES, _PBKDF2_PREFIX,
-    # Token / cookie
-    _secret_key, _gerar_token, _validar_token,
-    _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
-    _restaurar_sessao_do_token,
-    # Hash
-    _hash_senha, _verificar_senha,
-    # DB
-    _get_users_db_path, _get_db_path, _conn,
-    _criar_tabela_usuarios, _migrar_usuarios_do_banco_principal,
-    _contar_usuarios, _registrar_acesso, _buscar_usuario, _listar_usuarios,
-    # Gestão pública
-    criar_usuario, alterar_senha, alterar_senha_gestor,
-    desativar_usuario, reativar_usuario, excluir_usuario,
-    # Estado de sessão
-    esta_autenticado, nivel_acesso, usuario_logado,
-    pode_acessar_aba, logout, obter_log_acessos,
-)
-from utils.auth_ui import (
-    exigir_login,
-    renderizar_painel_usuarios,
-    renderizar_alterar_senha_operador,
-)
+try:
+    from utils.auth_core import (
+        # Constantes
+        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR,
+        _USERS_DB_NAME, _PBKDF2_ITERACOES, _PBKDF2_PREFIX,
+        # Token / cookie
+        _secret_key, _gerar_token, _validar_token,
+        _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
+        _restaurar_sessao_do_token,
+        # Hash
+        _hash_senha, _verificar_senha,
+        # DB
+        _get_users_db_path, _get_db_path, _conn,
+        _criar_tabela_usuarios, _migrar_usuarios_do_banco_principal,
+        _contar_usuarios, _registrar_acesso, _buscar_usuario, _listar_usuarios,
+        # Gestão pública
+        criar_usuario, alterar_senha, alterar_senha_gestor,
+        desativar_usuario, reativar_usuario, excluir_usuario,
+        # Estado de sessão
+        esta_autenticado, nivel_acesso, usuario_logado,
+        pode_acessar_aba, logout, obter_log_acessos,
+    )
+except (ImportError, KeyError):
+    from auth_core import (
+        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR,
+        _USERS_DB_NAME, _PBKDF2_ITERACOES, _PBKDF2_PREFIX,
+        _secret_key, _gerar_token, _validar_token,
+        _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
+        _restaurar_sessao_do_token,
+        _hash_senha, _verificar_senha,
+        _get_users_db_path, _get_db_path, _conn,
+        _criar_tabela_usuarios, _migrar_usuarios_do_banco_principal,
+        _contar_usuarios, _registrar_acesso, _buscar_usuario, _listar_usuarios,
+        criar_usuario, alterar_senha, alterar_senha_gestor,
+        desativar_usuario, reativar_usuario, excluir_usuario,
+        esta_autenticado, nivel_acesso, usuario_logado,
+        pode_acessar_aba, logout, obter_log_acessos,
+    )
+try:
+    from utils.auth_ui import (
+        exigir_login,
+        renderizar_painel_usuarios,
+        renderizar_alterar_senha_operador,
+    )
+except (ImportError, KeyError):
+    from auth_ui import (
+        exigir_login,
+        renderizar_painel_usuarios,
+        renderizar_alterar_senha_operador,
+    )
 
 __all__ = [
     "exigir_login", "nivel_acesso", "usuario_logado", "pode_acessar_aba",
