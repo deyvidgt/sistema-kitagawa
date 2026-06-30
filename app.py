@@ -802,22 +802,7 @@ def main():
         st.session_state.get("_estilo_menu", "01 | Clean Moderno")
     )
     if _css_menu_atual:
-        import streamlit.components.v1 as _stcv1_m
-        _css_js = _css_menu_atual.replace("\\", "\\\\").replace("`", "\\`")
-        _stcv1_m.html(
-            f"""<script>
-            (function(){{
-                var _id='__kit_menu_style__';
-                var _ex=window.parent.document.getElementById(_id);
-                if(_ex)_ex.parentNode.removeChild(_ex);
-                var _s=window.parent.document.createElement('style');
-                _s.id=_id;
-                _s.textContent=`{_css_js}`;
-                window.parent.document.head.appendChild(_s);
-            }})();
-            </script>""",
-            height=0,
-        )
+        st.markdown(f"<style>{_css_menu_atual}</style>", unsafe_allow_html=True)
 
     # ── Busca rápida — sidebar ────────────────────────────────────────────
     # CSS para estilizar o campo e os resultados da busca

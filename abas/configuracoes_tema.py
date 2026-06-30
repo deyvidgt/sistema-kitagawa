@@ -873,8 +873,21 @@ def _img_b64(filename: str) -> str:
 
 
 def _css_estilo_menu(estilo: str) -> str:
-    """Retorna o CSS do estilo de menu selecionado. String vazia se não encontrado."""
-    return _ESTILOS_MENU.get(estilo, {}).get("css", "")
+    """Retorna o CSS do estilo de menu, com especificidade elevada via :is(html).
+
+    O prefixo ':is(html)' adiciona um nível de especificidade a cada seletor,
+    garantindo que o CSS do estilo de menu vence qualquer !important do tema
+    ou do CSS hardcoded do app.py, independente da ordem de injeção no DOM.
+    """
+    import re
+    css = _ESTILOS_MENU.get(estilo, {}).get("css", "")
+    if not css:
+        return ""
+    # Boost: adiciona ':is(html) ' no início de cada linha de seletor
+    css = re.sub(r"(?m)^(section\[)", r":is(html) \1", css)
+    css = re.sub(r"(?m)^(\.stMainBlockContainer)", r":is(html) \1", css)
+    css = re.sub(r"(?m)^(\[data-testid=\"stMain\"\])", r":is(html) \1", css)
+    return css
 
 
 def _secao_estilo_menu() -> None:
