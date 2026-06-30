@@ -242,6 +242,46 @@ def remover(caminho_logico: str) -> bool:
     return _remover_local(caminho_logico)
 
 
+def garantir_pasta_funcionario_drive(nome_sanitizado: str) -> Optional[str]:
+    """
+    Cria (se não existir) a pasta do funcionário no Drive.
+    Estrutura: GDRIVE_FOLDER_ID/exports/funcionarios/{nome_sanitizado}
+    Retorna o folder_id do Drive ou None se Drive indisponível.
+    """
+    service = _get_service()
+    if service is None:
+        return None
+    try:
+        secrets = _obter_secrets()
+        root_id = secrets["folder_id"]
+        folder_id = _navegar_pastas(
+            service, ["exports", "funcionarios", nome_sanitizado], root_id
+        )
+        return folder_id
+    except Exception as exc:
+        logger.error("storage_drive: garantir_pasta_funcionario: %s", exc)
+        return None
+
+
+def url_pasta_funcionario_drive(nome_sanitizado: str) -> Optional[str]:
+    """
+    Retorna o link web (webViewLink) da pasta do funcionário no Drive.
+    Cria a pasta se não existir. Retorna None se Drive indisponível.
+    """
+    service = _get_service()
+    if service is None:
+        return None
+    try:
+        folder_id = garantir_pasta_funcionario_drive(nome_sanitizado)
+        if folder_id is None:
+            return None
+        resp = service.files().get(fileId=folder_id, fields="webViewLink").execute()
+        return resp.get("webViewLink")
+    except Exception as exc:
+        logger.error("storage_drive: url_pasta_funcionario: %s", exc)
+        return None
+
+
 def sync_se_disponivel(caminho_local: Path, conteudo: bytes, raiz: Optional[Path] = None) -> None:
     """
     Sincroniza um arquivo já escrito localmente para o Drive.

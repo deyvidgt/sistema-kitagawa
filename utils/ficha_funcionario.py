@@ -45,6 +45,21 @@ try:
 except ImportError:
     from db import get_connection
 
+try:
+    try:
+        from utils.storage_drive import (
+            _modo_drive as _drive_ativo,
+            url_pasta_funcionario_drive as _url_pasta_drive,
+        )
+    except (ImportError, KeyError):
+        from storage_drive import (
+            _modo_drive as _drive_ativo,
+            url_pasta_funcionario_drive as _url_pasta_drive,
+        )
+except Exception:
+    def _drive_ativo() -> bool: return False  # type: ignore[misc]
+    def _url_pasta_drive(n: str): return None  # type: ignore[misc]
+
 logger = logging.getLogger(__name__)
 
 
@@ -67,15 +82,33 @@ def widget_ficha_funcionario(nome: str) -> None:
     total_arqs = sum(len(v) for v in arqs.values())
 
     # ── Cabeçalho da ficha ────────────────────────────────────────────────────
+    _nome_san = _sanitizar_nome(nome)
+    _caminho_rel = f"exports/funcionarios/{_nome_san}"
     col_h1, col_h2 = st.columns([4, 1])
     with col_h1:
         st.subheader(f"📁 {nome}")
-        caminho_rel = f"exports/funcionarios/{_sanitizar_nome(nome)}"
-        st.caption(f"📂 `{caminho_rel}`  —  {total_arqs} arquivo(s) em disco")
+        if _drive_ativo():
+            st.caption(f"☁️ Google Drive — `{_caminho_rel}`  —  {total_arqs} arquivo(s)")
+        else:
+            st.caption(f"📂 `{_caminho_rel}`  —  {total_arqs} arquivo(s) em disco")
     with col_h2:
-        if st.button("📂 Abrir pasta", key=f"abrir_pasta_{nome}",
-                     use_container_width=True, help="Abrir no Explorer"):
-            abrir_pasta_funcionario(nome)
+        if _drive_ativo():
+            # Cacheia a URL na sessão para não chamar a API em todo rerun
+            _url_key = f"_drive_url_{_nome_san}"
+            _url = st.session_state.get(_url_key)
+            if _url is None:
+                _url = _url_pasta_drive(_nome_san)
+                if _url:
+                    st.session_state[_url_key] = _url
+            if _url:
+                st.link_button("📂 Abrir no Drive", url=_url,
+                               use_container_width=True)
+            else:
+                st.caption("☁️ aguardando Drive…")
+        else:
+            if st.button("📂 Abrir pasta", key=f"abrir_pasta_{nome}",
+                         use_container_width=True, help="Abrir no Explorer"):
+                abrir_pasta_funcionario(nome)
 
     # ── Dados do banco agrupados por origem ───────────────────────────────────
     def _query(sql: str, params: tuple = ()) -> pd.DataFrame:
