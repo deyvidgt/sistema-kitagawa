@@ -379,60 +379,6 @@ def migrar_para_2_6(conn: sqlite3.Connection):
     logger.info("✓ Migração 2.6 aplicada.")
 
 
-
-    """
-    Executa todas as migrações necessárias apenas UMA VEZ por processo.
-    Usa flag de módulo (_migracoes_executadas) em vez de st.session_state,
-    pois migrations.py é um utilitário de banco e não deve depender do Streamlit.
-    """
-    global _migracoes_executadas
-
-    # Verifica se já executou neste processo
-    if _migracoes_executadas:
-        return
-
-    try:
-        with get_connection() as conn:
-            # Criar tabela de controle de versões
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS schema_version (
-                    versao TEXT PRIMARY KEY,
-                    data_aplicacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-
-            # Verifica versão atual
-            versao_atual = obter_versao_atual(conn)
-
-            if _versao_tuple(versao_atual) < _versao_tuple(SCHEMA_VERSION):
-                logger.info("Executando migrações de %s para %s", versao_atual, SCHEMA_VERSION)
-
-                # Aplica migrações na ordem
-                migrar_para_2_0(conn)
-                migrar_para_2_1(conn)
-                migrar_para_2_2(conn)
-                migrar_para_2_3(conn)
-                migrar_para_2_4(conn)  # ✅ SUG 1: consolida tabelas de ponto
-                migrar_para_2_5(conn)  # ✅ FIX: índice de performance em registros(nome, data)
-                migrar_para_2_6(conn)  # ✅ SUG: normaliza nome_funcionario → nome em registros
-
-                # Atualiza versão
-                conn.execute(
-                    "INSERT OR REPLACE INTO schema_version VALUES (?, CURRENT_TIMESTAMP)",
-                    (SCHEMA_VERSION,)
-                )
-                # ✅ FIX: conn.commit() removido — get_connection() já faz commit ao sair.
-
-                logger.info("Migrações aplicadas com sucesso! Versão: %s", SCHEMA_VERSION)
-
-        # Marca como executado neste processo
-        _migracoes_executadas = True
-
-    except Exception as e:
-        logger.error("Erro ao executar migrações: %s", e)
-        raise
-
-
 def obter_versao_atual(conn: sqlite3.Connection) -> str:
     """
     Retorna a versão mais alta do schema ou '0.0' se não existir.
@@ -2120,11 +2066,11 @@ def migrar_para_4_8(conn: sqlite3.Connection) -> None:
     Tabelas criadas em migrações 3.x/4.x que ficaram ausentes em bancos
     cloud onde schema_version já estava >= à versão que as criou,
     fazendo o bloco de migrações ser pulado.
-    """
-    versao_atual = obter_versao_atual(conn)
-    if _versao_tuple(versao_atual) >= _versao_tuple("4.8"):
-        return
 
+    NÃO pode ter guard por versão: seu propósito é justamente consertar
+    bancos cujo schema_version já está adiantado (>= 4.8) mas com tabelas
+    ausentes. Todos os DDLs abaixo são CREATE ... IF NOT EXISTS (idempotentes).
+    """
     # ── entrega_epi (criada originalmente por epi_db._criar_tabelas) ──────
     conn.execute("""
         CREATE TABLE IF NOT EXISTS entrega_epi (
