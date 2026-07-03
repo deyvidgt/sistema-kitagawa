@@ -4,7 +4,7 @@ configuracoes.py — Aba de Configurações do Sistema Kitagawa
 ============================================================
 Reorganizado em 5 grupos temáticos via st.tabs():
 
-  🔐 Sessão & Segurança — recuperação de emergência, TTL de sessão
+  🔐 Sessão       — TTL de sessão (tempo até novo login)
   🎨 Aparência    — tema, menu, janela
   ⚖️  Legais       — INSS, salário mínimo, recálculo em lote
   💾 Banco        — backup, exportar, restaurar, importar, templates
@@ -84,128 +84,9 @@ def _divisor() -> None:
 
 def _tab_seguranca() -> None:
     st.caption(
-        "🔒 O cadastro de usuários e as permissões por módulo ficam na aba "
-        "**Usuários & Permissões** (menu principal). Aqui ficam apenas a "
-        "recuperação de emergência e o tempo de sessão."
+        "🔒 Cadastro de usuários, permissões e recuperação de emergência ficam na "
+        "aba **Usuários & Permissões** (menu principal). Aqui fica apenas o tempo de sessão."
     )
-    _divisor()
-
-    # ── Reset de emergência (somente gestores) ────────────────────────────────
-    try:
-        from utils.auth import nivel_acesso as _nivel
-        from utils.auth_core import (
-            _listar_usuarios, alterar_senha_gestor, criar_usuario,
-        )
-
-        if _nivel() == "gestor":
-            _card("Reset de Emergência", "🔑")
-            st.caption(
-                "Redefina a senha de qualquer usuário sem precisar saber a senha atual. "
-                "Útil quando alguém esquece o acesso."
-            )
-
-            usuarios = _listar_usuarios()
-
-            if not usuarios:
-                st.info("Nenhum usuário cadastrado ainda.")
-            else:
-                # Monta lista: mostra status (ativo/inativo) e nível
-                opcoes = {
-                    f"{'✅' if u['ativo'] else '❌'} {u['usuario']} "
-                    f"({'gestor' if u['nivel'] == 'gestor' else 'operador'})": u['usuario']
-                    for u in usuarios
-                }
-                col_sel, col_senha, col_btn = st.columns([2, 2, 1])
-                with col_sel:
-                    escolha_label = st.selectbox(
-                        "Usuário",
-                        list(opcoes.keys()),
-                        key="reset_usuario_sel",
-                        label_visibility="collapsed",
-                    )
-                    usuario_alvo = opcoes[escolha_label]
-                with col_senha:
-                    nova_senha = st.text_input(
-                        "Nova senha",
-                        type="password",
-                        placeholder="Mínimo 6 caracteres",
-                        key="reset_nova_senha",
-                        label_visibility="collapsed",
-                    )
-                with col_btn:
-                    if st.button("🔑 Redefinir", key="btn_reset_senha",
-                                 use_container_width=True, type="primary"):
-                        if not nova_senha:
-                            st.warning("⚠️ Digite a nova senha.")
-                        else:
-                            ok, msg = alterar_senha_gestor(usuario_alvo, nova_senha)
-                            if ok:
-                                # Reativa o usuário se estava inativo
-                                try:
-                                    from utils.auth_core import _conn as _auth_conn
-                                    with _auth_conn() as _c:
-                                        _c.execute(
-                                            "UPDATE usuarios_sistema SET ativo=1 "
-                                            "WHERE LOWER(usuario)=LOWER(?)",
-                                            (usuario_alvo,),
-                                        )
-                                except Exception:
-                                    pass
-                                st.success(f"✅ {msg}")
-                                logger.info(
-                                    "reset_emergencia: senha de '%s' redefinida via UI.",
-                                    usuario_alvo,
-                                )
-                            else:
-                                st.error(f"❌ {msg}")
-
-                # Usuários inativos — botão de reativação rápida
-                inativos = [u for u in usuarios if not u["ativo"]]
-                if inativos:
-                    st.caption(
-                        f"💡 **{len(inativos)} usuário(s) inativo(s):** "
-                        + ", ".join(u["usuario"] for u in inativos)
-                        + " — redefina a senha acima para reativar automaticamente."
-                    )
-
-            _divisor()
-
-            # ── Criar novo gestor de emergência ───────────────────────────────
-            with st.expander("➕ Criar novo usuário de emergência", expanded=False):
-                st.caption(
-                    "Cria um novo acesso caso todos os gestores estejam bloqueados."
-                )
-                col_u, col_p, col_n = st.columns([2, 2, 1])
-                with col_u:
-                    novo_user = st.text_input(
-                        "Usuário", placeholder="nome_usuario",
-                        key="emerg_novo_user",
-                    )
-                with col_p:
-                    novo_pass = st.text_input(
-                        "Senha", type="password", placeholder="Mínimo 6 caracteres",
-                        key="emerg_novo_pass",
-                    )
-                with col_n:
-                    novo_nivel = st.selectbox(
-                        "Nível", ["gestor", "operador"],
-                        key="emerg_novo_nivel",
-                    )
-                if st.button("➕ Criar Usuário", key="btn_emerg_criar",
-                             use_container_width=True):
-                    if not novo_user or not novo_pass:
-                        st.warning("⚠️ Preencha usuário e senha.")
-                    else:
-                        ok, msg = criar_usuario(novo_user.strip(), novo_pass, novo_nivel)
-                        if ok:
-                            st.success(f"✅ {msg}")
-                            st.rerun()
-                        else:
-                            st.error(f"❌ {msg}")
-
-    except Exception as e:
-        logger.debug("reset emergência: %s", e)
-
     _divisor()
 
     # ── TTL de sessão ─────────────────────────────────────────────────────────
@@ -847,7 +728,7 @@ def aba_configuracoes() -> None:
     _aplicar_tema_css()
 
     tab_usr, tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_ia, tab_fav, tab_sobre = st.tabs([
-        "🔐 Sessão & Segurança",
+        "🔐 Sessão",
         "🎨 Aparência",
         "⚖️ Legais",
         "💾 Banco de Dados",
