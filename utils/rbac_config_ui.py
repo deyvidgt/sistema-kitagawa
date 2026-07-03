@@ -195,6 +195,48 @@ def _secao_reset_emergencia() -> None:
         logger.debug("reset emergência: %s", e)
 
 
+def _secao_sessao_ttl() -> None:
+    """Tempo de sessão (TTL) até novo login — só gestor."""
+    try:
+        from utils.auth import nivel_acesso as _nivel
+    except ImportError:
+        from auth import nivel_acesso as _nivel
+    if _nivel() != "gestor":
+        return
+    try:
+        from utils.db_config import get_configuracao, set_configuracao
+    except ImportError:
+        from db_config import get_configuracao, set_configuracao
+
+    st.divider()
+    st.markdown("#### 🔐 Tempo de Sessão")
+    st.caption(
+        "Após quantas horas sem interação o sistema pedirá novo login. "
+        "A alteração entra em vigor ao reiniciar."
+    )
+    try:
+        from config import Config as _C
+        _default = int(_C.auth.SESSION_TTL_HORAS)
+    except Exception:
+        _default = 8
+    _ttl = int(get_configuracao("session_ttl_horas", default=_default))
+    col_v, col_b = st.columns([3, 1])
+    with col_v:
+        novo = st.slider(
+            "Horas de inatividade até logout",
+            min_value=1, max_value=72, value=_ttl, step=1,
+            key="cfg_session_ttl",
+            help="Padrão: 8 h. Menos horas = mais segurança.",
+        )
+    with col_b:
+        st.write("")
+        if st.button("💾 Salvar", key="btn_salvar_ttl", use_container_width=True):
+            if set_configuracao("session_ttl_horas", int(novo)):
+                st.success(f"✅ Sessão: {novo} h — reinicie para aplicar.")
+            else:
+                st.error("❌ Falha ao salvar.")
+
+
 def aba_usuarios_permissoes() -> None:
     """Aba unificada: gerenciamento de usuários + permissões RBAC por módulo."""
     try:
@@ -221,6 +263,7 @@ def aba_usuarios_permissoes() -> None:
             from auth import renderizar_painel_usuarios
         renderizar_painel_usuarios()
         _secao_reset_emergencia()
+        _secao_sessao_ttl()
 
     with tab_perfis:
         _secao_usuarios()

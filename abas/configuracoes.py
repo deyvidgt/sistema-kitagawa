@@ -4,7 +4,6 @@ configuracoes.py — Aba de Configurações do Sistema Kitagawa
 ============================================================
 Reorganizado em 5 grupos temáticos via st.tabs():
 
-  🔐 Sessão       — TTL de sessão (tempo até novo login)
   🎨 Aparência    — tema, menu, janela
   ⚖️  Legais       — INSS, salário mínimo, recálculo em lote
   💾 Banco        — backup, exportar, restaurar, importar, templates
@@ -20,12 +19,12 @@ import pandas as pd
 import streamlit as st
 
 try:
-    from utils.db import get_connection, get_configuracao, set_configuracao
+    from utils.db import get_connection
     from utils.cache import invalidar
     from utils.importar import ExcelImporter, importar_da_planilha
     from utils.download_utils import download_button as _dl_button
 except ImportError:
-    from db import get_connection, get_configuracao, set_configuracao
+    from db import get_connection
     from cache import invalidar
     from importar import ExcelImporter, importar_da_planilha
     from download_utils import download_button as _dl_button
@@ -82,45 +81,8 @@ def _divisor() -> None:
 # TAB 1 — USUÁRIOS & SEGURANÇA
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def _tab_seguranca() -> None:
-    st.caption(
-        "🔒 Cadastro de usuários, permissões e recuperação de emergência ficam na "
-        "aba **Usuários & Permissões** (menu principal). Aqui fica apenas o tempo de sessão."
-    )
-    _divisor()
-
-    # ── TTL de sessão ─────────────────────────────────────────────────────────
-    _card("Tempo de Sessão", "🔐")
-    st.caption(
-        "Após quantas horas sem interação o sistema pedirá novo login. "
-        "A alteração entra em vigor ao reiniciar."
-    )
-    try:
-        from config import Config as _C
-        _default = int(_C.auth.SESSION_TTL_HORAS)
-    except Exception:
-        _default = 8
-
-    _ttl = int(get_configuracao("session_ttl_horas", default=_default))
-    col_v, col_b = st.columns([3, 1])
-    with col_v:
-        novo = st.slider(
-            "Horas de inatividade até logout",
-            min_value=1, max_value=72, value=_ttl, step=1,
-            key="cfg_session_ttl",
-            help="Padrão: 8 h. Menos horas = mais segurança.",
-        )
-    with col_b:
-        st.write("")
-        if st.button("💾 Salvar", key="btn_salvar_ttl", use_container_width=True):
-            if set_configuracao("session_ttl_horas", int(novo)):
-                st.success(f"✅ Sessão: {novo} h — reinicie para aplicar.")
-            else:
-                st.error("❌ Falha ao salvar.")
-
-
 # ═══════════════════════════════════════════════════════════════════════════════
-# TAB 2 — APARÊNCIA
+# APARÊNCIA
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _tab_aparencia() -> None:
@@ -727,8 +689,7 @@ def aba_configuracoes() -> None:
 
     _aplicar_tema_css()
 
-    tab_usr, tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_ia, tab_fav, tab_sobre = st.tabs([
-        "🔐 Sessão",
+    tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_ia, tab_fav, tab_sobre = st.tabs([
         "🎨 Aparência",
         "⚖️ Legais",
         "💾 Banco de Dados",
@@ -738,9 +699,6 @@ def aba_configuracoes() -> None:
         "⭐ Favoritos",
         "ℹ️ Sobre o Sistema",
     ])
-
-    with tab_usr:
-        _tab_seguranca()
 
     with tab_ap:
         _tab_aparencia()
