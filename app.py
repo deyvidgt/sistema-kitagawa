@@ -244,11 +244,6 @@ def _aba_produtividade():
 # Imports de utilitários KITAGAWA (padronizados)
 from utils.db import init_db, migrar_banco, get_connection  # noqa: E402
 from utils.migrations import inicializar_banco_otimizado    # noqa: E402
-try:
-    from utils.migrations_runner import executar_migracoes_sequenciais as _executar_migracoes
-    _USAR_RUNNER = True
-except ImportError:
-    _USAR_RUNNER = False
 from utils.cache import get_funcionarios_cached, invalidar   # noqa: E402
 
 from utils.calculos import JORNADA_PADRAO  # noqa: E402  (após sys.path configurado)
@@ -266,16 +261,6 @@ if "db_inicializado" not in st.session_state:
         init_db()
         migrar_banco()
         inicializar_banco_otimizado()
-        try:
-            from utils.migrations_runner import executar_migracoes_sequenciais
-            try:
-                from utils.db_core import get_connection as _gc_mig
-            except ImportError:
-                from db_core import get_connection as _gc_mig
-            with _gc_mig() as _conn_mig:
-                executar_migracoes_sequenciais(_conn_mig)
-        except Exception as _e_mig:
-            logger.warning("migrations_runner: %s", _e_mig)
         st.session_state.db_inicializado = True
         logger.info("Banco de dados inicializado com sucesso.")
     except Exception as _e_init:
