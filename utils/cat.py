@@ -220,6 +220,12 @@ def _gerar_pdf_cat(dados: dict) -> bytes:
     pdf.add_page()
     W = 180
 
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf)
+
     pdf.set_font("Helvetica", "B", 14)
     pdf.cell(W, 8, "COMUNICACAO DE ACIDENTE DE TRABALHO - CAT", align="C", ln=True)
     pdf.set_font("Helvetica", "", 9)

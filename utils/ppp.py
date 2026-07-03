@@ -193,6 +193,12 @@ def _gerar_ppp(
             pdf.set_font("Helvetica", "", 8); pdf.cell(b[3], 5, s(b[1]))
         pdf.ln()
 
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf)
+
     # Cabeçalho
     pdf.set_font("Helvetica", "B", 13)
     pdf.cell(W, 8, "PERFIL PROFISSIOGRAFICO PREVIDENCIARIO - PPP", align="C", ln=True)

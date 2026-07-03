@@ -59,6 +59,11 @@ except ImportError:
 
 class _OrdemServicoPDF(_FPDF_BASE):
     def header(self):
+        try:
+            from utils.pdf_base import inserir_logo as _inserir_logo
+        except ImportError:
+            from pdf_base import inserir_logo as _inserir_logo
+        _inserir_logo(self)
         self.set_font("Helvetica", "B", 13)
         self.cell(0, 8, _OS_EMPRESA, ln=True, align="C")
         self.set_font("Helvetica", "", 9)

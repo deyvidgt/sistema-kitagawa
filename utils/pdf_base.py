@@ -118,6 +118,23 @@ def get_logo_path() -> Optional[str]:
 _get_logo_path = get_logo_path
 
 
+def inserir_logo(pdf, x: float = 10.0, y: float = 8.0, w: float = 18.0) -> None:
+    """Desenha o logo Kitagawa no canto superior de um PDF FPDF.
+
+    Uso: chamar logo após ``pdf.add_page()`` (ou dentro de ``header()``).
+    ``image()`` não move o cursor, então o título centralizado desenhado em
+    seguida não é deslocado — o logo fica no canto esquerdo, título ao centro.
+    Silencioso e seguro: não faz nada se o logo não existir ou o FPDF falhar.
+    """
+    caminho = get_logo_path()
+    if not caminho:
+        return
+    try:
+        pdf.image(caminho, x, y, w)
+    except Exception:
+        pass
+
+
 # ── Classe base ───────────────────────────────────────────────────────────────
 try:
     from fpdf import FPDF as _FPDF

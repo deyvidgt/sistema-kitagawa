@@ -42,11 +42,25 @@ def _gerar(**kwargs) -> bytes:
 
 
 def _pdf_texto(data: bytes) -> str:
-    """Extrai texto dos streams PDF (descomprimindo FlateDecode)."""
+    """Extrai texto dos streams PDF (descomprimindo FlateDecode).
+
+    Fatia cada stream pelo /Length exato em vez de casar 'stream...endstream'
+    por regex — assim streams binários (ex.: imagem do logo embutida) não
+    corrompem a segmentação e o stream de texto continua sendo extraído.
+    """
     import re, zlib
     parts = []
-    for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", data, re.DOTALL):
-        raw = m.group(1)
+    for m in re.finditer(rb"/Length\s+(\d+)\b", data):
+        length = int(m.group(1))
+        s = data.find(b"stream", m.end())
+        if s == -1:
+            continue
+        s += len(b"stream")
+        if data[s:s + 2] == b"\r\n":
+            s += 2
+        elif data[s:s + 1] in (b"\n", b"\r"):
+            s += 1
+        raw = data[s:s + length]
         try:
             parts.append(zlib.decompress(raw).decode("latin-1", errors="replace"))
         except Exception:

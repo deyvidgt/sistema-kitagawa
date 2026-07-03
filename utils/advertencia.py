@@ -151,6 +151,12 @@ def _gerar_pdf(dados: dict) -> bytes:
     pdf.add_page()
     W = 170
 
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf)
+
     eh_suspensao = "Suspensão" in str(dados.get("tipo", ""))
 
     pdf.set_font("Helvetica", "B", 14)

@@ -77,6 +77,12 @@ def gerar_pdf_contrato(
     pdf.set_margins(25, 20, 25)
     pdf.set_auto_page_break(auto=True, margin=20)
 
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf)
+
     # Cabeçalho
     pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 10, emp.upper(), align="C", new_x="LMARGIN", new_y="NEXT")
