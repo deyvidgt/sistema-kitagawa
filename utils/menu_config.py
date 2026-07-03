@@ -115,7 +115,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Relatório Executivo",      "graph-up"),
     ("Previsão de Folha",        "crystal-ball"),
     ("Comparativo de Folha",     "bar-chart-steps"),
-    ("Permissões RBAC",          "shield-lock"),
+    ("Usuários & Permissões",    "shield-lock"),
     # ── Módulos previamente órfãos ────────────────────────────────────────────
     ("QR Ponto",                 "qr-code"),
     ("Ponto App Móvel",          "phone"),
@@ -224,7 +224,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Relatório Executivo":      "Relatórios & Análises",
     "Previsão de Folha":        "Relatórios & Análises",
     "Comparativo de Folha":     "Folha & Cálculos",
-    "Permissões RBAC":          "Sistema",
+    "Usuários & Permissões":    "Sistema",
     "Saúde do Sistema":         "Sistema",
     "Changelog":                "Sistema",
     "Configurações":             "Sistema",

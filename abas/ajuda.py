@@ -433,7 +433,7 @@ _SECAO_HINT = {
     "🏭 Custo por Equipe":            "Pagamentos e Trabalhistas → Comparativo de Folha → sub-aba 🏭 Por Equipe",
     "🎂 Aniversariantes":             "🏠 Início → seção de Alertas do Sistema",
     "💬 Alertas de Férias (WhatsApp)":"🏖️ Férias → seção inferior 💬 Alertas de Férias",
-    "🔐 Permissões RBAC":             "Configurações → aba 👤 Usuários",
+    "🔐 Permissões RBAC":             "Usuários & Permissões (menu principal)",
 }
 
 

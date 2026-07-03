@@ -93,6 +93,39 @@ def aba_rbac() -> None:
         _secao_mapa()
 
 
+def aba_usuarios_permissoes() -> None:
+    """Aba unificada: gerenciamento de usuários + permissões RBAC por módulo."""
+    try:
+        from utils.ui_estilo import cabecalho_pagina
+    except ImportError:
+        from ui_estilo import cabecalho_pagina
+
+    cabecalho_pagina(
+        "Usuários & Permissões",
+        subtitulo="Gerencie os acessos ao sistema e defina o perfil e os módulos de cada usuário.",
+        icone="👤",
+    )
+
+    tab_usuarios, tab_perfis, tab_mapa = st.tabs([
+        "👤 Usuários",
+        "🎭 Perfis por Usuário",
+        "📋 Mapa de Acesso",
+    ])
+
+    with tab_usuarios:
+        try:
+            from utils.auth import renderizar_painel_usuarios
+        except ImportError:
+            from auth import renderizar_painel_usuarios
+        renderizar_painel_usuarios()
+
+    with tab_perfis:
+        _secao_usuarios()
+
+    with tab_mapa:
+        _secao_mapa()
+
+
 def _secao_usuarios() -> None:
     st.markdown("Selecione o perfil de cada usuário. Clique **Salvar** para confirmar.")
     st.caption("💡 Perfil **Gestor** tem acesso total. Os demais perfis limitam quais módulos o usuário vê no menu.")

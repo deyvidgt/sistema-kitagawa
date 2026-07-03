@@ -1629,7 +1629,7 @@ def main():
         "Relatório Executivo":     _lazy("relatorio_executivo",   "aba_relatorio_executivo"),
         "Previsão de Folha":       _lazy("previsao_folha",        "aba_previsao_folha"),
         "Comparativo de Folha":    _lazy("comparativo_folha",     "aba_comparativo_folha"),
-        "Permissões RBAC":         _lazy("rbac_config_ui",        "aba_rbac"),
+        "Usuários & Permissões":   _lazy("rbac_config_ui",        "aba_usuarios_permissoes"),
         "Configuração Inicial":    _lazy("setup_wizard",           "aba_setup_wizard"),
         "Assistente de Folha":     _lazy("assistente_folha",       "aba_assistente_folha"),
         # ── Módulos previamente órfãos — agora com rota ──────────────────────

@@ -83,15 +83,11 @@ def _divisor() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _tab_usuarios() -> None:
-    # ── Gerenciamento de usuários ─────────────────────────────────────────────
-    _card("Gerenciamento de Usuários", "👥")
-    st.caption("Adicione, edite ou remova acessos ao sistema.")
-    try:
-        from utils.auth import renderizar_painel_usuarios, nivel_acesso
-        renderizar_painel_usuarios()
-    except Exception as e:
-        st.info("Painel de usuários indisponível neste ambiente.")
-        logger.debug("painel usuários: %s", e)
+    # ── Gerenciamento de usuários movido para a aba "Usuários & Permissões" ───
+    st.info(
+        "👤 O gerenciamento de usuários e as permissões por módulo agora ficam na "
+        "aba **Usuários & Permissões** (menu principal)."
+    )
 
     _divisor()
 
