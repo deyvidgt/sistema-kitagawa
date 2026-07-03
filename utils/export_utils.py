@@ -35,6 +35,11 @@ class _ExportTabelaPDF(_FPDF_BASE):
         self._subtitulo = subtitulo
 
     def header(self):
+        try:
+            from utils.pdf_base import inserir_logo as _inserir_logo
+        except ImportError:
+            from pdf_base import inserir_logo as _inserir_logo
+        _inserir_logo(self)
         self.set_font("Helvetica", "B", 14)
         self.cell(0, 10, _pdf_safe(self._titulo), new_x="LMARGIN", new_y="NEXT", align="C")
         if self._subtitulo:

@@ -98,7 +98,11 @@ def _gerar_pdf(dados_func: dict, df_ponto: pd.DataFrame,
                        para exibir as métricas na UI).
     """
     from utils.pdf_folha import gerar_folha_pagamento
-    logo = str(Config.paths.LOGO_PATH)
+    try:
+        from utils.pdf_base import get_logo_path as _get_logo_path
+    except ImportError:
+        from pdf_base import get_logo_path as _get_logo_path
+    logo = _get_logo_path() or str(Config.paths.LOGO_PATH)
     sal  = float(dados_func.get("salario_base") or 0)
     # ✅ Otimização: reutilizar resultado já calculado para exibição das métricas,
     # evitando calcular_pagamento() duas vezes para o mesmo DataFrame.
