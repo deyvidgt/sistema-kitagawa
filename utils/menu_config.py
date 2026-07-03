@@ -39,6 +39,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Uniformes",                "shirt"),
     ("Aprovações",               "check2-square"),
     ("Organograma",              "diagram-3"),
+    ("Portal do Colaborador",    "link-45deg"),
     ("Absenteísmo",              "calendar-x"),
     # ── Financeiro ────────────────────────────────────────────────────────────
     ("Pagamentos e Trabalhistas","cash-coin"),
@@ -150,6 +151,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Aprovações":                "Funcionários",
     "Organograma":               "Funcionários",
     "Onboarding":                "Funcionários",
+    "Portal do Colaborador":     "Funcionários",
     "Atestados":                 "Gestão",
     "Ocorrências":               "Gestão",
     "CAGED":                     "Gestão",

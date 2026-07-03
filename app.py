@@ -193,6 +193,7 @@ except Exception:
 
 from utils.audit import audit  # noqa: E402
 from utils.qrponto import processar_qr_se_presente  # noqa: E402 — necessário no boot (antes do login)
+from utils.portal_colaborador import processar_portal_se_presente  # noqa: E402 — portal por token, antes do login
 
 from datetime import datetime, date  # ✅ restaurado — necessário em toda a lógica de app.py
 
@@ -1610,6 +1611,7 @@ def main():
         "Chatbot RH":              _lazy("chatbot_rh",         "aba_chatbot_rh"),
         "Aprovações":              _lazy("aprovacao",          "aba_aprovacoes"),
         "Organograma":             _lazy("organograma",        "aba_organograma"),
+        "Portal do Colaborador":   _lazy("portal_colaborador", "aba_portal_colaborador"),
         "Advertências":            _lazy("advertencia",        "aba_advertencias"),
         "Onboarding":              _lazy("onboarding",         "aba_onboarding"),
         "Afastamentos":            _lazy("afastamentos",       "aba_afastamentos"),
@@ -1678,6 +1680,9 @@ def main():
 
 # Processa batida QR antes de qualquer auth/render (funciona sem login no celular)
 processar_qr_se_presente()
+
+# Portal do Colaborador por link pessoal (token) — também antes do login de admin
+processar_portal_se_presente()
 
 # ─────────────────────────────────────────────────────────────────────────────
 # AUTENTICAÇÃO — deve ser chamado ANTES de qualquer renderização do app.
