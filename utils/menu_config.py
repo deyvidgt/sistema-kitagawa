@@ -107,6 +107,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("AFD Ponto (671/2021)",     "clock-history"),
     ("AEJ Jornada (671/2021)",   "calendar-week"),
     ("EFD-Reinf",                "file-earmark-binary"),
+    ("DCTFWeb",                  "receipt"),
     ("Cotas Sociais",            "universal-access"),
     # ── Financeiro Estratégico ───────────────────────────────────────────────
     ("Benefícios VT/VA",         "ticket-perforated"),
@@ -215,6 +216,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "AFD Ponto (671/2021)":     "Obrigações Legais",
     "AEJ Jornada (671/2021)":   "Obrigações Legais",
     "EFD-Reinf":                "Obrigações Legais",
+    "DCTFWeb":                  "Obrigações Legais",
     "Cotas Sociais":            "Obrigações Legais",
     "Benefícios VT/VA":         "Folha & Cálculos",
     "Relatório Executivo":      "Relatórios & Análises",

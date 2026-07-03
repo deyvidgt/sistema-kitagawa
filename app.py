@@ -1605,6 +1605,7 @@ def main():
         "AEJ Jornada (671/2021)":  _lazy("aej",            "aba_aej"),
         "CNAB Retorno":            _lazy("cnab_retorno",   "aba_cnab_retorno"),
         "EFD-Reinf":               _lazy("efd_reinf",      "aba_efd_reinf"),
+        "DCTFWeb":                 _lazy("dctfweb",        "aba_dctfweb"),
         "Pesquisa de Clima":       _lazy("pesquisa_clima", "aba_pesquisa_clima"),
         "Chatbot RH":              _lazy("chatbot_rh",         "aba_chatbot_rh"),
         "Aprovações":              _lazy("aprovacao",          "aba_aprovacoes"),
