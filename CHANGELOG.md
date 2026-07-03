@@ -14,6 +14,10 @@
   - **AFD reconstituído** para conferência/fiscalização — não substitui um REP homologado quando legalmente exigido; funcionários sem CPF cadastrado são reportados e excluídos do arquivo
   - +10 testes (`tests/test_afd.py`)
 
+### Corrigido
+- **Portal — saldo de férias sempre vazio** (`utils/portal_colaborador.py`): `_ferias_do_funcionario` consultava `WHERE nome = ?`, mas a tabela `ferias` usa a coluna `nome_funcionario`; o try/except mascarava o erro e o saldo aparecia sempre vazio. Corrigido para a coluna real + colunas exibidas ajustadas (`periodo_numero`/`observacao`). Bug encontrado na verificação end-to-end com dados reais; +1 teste de regressão
+- **OCR — download do modelo quebrava no Windows** (`utils/ocr_ponto_melhorado.py`): a barra de progresso do easyocr usa caractere de bloco (█) que levanta `UnicodeEncodeError` no console cp1252; adicionado `verbose=False` no `Reader`. Também blindado o log de processamento com `CREATE TABLE IF NOT EXISTS logs_processamento` antes do INSERT (a tabela podia não existir se o `OCRProcessor` falhasse antes de `criar_tabelas`). Verificado: pipeline OCR executa ponta-a-ponta
+
 ### Removido
 - **Código morto de OCR** (auditoria de módulos): removidos `utils/integracao_ocr_kitagawa.py` (versão legada com `extrair_dados()` stub e retorno simulado) e `utils/interface_ocr_ponto.py` (UI tkinter com chamadas comentadas), ambos não roteados; e as funções mortas `processar_pasta_folhas()` e `processar_foto_ponto()` em `app.py` (nunca chamadas; a primeira referenciava função não importada). Import órfão `OCRConfig` removido de `app.py`; smoke tests dos módulos deletados removidos de `tests/test_ui_smoke.py`. O motor em uso (`ocr_ponto_melhorado.py`) permanece intacto
 

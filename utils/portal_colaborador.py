@@ -126,7 +126,7 @@ def _ferias_do_funcionario(nome: str) -> pd.DataFrame:
     try:
         with get_connection() as conn:
             return pd.read_sql(
-                "SELECT * FROM ferias WHERE UPPER(TRIM(nome))=UPPER(TRIM(?)) "
+                "SELECT * FROM ferias WHERE UPPER(TRIM(nome_funcionario))=UPPER(TRIM(?)) "
                 "ORDER BY rowid DESC", conn, params=[nome],
             )
     except Exception:
@@ -248,7 +248,7 @@ def _tab_saldos(nome: str) -> None:
     if fer is None or fer.empty:
         st.caption("Nenhuma férias registrada.")
     else:
-        cols = [c for c in ["data_inicio", "data_fim", "dias", "status"]
+        cols = [c for c in ["data_inicio", "data_fim", "periodo_numero", "observacao"]
                 if c in fer.columns]
         st.dataframe(fer[cols] if cols else fer,
                      use_container_width=True, hide_index=True)

@@ -1,5 +1,8 @@
 """Testes do Portal do Colaborador — foco na segurança do token pessoal."""
 
+import contextlib
+import sqlite3
+
 from utils import portal_colaborador as pc
 
 
@@ -42,6 +45,32 @@ def test_inputs_invalidos():
     assert pc.validar_token_portal("sem-ponto") is None
     assert pc.validar_token_portal("....") is None
     assert pc.validar_token_portal("!!!.abc") is None
+
+
+def test_ferias_le_coluna_correta(monkeypatch, tmp_path):
+    """Regressão: a query de férias deve usar a coluna real `nome_funcionario`."""
+    db = tmp_path / "ferias.db"
+    conn = sqlite3.connect(db)
+    conn.execute(
+        "CREATE TABLE ferias (id INTEGER PRIMARY KEY, nome_funcionario TEXT, "
+        "data_inicio TEXT, data_fim TEXT, observacao TEXT, periodo_numero INTEGER)")
+    conn.execute("INSERT INTO ferias (nome_funcionario, data_inicio, data_fim) "
+                 "VALUES (?,?,?)", ("ANA SOUZA", "2026-01-05", "2026-01-20"))
+    conn.commit()
+    conn.close()
+
+    @contextlib.contextmanager
+    def _fake():
+        c = sqlite3.connect(db)
+        try:
+            yield c
+        finally:
+            c.close()
+
+    monkeypatch.setattr(pc, "get_connection", _fake)
+    df = pc._ferias_do_funcionario("ana souza")   # case/trim-insensitive
+    assert len(df) == 1
+    assert df.iloc[0]["data_inicio"] == "2026-01-05"
 
 
 def test_url_portal_contem_token():

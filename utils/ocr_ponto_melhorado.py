@@ -197,7 +197,9 @@ class DatabaseManager:
 class OCRProcessor:
     def __init__(self):
         import easyocr  # lazy — evita crash no startup se torch incompativel
-        self.reader = easyocr.Reader(["pt"], gpu=False)
+        # verbose=False: suprime a barra de progresso do download do modelo, que
+        # usa caracteres de bloco (█) e quebra no console cp1252 do Windows.
+        self.reader = easyocr.Reader(["pt"], gpu=False, verbose=False)
 
     # CERTIFIQUE-SE DE QUE O 'self' ESTÁ AQUI:
     def preprocess_image(self, image_buffer, debug=False):
@@ -672,6 +674,19 @@ def processar_folha_ponto(
         status_log = "sucesso" if resultado["sucesso"] else "erro"
         erro_msg_log = resultado["erros"][0] if resultado["erros"] else None
         with _gc() as _conn:
+            # Defensivo: garante a tabela mesmo se criar_tabelas() não rodou
+            # (ex.: OCRProcessor falhou antes, no download do modelo).
+            _conn.execute("""
+                CREATE TABLE IF NOT EXISTS logs_processamento (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    nome_arquivo TEXT,
+                    funcionario TEXT,
+                    registros_extraidos INTEGER,
+                    status TEXT,
+                    mensagem_erro TEXT,
+                    data_processamento TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
             _conn.execute(
                 """
                 INSERT INTO logs_processamento
