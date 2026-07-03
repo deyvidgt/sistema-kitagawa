@@ -1671,6 +1671,7 @@ def main():
         "Agenda de Exames":        _lazy("agenda_exames",         "aba_agenda_exames"),
         # ── Obrigações Legais ─────────────────────────────────────────────────
         "Contrato PDF":            _lazy("contrato_pdf",          "aba_contrato_pdf"),
+        "Validação de Cadastro":   _lazy("validacao_cadastro",     "aba_validacao_cadastro"),
         "e-Social XML":            _lazy("esocial",               "aba_esocial"),
         "DIRF":                    _lazy("dirf",                  "aba_dirf"),
         "GFIP/SEFIP":              _lazy("gfip",                  "aba_gfip"),

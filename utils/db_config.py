@@ -89,6 +89,25 @@ def get_todas_configuracoes() -> pd.DataFrame:
         return pd.read_sql_query("SELECT * FROM configuracoes", conn)
 
 
+def dados_empresa() -> dict:
+    """Dados cadastrais da empresa — fonte única para módulos legais.
+
+    Persistidos pelo Wizard de Configuração Inicial (`setup_wizard.py`).
+    """
+    return {
+        "nome": (get_configuracao("empresa_nome", "") or "").strip(),
+        "cnpj": (get_configuracao("empresa_cnpj", "") or "").strip(),
+        "endereco": (get_configuracao("empresa_endereco", "") or "").strip(),
+    }
+
+
+def empresa_configurada() -> bool:
+    """True se nome e CNPJ da empresa estão preenchidos (mínimo p/ obrigações)."""
+    d = dados_empresa()
+    cnpj_digitos = "".join(c for c in d["cnpj"] if c.isdigit())
+    return bool(d["nome"] and cnpj_digitos)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # HISTÓRICO DE ALTERAÇÕES
 # ─────────────────────────────────────────────────────────────────────────────

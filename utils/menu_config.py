@@ -97,6 +97,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Agenda de Exames",         "clipboard-heart"),
     # ── Obrigações Legais ─────────────────────────────────────────────────────
     ("Contrato PDF",             "file-earmark-pdf"),
+    ("Validação de Cadastro",    "clipboard-check"),
     ("e-Social XML",             "cloud-upload"),
     ("DIRF",                     "file-earmark-ruled"),
     ("GFIP/SEFIP",               "file-earmark-bar-graph"),
@@ -203,6 +204,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Agenda de Exames":         "SST / Compliance",
     # Obrigações Legais
     "Contrato PDF":             "Obrigações Legais",
+    "Validação de Cadastro":    "Obrigações Legais",
     "e-Social XML":             "Obrigações Legais",
     "DIRF":                     "Obrigações Legais",
     "GFIP/SEFIP":               "Obrigações Legais",

@@ -2,6 +2,9 @@
 
 ## 2026.27 (2026-07-02)
 ### Adicionado
+- **Validação de Cadastro pré-obrigações** (`utils/validacao_cadastro.py`): nova aba (primeiro item de Obrigações Legais) que aponta quais funcionários estão sem os campos obrigatórios (CPF, PIS/PASEP, CBO, nascimento, admissão, CTPS, categoria eSocial) para gerar AFD, RAIS, GFIP, eSocial, DIRF e CAGED. Mostra prontidão por obrigação (barra %), pendências por funcionário (tabela filtrável + export CSV) e sinaliza se os dados da empresa não estão configurados, com atalho para o Wizard. `avaliar_linha()` é função pura testável
+  - **Dados da empresa centralizados** (`utils/db_config.py`): `dados_empresa()` e `empresa_configurada()` — fonte única lida do `configuracoes` (gravado pelo Wizard)
+  - +9 testes (`tests/test_validacao_cadastro.py`)
 - **AFD — Arquivo-Fonte de Dados do ponto (Portaria 671/2021)** (`utils/afd.py`): nova aba em Obrigações Legais que exporta as marcações de ponto no leiaute legal do MTE (**versão 003, formato REP-A**). Reconstrói as batidas a partir dos registros consolidados por dia (`registros`) e das batidas individuais (`registros_app`); decompõe cada dia em entrada/almoço-ida/almoço-retorno/saída; gera NSR sequencial na exportação; CPF do empregado descriptografado via `decifrar_cpf`. Registros tipo 1 (cabeçalho), 2 (empregador), 5 (empregado), 3 (marcação) e 9 (trailer) com larguras de byte exatas do anexo; CRC-16/KERMIT nos tipos 1–5 (validado contra o exemplo oficial `"123456789"` → `2189`); codificação ISO-8859-1, terminador CR+LF; nome do arquivo `AFD{cnpj}REP_A.txt`
   - **AFD reconstituído** para conferência/fiscalização — não substitui um REP homologado quando legalmente exigido; funcionários sem CPF cadastrado são reportados e excluídos do arquivo
   - +10 testes (`tests/test_afd.py`)
