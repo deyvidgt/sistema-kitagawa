@@ -119,16 +119,20 @@ def buscar_web(query: str, max_results: int = 4) -> list[dict]:
     Busca na web via DuckDuckGo. Não requer API key.
 
     Retorna lista de dicts com 'title', 'href', 'body'.
-    Retorna lista vazia se duckduckgo-search não estiver instalado.
+    Retorna lista vazia se o pacote de busca não estiver instalado.
 
-    Instalar: pip install duckduckgo-search
+    Instalar: pip install ddgs
     """
     try:
-        from duckduckgo_search import DDGS
+        # ddgs é o novo nome do antigo duckduckgo-search; aceita ambos.
+        try:
+            from ddgs import DDGS
+        except ImportError:
+            from duckduckgo_search import DDGS
         with DDGS() as ddgs:
             return list(ddgs.text(query, max_results=max_results))
     except ImportError:
-        logger.debug("llm_local: duckduckgo-search não instalado — busca web indisponível.")
+        logger.debug("llm_local: ddgs/duckduckgo-search não instalado — busca web indisponível.")
     except Exception as e:
         logger.warning("llm_local.buscar_web: %s", e)
     return []

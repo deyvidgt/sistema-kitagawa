@@ -96,7 +96,8 @@ qrcode[pil]>=7.4.2
 python-barcode>=0.15.1
 
 # ── Busca web sem API key (chatbot RH — perguntas gerais) ────────────────────
-duckduckgo-search>=6.0
+# ddgs é o novo nome do antigo duckduckgo-search (renomeado em 2024/2025).
+ddgs>=9.0
 
 # ── Banco remoto Turso (libSQL) — Streamlit Cloud ────────────────────────────
 # Compatível com dialeto SQLite. Ativado quando TURSO_DATABASE_URL e
