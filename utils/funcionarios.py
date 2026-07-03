@@ -139,19 +139,14 @@ def aba_funcionarios():
         from ui_estilo import cabecalho_pagina, divisor_secao
     cabecalho_pagina("Gestão de Colaboradores KITAGAWA", icone="👥")
 
-    tab_gest, tab_cracha, tab_hist_at, tab_hist_sal = st.tabs([
+    tab_gest, tab_hist_at, tab_hist_sal = st.tabs([
         "👥 Cadastro e Gestão",
-        "🏷️ Crachá",
         "📜 Histórico de Atividades",
         "💰 Histórico Salarial",
     ])
 
     with tab_gest:
         _aba_gestao_funcionarios()
-
-    with tab_cracha:
-        from utils.cracha import aba_cracha
-        aba_cracha()
 
     with tab_hist_at:
         from utils.historico_atividades import aba_historico_atividades
