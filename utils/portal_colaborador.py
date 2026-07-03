@@ -152,8 +152,8 @@ def _painel_colaborador(nome: str) -> None:
             st.query_params.clear()
             st.rerun()
 
-    aba_hol, aba_esp, aba_sld, aba_sol = st.tabs(
-        ["📄 Holerite", "🕓 Espelho de ponto", "📊 Saldos", "📝 Solicitar"])
+    aba_hol, aba_esp, aba_sld, aba_sol, aba_dados = st.tabs(
+        ["📄 Holerite", "🕓 Espelho de ponto", "📊 Saldos", "📝 Solicitar", "👤 Meus Dados"])
 
     hoje = date.today()
     with aba_hol:
@@ -164,6 +164,8 @@ def _painel_colaborador(nome: str) -> None:
         _tab_saldos(nome)
     with aba_sol:
         _tab_solicitar(nome)
+    with aba_dados:
+        _tab_meus_dados(nome)
 
 
 def _seletor_competencia(prefixo: str, hoje: date):
@@ -254,6 +256,46 @@ def _tab_saldos(nome: str) -> None:
                      use_container_width=True, hide_index=True)
 
 
+def _tab_meus_dados(nome: str) -> None:
+    import streamlit as st
+    try:
+        try:
+            from abas.tab_holerite import _dados_cadastrais
+        except ImportError:
+            from tab_holerite import _dados_cadastrais
+        dados = _dados_cadastrais(nome) or {}
+    except Exception as e:
+        st.error(f"Não foi possível carregar seus dados. Motivo: {e}")
+        return
+
+    if not dados:
+        st.info("Cadastro não encontrado.")
+        return
+
+    st.caption("Dados do seu cadastro. Para correções, fale com o RH.")
+
+    def _cpf_mask(c) -> str:
+        d = "".join(ch for ch in str(c or "") if ch.isdigit())
+        return f"***.{d[3:6]}.***-**" if len(d) >= 6 else "—"
+
+    linhas = [
+        ("Nome",         dados.get("nome")),
+        ("CPF",          _cpf_mask(dados.get("cpf")) if dados.get("cpf") else None),
+        ("Cargo/Função", dados.get("funcao") or dados.get("cargo")),
+        ("Setor/Equipe", dados.get("setor") or dados.get("equipe")),
+        ("Admissão",     dados.get("data_admissao")),
+        ("Telefone",     dados.get("telefone")),
+        ("E-mail",       dados.get("email")),
+        ("Gestor",       dados.get("gestor_direto")),
+        ("Status",       dados.get("status")),
+    ]
+    pares = [(lbl, val) for lbl, val in linhas if val]
+    cols = st.columns(2)
+    for i, (lbl, val) in enumerate(pares):
+        with cols[i % 2]:
+            st.text_input(lbl, value=str(val), disabled=True, key=f"portal_dados_{i}")
+
+
 def _tab_solicitar(nome: str) -> None:
     import streamlit as st
     try:
@@ -269,8 +311,28 @@ def _tab_solicitar(nome: str) -> None:
         st.error(f"Solicitações indisponíveis: {e}")
         return
 
-    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta"],
+    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Documento"],
                         horizontal=True, key="portal_sol_tipo")
+
+    if tipo_lbl == "Documento":
+        _docs = [
+            "Declaração de vínculo empregatício",
+            "Comprovante de rendimentos",
+            "Declaração de horário de trabalho",
+            "Nada consta / Outros",
+        ]
+        doc = st.selectbox("Documento desejado", _docs, key="portal_sol_doc")
+        obs_doc = st.text_area("Observação", key="portal_sol_doc_obs", placeholder="Opcional")
+        if st.button("Solicitar documento", type="primary", key="portal_sol_doc_btn"):
+            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            dados = {"documento": doc, "motivo": obs_doc.strip(), "origem": "portal_colaborador"}
+            try:
+                criar_solicitacao("documento", nome, dados, gestor)
+                st.success("✅ Pedido de documento enviado! O RH irá providenciar.")
+            except Exception as e:
+                st.error(f"Não foi possível enviar. Motivo: {e}")
+        return
+
     c1, c2 = st.columns(2)
     with c1:
         d_ini = st.date_input("Data início", key="portal_sol_ini")

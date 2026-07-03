@@ -57,6 +57,7 @@ _TIPOS: dict[str, str] = {
     "hora_extra":   "⏰ Hora Extra",
     "abono_falta":  "📋 Abono de Falta",
     "troca_escala": "🔄 Troca de Escala",
+    "documento":    "📄 Documento",
 }
 
 _STATUS_LABEL: dict[str, str] = {
@@ -270,6 +271,10 @@ def _secao_pendentes(is_gestor: bool) -> None:
                     st.write(f"**De:** {dados.get('data_original')} → **Para:** {dados.get('data_nova')}")
                     if dados.get("substituto"):
                         st.write(f"**Substituto:** {dados['substituto']}")
+                elif row["tipo"] == "documento":
+                    st.write(f"**Documento:** {dados.get('documento', '—')}")
+                    if dados.get("motivo"):
+                        st.write(f"**Observação:** {dados['motivo']}")
                 if dados.get("observacao_solicitante"):
                     st.caption(f"💬 {dados['observacao_solicitante']}")
 
