@@ -105,6 +105,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("CNAB Retorno",             "bank"),
     ("RAIS",                     "file-earmark-text"),
     ("AFD Ponto (671/2021)",     "clock-history"),
+    ("AEJ Jornada (671/2021)",   "calendar-week"),
     ("EFD-Reinf",                "file-earmark-binary"),
     ("Cotas Sociais",            "universal-access"),
     # ── Financeiro Estratégico ───────────────────────────────────────────────
@@ -212,6 +213,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "CNAB Retorno":             "Obrigações Legais",
     "RAIS":                     "Obrigações Legais",
     "AFD Ponto (671/2021)":     "Obrigações Legais",
+    "AEJ Jornada (671/2021)":   "Obrigações Legais",
     "EFD-Reinf":                "Obrigações Legais",
     "Cotas Sociais":            "Obrigações Legais",
     "Benefícios VT/VA":         "Folha & Cálculos",
