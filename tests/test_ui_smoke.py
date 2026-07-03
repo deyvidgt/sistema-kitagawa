@@ -9,8 +9,7 @@ Cobre 21 módulos sem cobertura prévia:
   • dashboard_avancado, home, importar_horarios, registro, relatorios_extra
   • sincronizar_funcionarios_ponto, tab_decimo_13, tab_descontos
   • tab_ferias_prop, tab_holerite, tab_provisoes, tab_rescisao
-  • integracao_ocr_kitagawa (classes puras), ocr_ponto_melhorado (idem)
-  • interface_ocr_ponto (idem)
+  • ocr_ponto_melhorado (classes puras)
 
 Estratégia:
   - Funções puras (sem DB/Streamlit): testes completos de contrato
@@ -518,51 +517,9 @@ class TestSincronizarFuncionariosPonto:
 @pytest.mark.smoke
 class TestOcrSmoke:
 
-    def test_integracao_ocr_importa_ou_skip(self):
-        try:
-            import utils.integracao_ocr_kitagawa as m
-            assert m is not None
-        except ImportError:
-            pytest.skip("integracao_ocr_kitagawa não disponível")
-
     def test_ocr_ponto_melhorado_importa_ou_skip(self):
         try:
             import utils.ocr_ponto_melhorado as m
             assert m is not None
         except ImportError:
             pytest.skip("ocr_ponto_melhorado não disponível")
-
-    def test_interface_ocr_ponto_importa_ou_skip(self):
-        """interface_ocr_ponto usa tkinter — instalado mock completo para CI headless."""
-        import sys, types
-
-        _TK_SUBS = [
-            "tkinter", "tkinter.ttk", "tkinter.filedialog", "tkinter.messagebox",
-            "tkinter.font", "tkinter.scrolledtext", "tkinter.simpledialog",
-            "tkinter.colorchooser",
-        ]
-        _TK_ATTRS = [
-            "Tk","Frame","Label","Button","Entry","Text","Canvas","StringVar",
-            "IntVar","BooleanVar","DoubleVar","Scrollbar","Listbox","Menu",
-            "Menubutton","ScrolledText","askopenfilename","asksaveasfilename",
-            "showinfo","showerror","showwarning","askyesno",
-            "TOP","BOTTOM","LEFT","RIGHT","BOTH","X","Y","END",
-            "NORMAL","DISABLED","WORD","FLAT","GROOVE","SUNKEN",
-            "RAISED","RIDGE","SOLID","INSERT","SEL",
-            "W","E","N","S","NW","NE","SW","SE","CENTER",
-        ]
-        for mod_name in _TK_SUBS:
-            if mod_name not in sys.modules:
-                mock = types.ModuleType(mod_name)
-                for attr in _TK_ATTRS:
-                    setattr(mock, attr, type(attr, (), {
-                        "__init__": lambda s, *a, **k: None,
-                        "__call__": lambda s, *a, **k: None,
-                    }))
-                sys.modules[mod_name] = mock
-
-        try:
-            import utils.interface_ocr_ponto as m
-            assert m is not None
-        except ImportError as e:
-            pytest.skip(f"interface_ocr_ponto não disponível: {e}")

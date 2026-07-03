@@ -10,6 +10,9 @@
   - **AFD reconstituído** para conferência/fiscalização — não substitui um REP homologado quando legalmente exigido; funcionários sem CPF cadastrado são reportados e excluídos do arquivo
   - +10 testes (`tests/test_afd.py`)
 
+### Removido
+- **Código morto de OCR** (auditoria de módulos): removidos `utils/integracao_ocr_kitagawa.py` (versão legada com `extrair_dados()` stub e retorno simulado) e `utils/interface_ocr_ponto.py` (UI tkinter com chamadas comentadas), ambos não roteados; e as funções mortas `processar_pasta_folhas()` e `processar_foto_ponto()` em `app.py` (nunca chamadas; a primeira referenciava função não importada). Import órfão `OCRConfig` removido de `app.py`; smoke tests dos módulos deletados removidos de `tests/test_ui_smoke.py`. O motor em uso (`ocr_ponto_melhorado.py`) permanece intacto
+
 ---
 
 ## 2026.26 (2026-06-30)

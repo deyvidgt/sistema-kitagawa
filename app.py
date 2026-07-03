@@ -251,7 +251,7 @@ except ImportError:
 from utils.cache import get_funcionarios_cached, invalidar   # noqa: E402
 
 from utils.calculos import JORNADA_PADRAO  # noqa: E402  (após sys.path configurado)
-from config import Config, OCRConfig
+from config import Config
 
 # Inicializa diretórios e logging uma única vez por processo
 Config.initialize()
@@ -316,53 +316,11 @@ if "backup_realizado" not in st.session_state:
         logger.error("Erro crítico ao inicializar sistema de backup: %s", e)
 
 
-def processar_pasta_folhas(pasta: Union[str, Path], funcionario: str = "Maria Santos"):
-    """Processa imagens em lote de uma pasta — não é executado automaticamente.
-
-    Suporta todos os formatos definidos em OCRConfig.IMAGEM_TIPOS_ACEITOS
-    (.png, .jpg, .jpeg) em qualquer capitalização. Os arquivos são ordenados
-    pelo nome para garantir processamento determinístico.
-    """
-    pasta_path = Path(pasta)
-    resultados = []
-
-    # Coleta caminhos únicos para todos os formatos aceitos (case-insensitive)
-    _exts_aceitas = {e.lower() for e in OCRConfig.IMAGEM_TIPOS_ACEITOS}
-    imagens = sorted(
-        p for p in pasta_path.iterdir()
-        if p.is_file() and p.suffix.lower() in _exts_aceitas
-    )
-
-    if not imagens:
-        logger.warning(
-            "Nenhuma imagem encontrada em '%s'. Formatos aceitos: %s",
-            pasta_path, list(_exts_aceitas),
-        )
-
-    for imagem in imagens:
-        logger.info("Processando: %s", imagem.name)
-        resultado = processar_folha_ponto(image_path=str(imagem), nome_funcionario=funcionario)
-        logger.info("  Salvos: %d", resultado.get("registros_salvos", 0))
-        resultados.append({"arquivo": imagem.name, "resultado": resultado})
-
-    return resultados
-
-
 # --- INICIALIZAÇÃO DE ESTADOS ---
 if "conf_limpar_f" not in st.session_state:
     st.session_state.conf_limpar_f = False
 if "conf_limpar_p" not in st.session_state:
     st.session_state.conf_limpar_p = False
-
-def processar_foto_ponto(imagem_upload, debug=False):
-    from utils.ocr_ponto_melhorado import OCRProcessor  # lazy — evita falha de import se Tesseract ausente
-    # ✅ FIX: try/finally garante liberação de recursos mesmo em exceção
-    ocr = OCRProcessor()
-    try:
-        preprocessed = ocr.preprocess_image(imagem_upload, debug=debug)
-        return ocr.extract_text(preprocessed)
-    finally:
-        del ocr
 
 
 def preparar_download_db():
