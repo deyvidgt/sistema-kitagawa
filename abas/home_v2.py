@@ -436,7 +436,9 @@ def _mini_aniversarios() -> None:
         st.caption("Nenhum aniversário este mês.")
         return
 
-    st.caption(f"{len(lista)} aniversariante(s) em {hoje.strftime('%B')}")
+    _MESES_PT = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+                 "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+    st.caption(f"{len(lista)} aniversariante(s) em {_MESES_PT[hoje.month]}")
 
     hoje_l  = [p for p in lista if p["hoje"]]
     prox_l  = [p for p in lista if not p["hoje"] and p["dia"] >= hoje.day]

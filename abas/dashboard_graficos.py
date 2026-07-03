@@ -7,13 +7,13 @@ from typing import Optional
 
 try:
     from utils.db import get_connection
-    from utils.formatadores import formatar_moeda, MESES_PT
+    from utils.formatadores import formatar_moeda, MESES_PT, DIAS_SEMANA_PT
     from utils.calculos import JORNADA_MENSAL
     from utils.download_utils import plotly_chart as _plotly_chart
     from utils.constantes_trabalhistas import FGTS_ALIQUOTA
 except ImportError:
     from db import get_connection
-    from formatadores import formatar_moeda, MESES_PT
+    from formatadores import formatar_moeda, MESES_PT, DIAS_SEMANA_PT
     FGTS_ALIQUOTA = 0.08
     from calculos import JORNADA_MENSAL
     from download_utils import plotly_chart as _plotly_chart
@@ -152,7 +152,8 @@ def _kpis_dia(df_f: pd.DataFrame, df_esc: pd.DataFrame) -> None:
     delta_trab = trabalhando_hoje - trabalhando_ontem
 
     nome_dia = MESES_PT[hoje.month - 1]
-    st.caption(f"📅 {hoje.strftime('%A').capitalize()}, {hoje.day} de {nome_dia} de {hoje.year}")
+    dia_semana = DIAS_SEMANA_PT[hoje.weekday()]
+    st.caption(f"📅 {dia_semana}, {hoje.day} de {nome_dia} de {hoje.year}")
 
     c1, c2, c3, c4, c5, c6 = st.columns(6)
     c1.metric("👷 Colaboradores ativos", n_ativos)

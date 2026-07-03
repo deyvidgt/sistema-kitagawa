@@ -36,6 +36,10 @@ import streamlit as st
 
 from utils.db import get_connection
 try:
+    from utils.formatadores import MESES_PT as _MESES_PT
+except ImportError:
+    from formatadores import MESES_PT as _MESES_PT
+try:
     from utils.calculos_trabalhistas import calcular_inss as _calcular_inss, calcular_irrf as _calcular_irrf
 except ImportError:
     def _calcular_inss(s): return s * 0.09
@@ -362,7 +366,7 @@ def _montar_contexto(nome: str, nivel: str = "funcionario",
         },
         "escala_semana_atual": escala,
         "ponto_mes_atual": {
-            "mes": date.today().strftime("%B/%Y"),
+            "mes": f"{_MESES_PT[date.today().month - 1]}/{date.today().year}",
             "dias_registrados": total_dias,
             "total_horas": total_horas,
         },
@@ -486,7 +490,7 @@ def _resposta_regra(intencao: str, nome: str, nivel: str = "funcionario") -> str
 
     if intencao == "ponto":
         df = _ponto_mes(nome)
-        hoje_mes = hoje.strftime("%B/%Y")
+        hoje_mes = f"{_MESES_PT[hoje.month - 1]}/{hoje.year}"
         if df.empty:
             return f"Não encontrei registros de ponto para **{hoje_mes}** ainda."
         total_h = round(df["total_horas"].sum(), 2)
