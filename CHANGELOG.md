@@ -1,5 +1,13 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.27 (2026-07-02)
+### Adicionado
+- **AFD — Arquivo-Fonte de Dados do ponto (Portaria 671/2021)** (`utils/afd.py`): nova aba em Obrigações Legais que exporta as marcações de ponto no leiaute legal do MTE (**versão 003, formato REP-A**). Reconstrói as batidas a partir dos registros consolidados por dia (`registros`) e das batidas individuais (`registros_app`); decompõe cada dia em entrada/almoço-ida/almoço-retorno/saída; gera NSR sequencial na exportação; CPF do empregado descriptografado via `decifrar_cpf`. Registros tipo 1 (cabeçalho), 2 (empregador), 5 (empregado), 3 (marcação) e 9 (trailer) com larguras de byte exatas do anexo; CRC-16/KERMIT nos tipos 1–5 (validado contra o exemplo oficial `"123456789"` → `2189`); codificação ISO-8859-1, terminador CR+LF; nome do arquivo `AFD{cnpj}REP_A.txt`
+  - **AFD reconstituído** para conferência/fiscalização — não substitui um REP homologado quando legalmente exigido; funcionários sem CPF cadastrado são reportados e excluídos do arquivo
+  - +10 testes (`tests/test_afd.py`)
+
+---
+
 ## 2026.26 (2026-06-30)
 ### Técnico
 - **Split de 5 módulos grandes** (facade pattern — mesmo padrão de `banco_horas`, `cursos_nr`, `ocorrencias`): arquivos >900 linhas que misturavam lógica de banco com camada Streamlit foram divididos em pares lógica + UI:

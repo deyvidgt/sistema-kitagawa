@@ -1643,6 +1643,7 @@ def main():
         "DDS":                     _lazy("dds",           "aba_dds"),
         "Transporte Rural":        _lazy("transporte_nr31", "aba_transporte_nr31"),
         "RAIS":                    _lazy("rais",           "aba_rais"),
+        "AFD Ponto (671/2021)":    _lazy("afd",            "aba_afd"),
         "CNAB Retorno":            _lazy("cnab_retorno",   "aba_cnab_retorno"),
         "EFD-Reinf":               _lazy("efd_reinf",      "aba_efd_reinf"),
         "Pesquisa de Clima":       _lazy("pesquisa_clima", "aba_pesquisa_clima"),
