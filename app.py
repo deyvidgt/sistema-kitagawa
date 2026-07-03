@@ -174,7 +174,32 @@ def aba_compliance():
 def importar_da_planilha(*a, **kw):
     from utils.importar import importar_da_planilha as _fn
     return _fn(*a, **kw)
-from utils.auth import exigir_login, logout, nivel_acesso, usuario_logado, pode_acessar_aba  # noqa: E402
+def _importar_auth():  # noqa: E402
+    """Import resiliente de utils.auth.
+
+    Na Streamlit Cloud, o cold start às vezes levanta KeyError('utils.auth')
+    em importlib._load_unlocked — o módulo é removido do sys.modules a meio do
+    import (reentrância). Limpar o estado parcial de auth + auth_ui + auth_core
+    e re-tentar resolve, pois na 2ª passada os módulos já estão carregados.
+    """
+    import importlib
+    import sys as _sys
+    ultimo = None
+    for _ in range(3):
+        try:
+            return importlib.import_module("utils.auth")
+        except (ImportError, KeyError) as _e:
+            ultimo = _e
+            for _m in ("utils.auth", "utils.auth_ui", "utils.auth_core"):
+                _sys.modules.pop(_m, None)
+    raise ultimo
+
+_auth = _importar_auth()
+exigir_login    = _auth.exigir_login
+logout          = _auth.logout
+nivel_acesso    = _auth.nivel_acesso
+usuario_logado  = _auth.usuario_logado
+pode_acessar_aba = _auth.pode_acessar_aba
 
 # Backup automático diário às 02:00 — thread daemon, 1× por processo
 try:
