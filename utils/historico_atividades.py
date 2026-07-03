@@ -303,6 +303,13 @@ def _gerar_pdf_timeline(nome: str, eventos: list[dict]) -> bytes:
     pdf = FPDF()
     pdf.add_page()
     pdf.set_auto_page_break(auto=True, margin=15)
+
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf)
+
     # Remove caracteres não-latin1 das strings antes de passar ao FPDF
     def _safe(s: str) -> str:
         return s.encode("latin-1", errors="replace").decode("latin-1")

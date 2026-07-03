@@ -162,6 +162,12 @@ def gerar_pdf_relatorio(df: pd.DataFrame, nome_funcionario: str) -> bytes:
     pdf = FPDF()
     pdf.add_page()
 
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf)
+
     # Cabeçalho
     pdf.set_font("Arial", "B", 16)
     pdf.cell(190, 10, "KITAGAWA V2 - ESPELHO DE PONTO", ln=True, align="C")

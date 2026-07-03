@@ -91,6 +91,12 @@ def gerar_pdf_gfip(df: pd.DataFrame, mes: int, ano: int,
     pdf.add_page()
     pdf.set_margins(15, 15, 15)
 
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf)
+
     pdf.set_font("Helvetica", "B", 13)
     pdf.cell(0, 8, "GFIP - Guia de Recolhimento do FGTS", align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)

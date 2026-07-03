@@ -574,6 +574,11 @@ def exportar_pdf(
         def header(self):
             self.set_fill_color(27, 58, 107)
             self.rect(0, 0, 210, 18, "F")
+            try:
+                from utils.pdf_base import inserir_logo as _inserir_logo
+            except ImportError:
+                from pdf_base import inserir_logo as _inserir_logo
+            _inserir_logo(self, x=6, y=3, w=12)
             self.set_font("Helvetica", "B", 12)
             self.set_text_color(255, 255, 255)
             self.set_y(4)

@@ -410,6 +410,11 @@ def _exportar_pdf(df_resumo: pd.DataFrame, meses: int = 3) -> bytes:
     # ── Cabeçalho ────────────────────────────────────────────
     pdf.set_fill_color(27, 58, 107)   # azul escuro
     pdf.rect(0, 0, 210, 28, "F")
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf, x=186, y=6, w=16)
     pdf.set_font("Helvetica", "B", 16)
     pdf.set_text_color(255, 255, 255)
     pdf.set_xy(10, 8)

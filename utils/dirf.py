@@ -135,6 +135,12 @@ def gerar_pdf_informe(
     pdf.add_page()
     pdf.set_margins(20, 20, 20)
 
+    try:
+        from utils.pdf_base import inserir_logo as _inserir_logo
+    except ImportError:
+        from pdf_base import inserir_logo as _inserir_logo
+    _inserir_logo(pdf)
+
     pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 8, "INFORME DE RENDIMENTOS", align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 11)

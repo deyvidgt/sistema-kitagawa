@@ -46,6 +46,11 @@ class _RelatorioExecutivoPDF(_FPDF_BASE):
         self.set_fill_color(25, 55, 109)
         self.set_text_color(255, 255, 255)
         self.cell(0, 12, f"  Relatorio Executivo - {self._empresa}", fill=True, ln=True)
+        try:
+            from utils.pdf_base import inserir_logo as _inserir_logo
+        except ImportError:
+            from pdf_base import inserir_logo as _inserir_logo
+        _inserir_logo(self, x=188, y=6, w=14)
         self.set_text_color(0, 0, 0)
         self.set_font("Helvetica", "", 9)
         self.cell(0, 6,
