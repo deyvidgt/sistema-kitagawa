@@ -4,7 +4,7 @@ configuracoes.py — Aba de Configurações do Sistema Kitagawa
 ============================================================
 Reorganizado em 5 grupos temáticos via st.tabs():
 
-  👤 Usuários     — usuários, senha, TTL de sessão
+  🔐 Sessão & Segurança — recuperação de emergência, TTL de sessão
   🎨 Aparência    — tema, menu, janela
   ⚖️  Legais       — INSS, salário mínimo, recálculo em lote
   💾 Banco        — backup, exportar, restaurar, importar, templates
@@ -82,13 +82,12 @@ def _divisor() -> None:
 # TAB 1 — USUÁRIOS & SEGURANÇA
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def _tab_usuarios() -> None:
-    # ── Gerenciamento de usuários movido para a aba "Usuários & Permissões" ───
-    st.info(
-        "👤 O gerenciamento de usuários e as permissões por módulo agora ficam na "
-        "aba **Usuários & Permissões** (menu principal)."
+def _tab_seguranca() -> None:
+    st.caption(
+        "🔒 O cadastro de usuários e as permissões por módulo ficam na aba "
+        "**Usuários & Permissões** (menu principal). Aqui ficam apenas a "
+        "recuperação de emergência e o tempo de sessão."
     )
-
     _divisor()
 
     # ── Reset de emergência (somente gestores) ────────────────────────────────
@@ -848,7 +847,7 @@ def aba_configuracoes() -> None:
     _aplicar_tema_css()
 
     tab_usr, tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_ia, tab_fav, tab_sobre = st.tabs([
-        "👤 Usuários",
+        "🔐 Sessão & Segurança",
         "🎨 Aparência",
         "⚖️ Legais",
         "💾 Banco de Dados",
@@ -860,7 +859,7 @@ def aba_configuracoes() -> None:
     ])
 
     with tab_usr:
-        _tab_usuarios()
+        _tab_seguranca()
 
     with tab_ap:
         _tab_aparencia()
