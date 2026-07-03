@@ -2,6 +2,7 @@
 
 ## 2026.27 (2026-07-02)
 ### Adicionado
+- **OCR de folha de ponto por foto — ligado à UI** (`abas/registro_importacao.py`): o motor de OCR (`utils/ocr_ponto_melhorado.py`, easyocr) já existia e estava completo, mas nenhum entrypoint estava conectado a um botão alcançável — o feature ficava morto. Nova seção `_secao_ocr_foto()` em Registrar Ponto: seleciona o funcionário, faz upload de uma ou mais fotos, grava cada imagem em arquivo temporário, chama `processar_folha_ponto()`, agrega totais (lidos/salvos/duplicados) e invalida o cache. Mensagem amigável quando `easyocr` não está instalado. +4 testes (`tests/test_ocr_foto_wiring.py`)
 - **Validação de Cadastro pré-obrigações** (`utils/validacao_cadastro.py`): nova aba (primeiro item de Obrigações Legais) que aponta quais funcionários estão sem os campos obrigatórios (CPF, PIS/PASEP, CBO, nascimento, admissão, CTPS, categoria eSocial) para gerar AFD, RAIS, GFIP, eSocial, DIRF e CAGED. Mostra prontidão por obrigação (barra %), pendências por funcionário (tabela filtrável + export CSV) e sinaliza se os dados da empresa não estão configurados, com atalho para o Wizard. `avaliar_linha()` é função pura testável
   - **Dados da empresa centralizados** (`utils/db_config.py`): `dados_empresa()` e `empresa_configurada()` — fonte única lida do `configuracoes` (gravado pelo Wizard)
   - +9 testes (`tests/test_validacao_cadastro.py`)

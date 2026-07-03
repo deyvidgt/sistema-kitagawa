@@ -97,6 +97,91 @@ def _validar_linha(row: pd.Series, idx: int, nomes_validos: set) -> list[str]:
 
 # ── Interface Streamlit ───────────────────────────────────────────────────────
 
+def _secao_ocr_foto() -> None:
+    """Seção de importação de ponto por FOTO da folha de papel (OCR).
+
+    Liga a UI ao motor real em ``utils/ocr_ponto_melhorado.py``. O motor lê os
+    horários da imagem, salva os registros do funcionário e retorna um resumo.
+    """
+    st.subheader("📷 Importação por Foto (OCR)")
+    st.caption(
+        "Envie a foto de uma folha de ponto de papel. O sistema lê os horários "
+        "automaticamente e cria os registros do funcionário selecionado."
+    )
+
+    try:
+        from utils.cache import listar_nomes_funcionarios_ativos
+    except ImportError:
+        from cache import listar_nomes_funcionarios_ativos
+
+    nomes = list(listar_nomes_funcionarios_ativos())
+    if not nomes:
+        st.info("Cadastre funcionários ativos para usar o OCR por foto.")
+        return
+
+    funcionario = st.selectbox("Funcionário da folha", nomes, key="ocr_foto_func")
+    fotos = st.file_uploader(
+        "📎 Foto(s) da folha de ponto",
+        type=["png", "jpg", "jpeg", "webp", "bmp"],
+        accept_multiple_files=True,
+        key="ocr_foto_files",
+    )
+    if not fotos:
+        return
+
+    if not st.button("🔎 Ler foto(s) e importar", type="primary",
+                     use_container_width=True, key="ocr_foto_btn"):
+        return
+
+    try:
+        from utils.ocr_ponto_melhorado import processar_folha_ponto
+    except ImportError:
+        from ocr_ponto_melhorado import processar_folha_ponto
+
+    import os
+    import tempfile
+
+    total_salvos = total_extraidos = total_dup = 0
+    for foto in fotos:
+        with st.spinner(f"Lendo {foto.name}…"):
+            sufixo = os.path.splitext(foto.name)[1] or ".png"
+            with tempfile.NamedTemporaryFile(delete=False, suffix=sufixo) as tmp:
+                tmp.write(foto.getbuffer())
+                tmp_path = tmp.name
+            try:
+                res = processar_folha_ponto(image_path=tmp_path,
+                                            nome_funcionario=funcionario)
+            finally:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+
+        if res.get("sucesso"):
+            st.success(f"✅ {foto.name}: {res.get('registros_salvos', 0)} salvo(s), "
+                       f"{res.get('registros_duplicados', 0)} duplicado(s).")
+        else:
+            msg = res.get("mensagem", "falha na leitura")
+            if "easyocr" in msg.lower() or "torch" in msg.lower():
+                msg = ("motor de OCR indisponível — dependência `easyocr` não "
+                       "instalada neste ambiente.")
+            st.warning(f"⚠️ {foto.name}: {msg}")
+
+        total_salvos += res.get("registros_salvos", 0)
+        total_extraidos += res.get("registros_extraidos", 0)
+        total_dup += res.get("registros_duplicados", 0)
+
+    if total_salvos:
+        try:
+            from utils.cache import invalidar
+            invalidar()
+        except Exception:
+            pass
+
+    st.info(f"📊 Total: {total_extraidos} horário(s) lido(s), "
+            f"{total_salvos} salvo(s), {total_dup} duplicado(s).")
+
+
 def _secao_importacao_massa() -> None:
     """Seção completa de importação em massa de ponto por planilha."""
     st.subheader("📊 Importação em Massa por Planilha")

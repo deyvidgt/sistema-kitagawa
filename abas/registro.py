@@ -533,9 +533,11 @@ def _aba_registro_manual() -> None:
             st.subheader("📸 Importação por Foto ou Planilha - OCR Inteligente")
             try:
                 try:
-                    from abas.registro_importacao import _secao_importacao_massa
+                    from abas.registro_importacao import _secao_ocr_foto, _secao_importacao_massa
                 except ImportError:
-                    from registro_importacao import _secao_importacao_massa
+                    from registro_importacao import _secao_ocr_foto, _secao_importacao_massa
+                _secao_ocr_foto()
+                st.divider()
                 _secao_importacao_massa()
             except Exception as _e_imp:
                 logger.exception("Erro ao carregar seção de importação em massa")
