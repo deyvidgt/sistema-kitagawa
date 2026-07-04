@@ -478,7 +478,7 @@ def _linha_dobra(pdf, y: float) -> None:
     pdf.set_font("Helvetica", "", 5)
     pdf.set_text_color(120, 120, 120)
     pdf.set_xy(x - 8, y - 7)
-    pdf.cell(16, 4, "< DOBRAR >", align="C")
+    pdf.cell(16, 4, "< CORTAR >", align="C")
 
 
 def _marca_corte_par(pdf, y: float) -> None:
@@ -494,6 +494,27 @@ def _marca_corte_par(pdf, y: float) -> None:
         pdf.dashed_line(xx, y + _H + 1, xx, y + _H + 5, 1.5, 1.5)
 
 
+
+
+def _nome_em_linhas(nome: str) -> list:
+    """1 linha se o nome tem <=2 palavras; senão parte em 2 linhas balanceadas."""
+    partes = nome.upper().split()
+    if len(partes) <= 2:
+        return [" ".join(partes)]
+    meio = len(partes) // 2
+    return [" ".join(partes[:meio]), " ".join(partes[meio:])]
+
+
+def _fit_size(pdf, linhas: list, max_w: float, style: str,
+              size_ini: float, size_min: float) -> float:
+    """Maior corpo de fonte (<=size_ini) em que TODAS as linhas cabem em max_w."""
+    s = size_ini
+    while s > size_min:
+        pdf.set_font("Helvetica", style, s)
+        if all(pdf.get_string_width(_safe(l)) <= max_w for l in linhas):
+            return s
+        s -= 0.25
+    return size_min
 
 
 def _desenhar_frente_lote(pdf, x: float, y: float, nome: str, cargo: str,
@@ -531,14 +552,15 @@ def _desenhar_frente_lote(pdf, x: float, y: float, nome: str, cargo: str,
         pdf.set_fill_color(*_CINZA_BG); pdf.rect(FX, FY, 22, 26, "FD")
         pdf.set_fill_color(180,185,195)
         pdf.ellipse(FX+7, FY+3.5, 8, 8, "F"); pdf.rect(FX+4, FY+12, 14, 10, "F")
-    pdf.set_text_color(*cor_fundo); pdf.set_font("Helvetica","B",7)
-    partes = nome.upper().split()
-    if len(partes) <= 2:
-        pdf.set_xy(x+1, y+52); pdf.cell(W-2, 4, _safe(" ".join(partes)), align="C"); yc = y+57
+    pdf.set_text_color(*cor_fundo)
+    lnome = _nome_em_linhas(nome)
+    snome = _fit_size(pdf, lnome, W-2, "B", 7.0, 4.0)  # encolhe até caber nomes grandes
+    pdf.set_font("Helvetica","B",snome)
+    if len(lnome) == 1:
+        pdf.set_xy(x+1, y+52); pdf.cell(W-2, 4, _safe(lnome[0]), align="C"); yc = y+57
     else:
-        meio = len(partes)//2
-        pdf.set_xy(x+1, y+51); pdf.cell(W-2, 3.5, _safe(" ".join(partes[:meio])), align="C")
-        pdf.set_xy(x+1, y+54.5); pdf.cell(W-2, 3.5, _safe(" ".join(partes[meio:])), align="C"); yc = y+59
+        pdf.set_xy(x+1, y+51); pdf.cell(W-2, 3.5, _safe(lnome[0]), align="C")
+        pdf.set_xy(x+1, y+54.5); pdf.cell(W-2, 3.5, _safe(lnome[1]), align="C"); yc = y+59
     pdf.set_fill_color(*_VERDE); pdf.set_text_color(30,30,30)
     pdf.set_font("Helvetica","B",5.5); pdf.rect(x+2, yc, W-4, 5, "F")
     pdf.set_xy(x+2, yc); pdf.cell(W-4, 5, _safe(cargo[:26].upper()), align="C")
@@ -596,7 +618,22 @@ def _desenhar_verso_lote(pdf, x: float, y: float, nome: str, matricula: str,
         pdf.set_xy(x+3, y_ref+3.2); pdf.cell(W-6, h, _safe(valor or "--"), align="C")
         return y_ref + 3.2 + h + 2
 
-    Y = _cv("Nome", nome.upper(), Y, h=9)
+    # Nome — encolhe e quebra em 2 linhas para caber nomes grandes na caixa
+    _lnome = _nome_em_linhas(nome)
+    _snome = _fit_size(pdf, _lnome, W-8, "B", 7.0, 4.0)
+    pdf.set_font("Helvetica","",5); pdf.set_text_color(*_CINZA_TX)
+    pdf.set_xy(x+3, Y); pdf.cell(W-6, 3.5, "Nome", align="L")
+    pdf.set_draw_color(*_CINZA_LN); pdf.set_line_width(0.25)
+    pdf.rect(x+3, Y+3.2, W-6, 9, "D")
+    pdf.set_font("Helvetica","B",_snome); pdf.set_text_color(20,20,20)
+    if len(_lnome) == 1:
+        pdf.set_xy(x+3, Y+3.2); pdf.cell(W-6, 9, _safe(_lnome[0]), align="C")
+    else:
+        _lh = _snome * 0.45
+        _y0 = Y + 3.2 + (9 - 2*_lh) / 2
+        pdf.set_xy(x+3, _y0);      pdf.cell(W-6, _lh, _safe(_lnome[0]), align="C")
+        pdf.set_xy(x+3, _y0+_lh);  pdf.cell(W-6, _lh, _safe(_lnome[1]), align="C")
+    Y = Y + 3.2 + 9 + 2
     Y = _cv("RG", rg or "--", Y)
     Y = _cv("CPF", _mascarar_cpf(cpf) if cpf else "--", Y)
     if nasc: Y = _cv("Data de Nascimento", _fmt_data_br(nasc), Y)
@@ -671,10 +708,7 @@ def _par_cracha(pdf, y: float, row) -> None:
         incluir_qr=incl_qr, mostrar_equipe=mostrar_eq,
     )
 
-    # Verso espelhado horizontalmente (CTM mirror ao redor do centro do verso)
-    cx_pt = (x_v + _W / 2.0) * 2.8346
-    pdf._out("q")
-    pdf._out(f"-1.0 0 0 1.0 {2.0 * cx_pt:.4f} 0 cm")
+    # Verso na orientação normal — montagem sem dobra (corta e cola as costas)
     _desenhar_verso_lote(
         pdf, x_v, y,
         nome=nome, matricula=mat, empresa=empresa,
@@ -682,7 +716,6 @@ def _par_cracha(pdf, y: float, row) -> None:
         cor_fundo=cor, incluir_barcode=barcode,
         cnpj_empresa=cnpj, validade=val,
     )
-    pdf._out("Q")
 
     _linha_dobra(pdf, y)
     _marca_corte_par(pdf, y)
