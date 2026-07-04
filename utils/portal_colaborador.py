@@ -36,6 +36,18 @@ try:
 except ImportError:
     from qrponto import _chave_secreta
 
+try:
+    from utils.formatadores import formatar_data
+    from utils.cpf_cripto import decifrar_cpf
+except ImportError:
+    from formatadores import formatar_data
+    from cpf_cripto import decifrar_cpf
+
+
+def _fmt_data(v) -> str:
+    """Data no padrão dd-mm-aaaa para exibição no portal."""
+    return formatar_data(v, "%d-%m-%Y")
+
 
 # ── Token pessoal (estável, sem estado no banco) ─────────────────────────────
 
@@ -135,20 +147,33 @@ def _ferias_do_funcionario(nome: str) -> pd.DataFrame:
 
 
 def _competencias_disponiveis(nome: str) -> list[str]:
-    """Competências (``AAAA-MM``) com registros de ponto do funcionário, até o mês
-    atual, mais recentes primeiro. Base da aba Holerite — nada de meses futuros."""
+    """Competências (``AAAA-MM``) trabalhadas pelo funcionário, até o mês atual,
+    mais recentes primeiro. Base da aba Holerite — nada de meses futuros.
+
+    Une duas fontes: meses com registro de ponto (``registros``) e meses com
+    folha processada (``folha_mensal``), para que meses anteriores sem ponto
+    batido mas com salário lançado também gerem holerite."""
     limite = date.today().strftime("%Y-%m")
+    comps: set[str] = set()
     try:
         with get_connection() as conn:
-            rows = conn.execute(
-                "SELECT DISTINCT substr(data,1,7) AS comp FROM registros "
-                "WHERE nome=? AND substr(data,1,7) <= ? "
-                "ORDER BY comp DESC",
+            for (c,) in conn.execute(
+                "SELECT DISTINCT substr(data,1,7) FROM registros "
+                "WHERE nome=? AND substr(data,1,7) <= ?",
                 (nome, limite),
-            ).fetchall()
-        return [r[0] for r in rows if r[0]]
+            ).fetchall():
+                if c:
+                    comps.add(c)
+            for (c,) in conn.execute(
+                "SELECT DISTINCT printf('%04d-%02d', ano, mes) AS comp "
+                "FROM folha_mensal WHERE funcionario=? AND comp <= ?",
+                (nome, limite),
+            ).fetchall():
+                if c:
+                    comps.add(c)
     except Exception:
-        return []
+        pass
+    return sorted(comps, reverse=True)
 
 
 def _escala_do_mes(nome: str, ano: int, mes: int) -> dict[int, str]:
@@ -377,11 +402,16 @@ def _destaque_comunicado() -> None:
     st.warning(f"📢 **{r['titulo']}** — {r['mensagem']}")
 
 
+_MESES_PT = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+             "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+
+
 def _seletor_competencia(prefixo: str, hoje: date):
     import streamlit as st
     c1, c2 = st.columns(2)
     with c1:
         mes = int(st.selectbox("Mês", list(range(1, 13)), index=hoje.month - 1,
+                               format_func=lambda m: _MESES_PT[m - 1],
                                key=f"{prefixo}_mes"))
     with c2:
         ano = int(st.number_input("Ano", value=hoje.year, min_value=2015,
@@ -452,6 +482,9 @@ def _tab_espelho(nome: str, hoje: date) -> None:
         st.info("Nenhum registro de ponto neste mês.")
         return
 
+    if "data" in df.columns:
+        df = df.copy()
+        df["data"] = df["data"].map(_fmt_data)
     cols = [c for c in ["data", "entrada", "almoco_ida", "almoco_retorno",
                         "saida", "total_horas"] if c in df.columns]
     st.dataframe(df[cols] if cols else df, use_container_width=True, hide_index=True)
@@ -506,6 +539,10 @@ def _tab_saldos(nome: str) -> None:
     if fer is None or fer.empty:
         st.caption("Nenhuma férias registrada.")
     else:
+        fer = fer.copy()
+        for _c in ("data_inicio", "data_fim"):
+            if _c in fer.columns:
+                fer[_c] = fer[_c].map(_fmt_data)
         cols = [c for c in ["data_inicio", "data_fim", "periodo_numero", "observacao"]
                 if c in fer.columns]
         st.dataframe(fer[cols] if cols else fer,
@@ -663,7 +700,7 @@ def _tab_comunicados() -> None:
         with st.container(border=True):
             st.markdown(f"{icone} **{r['titulo']}**")
             st.write(r["mensagem"])
-            st.caption(f"Publicado em {r.get('criado_em', '')}")
+            st.caption(f"Publicado em {_fmt_data(r.get('criado_em', ''))}")
 
 
 def _tab_meus_dados(nome: str) -> None:
@@ -685,7 +722,7 @@ def _tab_meus_dados(nome: str) -> None:
     st.caption("Dados do seu cadastro. Para correções, fale com o RH.")
 
     def _cpf_mask(c) -> str:
-        d = "".join(ch for ch in str(c or "") if ch.isdigit())
+        d = "".join(ch for ch in str(decifrar_cpf(c) or "") if ch.isdigit())
         return f"***.{d[3:6]}.***-**" if len(d) >= 6 else "—"
 
     linhas = [
@@ -693,7 +730,7 @@ def _tab_meus_dados(nome: str) -> None:
         ("CPF",          _cpf_mask(dados.get("cpf")) if dados.get("cpf") else None),
         ("Cargo/Função", dados.get("funcao") or dados.get("cargo")),
         ("Setor/Equipe", dados.get("setor") or dados.get("equipe")),
-        ("Admissão",     dados.get("data_admissao")),
+        ("Admissão",     _fmt_data(dados.get("data_admissao")) or None),
         ("Telefone",     dados.get("telefone")),
         ("E-mail",       dados.get("email")),
         ("Gestor",       dados.get("gestor_direto")),
@@ -758,6 +795,8 @@ def _historico_solicitacoes(nome: str) -> None:
         vis = df.copy()
         if "status" in vis.columns:
             vis["status"] = vis["status"].map(lambda s: _STATUS_LABEL.get(s, s))
+        if "criado_em" in vis.columns:
+            vis["criado_em"] = vis["criado_em"].map(_fmt_data)
         cols = [c for c in ["tipo", "status", "criado_em", "observacao"] if c in vis.columns]
         st.dataframe(vis[cols] if cols else vis,
                      use_container_width=True, hide_index=True)
