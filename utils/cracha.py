@@ -179,7 +179,7 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
 
     # ── Foto do funcionário (grande, centralizada abaixo da faixa) ─────────
     FOTO_W = 26.0
-    FOTO_H = 30.0
+    FOTO_H = 26.0
     FOTO_X = (W - FOTO_W) / 2
     FOTO_Y = FAIXA_H + 4
 
@@ -242,9 +242,11 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
         _Y_APOS_CARGO += 4.0
 
     # ── Código de barras / QR na base ────────────────────────────────────
-    BC_Y  = max(_Y_APOS_CARGO + 1.0, H - 18)  # dinâmico — evita overlap com nome longo
     BC_W  = W - 6
     BC_H  = 8
+    # Ancorado à base (H-18), desce se o conteúdo for alto (nome longo em 2 linhas),
+    # mas nunca passa do cartão: teto garante barcode + matrícula dentro da borda.
+    BC_Y  = min(max(_Y_APOS_CARGO + 1.0, H - 18), H - BC_H - 4.0)
 
     if incluir_barcode and incluir_qr and matricula:
         bc_bytes = _gerar_barcode(matricula)
