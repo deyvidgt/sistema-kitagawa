@@ -39,9 +39,25 @@ except ImportError:
 
 
 class _CursosNrHistoricoPDF(_FPDF_BASE):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        try:
+            try:
+                from utils.pdf_base import get_logo_path
+            except ImportError:
+                from pdf_base import get_logo_path
+            self._logo_path = get_logo_path()
+        except Exception:
+            self._logo_path = None
+
     def header(self):
         self.set_fill_color(20, 70, 120)
         self.rect(0, 0, 210, 20, "F")
+        if self._logo_path:
+            try:
+                self.image(self._logo_path, x=6, y=3, w=15, h=15)
+            except Exception:
+                pass
         self.set_font("Helvetica", "B", 13)
         self.set_text_color(255, 255, 255)
         self.set_y(6)

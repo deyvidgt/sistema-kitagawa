@@ -213,6 +213,21 @@ def _fmt_h(v) -> str:
         return "-"
 
 
+def _resolver_logo(logo_path: Optional[str]) -> Optional[str]:
+    """Usa o logo informado ou cai no logo padrão do sistema — garante logo
+    em todos os holerites e espelhos mesmo quando o chamador não passa um."""
+    if logo_path and os.path.exists(logo_path):
+        return logo_path
+    try:
+        from utils.pdf_base import get_logo_path
+    except ImportError:
+        from pdf_base import get_logo_path
+    try:
+        return get_logo_path()
+    except Exception:
+        return None
+
+
 def _logo_flowable(logo_path: Optional[str], height: float = 1.2 * cm) -> Optional[Image]:
     if logo_path and os.path.exists(logo_path):
         try:
@@ -295,7 +310,9 @@ def _cabecalho(
          Paragraph(_fmt_brl(float(dados_func.get("salario_base") or 0)), valor_s)],
     ]
     cw_func = [2.5 * cm, 5.5 * cm, 2 * cm, 3 * cm, 2 * cm, 3.5 * cm]
-    tbl_func = Table(func_data, colWidths=cw_func, rowHeights=0.55 * cm)
+    # Sem rowHeights fixo: a linha cresce se o nome (ou outro campo) quebrar em
+    # várias linhas, evitando que o texto vaze por cima da linha de baixo.
+    tbl_func = Table(func_data, colWidths=cw_func)
     tbl_func.setStyle(TableStyle([
         ("BACKGROUND",   (0, 0), (-1, -1),  COR_ZEBRA),
         ("ROWBACKGROUNDS",(0,0), (-1,-1), [colors.white, COR_ZEBRA, colors.white]),
@@ -382,6 +399,7 @@ def gerar_espelho_ponto(
         topMargin=1.5 * cm, bottomMargin=2 * cm,
     )
     styles = _estilos()
+    logo_path = _resolver_logo(logo_path)
     nome_func = _s(str(dados_func.get("nome", "")).upper().strip() or "-")
     story: list = []
 
@@ -579,6 +597,7 @@ def gerar_folha_pagamento(
         topMargin=1.5 * cm, bottomMargin=2 * cm,
     )
     styles = _estilos()
+    logo_path = _resolver_logo(logo_path)
     nome_func = _s(str(dados_func.get("nome", "")).upper().strip() or "-")
     story: list = []
 

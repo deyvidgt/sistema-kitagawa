@@ -36,9 +36,18 @@ class _TermoOcorrenciaPDF(FPDF):
     titulo = "Advertência Disciplinar"
     subtitulo = "Sistema Kitagawa"
 
+    def __init__(self, logo_path=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._logo_path = logo_path
+
     def header(self):
         self.set_fill_color(31, 78, 121)
         self.rect(0, 0, 210, 18, "F")
+        if self._logo_path:
+            try:
+                self.image(self._logo_path, x=6, y=2, w=14, h=14)
+            except Exception:
+                pass
         self.set_font("Helvetica", "B", 13)
         self.set_text_color(255, 255, 255)
         self.set_y(5)
@@ -149,7 +158,7 @@ def gerar_termo_advertencia(
 
     _, grav, _ = GRAVIDADES.get(ocorrencia.get("tipo", ""), ("⚪", "Info", "#546E7A"))
 
-    pdf = _TermoOcorrenciaPDF(unit="mm", format="A4")
+    pdf = _TermoOcorrenciaPDF(logo_path=logo_path or _get_logo_path(), unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=20)
     pdf.add_page()
 

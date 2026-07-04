@@ -315,7 +315,8 @@ def _gerar_pdf_timeline(nome: str, eventos: list[dict]) -> bytes:
         return s.encode("latin-1", errors="replace").decode("latin-1")
 
     pdf.set_font("Helvetica", "B", 14)
-    pdf.cell(0, 10, _safe(f"Timeline de Atividades - {nome}"), ln=True, align="C")
+    # multi_cell (não cell) para o nome longo quebrar em vez de estourar a página
+    pdf.multi_cell(0, 10, _safe(f"Timeline de Atividades - {nome}"), align="C")
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(0, 6, _safe(f"Gerado em {date.today().strftime('%d/%m/%Y')} | {len(eventos)} evento(s)"), ln=True, align="C")
     pdf.ln(4)

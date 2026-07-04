@@ -1,5 +1,19 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.30 (2026-07-04)
+### Corrigido
+- **Crachá quebrava com `NameError` em produção** (`utils/cracha_ui.py`): `aba_cracha` chamava `gerar_cracha_pdf`/`gerar_cracha_lote` sem importá-los de `utils.cracha` — a tela derrubava ao clicar em "Gerar Crachá". Import adicionado (padrão try/except flat)
+- **Texto vazando/transbordando em vários PDFs** — leva de ajustes de layout, todos cirúrgicos (sem tocar lógica de negócio):
+  - **Espelho de ponto** (`utils/pdf.py`): o nome do funcionário ocupava só 85mm e era coberto pela coluna Matrícula → nome passa a ocupar a linha inteira (170mm); demais campos reorganizados
+  - **Ficha de EPI** (`utils/epi_pdf.py`): a coluna "DATA ADM: dd/mm/aaaa" transbordava para fora da página (era 20mm) → rebalanceada para 38mm; linha de assinatura reescrita em duas células explícitas (DATA | ASSINATURA) a partir da margem esquerda
+  - **Contrato CLT** (`utils/contrato_pdf.py`): fontes e espaçamento enxutos; linha em branco vira espaçador de 2.5mm em vez de consumir uma linha inteira de 7mm — cabe mais conteúdo por página
+  - **Holerite / espelho** (`utils/pdf_folha.py`): removido `rowHeights` fixo do cabeçalho — a linha cresce quando o nome quebra, sem o texto vazar por cima da linha de baixo; logo padrão garantido em todos os holerites/espelhos via `_resolver_logo` mesmo quando o chamador não passa um
+  - **Timeline de atividades** (`utils/historico_atividades.py`): nome longo agora quebra com `multi_cell` em vez de estourar a largura da página
+- **Logo Kitagawa no cabeçalho do histórico de cursos NR** (`utils/cursos_nr.py`) e do **termo de advertência** (`utils/ocorrencias_pdf.py`) — completa a cobertura de logo iniciada em 2026.28
+
+### Adicionado
+- **Harness visual de geração de PDFs** (`gerar_pdfs_teste.py`): gera todos os principais PDFs do sistema com dados normais **e de stress** (nome enorme, 31 linhas de ponto, acentos, valores zerados) em `_pdfs_teste/` para conferência manual de paginação/espaçamento/acentos; um crash num gerador não interrompe os demais
+
 ## 2026.29 (2026-07-04)
 ### Adicionado
 - **Portal do Colaborador — 3 novas abas** (`utils/portal_colaborador.py`):

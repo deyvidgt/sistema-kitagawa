@@ -241,25 +241,27 @@ def gerar_pdf_ponto(df_funcionario, dados_func, mes_referencia, conn):
     pdf.set_font("Helvetica", "B", 10)
     y_inicial = pdf.get_y() + 3
 
-    # Linha 1
+    # Linha 1 — nome ocupa a linha inteira (170mm) para não cobrir a Matrícula
     pdf.set_xy(15, y_inicial)
-    pdf.cell(85, 6, f"Funcionário: {dados_func['nome']}", 0, 0)
-    pdf.cell(85, 6, f"Matrícula: {dados_func['matricula']}", 0, 1)
+    pdf.cell(170, 6, f"Funcionário: {dados_func['nome']}", 0, 1)
 
     # Linha 2
     pdf.set_x(15)
-    pdf.cell(85, 6, f"Cargo: {dados_func.get('funcao', 'Não Informado')}", 0, 0)
+    pdf.cell(85, 6, f"Matrícula: {dados_func['matricula']}", 0, 0)
     pdf.cell(85, 6, f"Equipe: {dados_func['equipe']}", 0, 1)
 
     # Linha 3
     pdf.set_x(15)
-    pdf.cell(85, 6, f"Escala: {dados_func['tipo_escala']}", 0, 0)
-    pdf.cell(85, 6, f"Mês/Ano: {mes_referencia}", 0, 1)
+    pdf.cell(85, 6, f"Cargo: {dados_func.get('funcao', 'Não Informado')}", 0, 0)
+    pdf.cell(85, 6, f"Escala: {dados_func['tipo_escala']}", 0, 1)
 
-    # Linha 4 - Data de admissão (se disponível)
+    # Linha 4
+    pdf.set_x(15)
+    pdf.cell(85, 6, f"Mês/Ano: {mes_referencia}", 0, 0)
     if "data_admissao" in dados_func:
-        pdf.set_x(15)
         pdf.cell(85, 6, f"Admissão: {dados_func['data_admissao']}", 0, 1)
+    else:
+        pdf.ln(6)
 
     pdf.ln(8)
 

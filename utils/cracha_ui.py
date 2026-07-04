@@ -17,9 +17,15 @@ from utils.db import get_connection
 from utils.download_utils import download_button as _dl_button
 
 try:
-    from utils.cracha import _decifrar_cpf_safe, _fmt_data_br, _logo_padrao, _mascarar_cpf
+    from utils.cracha import (
+        _decifrar_cpf_safe, _fmt_data_br, _logo_padrao, _mascarar_cpf,
+        gerar_cracha_pdf, gerar_cracha_lote,
+    )
 except ImportError:
-    from cracha import _decifrar_cpf_safe, _fmt_data_br, _logo_padrao, _mascarar_cpf
+    from cracha import (
+        _decifrar_cpf_safe, _fmt_data_br, _logo_padrao, _mascarar_cpf,
+        gerar_cracha_pdf, gerar_cracha_lote,
+    )
 
 logger = logging.getLogger(__name__)
 

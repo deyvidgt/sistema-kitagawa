@@ -89,3 +89,4 @@ backups/
 .easyocr/
 .cache/
 *.exe
+_pdfs_teste/

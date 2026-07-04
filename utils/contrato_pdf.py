@@ -86,17 +86,17 @@ def gerar_pdf_contrato(
     _inserir_logo(pdf)
 
     # Cabeçalho
-    pdf.set_font("Helvetica", "B", 14)
-    pdf.cell(0, 10, emp.upper(), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.cell(0, 8, emp.upper(), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     if empresa_cnpj:
-        pdf.cell(0, 6, f"CNPJ: {empresa_cnpj}", align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
+        pdf.cell(0, 5, f"CNPJ: {empresa_cnpj}", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
 
-    pdf.set_font("Helvetica", "B", 13)
-    pdf.cell(0, 10, f"CONTRATO DE TRABALHO - {tipo_label.upper()}", align="C",
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, f"CONTRATO DE TRABALHO - {tipo_label.upper()}", align="C",
              new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(6)
+    pdf.ln(3)
 
     # Corpo
     pdf.set_font("Helvetica", "", 11)
@@ -147,7 +147,10 @@ def gerar_pdf_contrato(
     ]
 
     for linha in linhas:
-        pdf.multi_cell(0, 7, linha.replace("—", "-"), new_x="LMARGIN", new_y="NEXT")
+        if linha == "":
+            pdf.ln(2.5)   # espaçador enxuto — não gasta uma linha inteira
+        else:
+            pdf.multi_cell(0, 5.5, linha.replace("—", "-"), new_x="LMARGIN", new_y="NEXT")
 
     buf = io.BytesIO()
     pdf.output(buf)

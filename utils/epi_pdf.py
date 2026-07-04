@@ -111,10 +111,12 @@ def gerar_ficha_epi_pdf(
     # BLOCO 1 — Cabeçalho principal
     # ─────────────────────────────────────────────────────────────────────────
     # Linha 1: logotipo | título | CNPJ | IE
-    logo_w  = 35
-    titulo_w = 90
-    cnpj_w  = 45
-    ie_w    = W - logo_w - titulo_w - cnpj_w  # = 20
+    # ie_w precisa comportar "DATA ADM: dd/mm/aaaa" — antes era 20mm e o texto
+    # transbordava para fora da página. Rebalanceado para 38mm.
+    logo_w  = 30
+    titulo_w = 82
+    cnpj_w  = 40
+    ie_w    = W - logo_w - titulo_w - cnpj_w  # = 38
 
     h_hdr = 8
 
@@ -149,7 +151,7 @@ def gerar_ficha_epi_pdf(
     pdf.set_xy(10 + logo_w + titulo_w + cnpj_w, y0)
     pdf.cell(ie_w, h_hdr, "IE:", border="TR", align="L")
     pdf.set_xy(10 + logo_w + titulo_w + cnpj_w, y0 + h_hdr)
-    pdf.set_font("Helvetica", "B", 7)
+    pdf.set_font("Helvetica", "B", 6.5)
     pdf.cell(ie_w, h_hdr,
              f"DATA ADM: {_fmt_data(data_adm) if data_adm else '___/___/______'}",
              border="BR", align="L")
@@ -191,9 +193,12 @@ def gerar_ficha_epi_pdf(
     pdf.multi_cell(W, 3.8, _DECLARACAO, border=1, fill=True)
     pdf.set_font("Helvetica", "B", 7)
     data_hoje = datetime.now().strftime("%d/%m/%Y")
-    pdf.cell(W, 6,
-             f"  DATA: {data_hoje}"
-             "         ASSINATURA DO FUNCION\u00c1RIO  _________________________________________________",
+    # Duas c\u00e9lulas expl\u00edcitas (DATA | ASSINATURA) a partir da margem esquerda \u2014
+    # antes era uma c\u00e9lula s\u00f3 cujo texto transbordava pela direita da p\u00e1gina.
+    pdf.set_x(10)
+    pdf.cell(45, 6, f"  DATA: {data_hoje}", border=1)
+    pdf.cell(W - 45, 6,
+             "  ASSINATURA DO FUNCION\u00c1RIO: " + "_" * 55,
              border=1)
     pdf.ln(6)
 

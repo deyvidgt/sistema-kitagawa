@@ -406,10 +406,14 @@ programa/
 │   ├── constantes_trabalhistas.py
 │   ├── contrato_pdf.py                # ✅ Contratos CLT PDF: 4 tipos; cursor fpdf2 corrigido (2026-06-27)
 │   │                                  #    new_x="LMARGIN", new_y="NEXT" em todo multi_cell
+│   │                                  # ✅ fontes/espaçamento enxutos; linha vazia = espaçador 2.5mm (2026-07-04)
 │   ├── convocacao_urgencia.py
 │   ├── cpf_cripto.py
-│   ├── cracha.py
+│   ├── cracha.py                      # DB/lógica crachá (gerar_cracha_pdf/lote) + facade → cracha_ui
+│   ├── cracha_ui.py                   # UI crachá (extraído de cracha.py)
+│   │                                  # ✅ importa gerar_cracha_pdf/lote — corrige NameError em produção (2026-07-04)
 │   ├── cursos_nr.py                   # DB/lógica cursos NR + facade → cursos_nr_ui
+│   │                                  # ✅ logo Kitagawa no header do histórico PDF (2026-07-04)
 │   ├── cursos_nr_ui.py                # ✅ UI cursos NR (extraído de cursos_nr.py)
 │   ├── custo_equipe.py
 │   ├── dashboard_alertas.py
@@ -433,7 +437,7 @@ programa/
 │   ├── epi.py
 │   ├── epi_db.py
 │   ├── epi_importacao_lote.py
-│   ├── epi_pdf.py
+│   ├── epi_pdf.py                     # ✅ coluna DATA ADM rebalanceada (38mm) + assinatura em 2 células (2026-07-04)
 │   ├── escala_ia.py
 │   ├── escala_mural.py
 │   ├── escala_pdf.py
@@ -459,7 +463,7 @@ programa/
 │   ├── guia_fgts.py
 │   ├── health.py                      # ✅ _validar_identificador() nas queries; SQL injection fix (2026-06-27)
 │   ├── heatmap_absenteismo.py         # ✅ Heatmap absenteísmo Plotly (2026-06-17)
-│   ├── historico_atividades.py
+│   ├── historico_atividades.py        # ✅ nome longo quebra (multi_cell) em vez de estourar (2026-07-04)
 │   ├── historico_salarial.py
 │   ├── importar.py
 │   ├── importar_cnh_lote.py
@@ -485,15 +489,15 @@ programa/
 │   ├── ocorrencias.py                 # Stub facade + re-exports (→ ocorrencias_ui)
 │   ├── ocorrencias_db.py
 │   ├── ocorrencias_nlp.py             # ✅ NLP: Claude→Groq→regras offline (2026-06-17)
-│   ├── ocorrencias_pdf.py
+│   ├── ocorrencias_pdf.py             # ✅ logo Kitagawa no header do termo de advertência (2026-07-04)
 │   ├── ocorrencias_ui.py              # ✅ UI ocorrências (extraído de ocorrencias.py)
 │   ├── ocr_ponto_melhorado.py
 │   ├── ordem_servico.py
 │   ├── organograma.py                 # ✅ Treemap/sunburst/gestor Plotly + PNG kaleido (2026-06-23)
 │   ├── pcmso.py
-│   ├── pdf.py
+│   ├── pdf.py                         # ✅ espelho ponto: nome ocupa linha inteira, não cobre Matrícula (2026-07-04)
 │   ├── pdf_base.py
-│   ├── pdf_folha.py
+│   ├── pdf_folha.py                   # ✅ logo padrão garantido + altura de linha dinâmica no cabeçalho (2026-07-04)
 │   ├── pdi.py                         # ✅ PDI: ações, responsáveis, prazos, status (2026-06-17)
 │   ├── periodo_empresa.py
 │   ├── pesquisa_clima.py              # ✅ Pesquisa clima + eNPS; tabelas pesquisa_clima/questoes/respostas (2026-06-24)
@@ -565,6 +569,7 @@ programa/
 ├── config.py                      # ✅ MIGRATION_VERSION="4.11", SCHEMA_VERSION="4.11"
 ├── conftest.py
 ├── estrutura do programa.txt      # ✅ Este arquivo
+├── gerar_pdfs_teste.py            # ✅ Harness visual: gera todos os PDFs (dados normais + stress) em _pdfs_teste/ (2026-07-04)
 ├── GERAR_EXE.bat
 ├── GERAR_INSTALLER.bat
 ├── GUIA_RAPIDO.md

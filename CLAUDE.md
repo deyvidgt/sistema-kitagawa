@@ -54,7 +54,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 5041 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Testes | pytest — baseline **0 falhas / 5043 passando** (13 skipped, 4 xfailed pré-existentes) |
 | Versão migrations | `4.11` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
