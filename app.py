@@ -8,13 +8,30 @@ _caminho_projeto = os.path.dirname(os.path.abspath(__file__))
 if _caminho_projeto not in sys.path:
     sys.path.insert(0, _caminho_projeto)
 
-# Fuso horário de Brasília — o servidor de deploy roda em UTC. Deve rodar
-# antes de qualquer uso de datetime/SQLite para valer em todo o processo.
+# Pré-carrega o pacote utils de forma resiliente. Na Streamlit Cloud o cold
+# start às vezes remove 'utils' do sys.modules a meio de um import de submódulo
+# (reentrância do importlib), levantando KeyError('utils') que escapa até dos
+# try/except dos 'from utils.X import' seguintes. Carregar o pacote aqui, com
+# retry, garante que ele esteja pronto e estável antes de qualquer submódulo.
+# __init__.py é vazio, então isto é barato e sem efeitos colaterais.
+import importlib as _importlib
+for _ in range(3):
+    try:
+        _importlib.import_module("utils")
+        break
+    except (ImportError, KeyError):
+        sys.modules.pop("utils", None)
+
+# Fuso horário de Brasília — o servidor de deploy roda em UTC. Setado inline
+# (sem importar o pacote utils) para não arriscar o KeyError de reentrância do
+# cold-start na Streamlit Cloud neste ponto crítico do boot. Deve rodar antes
+# de qualquer uso de datetime/SQLite para valer em todo o processo.
+os.environ["TZ"] = "America/Sao_Paulo"
 try:
-    from utils.tz import aplicar_fuso_brasil
-except ImportError:
-    from tz import aplicar_fuso_brasil
-aplicar_fuso_brasil()
+    import time as _time
+    _time.tzset()  # inexistente no Windows — cai no except
+except (AttributeError, OSError):
+    pass
 
 import streamlit as st
 try:
