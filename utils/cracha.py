@@ -242,7 +242,7 @@ def _frente(pdf, nome: str, cargo: str, equipe: str, matricula: str,
         _Y_APOS_CARGO += 4.0
 
     # ── Código de barras / QR na base ────────────────────────────────────
-    BC_Y  = max(_Y_APOS_CARGO + 1.0, H - 15)  # dinâmico — evita overlap com nome longo
+    BC_Y  = max(_Y_APOS_CARGO + 1.0, H - 17)  # dinâmico — evita overlap com nome longo
     BC_W  = W - 6
     BC_H  = 8
 
