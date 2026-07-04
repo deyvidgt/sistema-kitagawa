@@ -39,6 +39,11 @@ from typing import Optional
 
 import pandas as pd
 
+try:
+    from utils.cpf_cripto import decifrar_cpf
+except ImportError:
+    from cpf_cripto import decifrar_cpf
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -94,7 +99,8 @@ def _fmt_salario(valor: float) -> str:
 
 
 def _fmt_cpf(cpf: str | None) -> str:
-    """CPF com 11 dígitos, apenas números, zeros à esquerda."""
+    """CPF com 11 dígitos, apenas números, zeros à esquerda (a coluna cpf é cifrada)."""
+    cpf = decifrar_cpf(cpf)
     if not cpf:
         return "00000000000"
     digits = "".join(c for c in str(cpf) if c.isdigit())

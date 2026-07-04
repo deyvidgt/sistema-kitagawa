@@ -16,10 +16,12 @@ import streamlit as st
 
 try:
     from utils.db import get_connection
-    from utils.formatadores import formatar_moeda
+    from utils.formatadores import formatar_moeda, formatar_cpf
+    from utils.cpf_cripto import decifrar_cpf
 except ImportError:
     from db import get_connection
-    from formatadores import formatar_moeda
+    from formatadores import formatar_moeda, formatar_cpf
+    from cpf_cripto import decifrar_cpf
 
 logger = logging.getLogger(__name__)
 
@@ -195,7 +197,7 @@ def aba_contrato_pdf() -> None:
     data_adm = st.text_input("Data de admissão (AAAA-MM-DD)",
                               value=dados[3][:10] if dados[3] else date.today().isoformat(),
                               key="ct_adm")
-    cpf_val  = st.text_input("CPF", value=dados[4] if dados[4] else "", key="ct_cpf")
+    cpf_val  = st.text_input("CPF", value=formatar_cpf(decifrar_cpf(dados[4])) if dados[4] else "", key="ct_cpf")
 
     c3, c4 = st.columns(2)
     with c3:

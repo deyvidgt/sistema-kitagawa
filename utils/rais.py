@@ -20,9 +20,11 @@ import streamlit as st
 try:
     from utils.db import get_connection
     from utils.formatadores import formatar_cpf
+    from utils.cpf_cripto import decifrar_cpf
 except ImportError:
     from db import get_connection
     from formatadores import formatar_cpf
+    from cpf_cripto import decifrar_cpf
 
 try:
     from utils.download_utils import exibir_erro as _exibir_erro
@@ -103,6 +105,12 @@ def _cpf_limpo(cpf: str) -> str:
     return re.sub(r"\D", "", cpf or "")
 
 
+def _cpf_trab(cpf: str) -> str:
+    """CPF do trabalhador decifrado e reduzido a dígitos (a coluna cpf é cifrada)."""
+    import re
+    return re.sub(r"\D", "", decifrar_cpf(cpf) or "")
+
+
 def _pis_limpo(pis: str) -> str:
     import re
     return re.sub(r"\D", "", pis or "").zfill(11)
@@ -153,7 +161,7 @@ def gerar_rais_excel(df: pd.DataFrame, cnpj_empresa: str, ano_base: int,
         sexo_cod = "3" if str(r.get("sexo", "M")).upper() in ("F", "FEMININO") else "1"
         rows.append({
             "CNPJ Estabelecimento": _cpf_limpo(cnpj_empresa)[:14],
-            "CPF": _cpf_limpo(str(r["cpf"])),
+            "CPF": _cpf_trab(str(r["cpf"])),
             "PIS/PASEP": _pis_limpo(str(r["pis_pasep"])),
             "Nome": r["nome"],
             "Sexo (1=M 3=F)": sexo_cod,
@@ -204,7 +212,7 @@ def gerar_rais_txt(df: pd.DataFrame, cnpj_empresa: str, razao_social: str,
         lines.append("\t".join([
             "10",
             cnpj,
-            _cpf_limpo(str(r["cpf"])),
+            _cpf_trab(str(r["cpf"])),
             _pis_limpo(str(r["pis_pasep"])),
             _limpar(str(r["nome"])),
             sexo_cod,

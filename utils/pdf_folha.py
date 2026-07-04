@@ -55,6 +55,21 @@ def _sanitize_for_pdf(text) -> str:
 # Alias curto para uso interno
 _s = _sanitize_for_pdf
 
+try:
+    from utils.cpf_cripto import decifrar_cpf as _decifrar_cpf
+except ImportError:
+    try:
+        from cpf_cripto import decifrar_cpf as _decifrar_cpf
+    except ImportError:
+        _decifrar_cpf = lambda x: x  # type: ignore
+try:
+    from utils.formatadores import formatar_cpf as _formatar_cpf
+except ImportError:
+    try:
+        from formatadores import formatar_cpf as _formatar_cpf
+    except ImportError:
+        _formatar_cpf = lambda x: x  # type: ignore
+
 # ── ReportLab ────────────────────────────────────────────────────────────────
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
@@ -270,7 +285,7 @@ def _cabecalho(
     func_data = [
         [Paragraph("FUNCIONARIO", label_s),    Paragraph(_s(nome_func), styles["valor_destaque"]),
          Paragraph("MATRICULA", label_s),      Paragraph(_s(dados_func.get("matrícula") or dados_func.get("matricula") or "-"), valor_s),
-         Paragraph("CPF", label_s),            Paragraph(_s(dados_func.get("cpf") or "-"), valor_s)],
+         Paragraph("CPF", label_s),            Paragraph(_s(_formatar_cpf(_decifrar_cpf(dados_func.get("cpf"))) or "-"), valor_s)],
         [Paragraph("FUNCAO", label_s),         Paragraph(_s(dados_func.get("funcao") or "-"), valor_s),
          Paragraph("TURNO", label_s),          Paragraph(_s(dados_func.get("turno") or "-"), valor_s),
          Paragraph("ESCALA", label_s),         Paragraph(_s(dados_func.get("tipo_escala") or "-"), valor_s)],

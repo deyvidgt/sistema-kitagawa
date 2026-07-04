@@ -25,6 +25,11 @@ try:
 except ImportError:
     from db import get_connection
 
+try:
+    from utils.cpf_cripto import decifrar_cpf
+except ImportError:
+    from cpf_cripto import decifrar_cpf
+
 logger = logging.getLogger(__name__)
 
 _VERSAO_LEIAUTE = "S-1.3"
@@ -38,6 +43,11 @@ def _pretty(elem: Element) -> str:
 
 def _cpf_limpo(cpf: str) -> str:
     return re.sub(r"\D", "", cpf or "")
+
+
+def _cpf_trab(cpf: str) -> str:
+    """CPF do trabalhador decifrado e reduzido a 11 dígitos (coluna cpf é cifrada)."""
+    return re.sub(r"\D", "", decifrar_cpf(cpf) or "")
 
 
 def _data_iso(dt: str) -> str:
@@ -69,7 +79,7 @@ def gerar_s2200(
     SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
 
     trabalhador = SubElement(evt, "trabalhador")
-    SubElement(trabalhador, "cpfTrab").text = _cpf_limpo(funcionario.get("cpf", ""))
+    SubElement(trabalhador, "cpfTrab").text = _cpf_trab(funcionario.get("cpf", ""))
     SubElement(trabalhador, "nmTrab").text  = funcionario.get("nome", "")
     SubElement(trabalhador, "sexo").text    = funcionario.get("sexo", "M")
     SubElement(trabalhador, "racaCor").text = "9"
@@ -120,7 +130,7 @@ def gerar_s2299(
     SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
 
     ide_vinculo = SubElement(evt, "ideVinculo")
-    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_limpo(funcionario.get("cpf", ""))
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_trab(funcionario.get("cpf", ""))
     SubElement(ide_vinculo, "matricula").text = funcionario.get("matricula", "")
 
     info_desl = SubElement(evt, "infoDeslig")
@@ -170,7 +180,7 @@ def gerar_s2210(cat: dict, empregador_cnpj: str) -> str:
     SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
 
     ide_vinculo = SubElement(evt, "ideVinculo")
-    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_limpo(cat.get("cpf", ""))
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_trab(cat.get("cpf", ""))
     SubElement(ide_vinculo, "matricula").text = cat.get("matricula", "")
 
     cat_xml = SubElement(evt, "cat")
@@ -238,7 +248,7 @@ def gerar_s2230(afastamento: dict, empregador_cnpj: str) -> str:
     SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
 
     ide_vinculo = SubElement(evt, "ideVinculo")
-    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_limpo(afastamento.get("cpf", ""))
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_trab(afastamento.get("cpf", ""))
     SubElement(ide_vinculo, "matricula").text = afastamento.get("matricula", "")
 
     info_afas = SubElement(evt, "infoAfastamento")
@@ -279,7 +289,7 @@ def gerar_s2240(funcionario: dict, empregador_cnpj: str, condicoes: dict) -> str
     SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:14]
 
     ide_vinculo = SubElement(evt, "ideVinculo")
-    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_limpo(funcionario.get("cpf", ""))
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_trab(funcionario.get("cpf", ""))
     SubElement(ide_vinculo, "matricula").text = funcionario.get("matricula", "")
 
     info_amb = SubElement(evt, "infoAmb")
@@ -350,7 +360,7 @@ def gerar_s1200(
     SubElement(ide_estab, "nrInsc").text = cnpj_limpo
 
     ide_vinc = SubElement(ide_estab, "ideVinculo")
-    SubElement(ide_vinc, "cpfTrab").text  = _cpf_limpo(funcionario.get("cpf", ""))
+    SubElement(ide_vinc, "cpfTrab").text  = _cpf_trab(funcionario.get("cpf", ""))
     SubElement(ide_vinc, "matricula").text = funcionario.get("matricula", "001")
 
     dm = SubElement(ide_vinc, "dmDev")

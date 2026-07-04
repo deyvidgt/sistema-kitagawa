@@ -32,6 +32,15 @@ except ImportError:
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
     _dl_btn = st.download_button
 
+try:
+    from utils.cpf_cripto import decifrar_cpf
+except ImportError:
+    from cpf_cripto import decifrar_cpf
+try:
+    from utils.formatadores import formatar_cpf
+except ImportError:
+    from formatadores import formatar_cpf
+
 logger = logging.getLogger(__name__)
 
 
@@ -51,7 +60,9 @@ def _buscar_dados_funcionario(nome: str) -> dict:
             if row:
                 cols = ["nome","cargo","setor","data_admissao","salario_base",
                         "pis_nis","cpf","rg","data_nascimento","cbo"]
-                return dict(zip(cols, row))
+                dados = dict(zip(cols, row))
+                dados["cpf"] = formatar_cpf(decifrar_cpf(dados.get("cpf")))
+                return dados
     except Exception as e:
         logger.warning("ppp.buscar_func: %s", e)
     return {}
