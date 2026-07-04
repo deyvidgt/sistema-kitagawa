@@ -152,23 +152,83 @@ def _competencias_disponiveis(nome: str) -> list[str]:
 
 
 def _escala_do_mes(nome: str, ano: int, mes: int) -> dict[int, str]:
-    """Mapa {dia_do_mês: status} da escala do funcionário (Folga/Trabalho/...)."""
+    """Mapa {dia_do_mês: status} da escala do funcionário.
+
+    Replica a precedência do "Calendário Completo de Escalas" (aba Escala):
+    férias (tabela ``ferias``) > override manual (tabela ``escala``) > ciclo
+    computado (``verificar_status_escala`` a partir de ``tipo_escala`` +
+    ``data_admissao``). Ler só a tabela ``escala`` perderia os dias que a aba
+    Escala calcula pelo ciclo — que é o que a maioria dos funcionários tem.
+    """
+    try:
+        from utils.calculos import verificar_status_escala
+    except ImportError:
+        try:
+            from calculos import verificar_status_escala
+        except ImportError:
+            verificar_status_escala = None
+
+    overrides: dict[str, str] = {}
+    tipo_escala = data_admissao = None
+    ferias_periodos: list = []
+
     try:
         with get_connection() as conn:
-            rows = conn.execute(
-                "SELECT data, status FROM escala "
-                "WHERE UPPER(TRIM(nome))=UPPER(TRIM(?)) AND data LIKE ?",
-                (nome, f"{ano}-{mes:02d}%"),
-            ).fetchall()
+            try:
+                row = conn.execute(
+                    "SELECT tipo_escala, data_admissao FROM funcionarios "
+                    "WHERE UPPER(TRIM(nome))=UPPER(TRIM(?)) LIMIT 1", (nome,),
+                ).fetchone()
+                if row:
+                    tipo_escala, data_admissao = row[0], row[1]
+            except Exception:
+                pass
+            try:
+                for data_str, status in conn.execute(
+                    "SELECT data, status FROM escala "
+                    "WHERE UPPER(TRIM(nome))=UPPER(TRIM(?)) AND data LIKE ?",
+                    (nome, f"{ano}-{mes:02d}%"),
+                ).fetchall():
+                    s = (status or "").strip()
+                    if s and s.lower() not in ("nan", "none"):
+                        overrides[str(data_str)[:10]] = s
+            except Exception:
+                pass
+            try:
+                for di, df in conn.execute(
+                    "SELECT data_inicio, data_fim FROM ferias "
+                    "WHERE UPPER(TRIM(nome_funcionario))=UPPER(TRIM(?))", (nome,),
+                ).fetchall():
+                    try:
+                        ferias_periodos.append(
+                            (date.fromisoformat(str(di)[:10]),
+                             date.fromisoformat(str(df)[:10])))
+                    except (ValueError, TypeError):
+                        continue
+            except Exception:
+                pass
     except Exception:
         return {}
+
+    ndias = calendar.monthrange(ano, mes)[1]
     out: dict[int, str] = {}
-    for data_str, status in rows:
-        try:
-            dia = int(str(data_str)[8:10])
-        except (ValueError, TypeError):
-            continue
-        out[dia] = (status or "").strip() or "Folga"
+    for dia in range(1, ndias + 1):
+        d = date(ano, mes, dia)
+        status = None
+        for d_i, d_f in ferias_periodos:            # 1) férias
+            if d_i <= d <= d_f:
+                status = "Férias"
+                break
+        if status is None:                          # 2) override manual
+            status = overrides.get(d.strftime("%Y-%m-%d"))
+        if status is None and verificar_status_escala is not None:  # 3) ciclo
+            try:
+                res = verificar_status_escala(d, data_admissao, tipo_escala)
+                status = res if res not in (None, "", "nan") else "Folga"
+            except Exception:
+                status = None
+        if status:
+            out[dia] = status
     return out
 
 

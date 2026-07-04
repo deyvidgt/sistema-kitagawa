@@ -108,17 +108,38 @@ def test_competencias_disponiveis_exclui_mes_futuro(monkeypatch, tmp_path):
     assert comps == ["2026-02", "2026-01"]  # desc, sem duplicata, sem futuro
 
 
-def test_escala_do_mes_mapeia_dia_status(monkeypatch, tmp_path):
+def test_escala_do_mes_ciclo_e_override(monkeypatch, tmp_path):
+    """Precedência: override manual vence o ciclo; ciclo preenche o resto do mês."""
     db = tmp_path / "esc.db"
     conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE funcionarios (nome TEXT, tipo_escala TEXT, data_admissao TEXT)")
+    conn.execute("INSERT INTO funcionarios VALUES ('ANA SOUZA', '5x2', '2026-03-01')")
     conn.execute("CREATE TABLE escala (nome TEXT, data TEXT, status TEXT)")
-    conn.executemany("INSERT INTO escala VALUES (?,?,?)",
-                     [("ana souza", "2026-03-05", "Folga"),
-                      ("ana souza", "2026-03-06", "Trabalho")])
+    # 2026-03-06 é sexta (ciclo 5x2 = Trabalho); override deve vencer
+    conn.execute("INSERT INTO escala VALUES ('ana souza', '2026-03-06', 'Atestado')")
+    conn.execute("CREATE TABLE ferias (nome_funcionario TEXT, data_inicio TEXT, data_fim TEXT)")
     conn.commit(); conn.close()
     _patch_conn(monkeypatch, db)
     m = pc._escala_do_mes("ANA SOUZA", 2026, 3)  # case-insensitive
-    assert m == {5: "Folga", 6: "Trabalho"}
+    assert len(m) == 31              # mês inteiro preenchido pelo ciclo
+    assert m[6] == "Atestado"        # override manual vence o ciclo
+    assert m[7] == "Folga"           # sábado → ciclo 5x2 = Folga
+    assert m[9] == "Trabalho"        # segunda → ciclo 5x2 = Trabalho
+
+
+def test_escala_do_mes_ferias_vence(monkeypatch, tmp_path):
+    """Férias têm precedência sobre override e ciclo."""
+    db = tmp_path / "esc2.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE funcionarios (nome TEXT, tipo_escala TEXT, data_admissao TEXT)")
+    conn.execute("INSERT INTO funcionarios VALUES ('BRUNO', '5x2', '2026-03-01')")
+    conn.execute("CREATE TABLE escala (nome TEXT, data TEXT, status TEXT)")
+    conn.execute("CREATE TABLE ferias (nome_funcionario TEXT, data_inicio TEXT, data_fim TEXT)")
+    conn.execute("INSERT INTO ferias VALUES ('BRUNO', '2026-03-09', '2026-03-13')")
+    conn.commit(); conn.close()
+    _patch_conn(monkeypatch, db)
+    m = pc._escala_do_mes("BRUNO", 2026, 3)
+    assert m[9] == "Férias" and m[13] == "Férias"   # segunda-sexta viraram Férias
 
 
 def test_gerar_ics_escala():
