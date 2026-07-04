@@ -844,9 +844,9 @@ def _tab_solicitar(nome: str) -> None:
 
     c1, c2 = st.columns(2)
     with c1:
-        d_ini = st.date_input("Data início", key="portal_sol_ini")
+        d_ini = st.date_input("Data início", key="portal_sol_ini", format="DD-MM-YYYY")
     with c2:
-        d_fim = st.date_input("Data fim", key="portal_sol_fim")
+        d_fim = st.date_input("Data fim", key="portal_sol_fim", format="DD-MM-YYYY")
     motivo = st.text_area("Observação / motivo", key="portal_sol_obs",
                           placeholder="Opcional")
 
