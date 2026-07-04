@@ -401,6 +401,11 @@ def _exportar_excel_periodo(df: pd.DataFrame, data_ini: date, data_fim: date) ->
     tc.fill      = PatternFill("solid", fgColor="1B3A6B")
     tc.alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 26
+    try:
+        from utils.excel_helpers import inserir_logo
+    except ImportError:
+        from excel_helpers import inserir_logo
+    inserir_logo(ws, "A1", size=24)
 
     for ci, col in enumerate(cols, 1):
         c = ws.cell(row=2, column=ci, value=col)

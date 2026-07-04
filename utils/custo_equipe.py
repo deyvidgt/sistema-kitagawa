@@ -369,6 +369,11 @@ def _exportar_excel(df_resumo: pd.DataFrame, df_evolucao: pd.DataFrame) -> bytes
             "taxa_absenteismo":     "Absenteísmo %",
         })
         _escrever_aba(ws1, df_r, f"Custo por Equipe — gerado em {date.today().strftime('%d/%m/%Y')}")
+        try:
+            from utils.excel_helpers import inserir_logo
+        except ImportError:
+            from excel_helpers import inserir_logo
+        inserir_logo(ws1, "A1", size=20)   # só na 1ª aba
 
         # Aba 2: Evolução mensal
         if not df_evolucao.empty:

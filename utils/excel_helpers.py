@@ -88,6 +88,38 @@ def _aplicar_cabecalho(ws, linha: int, colunas: list[str],
         cel.border = _border_thin()
 
 
+def inserir_logo(ws, anchor: str = "A1", size: int = 36) -> bool:
+    """Insere o logo Kitagawa (logo.png) ancorado numa célula da planilha.
+
+    Reusa o localizador robusto de pdf_base.get_logo_path(). Silencioso e
+    tolerante — retorna False se o logo não existir ou a lib de imagem faltar.
+    Ideal ancorar em "A1" de abas com linha de título alta (>=36px).
+    """
+    try:
+        from openpyxl.drawing.image import Image as _XLImage
+    except Exception:
+        return False
+    try:
+        from utils.pdf_base import get_logo_path
+    except ImportError:
+        try:
+            from pdf_base import get_logo_path
+        except ImportError:
+            get_logo_path = None  # type: ignore
+    path = get_logo_path() if get_logo_path else None
+    if not path:
+        return False
+    try:
+        img = _XLImage(path)
+        img.width = size
+        img.height = size
+        ws.add_image(img, anchor)
+        return True
+    except Exception as e:
+        logger.debug("inserir_logo: falha ao inserir — %s", e)
+        return False
+
+
 def _autofit(ws, min_width=8, max_width=40):
     """Ajusta largura de colunas aproximadamente."""
     for col_cells in ws.columns:

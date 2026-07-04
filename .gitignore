@@ -90,3 +90,4 @@ backups/
 .cache/
 *.exe
 _pdfs_teste/
+_excel_teste/

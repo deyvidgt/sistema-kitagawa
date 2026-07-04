@@ -425,6 +425,11 @@ def _aba_resumo_geral(wb: Workbook, resumos: list[dict], mes: int, ano: int,
     cel_titulo.font = _font(bold=True, color=COR_TEXTO_BRANCO, size=13)
     cel_titulo.alignment = _alinhar("center")
     ws.row_dimensions[1].height = 22
+    try:
+        from utils.excel_helpers import inserir_logo as _ins_logo
+    except ImportError:
+        from excel_helpers import inserir_logo as _ins_logo
+    _ins_logo(ws, "A1", size=20)
 
     ws.merge_cells("A2:T2")
     cel_sub = ws["A2"]
@@ -934,6 +939,11 @@ def _aba_indice(wb: Workbook, resumos: list[dict], mes: int, ano: int):
     t.font = _font(bold=True, color=COR_TEXTO_BRANCO, size=14)
     t.alignment = _alinhar("center")
     ws.row_dimensions[1].height = 24
+    try:
+        from utils.excel_helpers import inserir_logo as _ins_logo
+    except ImportError:
+        from excel_helpers import inserir_logo as _ins_logo
+    _ins_logo(ws, "A1", size=22)
 
     info_items = [
         ("Período:", f"{nome_mes} / {ano}"),

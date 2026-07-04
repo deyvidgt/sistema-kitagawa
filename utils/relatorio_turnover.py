@@ -428,6 +428,11 @@ def exportar_excel(
     ws1.title = "Turnover Mensal"
     cols1 = ["Mês", "Ativos (início)", "Admitidos", "Desligados", "Taxa Turnover (%)"]
     _cab(ws1, f"TURNOVER MENSAL — {ano}", len(cols1))
+    try:
+        from utils.excel_helpers import inserir_logo
+    except ImportError:
+        from excel_helpers import inserir_logo
+    inserir_logo(ws1, "A1", size=24)   # só na 1ª aba — evita repetir a logo 4x
     _hdr(ws1, 2, cols1)
 
     for ri, (_, row) in enumerate(df_headcount.iterrows(), 3):

@@ -1,7 +1,14 @@
 # Changelog — Sistema Kitagawa
 
 ## 2026.30 (2026-07-04)
+### Adicionado
+- **Logo Kitagawa nos relatórios em Excel** — helper compartilhado `excel_helpers.inserir_logo()` (reusa `pdf_base.get_logo_path()`), aplicado às planilhas estilizadas com faixa de título: custo por equipe, turnover, absenteísmo, funcionários ativos/demitidos e exportação consolidada (índice + resumo geral). Inserida uma vez na aba principal para não repetir a imagem (turnover caiu de ~578KB para ~152KB). Décimo/DRE já embutia logo próprio
+- **Testes de geração de Excel** (`tests/test_excel_geradores.py`, +21 testes): smoke test de todos os geradores de .xlsx — valida assinatura ZIP `PK` + abertura no openpyxl, com dados normais e vazios. Cobre atestados, EPI, ocorrências, uniformes, cursos NR, export genérico, custo por equipe, absenteísmo, turnover, décimo/DRE, PCMSO, RAIS, funcionários ativos/demitidos e CAGED
+- **Harness de geração de Excel** (`gerar_excel_teste.py`): gera todos os principais .xlsx com dados fake em `_excel_teste/` para conferência manual de abas/colunas/logo; um crash num gerador não interrompe os demais
+- **Crachá lote — verso sem espelho + nomes grandes** (`utils/cracha.py`): removido o espelhamento horizontal do verso (montagem sem dobra — corta e cola as costas; linha do meio relabelada de DOBRAR para CORTAR); nome grande agora cabe via fonte adaptativa (`_fit_size`) + quebra em 2 linhas na frente e na caixa "Nome" do verso
+
 ### Corrigido
+- **Crachá — código de barras da frente** (`utils/cracha.py`): subido ~3mm e travado com teto no `BC_Y` para não vazar do cartão quando o nome longo (2 linhas) empurra o conteúdo; foto reduzida 30→26mm para recuperar o espaço vertical
 - **Crachá quebrava com `NameError` em produção** (`utils/cracha_ui.py`): `aba_cracha` chamava `gerar_cracha_pdf`/`gerar_cracha_lote` sem importá-los de `utils.cracha` — a tela derrubava ao clicar em "Gerar Crachá". Import adicionado (padrão try/except flat)
 - **Texto vazando/transbordando em vários PDFs** — leva de ajustes de layout, todos cirúrgicos (sem tocar lógica de negócio):
   - **Espelho de ponto** (`utils/pdf.py`): o nome do funcionário ocupava só 85mm e era coberto pela coluna Matrícula → nome passa a ocupar a linha inteira (170mm); demais campos reorganizados

@@ -140,6 +140,11 @@ def _gerar_excel_ativos() -> bytes:
     titulo_cell.fill      = PatternFill("solid", fgColor=COR_HEADER_BG)
     titulo_cell.alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 28
+    try:
+        from utils.excel_helpers import inserir_logo as _ins_logo
+    except ImportError:
+        from excel_helpers import inserir_logo as _ins_logo
+    _ins_logo(ws, "A1", size=26)
 
     # ── Sub-título com contagem ────────────────────────────────
     ws.merge_cells("A2:L2")
@@ -282,6 +287,11 @@ def _gerar_excel_demitidos() -> bytes:
     t.fill      = PatternFill("solid", fgColor=COR_HEADER_BG)
     t.alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 28
+    try:
+        from utils.excel_helpers import inserir_logo as _ins_logo
+    except ImportError:
+        from excel_helpers import inserir_logo as _ins_logo
+    _ins_logo(ws, "A1", size=26)
 
     # Sub-título
     ws.merge_cells(f"A2:{get_column_letter(len(colunas))}2")
