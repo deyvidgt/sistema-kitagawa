@@ -409,6 +409,15 @@ def gerar_excel_conferencia(mes: int, ano: int) -> bytes:
                 )
                 ws.column_dimensions[col[0].column_letter].width = min(max_len + 2, 40)
 
+        try:
+            from utils.excel_helpers import banner_logo_topo
+        except ImportError:
+            from excel_helpers import banner_logo_topo
+        banner_logo_topo(writer.sheets["Admissões"],
+                         f"CAGED — ADMISSÕES — {mes:02d}/{ano}", len(df_a.columns))
+        banner_logo_topo(writer.sheets["Desligamentos"],
+                         f"CAGED — DESLIGAMENTOS — {mes:02d}/{ano}", len(df_d.columns))
+
     return buf.getvalue()
 
 

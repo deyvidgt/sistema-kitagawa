@@ -120,6 +120,28 @@ def inserir_logo(ws, anchor: str = "A1", size: int = 36) -> bool:
         return False
 
 
+def banner_logo_topo(ws, titulo: str, ncols: int,
+                     cor_hex: str = COR_CABECALHO) -> None:
+    """Insere uma faixa de título (com logo Kitagawa) no topo de uma aba já
+    preenchida por df.to_excel (cabeçalho na linha 1). Empurra os dados uma
+    linha para baixo — use só em planilhas de leitura, não em modelos de import.
+    """
+    try:
+        from openpyxl.utils import get_column_letter as _gcl
+    except Exception:
+        return
+    n = max(int(ncols), 1)
+    ws.insert_rows(1)
+    ws.merge_cells(f"A1:{_gcl(n)}1")
+    c = ws["A1"]
+    c.value = titulo
+    c.fill = _fill(cor_hex)
+    c.font = _font(bold=True, color=COR_TEXTO_BRANCO, size=12)
+    c.alignment = _alinhar("center")
+    ws.row_dimensions[1].height = 26
+    inserir_logo(ws, "A1", size=22)
+
+
 def _autofit(ws, min_width=8, max_width=40):
     """Ajusta largura de colunas aproximadamente."""
     for col_cells in ws.columns:

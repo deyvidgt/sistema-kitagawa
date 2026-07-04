@@ -412,6 +412,11 @@ def _exportar_excel(df: pd.DataFrame) -> bytes:
             ws.column_dimensions[col[0].column_letter].width = max(
                 len(str(col[0].value or "")), 14
             )
+        try:
+            from utils.excel_helpers import banner_logo_topo
+        except ImportError:
+            from excel_helpers import banner_logo_topo
+        banner_logo_topo(ws, "TREINAMENTOS NR — KITAGAWA", len(df_exp.columns))
     return buf.getvalue()
 
 

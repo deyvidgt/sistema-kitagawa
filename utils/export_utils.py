@@ -102,6 +102,14 @@ def exportar_excel(
                         for cell in row:
                             cell.number_format = fmt
 
+        # Faixa de título com logo no topo (insert_rows preserva formatos/estilos)
+        try:
+            from utils.excel_helpers import banner_logo_topo
+        except ImportError:
+            from excel_helpers import banner_logo_topo
+        banner_logo_topo(ws, f"{nome_planilha.upper()} — KITAGAWA",
+                         max(len(df.columns), 1))
+
     return buf.getvalue()
 
 

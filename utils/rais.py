@@ -180,7 +180,16 @@ def gerar_rais_excel(df: pd.DataFrame, cnpj_empresa: str, ano_base: int,
         })
 
     out = io.BytesIO()
-    pd.DataFrame(rows).to_excel(out, index=False, sheet_name=f"RAIS {ano_base}")
+    _sheet = f"RAIS {ano_base}"
+    _df_rais = pd.DataFrame(rows)
+    with pd.ExcelWriter(out, engine="openpyxl") as writer:
+        _df_rais.to_excel(writer, index=False, sheet_name=_sheet)
+        try:
+            from utils.excel_helpers import banner_logo_topo
+        except ImportError:
+            from excel_helpers import banner_logo_topo
+        banner_logo_topo(writer.sheets[_sheet], f"RAIS {ano_base} — KITAGAWA",
+                         max(len(_df_rais.columns), 1))
     return out.getvalue()
 
 

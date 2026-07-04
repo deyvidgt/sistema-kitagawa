@@ -139,6 +139,11 @@ def _df_to_excel(df: pd.DataFrame, sheet: str = "Uniformes") -> bytes:
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as w:
         df.to_excel(w, index=False, sheet_name=sheet)
+        try:
+            from utils.excel_helpers import banner_logo_topo
+        except ImportError:
+            from excel_helpers import banner_logo_topo
+        banner_logo_topo(w.sheets[sheet], f"{sheet.upper()} — KITAGAWA", len(df.columns))
     return buf.getvalue()
 
 

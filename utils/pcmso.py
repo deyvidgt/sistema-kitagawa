@@ -503,18 +503,31 @@ def _exportar_periodicidade_excel(funcoes: list[dict]) -> bytes:
                "Aposentadoria Especial"]
     widths  = [22, 9, 14, 7, 7, 7, 28, 13, 5, 5, 5, 5, 5, 38]
 
+    # Faixa de título com logo (linha 1) — cabeçalho vai para a linha 2
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
+    _tc = ws.cell(row=1, column=1, value="PERIODICIDADE DE EXAMES (PCMSO) — KITAGAWA")
+    _tc.fill = hdr_fill
+    _tc.font = Font(bold=True, color="FFFFFF", size=12)
+    _tc.alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 26
+    try:
+        from utils.excel_helpers import inserir_logo as _ins_logo
+    except ImportError:
+        from excel_helpers import inserir_logo as _ins_logo
+    _ins_logo(ws, "A1", size=22)
+
     for col, (h, w) in enumerate(zip(headers, widths), 1):
-        cell = ws.cell(row=1, column=col, value=h)
+        cell = ws.cell(row=2, column=col, value=h)
         cell.fill = hdr_fill
         cell.font = hdr_font
         cell.alignment = aln_c
         cell.border = border
         ws.column_dimensions[get_column_letter(col)].width = w
-    ws.row_dimensions[1].height = 30
+    ws.row_dimensions[2].height = 30
 
     # Dados
     alt_fill = PatternFill("solid", fgColor="E3F2FD")
-    row_idx = 2
+    row_idx = 3
     for i, f in enumerate(funcoes):
         exames = f["exames"] or ["—"]
         fill = alt_fill if i % 2 == 0 else PatternFill()
@@ -539,8 +552,8 @@ def _exportar_periodicidade_excel(funcoes: list[dict]) -> bytes:
                 cell.font = Font(size=9)
             row_idx += 1
 
-    ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:N{row_idx - 1}"
+    ws.freeze_panes = "A3"
+    ws.auto_filter.ref = f"A2:N{row_idx - 1}"
 
     buf = io.BytesIO()
     wb.save(buf)

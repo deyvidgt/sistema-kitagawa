@@ -274,7 +274,8 @@ class TestDfToExcel:
         from utils.atestados import _df_to_excel
         df_orig = self._df(5)
         excel_bytes = _df_to_excel(df_orig)
-        df_lido = pd.read_excel(io.BytesIO(excel_bytes), sheet_name="Atestados")
+        # header=1: linha 1 é a faixa de título com logo; cabeçalho real na linha 2
+        df_lido = pd.read_excel(io.BytesIO(excel_bytes), sheet_name="Atestados", header=1)
         assert len(df_lido) == 5
 
 

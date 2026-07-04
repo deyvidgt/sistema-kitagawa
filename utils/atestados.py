@@ -534,6 +534,11 @@ def _df_to_excel(df: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as writer:
         df.to_excel(writer, index=False, sheet_name="Atestados")
+        try:
+            from utils.excel_helpers import banner_logo_topo
+        except ImportError:
+            from excel_helpers import banner_logo_topo
+        banner_logo_topo(writer.sheets["Atestados"], "ATESTADOS — KITAGAWA", len(df.columns))
     return buf.getvalue()
 
 
