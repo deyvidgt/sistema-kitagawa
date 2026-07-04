@@ -399,6 +399,29 @@ def _tab_espelho(nome: str, hoje: date) -> None:
 
 def _tab_saldos(nome: str) -> None:
     import streamlit as st
+
+    hoje = date.today()
+
+    # Horas do mês corrente a partir dos registros de ponto
+    h_normal = h_extra = 0.0
+    try:
+        try:
+            from abas.tab_holerite import _registros_ponto
+        except ImportError:
+            from tab_holerite import _registros_ponto
+        try:
+            from utils.calculos import calcular_pagamento
+        except ImportError:
+            from calculos import calcular_pagamento
+        ponto = _registros_ponto(nome, hoje.strftime("%Y-%m"))
+        if ponto is not None and not ponto.empty:
+            res = calcular_pagamento(ponto, 0.0)  # salário 0: só usamos as horas
+            h_normal = float(res.get("total_horas_normais", 0) or 0)
+            h_extra = float(res.get("total_horas_extras", 0) or 0)
+    except Exception:
+        pass
+
+    # Banco de horas — saldo acumulado (todo o histórico)
     try:
         try:
             from utils.banco_horas import obter_saldo
@@ -407,7 +430,15 @@ def _tab_saldos(nome: str) -> None:
         saldo = obter_saldo(nome)
     except Exception:
         saldo = 0.0
-    st.metric("🏦 Banco de horas", f"{saldo:+.1f} h")
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("🕐 Horas no mês", f"{h_normal:.1f} h")
+    c2.metric("⏱️ Horas extras no mês", f"{h_extra:.1f} h")
+    c3.metric("🏦 Banco de horas", f"{saldo:+.1f} h")
+    st.caption(
+        f"Horas no mês referem-se a {hoje.strftime('%m/%Y')} (registros de ponto). "
+        "Banco de horas é o saldo acumulado — todo o histórico de créditos e débitos."
+    )
 
     st.divider()
     st.markdown("**Férias**")
@@ -432,6 +463,47 @@ _STATUS_CORES = {
     "falta":    ("#ef4444", "#ffffff"),
     "dispensa": ("#9ca3af", "#111827"),
 }
+
+
+def _gerar_ics_escala(nome: str, ano: int, mes: int, escala: dict[int, str]) -> bytes:
+    """Gera um .ics (iCalendar) com a escala do mês como eventos de dia inteiro.
+
+    Exclui dias normais de 'Trabalho' para não poluir a agenda pessoal — mantém
+    folgas, férias, atestados, dispensas e faltas. Importável no Google Agenda,
+    Apple Calendar e Outlook.
+    """
+    def _esc(t: str) -> str:
+        return (t.replace("\\", "\\\\").replace(";", "\\;")
+                 .replace(",", "\\,").replace("\n", "\\n"))
+
+    stamp = date.today().strftime("%Y%m%d") + "T000000Z"
+    linhas = [
+        "BEGIN:VCALENDAR", "VERSION:2.0",
+        "PRODID:-//Kitagawa//Portal do Colaborador//PT-BR",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    ]
+    for dia in sorted(escala):
+        status = escala[dia]
+        if status.lower() in ("trabalho", "t"):
+            continue
+        try:
+            ini = date(ano, mes, dia)
+        except ValueError:
+            continue
+        from datetime import timedelta
+        fim = ini + timedelta(days=1)
+        linhas += [
+            "BEGIN:VEVENT",
+            f"UID:kitagawa-{abs(hash(nome)) % 10**8}-{ini.strftime('%Y%m%d')}@kitagawa",
+            f"DTSTAMP:{stamp}",
+            f"DTSTART;VALUE=DATE:{ini.strftime('%Y%m%d')}",
+            f"DTEND;VALUE=DATE:{fim.strftime('%Y%m%d')}",
+            f"SUMMARY:{_esc(status)} — Escala Kitagawa",
+            "TRANSP:TRANSPARENT",
+            "END:VEVENT",
+        ]
+    linhas.append("END:VCALENDAR")
+    return ("\r\n".join(linhas) + "\r\n").encode("utf-8")
 
 
 def _tab_apontamento(nome: str, hoje: date) -> None:
@@ -476,6 +548,19 @@ def _tab_apontamento(nome: str, hoje: date) -> None:
     html.append("</table>")
     st.markdown("".join(html), unsafe_allow_html=True)
     st.caption("🔵 Folga · ⬜ Trabalho · 🟡 Férias · 🟠 Atestado · 🔴 Falta · ⚪ Dispensa")
+
+    st.divider()
+    ics = _gerar_ics_escala(nome, ano, mes, escala)
+    st.download_button(
+        "📅 Adicionar à minha agenda (.ics)", data=ics,
+        file_name=f"Agenda_{nome.replace(' ', '_')}_{mes:02d}-{ano}.ics",
+        mime="text/calendar", key="portal_apt_ics",
+        help="Baixe e importe no Google Agenda, Apple Calendar ou Outlook",
+    )
+    st.caption(
+        "💡 No Google Agenda: **Configurações → Importar e exportar → Importar** "
+        "e selecione este arquivo. Inclui folgas, férias e atestados do mês."
+    )
 
 
 def _tab_beneficios(nome: str) -> None:

@@ -121,6 +121,18 @@ def test_escala_do_mes_mapeia_dia_status(monkeypatch, tmp_path):
     assert m == {5: "Folga", 6: "Trabalho"}
 
 
+def test_gerar_ics_escala():
+    ics = pc._gerar_ics_escala("ANA SOUZA", 2026, 7,
+                               {5: "Folga", 6: "Trabalho", 12: "Férias"})
+    txt = ics.decode("utf-8")
+    assert txt.startswith("BEGIN:VCALENDAR")
+    assert txt.rstrip().endswith("END:VCALENDAR")
+    assert txt.count("BEGIN:VEVENT") == 2          # 'Trabalho' excluído
+    assert "DTSTART;VALUE=DATE:20260705" in txt     # dia 5, evento de dia inteiro
+    assert "\r\n" in txt                            # CRLF exigido pelo RFC 5545
+    assert "Trabalho" not in txt
+
+
 def test_comunicados_crud(monkeypatch, tmp_path):
     db = tmp_path / "com.db"
     sqlite3.connect(db).close()
