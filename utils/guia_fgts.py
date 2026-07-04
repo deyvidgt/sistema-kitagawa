@@ -64,7 +64,7 @@ def _garantir_tabela(conn) -> None:
             arquivo_nome    TEXT    DEFAULT '',
             arquivo_bytes   BLOB,
             observacao      TEXT    DEFAULT '',
-            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            created_at      TIMESTAMP DEFAULT (datetime('now','localtime')),
             UNIQUE(competencia)
         );
         CREATE INDEX IF NOT EXISTS idx_fgts_competencia

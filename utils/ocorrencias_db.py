@@ -95,8 +95,8 @@ def _criar_tabela() -> None:
                 observacao       TEXT    DEFAULT '',
                 status           TEXT    DEFAULT 'Ativo',
                 -- 'Ativo' | 'Cancelado' | 'Cumprido'
-                created_at       TEXT    DEFAULT CURRENT_TIMESTAMP,
-                updated_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at       TEXT    DEFAULT (datetime('now','localtime')),
+                updated_at       TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""
@@ -212,7 +212,7 @@ def _criar_tabela_boletinhos() -> None:
                 chefia              TEXT DEFAULT '',
                 resp_descricao      TEXT DEFAULT '',
                 status              TEXT DEFAULT 'Ativo',
-                created_at          TEXT DEFAULT CURRENT_TIMESTAMP
+                created_at          TEXT DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""
@@ -250,7 +250,7 @@ def _criar_tabela_edicoes() -> None:
                 valor_anterior  TEXT    DEFAULT '',
                 valor_novo      TEXT    DEFAULT '',
                 editado_por     TEXT    NOT NULL DEFAULT '',
-                editado_em      TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                editado_em      TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
                 observacao      TEXT    DEFAULT ''
             )
         """)

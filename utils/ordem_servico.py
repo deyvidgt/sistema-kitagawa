@@ -101,7 +101,7 @@ def _garantir_tabela(conn) -> None:
             arquivo_nome     TEXT    DEFAULT '',
             arquivo_bytes    BLOB,
             arquivo_tipo     TEXT    DEFAULT 'application/pdf',
-            created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at       TIMESTAMP DEFAULT (datetime('now','localtime'))
         );
         CREATE INDEX IF NOT EXISTS idx_os_func
             ON ordens_servico (nome_funcionario);

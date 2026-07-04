@@ -85,7 +85,7 @@ def criar_tabela() -> None:
                 motivo           TEXT    NOT NULL DEFAULT '',
                 observacao       TEXT    DEFAULT '',
                 responsavel      TEXT    DEFAULT '',
-                created_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at       TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""

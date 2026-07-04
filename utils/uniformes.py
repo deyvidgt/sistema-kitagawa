@@ -82,8 +82,8 @@ def _criar_tabelas() -> None:
                 estoque_minimo  INTEGER DEFAULT 2,
                 vida_util_meses INTEGER DEFAULT 6,
                 ativo           INTEGER DEFAULT 1,
-                created_at      TEXT    DEFAULT CURRENT_TIMESTAMP,
-                updated_at      TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at      TEXT    DEFAULT (datetime('now','localtime')),
+                updated_at      TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""
@@ -99,7 +99,7 @@ def _criar_tabelas() -> None:
                 observacao      TEXT    DEFAULT '',
                 devolvido       INTEGER DEFAULT 0,
                 data_devolucao  TEXT    DEFAULT '',
-                created_at      TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at      TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute(
@@ -239,7 +239,7 @@ def _secao_catalogo() -> None:
                 with get_connection() as conn:
                     conn.execute(
                         "UPDATE catalogo_uniformes SET estoque=?, estoque_minimo=?, "
-                        "updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                        "updated_at=datetime('now','localtime') WHERE id=?",
                         (novo_est, novo_min, opts[sel]),
                     )
                 st.success("✅ Atualizado.")
@@ -298,7 +298,7 @@ def _secao_entrega() -> None:
                 )
                 conn.execute(
                     "UPDATE catalogo_uniformes SET estoque=MAX(0, estoque-?), "
-                    "updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                    "updated_at=datetime('now','localtime') WHERE id=?",
                     (quantidade, unif_id),
                 )
             if _audit:
@@ -399,7 +399,7 @@ def _secao_ficha() -> None:
                         )
                         conn.execute(
                             "UPDATE catalogo_uniformes SET estoque=estoque+?, "
-                            "updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                            "updated_at=datetime('now','localtime') WHERE id=?",
                             (reg[1], reg[0]),
                         )
                 if _audit:

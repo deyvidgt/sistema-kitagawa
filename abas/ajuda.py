@@ -84,10 +84,11 @@ GRUPOS = {
         "📄 Relatórios de Ponto",
     ],
     "👥 Colaboradores": [
-        # Funcionários contém sub-abas: Cadastro, Crachá, Histórico de Atividades, Histórico Salarial
+        # Funcionários contém sub-abas: Cadastro, Histórico de Atividades, Histórico Salarial
         "👥 Funcionários",
         "📋 Ficha do Funcionário",
         "🏷️ Crachá",
+        "🔗 Portal do Colaborador",
         "📜 Histórico de Atividades",
         "💰 Histórico Salarial",
         "📁 Arquivo Digital",
@@ -193,7 +194,7 @@ GRUPOS = {
         "📋 Tabelas INSS e IRRF",
         "❓ Perguntas Frequentes",
         "💾 Gerenciar Backups",
-        "🔐 Permissões RBAC",
+        "🔐 Usuários & Permissões",
         "❤️ Saúde do Sistema",
         "📋 Changelog",
     ],
@@ -213,6 +214,7 @@ _SECAO_PARA_ARQUIVO = {
     "📄 Relatórios de Ponto":       "Relatórios_de_Ponto.md",
     "👥 Funcionários":              "Funcionários.md",
     "🏷️ Crachá":                    "Crachá.md",
+    "🔗 Portal do Colaborador":      "Portal_Colaborador.md",
     "📁 Arquivo Digital":           "Arquivo_Digital.md",
     "📋 Escala":                    "Escala.md",
     "🏖️ Férias":                    "Férias.md",
@@ -286,7 +288,7 @@ _SECAO_PARA_ARQUIVO = {
     "♿ Cotas Sociais":               "Cotas_Sociais.md",
     # Sistema novo
     "💾 Gerenciar Backups":          "Gerenciar_Backups.md",
-    "🔐 Permissões RBAC":            "Permissoes_RBAC.md",
+    "🔐 Usuários & Permissões":            "Permissoes_RBAC.md",
     "❤️ Saúde do Sistema":           "Saude_do_Sistema.md",
     "📋 Changelog":                  "Changelog_Sistema.md",
     # Colaboradores novos
@@ -363,7 +365,8 @@ SECAO_PARA_ABA = {
     "🌾 Período Operacional":        "Período Operacional",
 
     # Sub-abas dentro de Funcionários
-    "🏷️ Crachá":                    "Funcionários",   # aba 🪪 Crachá dentro de Funcionários
+    "🏷️ Crachá":                    "Crachá",
+    "🔗 Portal do Colaborador":      "Portal do Colaborador",
     "📜 Histórico de Atividades":   "Funcionários",   # aba 📜 Histórico de Atividades dentro de Funcionários
     "💰 Histórico Salarial":        "Funcionários",   # aba 💰 Histórico Salarial dentro de Funcionários
 
@@ -401,7 +404,7 @@ SECAO_PARA_ABA = {
     "🌡️ Monitoramento de Calor":     "Monitoramento de Calor",
     "💬 DDS":                        "DDS",
     # Sistema
-    "🔐 Permissões RBAC":            "Configurações",
+    "🔐 Usuários & Permissões":            "Usuários & Permissões",
     "❤️ Saúde do Sistema":           "Saúde do Sistema",
     "📋 Changelog":                  "Changelog",
     # Novos módulos (2026.23+)
@@ -421,7 +424,8 @@ SECAO_PARA_ABA = {
 
 # Dica adicional para seções que ficam dentro de sub-abas
 _SECAO_HINT = {
-    "🏷️ Crachá":                    "Funcionários → aba 🪪 Crachá",
+    "🏷️ Crachá":                    "Crachá (menu principal)",
+    "🔗 Portal do Colaborador":      "Portal do Colaborador (menu principal)",
     "📁 Arquivo Digital":           "Funcionários → aba 📁 Arquivo Digital",
     "📜 Histórico de Atividades":   "Funcionários → aba 📜 Histórico de Atividades",
     "💰 Histórico Salarial":        "Funcionários → aba 💰 Histórico Salarial",
@@ -433,7 +437,7 @@ _SECAO_HINT = {
     "🏭 Custo por Equipe":            "Pagamentos e Trabalhistas → Comparativo de Folha → sub-aba 🏭 Por Equipe",
     "🎂 Aniversariantes":             "🏠 Início → seção de Alertas do Sistema",
     "💬 Alertas de Férias (WhatsApp)":"🏖️ Férias → seção inferior 💬 Alertas de Férias",
-    "🔐 Permissões RBAC":             "Usuários & Permissões (menu principal)",
+    "🔐 Usuários & Permissões":             "Usuários & Permissões (menu principal)",
 }
 
 

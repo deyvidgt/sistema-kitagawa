@@ -50,7 +50,7 @@ def criar_tabela_banco_horas() -> None:
                 aprovado_por     TEXT    DEFAULT '',
                 referencia_id    INTEGER DEFAULT NULL,
                 -- ID do registro de ponto que gerou o crédito (rastreabilidade)
-                created_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at       TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""

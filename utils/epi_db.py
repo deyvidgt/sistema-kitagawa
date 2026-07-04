@@ -75,8 +75,8 @@ def _criar_tabelas() -> None:
                 estoque         INTEGER DEFAULT 0,
                 estoque_minimo  INTEGER DEFAULT 3,
                 ativo           INTEGER DEFAULT 1,
-                created_at      TEXT    DEFAULT CURRENT_TIMESTAMP,
-                updated_at      TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at      TEXT    DEFAULT (datetime('now','localtime')),
+                updated_at      TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         # ── Entregas / Fichas ─────────────────────────────────────────────────
@@ -94,7 +94,7 @@ def _criar_tabelas() -> None:
                 motivo_troca    TEXT    DEFAULT '',
                 responsavel     TEXT    DEFAULT '',
                 observacao      TEXT    DEFAULT '',
-                created_at      TEXT    DEFAULT CURRENT_TIMESTAMP,
+                created_at      TEXT    DEFAULT (datetime('now','localtime')),
                 FOREIGN KEY (epi_id) REFERENCES epis(id)
             )
         """)

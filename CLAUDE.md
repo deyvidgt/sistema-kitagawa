@@ -54,8 +54,8 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 4993 passando** (13 skipped, 4 xfailed pré-existentes) |
-| Versão migrations | `4.10` — definida em `config.py` como `MIGRATION_VERSION` |
+| Testes | pytest — baseline **0 falhas / 5041 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Versão migrations | `4.11` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
 
@@ -69,6 +69,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 - **Identificadores SQL**: `_validar_identificador()` em `utils/db.py` protege contra SQL injection via concatenação. Nunca concatenar nomes de tabela/coluna sem passar por essa função. Tipos SQL válidos: `_TIPOS_SQL_VALIDOS` (frozenset).
 - **PRAGMA foreign_keys**: ativado em `get_connection()` de `db_core.py`. FKs enforçadas em toda conexão nova.
 - **Backfill transacional**: `migrar_banco()` usa `SAVEPOINT _backfill` — rollback atômico se qualquer UPDATE do backfill falhar.
+- **Timestamps em horário de Brasília**: nunca use `CURRENT_TIMESTAMP` (o SQLite grava sempre em UTC). Para default de coluna use `DEFAULT (datetime('now','localtime'))`; em INSERT/UPDATE use `datetime('now','localtime')`. O fuso do processo é fixado por `utils/tz.py::aplicar_fuso_brasil()` no boot de `app.py`/`launcher.py`/`api/run.py`.
 - **Cálculos trabalhistas**: `calcular_inss()` e `calcular_irrf()` vêm de `calculos_trabalhistas`, não de `constantes_trabalhistas` (que tem stub 9%). `calcular_irrf()` retorna dict — usar `irrf_result["irrf"] if isinstance(irrf_result, dict) else irrf_result`.
 - **FGTS_ALIQUOTA**: importar de `constantes_trabalhistas` — nunca usar literal `0.08`.
 

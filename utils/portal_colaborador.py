@@ -18,6 +18,7 @@ links pessoais.
 from __future__ import annotations
 
 import base64
+import calendar
 import hashlib
 import hmac
 from datetime import date
@@ -133,6 +134,120 @@ def _ferias_do_funcionario(nome: str) -> pd.DataFrame:
         return pd.DataFrame()
 
 
+def _competencias_disponiveis(nome: str) -> list[str]:
+    """Competências (``AAAA-MM``) com registros de ponto do funcionário, até o mês
+    atual, mais recentes primeiro. Base da aba Holerite — nada de meses futuros."""
+    limite = date.today().strftime("%Y-%m")
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT substr(data,1,7) AS comp FROM registros "
+                "WHERE nome=? AND substr(data,1,7) <= ? "
+                "ORDER BY comp DESC",
+                (nome, limite),
+            ).fetchall()
+        return [r[0] for r in rows if r[0]]
+    except Exception:
+        return []
+
+
+def _escala_do_mes(nome: str, ano: int, mes: int) -> dict[int, str]:
+    """Mapa {dia_do_mês: status} da escala do funcionário (Folga/Trabalho/...)."""
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT data, status FROM escala "
+                "WHERE UPPER(TRIM(nome))=UPPER(TRIM(?)) AND data LIKE ?",
+                (nome, f"{ano}-{mes:02d}%"),
+            ).fetchall()
+    except Exception:
+        return {}
+    out: dict[int, str] = {}
+    for data_str, status in rows:
+        try:
+            dia = int(str(data_str)[8:10])
+        except (ValueError, TypeError):
+            continue
+        out[dia] = (status or "").strip() or "Folga"
+    return out
+
+
+def _beneficios_do_funcionario(nome: str) -> pd.DataFrame:
+    """Benefícios ativos do funcionário com valor e desconto no mês corrente."""
+    try:
+        try:
+            from utils.beneficios import calcular_beneficios_folha
+        except ImportError:
+            from beneficios import calcular_beneficios_folha
+        df = calcular_beneficios_folha()
+    except Exception:
+        return pd.DataFrame()
+    if df is None or df.empty or "funcionario" not in df.columns:
+        return pd.DataFrame()
+    return df[df["funcionario"].astype(str).str.strip().str.upper()
+              == nome.strip().upper()].copy()
+
+
+def _solicitacoes_do_funcionario(nome: str) -> pd.DataFrame:
+    """Histórico de solicitações abertas pelo próprio funcionário."""
+    try:
+        try:
+            from utils.aprovacao import listar_solicitacoes
+        except ImportError:
+            from aprovacao import listar_solicitacoes
+        return listar_solicitacoes(funcionario=nome, limite=100)
+    except Exception:
+        return pd.DataFrame()
+
+
+# ── Comunicados do RH ────────────────────────────────────────────────────────
+
+def _garantir_comunicados() -> None:
+    """Cria comunicados_rh se ausente (resiliência caso a migração não tenha rodado)."""
+    try:
+        with get_connection() as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS comunicados_rh (
+                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                    titulo     TEXT NOT NULL,
+                    mensagem   TEXT NOT NULL,
+                    destaque   INTEGER NOT NULL DEFAULT 0,
+                    ativo      INTEGER NOT NULL DEFAULT 1,
+                    criado_em  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+                )
+            """)
+    except Exception:
+        pass
+
+
+def listar_comunicados_ativos() -> pd.DataFrame:
+    _garantir_comunicados()
+    try:
+        with get_connection() as conn:
+            return pd.read_sql(
+                "SELECT id, titulo, mensagem, destaque, criado_em FROM comunicados_rh "
+                "WHERE ativo=1 ORDER BY destaque DESC, criado_em DESC", conn,
+            )
+    except Exception:
+        return pd.DataFrame()
+
+
+def criar_comunicado(titulo: str, mensagem: str, destaque: bool = False) -> int:
+    _garantir_comunicados()
+    with get_connection() as conn:
+        cur = conn.execute(
+            "INSERT INTO comunicados_rh (titulo, mensagem, destaque) VALUES (?,?,?)",
+            (titulo.strip(), mensagem.strip(), 1 if destaque else 0),
+        )
+        return cur.lastrowid or 0
+
+
+def desativar_comunicado(id_: int) -> None:
+    _garantir_comunicados()
+    with get_connection() as conn:
+        conn.execute("UPDATE comunicados_rh SET ativo=0 WHERE id=?", (int(id_),))
+
+
 # ── Painel do colaborador (self-service, sem login) ──────────────────────────
 
 def _painel_colaborador(nome: str) -> None:
@@ -142,30 +257,64 @@ def _painel_colaborador(nome: str) -> None:
         "<meta name='viewport' content='width=device-width,initial-scale=1'>",
         unsafe_allow_html=True,
     )
-    c_top1, c_top2 = st.columns([4, 1])
+    c_logo, c_top1, c_top2 = st.columns([1, 4, 1])
+    with c_logo:
+        try:
+            try:
+                from utils.pdf_base import get_logo_path
+            except ImportError:
+                from pdf_base import get_logo_path
+            logo = get_logo_path()
+            if logo:
+                st.image(logo, width=64)
+        except Exception:
+            pass
     with c_top1:
-        st.subheader(f"👋 Olá, {nome}")
+        st.subheader(f"👋 Olá, {nome.split()[0] if nome.split() else nome}")
         st.caption("Portal do Colaborador — Sistema Kitagawa")
     with c_top2:
-        if st.button("Sair", key="portal_sair"):
+        if st.button("Sair", key="portal_sair", use_container_width=True):
             st.session_state.pop("_portal_nome", None)
             st.query_params.clear()
             st.rerun()
 
-    aba_hol, aba_esp, aba_sld, aba_sol, aba_dados = st.tabs(
-        ["📄 Holerite", "🕓 Espelho de ponto", "📊 Saldos", "📝 Solicitar", "👤 Meus Dados"])
+    # Comunicado em destaque aparece no topo, antes das abas
+    _destaque_comunicado()
+
+    abas = st.tabs([
+        "📄 Holerite", "🕓 Espelho", "📅 Apontamento", "💰 Benefícios",
+        "📊 Saldos", "📢 Comunicados", "📝 Solicitar", "👤 Meus Dados"])
 
     hoje = date.today()
-    with aba_hol:
+    with abas[0]:
         _tab_holerite(nome, hoje)
-    with aba_esp:
+    with abas[1]:
         _tab_espelho(nome, hoje)
-    with aba_sld:
+    with abas[2]:
+        _tab_apontamento(nome, hoje)
+    with abas[3]:
+        _tab_beneficios(nome)
+    with abas[4]:
         _tab_saldos(nome)
-    with aba_sol:
+    with abas[5]:
+        _tab_comunicados()
+    with abas[6]:
         _tab_solicitar(nome)
-    with aba_dados:
+    with abas[7]:
         _tab_meus_dados(nome)
+
+
+def _destaque_comunicado() -> None:
+    """Mostra o comunicado marcado como destaque no topo do portal."""
+    import streamlit as st
+    df = listar_comunicados_ativos()
+    if df is None or df.empty:
+        return
+    dest = df[df["destaque"] == 1] if "destaque" in df.columns else df.iloc[0:0]
+    if dest.empty:
+        return
+    r = dest.iloc[0]
+    st.warning(f"📢 **{r['titulo']}** — {r['mensagem']}")
 
 
 def _seletor_competencia(prefixo: str, hoje: date):
@@ -182,7 +331,23 @@ def _seletor_competencia(prefixo: str, hoje: date):
 
 def _tab_holerite(nome: str, hoje: date) -> None:
     import streamlit as st
-    mes, ano = _seletor_competencia("portal_hol", hoje)
+
+    comps = _competencias_disponiveis(nome)
+    if not comps:
+        st.info("Nenhuma competência disponível ainda. O holerite fica acessível "
+                "assim que houver registros de ponto do mês.")
+        return
+
+    meses_pt = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+                "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+
+    def _rotulo(comp: str) -> str:
+        a, m = comp.split("-")
+        return f"{meses_pt[int(m) - 1]}/{a}"
+
+    comp = st.selectbox("Competência", comps, format_func=_rotulo, key="portal_hol_comp")
+    ano, mes = int(comp[:4]), int(comp[5:7])
+
     if not st.button("Gerar holerite", type="primary", key="portal_hol_btn"):
         return
     try:
@@ -256,6 +421,106 @@ def _tab_saldos(nome: str) -> None:
                      use_container_width=True, hide_index=True)
 
 
+# Cores por status da escala (fundo, texto)
+_STATUS_CORES = {
+    "folga":    ("#3b82f6", "#ffffff"),
+    "f":        ("#3b82f6", "#ffffff"),
+    "trabalho": ("#e5e7eb", "#111827"),
+    "férias":   ("#f59e0b", "#111827"),
+    "ferias":   ("#f59e0b", "#111827"),
+    "atestado": ("#f97316", "#ffffff"),
+    "falta":    ("#ef4444", "#ffffff"),
+    "dispensa": ("#9ca3af", "#111827"),
+}
+
+
+def _tab_apontamento(nome: str, hoje: date) -> None:
+    import streamlit as st
+    st.caption("Calendário do mês com suas folgas e escala. Fonte: escala do RH.")
+    mes, ano = _seletor_competencia("portal_apt", hoje)
+
+    escala = _escala_do_mes(nome, ano, mes)
+    if not escala:
+        st.info("Nenhuma escala publicada para este mês.")
+        return
+
+    total_folgas = sum(1 for s in escala.values() if s.lower() in ("folga", "f"))
+    st.metric("🖖 Folgas no mês", total_folgas)
+
+    dias_semana = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+    html = ["<table style='width:100%;border-collapse:collapse;text-align:center;"
+            "font-size:13px'>", "<tr>"]
+    for d in dias_semana:
+        html.append(f"<th style='padding:6px;color:#6b7280'>{d}</th>")
+    html.append("</tr>")
+    for semana in calendar.monthcalendar(ano, mes):
+        html.append("<tr>")
+        for dia in semana:
+            if dia == 0:
+                html.append("<td></td>")
+                continue
+            status = escala.get(dia)
+            if status:
+                bg, fg = _STATUS_CORES.get(status.lower(), ("#e5e7eb", "#111827"))
+                titulo = status
+            else:
+                bg, fg, titulo = "transparent", "#9ca3af", ""
+            html.append(
+                f"<td style='padding:2px'>"
+                f"<div title='{titulo}' style='background:{bg};color:{fg};"
+                f"border-radius:8px;padding:8px 2px;min-height:38px'>"
+                f"<b>{dia}</b><br><span style='font-size:10px'>{titulo[:4]}</span>"
+                f"</div></td>"
+            )
+        html.append("</tr>")
+    html.append("</table>")
+    st.markdown("".join(html), unsafe_allow_html=True)
+    st.caption("🔵 Folga · ⬜ Trabalho · 🟡 Férias · 🟠 Atestado · 🔴 Falta · ⚪ Dispensa")
+
+
+def _tab_beneficios(nome: str) -> None:
+    import streamlit as st
+    st.caption("Seus benefícios ativos e o valor descontado no mês corrente.")
+    df = _beneficios_do_funcionario(nome)
+    if df is None or df.empty:
+        st.info("Nenhum benefício ativo no seu cadastro.")
+        return
+
+    def _brl(v) -> str:
+        try:
+            return f"R$ {float(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        except (ValueError, TypeError):
+            return "—"
+
+    tot_desc = float(df.get("desconto_func", pd.Series(dtype=float)).sum() or 0)
+    st.metric("💸 Total descontado no mês", _brl(tot_desc))
+
+    vis = df.copy()
+    ren = {"beneficio": "Benefício", "valor_total": "Valor total",
+           "desconto_func": "Seu desconto", "custo_empresa": "Custeado p/ empresa"}
+    cols = [c for c in ["beneficio", "valor_total", "desconto_func", "custo_empresa"]
+            if c in vis.columns]
+    vis = vis[cols].rename(columns=ren)
+    for c in ("Valor total", "Seu desconto", "Custeado p/ empresa"):
+        if c in vis.columns:
+            vis[c] = vis[c].map(_brl)
+    st.dataframe(vis, use_container_width=True, hide_index=True)
+
+
+def _tab_comunicados() -> None:
+    import streamlit as st
+    df = listar_comunicados_ativos()
+    if df is None or df.empty:
+        st.info("Nenhum comunicado no momento.")
+        return
+    for _, r in df.iterrows():
+        icone = "📌" if r.get("destaque") == 1 else "📢"
+        with st.container(border=True):
+            st.markdown(f"{icone} **{r['titulo']}**")
+            st.write(r["mensagem"])
+            st.caption(f"Publicado em {r.get('criado_em', '')}")
+
+
 def _tab_meus_dados(nome: str) -> None:
     import streamlit as st
     try:
@@ -295,6 +560,63 @@ def _tab_meus_dados(nome: str) -> None:
         with cols[i % 2]:
             st.text_input(lbl, value=str(val), disabled=True, key=f"portal_dados_{i}")
 
+    st.divider()
+    with st.expander("✏️ Solicitar correção de dados"):
+        st.caption("Encontrou algo errado? Descreva a correção e o RH será avisado.")
+        campo = st.selectbox(
+            "O que precisa corrigir?",
+            ["Telefone", "E-mail", "Endereço", "Nome", "Outro"],
+            key="portal_corr_campo")
+        novo = st.text_input("Valor correto", key="portal_corr_valor",
+                             placeholder="Ex.: (11) 99999-0000")
+        if st.button("Enviar correção", type="primary", key="portal_corr_btn"):
+            if not novo.strip():
+                st.error("Informe o valor correto.")
+                return
+            try:
+                try:
+                    from utils.aprovacao import criar_solicitacao
+                except ImportError:
+                    from aprovacao import criar_solicitacao
+                criar_solicitacao(
+                    "correcao_cadastral", nome,
+                    {"campo": campo, "valor_correto": novo.strip(),
+                     "origem": "portal_colaborador"},
+                    dados.get("gestor_direto") or None,
+                )
+                st.success("✅ Pedido de correção enviado ao RH!")
+            except Exception as e:
+                st.error(f"Não foi possível enviar. Motivo: {e}")
+
+
+_STATUS_LABEL = {
+    "pendente":  "🟡 Pendente",
+    "aprovado":  "🟢 Aprovado",
+    "rejeitado": "🔴 Negado",
+}
+
+
+def _historico_solicitacoes(nome: str) -> None:
+    """Expander com o status das solicitações que o próprio colaborador abriu."""
+    import streamlit as st
+    df = _solicitacoes_do_funcionario(nome)
+    n_pend = 0
+    if df is not None and not df.empty and "status" in df.columns:
+        n_pend = int((df["status"] == "pendente").sum())
+    titulo = f"📋 Minhas solicitações ({len(df) if df is not None else 0})"
+    if n_pend:
+        titulo += f" · {n_pend} pendente(s)"
+    with st.expander(titulo):
+        if df is None or df.empty:
+            st.caption("Você ainda não abriu nenhuma solicitação.")
+            return
+        vis = df.copy()
+        if "status" in vis.columns:
+            vis["status"] = vis["status"].map(lambda s: _STATUS_LABEL.get(s, s))
+        cols = [c for c in ["tipo", "status", "criado_em", "observacao"] if c in vis.columns]
+        st.dataframe(vis[cols] if cols else vis,
+                     use_container_width=True, hide_index=True)
+
 
 def _tab_solicitar(nome: str) -> None:
     import streamlit as st
@@ -311,6 +633,9 @@ def _tab_solicitar(nome: str) -> None:
         st.error(f"Solicitações indisponíveis: {e}")
         return
 
+    _historico_solicitacoes(nome)
+
+    st.markdown("**Nova solicitação**")
     tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Documento"],
                         horizontal=True, key="portal_sol_tipo")
 
@@ -378,7 +703,8 @@ def aba_portal_colaborador() -> None:
 
     st.info(
         "🔒 O link é pessoal e funciona **sem senha** — quem tiver o link acessa o "
-        "portal daquele funcionário (holerite, espelho, saldos e solicitações). "
+        "portal daquele funcionário (holerite, espelho, apontamento, benefícios, "
+        "saldos, comunicados e solicitações). "
         "Distribua com cuidado."
     )
 
@@ -390,13 +716,52 @@ def aba_portal_colaborador() -> None:
     nomes = list(listar_nomes_funcionarios_ativos())
     if not nomes:
         st.warning("Nenhum funcionário ativo cadastrado.")
+    else:
+        nome = st.selectbox("Funcionário", nomes, key="portal_admin_func")
+        link = url_portal(nome)
+        base = _base_url()
+
+        st.text_input("Link pessoal", value=link, key="portal_admin_link")
+        if not base:
+            st.caption("💡 O link é relativo. Configure `APP_BASE_URL` em `st.secrets` "
+                       "para gerar a URL completa, ou prefixe com o endereço do sistema.")
+
+    st.divider()
+    _admin_comunicados()
+
+
+def _admin_comunicados() -> None:
+    """Seção admin — RH publica e remove comunicados exibidos no portal."""
+    import streamlit as st
+    st.markdown("### 📢 Comunicados do portal")
+    st.caption("Avisos que todos os colaboradores veem ao acessar o portal.")
+
+    with st.form("portal_novo_comunicado", clear_on_submit=True):
+        titulo = st.text_input("Título")
+        mensagem = st.text_area("Mensagem")
+        destaque = st.checkbox("Fixar em destaque no topo do portal")
+        if st.form_submit_button("Publicar comunicado", type="primary"):
+            if not titulo.strip() or not mensagem.strip():
+                st.error("Preencha título e mensagem.")
+            else:
+                try:
+                    criar_comunicado(titulo, mensagem, destaque)
+                    st.success("✅ Comunicado publicado!")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Não foi possível publicar. Motivo: {e}")
+
+    df = listar_comunicados_ativos()
+    if df is None or df.empty:
+        st.caption("Nenhum comunicado ativo.")
         return
-
-    nome = st.selectbox("Funcionário", nomes, key="portal_admin_func")
-    link = url_portal(nome)
-    base = _base_url()
-
-    st.text_input("Link pessoal", value=link, key="portal_admin_link")
-    if not base:
-        st.caption("💡 O link é relativo. Configure `APP_BASE_URL` em `st.secrets` "
-                   "para gerar a URL completa, ou prefixe com o endereço do sistema.")
+    st.markdown("**Ativos**")
+    for _, r in df.iterrows():
+        c1, c2 = st.columns([5, 1])
+        with c1:
+            marca = "📌 " if r.get("destaque") == 1 else ""
+            st.write(f"{marca}**{r['titulo']}** — {r['mensagem']}")
+        with c2:
+            if st.button("Remover", key=f"portal_com_del_{r['id']}"):
+                desativar_comunicado(int(r["id"]))
+                st.rerun()

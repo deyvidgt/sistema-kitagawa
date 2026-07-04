@@ -16,6 +16,13 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
+# Fuso horário de Brasília (servidor de deploy roda em UTC).
+try:
+    from utils.tz import aplicar_fuso_brasil
+    aplicar_fuso_brasil()
+except ImportError:
+    pass
+
 try:
     import uvicorn
 except ImportError:

@@ -62,7 +62,7 @@ def _garantir_tabela() -> None:
             prazo         TEXT    DEFAULT '',
             status        TEXT    NOT NULL DEFAULT 'pendente',
             criado_por    TEXT    DEFAULT '',
-            criado_em     TEXT    DEFAULT CURRENT_TIMESTAMP,
+            criado_em     TEXT    DEFAULT (datetime('now','localtime')),
             resolvido_em  TEXT    DEFAULT '',
             score_antes   REAL    DEFAULT 0,
             score_depois  REAL    DEFAULT 0,

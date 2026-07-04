@@ -466,8 +466,8 @@ def _criar_tabela_usuarios() -> None:
                 nivel      TEXT    NOT NULL DEFAULT 'operador'
                                CHECK(nivel IN ('gestor','operador')),
                 ativo      INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT    DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at TEXT    DEFAULT (datetime('now','localtime')),
+                updated_at TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""
@@ -479,7 +479,7 @@ def _criar_tabela_usuarios() -> None:
                 ip         TEXT    DEFAULT '',
                 host       TEXT    DEFAULT '',
                 detalhes   TEXT    DEFAULT '',
-                timestamp  TEXT    DEFAULT CURRENT_TIMESTAMP
+                timestamp  TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""

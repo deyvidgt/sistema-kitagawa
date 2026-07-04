@@ -70,10 +70,10 @@ def set_configuracao(chave: str, valor: Any) -> bool:
         with get_connection() as conn:
             conn.execute(
                 """INSERT INTO configuracoes (chave, valor, updated_at)
-                   VALUES (?, ?, CURRENT_TIMESTAMP)
+                   VALUES (?, ?, datetime('now','localtime'))
                    ON CONFLICT(chave) DO UPDATE SET
                        valor=excluded.valor,
-                       updated_at=CURRENT_TIMESTAMP""",
+                       updated_at=datetime('now','localtime')""",
                 (chave, str(valor)),
             )
             logger.info("Configuração atualizada: %s = %s", chave, valor)

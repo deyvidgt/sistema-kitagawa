@@ -42,7 +42,7 @@ def criar_tabela_descontos() -> None:
                 ano              INTEGER NOT NULL,
                 descricao        TEXT    NOT NULL,
                 valor            REAL    NOT NULL CHECK(valor >= 0),
-                created_at       TEXT    DEFAULT CURRENT_TIMESTAMP,
+                created_at       TEXT    DEFAULT (datetime('now','localtime')),
                 UNIQUE(nome_funcionario, mes, ano, descricao)
             )
         """)

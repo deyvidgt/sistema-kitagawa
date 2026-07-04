@@ -512,7 +512,7 @@ def criar_tabela_trocas() -> None:
                 funcionario_ausente    TEXT NOT NULL,
                 funcionario_substituto TEXT NOT NULL,
                 motivo                 TEXT,
-                data_registro          DATETIME DEFAULT CURRENT_TIMESTAMP
+                data_registro          DATETIME DEFAULT (datetime('now','localtime'))
             )
         """)
 
@@ -594,7 +594,7 @@ def criar_tabela_documentos() -> None:
                 funcionario_nome TEXT NOT NULL,
                 tipo_documento   TEXT,
                 caminho_arquivo  TEXT NOT NULL,
-                data_upload      DATETIME DEFAULT CURRENT_TIMESTAMP
+                data_upload      DATETIME DEFAULT (datetime('now','localtime'))
             )
         """)
 

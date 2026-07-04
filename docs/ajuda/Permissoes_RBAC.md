@@ -1,3 +1,15 @@
+# 🔐 Usuários & Permissões
+
+Tudo relacionado a acesso fica na aba **Usuários & Permissões** (menu principal, só admin/gestor), com quatro áreas:
+
+- **👤 Usuários** — cadastrar, editar e remover acessos; **Reset de Emergência** (redefinir senha sem saber a atual / criar usuário break-glass) e **Tempo de Sessão** (horas até novo login)
+- **🎭 Perfis por Usuário** — define o perfil RBAC de cada usuário
+- **📋 Mapa de Acesso** — mostra quais módulos cada perfil enxerga
+
+> A gestão de usuários antes ficava em Configurações — foi consolidada aqui.
+
+---
+
 ## Permissões e Perfis de Acesso (RBAC)
 
 Controle de acesso baseado em perfis — cada usuário tem acesso apenas aos módulos do seu perfil.

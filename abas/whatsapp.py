@@ -93,7 +93,7 @@ def _garantir_tabelas():
                 metodo      TEXT NOT NULL DEFAULT 'web',
                 status      TEXT NOT NULL DEFAULT 'pendente',
                 erro        TEXT,
-                data_envio  TEXT DEFAULT CURRENT_TIMESTAMP
+                data_envio  TEXT DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""
@@ -101,7 +101,7 @@ def _garantir_tabelas():
                 id      INTEGER PRIMARY KEY AUTOINCREMENT,
                 nome    TEXT UNIQUE NOT NULL,
                 corpo   TEXT NOT NULL,
-                criado_em TEXT DEFAULT CURRENT_TIMESTAMP
+                criado_em TEXT DEFAULT (datetime('now','localtime'))
             )
         """)
         # Templates padrão
@@ -137,7 +137,7 @@ def _salvar_mensagem(destinatario: str, telefone: str, mensagem: str,
             """
             INSERT INTO whatsapp_mensagens
                 (destinatario, telefone, mensagem, metodo, status, erro, data_envio)
-            VALUES (?,?,?,?,?,?, CURRENT_TIMESTAMP)
+            VALUES (?,?,?,?,?,?, datetime('now','localtime'))
             """,
             (destinatario, telefone, mensagem, metodo, status, erro),
         )
@@ -220,7 +220,7 @@ def _salvar_config(chave: str, valor: str):
             """
             INSERT INTO configuracoes (chave, valor) VALUES (?,?)
             ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor,
-                updated_at=CURRENT_TIMESTAMP
+                updated_at=datetime('now','localtime')
             """,
             (f"whatsapp_{chave}", _valor_salvo),
         )

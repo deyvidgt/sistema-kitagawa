@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.06.30 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.07.04 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -476,7 +476,7 @@ programa/
 │   ├── llm_local.py                   # ✅ Groq: chamar_groq(), verificar_groq(), buscar_web() (2026-06-14)
 │   ├── logo.png
 │   ├── menu_config.py                 # ✅ ABAS_CATEGORIAS + construir_menu_agrupado()
-│   ├── migrations.py                  # ✅ Schema monolítico — migrações 3.1 → 4.10
+│   ├── migrations.py                  # ✅ Schema monolítico — migrações 3.1 → 4.11 (4.11: tabela comunicados_rh)
 │   ├── migrations_runner.py
 │   ├── nine_box.py                    # ✅ 9-Box: potencial×desempenho, 9 quadrantes (2026-06-17)
 │   ├── notificacao_desktop.py
@@ -499,6 +499,10 @@ programa/
 │   ├── pesquisa_clima.py              # ✅ Pesquisa clima + eNPS; tabelas pesquisa_clima/questoes/respostas (2026-06-24)
 │   ├── previsao_folha.py              # ✅ ML Ridge: IC ±7%, features idx/mes_seno/cos/headcount/lag (2026-06-17)
 │   ├── previsao_ml.py
+│   ├── portal_colaborador.py          # ✅ Portal do Colaborador: acesso por link pessoal ?portal=<token> (HMAC), pré-login (2026-07)
+│   │                                  #    Abas: Holerite (só competências c/ ponto, até mês atual), Espelho, Apontamento
+│   │                                  #    (calendário de folgas via escala), Benefícios, Saldos, Comunicados, Solicitar
+│   │                                  #    (+histórico), Meus Dados (+solicitar correção). Comunicados em comunicados_rh (v4.11)
 │   ├── pwa.py                         # ✅ PWA universal: manifest+SW+Blob fallback (2026-06-25)
 │   ├── qrponto.py
 │   ├── quota_social.py                # ✅ Cotas PCD + aprendiz (Leis 8.213/91 e 10.097/00) (2026-06-17)
@@ -527,6 +531,8 @@ programa/
 │   ├── sucessao.py                    # ✅ Planejamento sucessão: prontidão 4 níveis (2026-06-17)
 │   ├── tabelas_auto.py
 │   ├── tooltips.py
+│   ├── tz.py                          # ✅ Fuso horário: aplicar_fuso_brasil() fixa TZ=America/Sao_Paulo no boot (2026-07-04)
+│   │                                  #    Chamado em app.py/launcher.py/api/run.py; servidor de deploy roda em UTC
 │   ├── transporte_nr31.py             # ✅ Transporte rural NR-31; _criar_tabelas() em cada query (2026-06-27)
 │   │                                  #    alertas_vistoria_vencendo() + listar_veiculos() com defensive create
 │   ├── turnover_calculos.py
@@ -556,7 +562,7 @@ programa/
 │                                  #    Rota "Início" → aba_home_v2; sidebar acordeão via st.button+_cats_open
 │                                  #    "Convocação de Urgência" removido como rota isolada (sub-aba WhatsApp)
 ├── comandos.txt
-├── config.py                      # ✅ MIGRATION_VERSION="4.10", SCHEMA_VERSION="4.10"
+├── config.py                      # ✅ MIGRATION_VERSION="4.11", SCHEMA_VERSION="4.11"
 ├── conftest.py
 ├── estrutura do programa.txt      # ✅ Este arquivo
 ├── GERAR_EXE.bat
@@ -584,7 +590,7 @@ programa/
 └── tabelas_legais.json
 
 ============================================
-BANCO DE DADOS — SCHEMA SUMMARY (v4.10)
+BANCO DE DADOS — SCHEMA SUMMARY (v4.11)
 ============================================
 
 Tabelas principais (v3.x):
@@ -611,7 +617,7 @@ Tabelas v4.0 (novas):
   pdi, pdi_acoes, nine_box_potencial, contratos_rh, agenda_exames,
   webhooks_config, webhooks_log, beneficios_tipos, beneficio_funcionario
 
-Tabelas v4.5–4.10:
+Tabelas v4.5–4.11:
   transporte_veiculos   — frota, placa, vistoria 6 meses (v4.5)
   transporte_viagens    — passageiros JSON, km (v4.5)
   pesquisa_clima        — ciclos NPS/clima (v4.6)
@@ -620,6 +626,10 @@ Tabelas v4.5–4.10:
   registros_app         — ponto + horímetro app móvel (v4.7)
   backup_history        — rastreio backups: arquivo/tipo/status/usuario (v4.9)
   (v4.10: idx_hist_usuario em historico_alteracoes — não cria tabela nova)
+  comunicados_rh        — avisos do RH no Portal do Colaborador: titulo/mensagem/destaque/ativo (v4.11)
+
+Timestamps: colunas de data usam DEFAULT (datetime('now','localtime')) — nunca CURRENT_TIMESTAMP
+  (SQLite grava CURRENT_TIMESTAMP em UTC). Fuso do processo fixado por utils/tz.py no boot.
 
 Índices de performance (v3.7+):
   idx_reg_*, idx_func_*, idx_banco_*, idx_aprov_*, idx_contratos_*,

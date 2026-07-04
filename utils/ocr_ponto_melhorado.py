@@ -57,7 +57,7 @@ class DatabaseManager:
                         registros_extraidos INTEGER,
                         status TEXT,
                         mensagem_erro TEXT,
-                        data_processamento TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        data_processamento TIMESTAMP DEFAULT (datetime('now','localtime'))
                     )
                 """)
             logger.info("Tabelas OCR verificadas/criadas com sucesso")
@@ -684,7 +684,7 @@ def processar_folha_ponto(
                     registros_extraidos INTEGER,
                     status TEXT,
                     mensagem_erro TEXT,
-                    data_processamento TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    data_processamento TIMESTAMP DEFAULT (datetime('now','localtime'))
                 )
             """)
             _conn.execute(

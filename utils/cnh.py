@@ -74,8 +74,8 @@ def _garantir_tabela(conn) -> None:
             arquivo_bytes        BLOB,
             arquivo_tipo         TEXT    DEFAULT 'application/pdf',
             observacao           TEXT    DEFAULT '',
-            created_at           TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at           TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            created_at           TIMESTAMP DEFAULT (datetime('now','localtime')),
+            updated_at           TIMESTAMP DEFAULT (datetime('now','localtime')),
             UNIQUE(nome_funcionario)
         );
         CREATE INDEX IF NOT EXISTS idx_cnh_validade ON cnh_funcionarios (validade);
@@ -108,7 +108,7 @@ def salvar_cnh(
                   (nome_funcionario, numero_registro, categoria, validade,
                    data_emissao, primeira_habilitacao, observacao,
                    arquivo_bytes, arquivo_nome, arquivo_tipo, updated_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+                VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now','localtime'))
                 ON CONFLICT(nome_funcionario) DO UPDATE SET
                   numero_registro      = excluded.numero_registro,
                   categoria            = excluded.categoria,
@@ -119,7 +119,7 @@ def salvar_cnh(
                   arquivo_bytes        = COALESCE(excluded.arquivo_bytes, arquivo_bytes),
                   arquivo_nome         = COALESCE(NULLIF(excluded.arquivo_nome,''), arquivo_nome),
                   arquivo_tipo         = COALESCE(NULLIF(excluded.arquivo_tipo,''), arquivo_tipo),
-                  updated_at           = CURRENT_TIMESTAMP
+                  updated_at           = datetime('now','localtime')
             """, (
                 nome_funcionario, numero_registro, categoria, validade,
                 data_emissao, primeira_habilitacao, observacao,

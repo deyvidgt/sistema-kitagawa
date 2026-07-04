@@ -133,7 +133,7 @@ def _criar_tabela() -> None:
                 tipo       TEXT    NOT NULL,
                 expira_em  INTEGER NOT NULL,
                 usado      INTEGER NOT NULL DEFAULT 0,
-                criado_em  TEXT    DEFAULT CURRENT_TIMESTAMP
+                criado_em  TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""
@@ -147,7 +147,7 @@ def _criar_tabela() -> None:
             CREATE TABLE IF NOT EXISTS qr_rate_limit (
                 id         INTEGER PRIMARY KEY AUTOINCREMENT,
                 ip         TEXT    NOT NULL,
-                tentativa  INTEGER NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                tentativa  INTEGER NOT NULL DEFAULT (datetime('now','localtime')),
                 bloqueado_ate INTEGER DEFAULT 0
             )
         """)

@@ -8,6 +8,14 @@ _caminho_projeto = os.path.dirname(os.path.abspath(__file__))
 if _caminho_projeto not in sys.path:
     sys.path.insert(0, _caminho_projeto)
 
+# Fuso horário de Brasília — o servidor de deploy roda em UTC. Deve rodar
+# antes de qualquer uso de datetime/SQLite para valer em todo o processo.
+try:
+    from utils.tz import aplicar_fuso_brasil
+except ImportError:
+    from tz import aplicar_fuso_brasil
+aplicar_fuso_brasil()
+
 import streamlit as st
 try:
     from utils.download_utils import exibir_erro as _exibir_erro

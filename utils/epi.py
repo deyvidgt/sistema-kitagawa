@@ -225,7 +225,7 @@ def _secao_catalogo() -> None:
             try:
                 with get_connection() as conn:
                     conn.execute(
-                        "UPDATE epis SET estoque=?, estoque_minimo=?, ativo=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                        "UPDATE epis SET estoque=?, estoque_minimo=?, ativo=?, updated_at=datetime('now','localtime') WHERE id=?",
                         (novo_estoque, novo_min, 0 if inativar else 1, sel_id),
                     )
                 st.success("✅ EPI atualizado!")
@@ -329,7 +329,7 @@ def _secao_entrega() -> None:
                 )
                 # Decrementar estoque
                 conn.execute(
-                    "UPDATE epis SET estoque = MAX(0, estoque - ?), updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                    "UPDATE epis SET estoque = MAX(0, estoque - ?), updated_at=datetime('now','localtime') WHERE id=?",
                     (quantidade, epi_id),
                 )
             st.success(
@@ -405,7 +405,7 @@ def _secao_entrega() -> None:
                     )
                     # Repor estoque
                     conn.execute(
-                        "UPDATE epis SET estoque = estoque + ?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                        "UPDATE epis SET estoque = estoque + ?, updated_at=datetime('now','localtime') WHERE id=?",
                         (reg[1], reg[0]),
                     )
             st.success("✅ Devolução registrada e estoque atualizado.")

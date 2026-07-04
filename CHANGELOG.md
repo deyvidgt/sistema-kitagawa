@@ -1,5 +1,35 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.29 (2026-07-04)
+### Adicionado
+- **Portal do Colaborador — 3 novas abas** (`utils/portal_colaborador.py`):
+  - **📅 Apontamento** — calendário do mês com as folgas/escala do colaborador (Folga/Trabalho/Férias/Atestado/Falta/Dispensa em cores) e contador de folgas. Fonte: tabela `escala` (`_escala_do_mes`)
+  - **💰 Benefícios** — benefícios ativos (VT/VR/plano) com valor total, desconto do funcionário e total descontado no mês, reusando `beneficios.calcular_beneficios_folha` filtrado pelo nome (`_beneficios_do_funcionario`)
+  - **📢 Comunicados** — avisos publicados pelo RH; um comunicado em destaque aparece fixado no topo do portal. Nova tabela `comunicados_rh` (**migração 4.11**) + seção admin na aba de links para publicar/remover/destacar (`criar_comunicado`, `listar_comunicados_ativos`, `desativar_comunicado`)
+- **Portal — histórico de solicitações** (`_historico_solicitacoes`): o colaborador acompanha o status das próprias solicitações (🟡 Pendente / 🟢 Aprovado / 🔴 Negado) via `aprovacao.listar_solicitacoes(funcionario=…)`
+- **Portal — solicitar correção de dados** na aba Meus Dados: cria solicitação tipo `correcao_cadastral` no fluxo de Aprovações
+- **Fuso horário de Brasília** (`utils/tz.py`): `aplicar_fuso_brasil()` fixa `TZ=America/Sao_Paulo` (+`time.tzset()`, no-op no Windows) no boot de `app.py`, `launcher.py` e `api/run.py`. Corrige de uma vez as ~148 chamadas de `datetime.now()` e `datetime('now','localtime')` que saíam em UTC no servidor de deploy. +3 testes (`tests/test_tz.py`)
+
+### Alterado
+- **Portal — aba Holerite** agora oferece só as competências com registros de ponto e **até o mês atual** (selectbox de competências disponíveis, sem meses futuros — `_competencias_disponiveis`); logo Kitagawa no cabeçalho do portal
+- **`CURRENT_TIMESTAMP` → `datetime('now','localtime')`** em todo o código de produção (78 ocorrências em 21 arquivos: 63 `DEFAULT` de coluna + 15 usos avulsos em INSERT/UPDATE/COALESCE). O SQLite grava `CURRENT_TIMESTAMP` sempre em UTC ignorando o fuso do processo; passa a gravar em horário de Brasília, complementando o fix de `utils/tz.py`
+- +5 testes de portal (`tests/test_portal_colaborador.py`): competências, escala do mês e CRUD de comunicados
+
+## 2026.28 (2026-07-03)
+### Corrigido
+- **Crash de cold-start na Streamlit Cloud (`KeyError` ao importar auth)** — `from utils.auth import …` falhava no boot do deploy por reentrância do importlib (o módulo era removido do `sys.modules` a meio do import) e o fallback flat `from auth_core import` nunca funciona na cloud. Import agora é resiliente em três frentes: `utils/auth.py` (auth_core/auth_ui via `importlib` com retry e limpeza do estado parcial), `app.py` (mesmo padrão para `utils.auth`). +13 smoke tests (`tests/test_smoke_imports_ui.py`)
+- **Sistema de migração** — removido bloco de função órfão dentro de `migrar_para_2_6` (fazia fall-through gravando `schema_version=4.10` prematuramente em bancos legados) e o orquestrador paralelo incompleto `migrations_runner.py` (parava na 2.7; redundante no `app.py`). Fluxo único: `init_db → migrar_banco → inicializar_banco_otimizado → executar_migracoes`
+- **Nomes de mês/dia em português independente do locale** — `strftime('%B')`/`'%A'` saíam em inglês na cloud ("July", "Thursday"); troca por `MESES_PT`/`DIAS_SEMANA_PT` em aniversariantes (home_v2), dashboard, chatbot e outros
+- **`duckduckgo-search` → `ddgs`** (pacote renomeado; requirements + import tolerante aos dois nomes)
+
+### Alterado
+- **Aba unificada "Usuários & Permissões"** — junta num só lugar: cadastro de usuários (CRUD), perfis por usuário, mapa de acesso, reset de emergência (break-glass) e tempo de sessão (TTL). Substitui o item de menu "Permissões RBAC" e remove as duplicações: sub-aba "Usuários" em Configurações e o card de gestão de usuários. Configurações → aba "🔐 Sessão" removida (TTL migrou)
+- **Logo Kitagawa em praticamente todos os PDFs** — helper `pdf_base.inserir_logo()`; aplicado a contrato, advertência, CAT, ordem de serviço, PPP, afastamento, holerite (path robusto), DIRF, GFIP, folha, espelho, histórico, custo por equipe, relatório executivo/turnover e no botão genérico de exportar. Única exceção: grade de Escala
+- **Crachá** — removida a sub-aba duplicada em Funcionários (acesso único pelo item de menu)
+
+### Adicionado
+- **Portal do Colaborador — aba "👤 Meus Dados"** (somente leitura: nome, CPF mascarado, cargo, setor, admissão, contato, gestor, status) e **solicitação de documentos** (declaração de vínculo, comprovante de rendimentos, declaração de horário, nada consta) que cai no fluxo de Aprovações do RH (tipo "documento")
+
 ## 2026.27 (2026-07-02)
 ### Adicionado
 - **Portal do Colaborador — autoatendimento por link pessoal** (`utils/portal_colaborador.py`): funcionário acessa por link pessoal `?portal=<token>` (token HMAC-SHA256 estável, reusa a chave secreta do sistema) **sem login de admin** — `processar_portal_se_presente()` roda no boot antes de `exigir_login()`, espelhando o padrão do QR Ponto. No portal o colaborador vê o **próprio holerite** (PDF, reusa `tab_holerite._gerar_pdf`), **espelho de ponto** do mês, **saldos** (banco de horas + férias) e abre **solicitações de férias/abono** que caem no workflow de Aprovações (`criar_solicitacao`). Toda consulta é escopada ao nome validado pelo token — sem acesso a dados de terceiros. Aba admin (menu, restrita a RH) gera os links pessoais. Validação de token com `hmac.compare_digest`. +7 testes (`tests/test_portal_colaborador.py`)

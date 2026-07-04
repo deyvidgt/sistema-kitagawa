@@ -79,3 +79,54 @@ def test_url_portal_contem_token():
     assert "?portal=" in url
     tok = url.split("?portal=", 1)[1]
     assert pc.validar_token_portal(tok) == nome
+
+
+def _patch_conn(monkeypatch, db):
+    @contextlib.contextmanager
+    def _fake():
+        c = sqlite3.connect(db)
+        try:
+            yield c
+            c.commit()
+        finally:
+            c.close()
+    monkeypatch.setattr(pc, "get_connection", _fake)
+
+
+def test_competencias_disponiveis_exclui_mes_futuro(monkeypatch, tmp_path):
+    from datetime import date
+    db = tmp_path / "reg.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE registros (nome TEXT, data TEXT)")
+    futuro = date(date.today().year + 1, 1, 15).isoformat()
+    conn.executemany("INSERT INTO registros (nome, data) VALUES (?,?)",
+                     [("ANA", "2026-01-10"), ("ANA", "2026-01-20"),
+                      ("ANA", "2026-02-05"), ("ANA", futuro)])
+    conn.commit(); conn.close()
+    _patch_conn(monkeypatch, db)
+    comps = pc._competencias_disponiveis("ANA")
+    assert comps == ["2026-02", "2026-01"]  # desc, sem duplicata, sem futuro
+
+
+def test_escala_do_mes_mapeia_dia_status(monkeypatch, tmp_path):
+    db = tmp_path / "esc.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE escala (nome TEXT, data TEXT, status TEXT)")
+    conn.executemany("INSERT INTO escala VALUES (?,?,?)",
+                     [("ana souza", "2026-03-05", "Folga"),
+                      ("ana souza", "2026-03-06", "Trabalho")])
+    conn.commit(); conn.close()
+    _patch_conn(monkeypatch, db)
+    m = pc._escala_do_mes("ANA SOUZA", 2026, 3)  # case-insensitive
+    assert m == {5: "Folga", 6: "Trabalho"}
+
+
+def test_comunicados_crud(monkeypatch, tmp_path):
+    db = tmp_path / "com.db"
+    sqlite3.connect(db).close()
+    _patch_conn(monkeypatch, db)
+    cid = pc.criar_comunicado("Aviso", "Reunião amanhã", destaque=True)
+    df = pc.listar_comunicados_ativos()
+    assert len(df) == 1 and int(df.iloc[0]["destaque"]) == 1
+    pc.desativar_comunicado(cid)
+    assert pc.listar_comunicados_ativos().empty

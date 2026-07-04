@@ -30,6 +30,13 @@ import ctypes
 import logging
 import traceback
 
+# Fuso horário de Brasília — propaga para o processo Streamlit filho.
+try:
+    from utils.tz import aplicar_fuso_brasil
+    aplicar_fuso_brasil()
+except Exception:
+    os.environ["TZ"] = "America/Sao_Paulo"
+
 # ── Logging antecipado — antes de qualquer import que possa falhar ─────────────
 # Escrevemos em dois destinos: arquivo (logs/kitagawa.log) e stderr.
 # No modo exe (--windowed) não há terminal, então o arquivo é crítico.

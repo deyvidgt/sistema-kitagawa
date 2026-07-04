@@ -99,7 +99,7 @@ def criar_tabela_atestados() -> None:
                 arquivo_bytes    BLOB,
                 arquivo_nome     TEXT    DEFAULT '',
                 arquivo_tipo     TEXT    DEFAULT '',
-                created_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at       TEXT    DEFAULT (datetime('now','localtime'))
             )
         """)
         # Índice para consultas por funcionário e data

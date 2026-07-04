@@ -296,7 +296,7 @@ def _init_db_schema(conn, c) -> None:
             valor TEXT,
             descricao TEXT,
             tipo TEXT,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            updated_at TEXT DEFAULT (datetime('now','localtime'))
         )
         """)
 
@@ -321,8 +321,8 @@ def _init_db_schema(conn, c) -> None:
             data_demissao TEXT,
             telefone TEXT,
             data_nascimento TEXT,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            created_at TEXT DEFAULT (datetime('now','localtime')),
+            updated_at TEXT DEFAULT (datetime('now','localtime'))
         )
         """)
 
@@ -354,8 +354,8 @@ def _init_db_schema(conn, c) -> None:
             almoco_retorno TEXT,
             saida TEXT,
             total_horas REAL DEFAULT 0.0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT DEFAULT (datetime('now','localtime')),
+            updated_at TEXT DEFAULT (datetime('now','localtime')),
             UNIQUE(nome, data)
         )
         """)
@@ -402,8 +402,8 @@ def _init_db_schema(conn, c) -> None:
             total_horas REAL DEFAULT 0,
             intervalo REAL DEFAULT 0,
             observacao TEXT DEFAULT '',
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT DEFAULT (datetime('now','localtime')),
+            updated_at TEXT DEFAULT (datetime('now','localtime')),
             UNIQUE(nome, data)
         )
         """)
@@ -418,7 +418,7 @@ def _init_db_schema(conn, c) -> None:
             usuario TEXT,
             dados_antigos TEXT,
             dados_novos TEXT,
-            timestamp TEXT DEFAULT CURRENT_TIMESTAMP
+            timestamp TEXT DEFAULT (datetime('now','localtime'))
         )
         """)
 
@@ -431,7 +431,7 @@ def _init_db_schema(conn, c) -> None:
             funcionario_ausente TEXT NOT NULL,
             funcionario_substituto TEXT NOT NULL,
             motivo TEXT,
-            data_registro DATETIME DEFAULT CURRENT_TIMESTAMP
+            data_registro DATETIME DEFAULT (datetime('now','localtime'))
         )
         """)
 
@@ -445,7 +445,7 @@ def _init_db_schema(conn, c) -> None:
             data_fim TEXT NOT NULL,
             observacao TEXT DEFAULT '',
             aprovado_por TEXT DEFAULT '',
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT DEFAULT (datetime('now','localtime')),
             UNIQUE(nome_funcionario, data_inicio)
         )
         """)
@@ -473,7 +473,7 @@ def _init_db_schema(conn, c) -> None:
             nome_funcionario TEXT,
             tipo_doc TEXT,
             caminho_arquivo TEXT,
-            data_upload TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            data_upload TIMESTAMP DEFAULT (datetime('now','localtime'))
         )
         """)
 

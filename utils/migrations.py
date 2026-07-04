@@ -40,11 +40,11 @@ def _salvar_versao(conn: sqlite3.Connection, versao: str) -> None:
     conn.execute("""
         CREATE TABLE IF NOT EXISTS schema_version (
             versao TEXT PRIMARY KEY,
-            data_aplicacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            data_aplicacao TIMESTAMP DEFAULT (datetime('now','localtime'))
         )
     """)
     conn.execute(
-        "INSERT OR REPLACE INTO schema_version VALUES (?, CURRENT_TIMESTAMP)",
+        "INSERT OR REPLACE INTO schema_version VALUES (?, datetime('now','localtime'))",
         (versao,)
     )
 
@@ -88,7 +88,7 @@ def migrar_para_2_3(conn: sqlite3.Connection):
             descricao        TEXT    DEFAULT '',
             aprovado_por     TEXT    DEFAULT '',
             referencia_id    INTEGER DEFAULT NULL,
-            created_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+            created_at       TEXT    DEFAULT (datetime('now','localtime'))
         )
     """)
     conn.execute("""
@@ -121,7 +121,7 @@ def migrar_para_2_3(conn: sqlite3.Connection):
             arquivo_bytes    BLOB,
             arquivo_nome     TEXT    DEFAULT '',
             arquivo_tipo     TEXT    DEFAULT '',
-            created_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+            created_at       TEXT    DEFAULT (datetime('now','localtime'))
         )
     """)
     conn.execute("""
@@ -142,7 +142,7 @@ def migrar_para_2_3(conn: sqlite3.Connection):
             ano              INTEGER NOT NULL,
             descricao        TEXT    NOT NULL,
             valor            REAL    NOT NULL CHECK(valor >= 0),
-            created_at       TEXT    DEFAULT CURRENT_TIMESTAMP,
+            created_at       TEXT    DEFAULT (datetime('now','localtime')),
             UNIQUE(nome_funcionario, mes, ano, descricao)
         )
     """)
@@ -172,8 +172,8 @@ def migrar_para_2_3(conn: sqlite3.Connection):
             arquivo_tipo     TEXT    DEFAULT '',
             observacao       TEXT    DEFAULT '',
             status           TEXT    DEFAULT 'Ativo',
-            created_at       TEXT    DEFAULT CURRENT_TIMESTAMP,
-            updated_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+            created_at       TEXT    DEFAULT (datetime('now','localtime')),
+            updated_at       TEXT    DEFAULT (datetime('now','localtime'))
         )
     """)
     conn.execute("""
@@ -239,7 +239,7 @@ def migrar_para_2_4(conn: sqlite3.Connection):
                     COALESCE(total_horas, 0),
                     COALESCE(intervalo, 0),
                     COALESCE(observacao, ''),
-                    COALESCE(created_at, CURRENT_TIMESTAMP)
+                    COALESCE(created_at, datetime('now','localtime'))
                 FROM registros_ponto
                 WHERE nome IS NOT NULL AND data IS NOT NULL
             """)
@@ -265,7 +265,7 @@ def migrar_para_2_4(conn: sqlite3.Connection):
                     COALESCE({alm_ida_col}, ''),
                     COALESCE({alm_ret_col}, ''),
                     COALESCE(total_horas, 0),
-                    COALESCE(created_at, CURRENT_TIMESTAMP)
+                    COALESCE(created_at, datetime('now','localtime'))
                 FROM ponto_registros
                 WHERE nome IS NOT NULL AND data IS NOT NULL
             """)
@@ -552,7 +552,7 @@ def migrar_para_2_2(conn: sqlite3.Connection):
                 metodo      TEXT NOT NULL DEFAULT 'web',
                 status      TEXT NOT NULL DEFAULT 'pendente',
                 erro        TEXT,
-                data_envio  TEXT DEFAULT CURRENT_TIMESTAMP
+                data_envio  TEXT DEFAULT (datetime('now','localtime'))
             )
         """)
         conn.execute("""
@@ -560,7 +560,7 @@ def migrar_para_2_2(conn: sqlite3.Connection):
                 id      INTEGER PRIMARY KEY AUTOINCREMENT,
                 nome    TEXT UNIQUE NOT NULL,
                 corpo   TEXT NOT NULL,
-                criado_em TEXT DEFAULT CURRENT_TIMESTAMP
+                criado_em TEXT DEFAULT (datetime('now','localtime'))
             )
         """)
         logger.info("✓ Tabelas WhatsApp criadas/verificadas")
@@ -646,7 +646,7 @@ def executar_migracoes() -> None:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS schema_version (
                     versao TEXT PRIMARY KEY,
-                    data_aplicacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    data_aplicacao TIMESTAMP DEFAULT (datetime('now','localtime'))
                 )
             """)
 
@@ -888,7 +888,7 @@ def executar_migracoes() -> None:
                         data_vigencia    TEXT    NOT NULL,
                         motivo           TEXT    DEFAULT '',
                         usuario_registro TEXT    DEFAULT '',
-                        created_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+                        created_at       TEXT    DEFAULT (datetime('now','localtime'))
                     )""",
                     "CREATE INDEX IF NOT EXISTS idx_hist_sal_func ON historico_salarial(nome_funcionario)",
                     "CREATE INDEX IF NOT EXISTS idx_hist_sal_data ON historico_salarial(data_vigencia)",
@@ -900,7 +900,7 @@ def executar_migracoes() -> None:
                         valor_anterior   TEXT    DEFAULT '',
                         valor_novo       TEXT    DEFAULT '',
                         usuario          TEXT    DEFAULT '',
-                        data_alteracao   TEXT    DEFAULT CURRENT_TIMESTAMP
+                        data_alteracao   TEXT    DEFAULT (datetime('now','localtime'))
                     )""",
                     # 8) convocacoes_urgencia
                     """CREATE TABLE IF NOT EXISTS convocacoes_urgencia (
@@ -913,7 +913,7 @@ def executar_migracoes() -> None:
                         local_evento     TEXT    DEFAULT '',
                         status           TEXT    DEFAULT 'Ativa',
                         criado_por       TEXT    DEFAULT '',
-                        created_at       TEXT    DEFAULT CURRENT_TIMESTAMP
+                        created_at       TEXT    DEFAULT (datetime('now','localtime'))
                     )""",
                     "CREATE INDEX IF NOT EXISTS idx_convoc_status ON convocacoes_urgencia(status)",
                     # View de compatibilidade: normaliza campo 'funcionario' → 'nome_funcionario'
@@ -1056,7 +1056,7 @@ def executar_migracoes() -> None:
                         arquivo_nome TEXT DEFAULT '',
                         arquivo_bytes BLOB,
                         arquivo_tipo TEXT DEFAULT 'application/pdf',
-                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        created_at TIMESTAMP DEFAULT (datetime('now','localtime'))
                     );
                     CREATE TABLE IF NOT EXISTS guias_fgts (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1072,7 +1072,7 @@ def executar_migracoes() -> None:
                         arquivo_nome TEXT DEFAULT '',
                         arquivo_bytes BLOB,
                         observacao TEXT DEFAULT '',
-                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        created_at TIMESTAMP DEFAULT (datetime('now','localtime'))
                     );
                 """)
                 _salvar_versao(conn, "3.5")
@@ -1151,6 +1151,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.10: índice de performance em historico_alteracoes ─
             migrar_para_4_10(conn)
 
+            # ── Migração 4.11: comunicados do RH (Portal do Colaborador) ─────
+            migrar_para_4_11(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -1189,7 +1192,7 @@ if __name__ == "__main__":
     _conn_test.execute("""
         CREATE TABLE IF NOT EXISTS schema_version (
             versao TEXT PRIMARY KEY,
-            data_aplicacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            data_aplicacao TIMESTAMP DEFAULT (datetime('now','localtime'))
         )
     """)
     versao = obter_versao_atual(_conn_test)
@@ -1288,8 +1291,8 @@ def migrar_para_3_8(conn: sqlite3.Connection) -> None:
                 estoque_minimo  INTEGER DEFAULT 2,
                 vida_util_meses INTEGER DEFAULT 6,
                 ativo           INTEGER DEFAULT 1,
-                created_at      TEXT    DEFAULT CURRENT_TIMESTAMP,
-                updated_at      TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at      TEXT    DEFAULT (datetime('now','localtime')),
+                updated_at      TEXT    DEFAULT (datetime('now','localtime'))
             );
 
             CREATE TABLE IF NOT EXISTS entrega_uniforme (
@@ -1304,7 +1307,7 @@ def migrar_para_3_8(conn: sqlite3.Connection) -> None:
                 observacao      TEXT    DEFAULT '',
                 devolvido       INTEGER DEFAULT 0,
                 data_devolucao  TEXT    DEFAULT '',
-                created_at      TEXT    DEFAULT CURRENT_TIMESTAMP
+                created_at      TEXT    DEFAULT (datetime('now','localtime'))
             );
 
             CREATE INDEX IF NOT EXISTS idx_entrega_unif_func
@@ -1592,8 +1595,8 @@ def migrar_para_2_7(conn: sqlite3.Connection) -> None:
             arquivo_bytes       BLOB,
             arquivo_tipo        TEXT    DEFAULT 'application/pdf',
             observacao          TEXT    DEFAULT '',
-            created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            created_at          TIMESTAMP DEFAULT (datetime('now','localtime')),
+            updated_at          TIMESTAMP DEFAULT (datetime('now','localtime')),
             UNIQUE(nome_funcionario)
         );
 
@@ -2086,7 +2089,7 @@ def migrar_para_4_8(conn: sqlite3.Connection) -> None:
             motivo_troca   TEXT    DEFAULT '',
             responsavel    TEXT    DEFAULT '',
             observacao     TEXT    DEFAULT '',
-            created_at     TEXT    DEFAULT CURRENT_TIMESTAMP,
+            created_at     TEXT    DEFAULT (datetime('now','localtime')),
             FOREIGN KEY (epi_id) REFERENCES epis(id)
         )
     """)
@@ -2221,4 +2224,31 @@ def migrar_para_4_10(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.10")
     logger.info("✓ Migração 4.10 concluída (idx_hist_usuario).")
+
+
+def migrar_para_4_11(conn: sqlite3.Connection) -> None:
+    """Cria a tabela comunicados_rh — avisos do RH exibidos no Portal do Colaborador."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.11"):
+        return
+
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS comunicados_rh (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                titulo     TEXT NOT NULL,
+                mensagem   TEXT NOT NULL,
+                destaque   INTEGER NOT NULL DEFAULT 0,
+                ativo      INTEGER NOT NULL DEFAULT 1,
+                criado_em  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+            )
+        """)
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_comunicados_ativo ON comunicados_rh (ativo)"
+        )
+    except Exception as e:
+        logger.warning("migrar_para_4_11: não foi possível criar comunicados_rh: %s", e)
+
+    _salvar_versao(conn, "4.11")
+    logger.info("✓ Migração 4.11 concluída (comunicados_rh).")
 
