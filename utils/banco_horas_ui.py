@@ -96,11 +96,13 @@ def _secao_visao_geral() -> None:
                     st.success(
                         f"✅ **{n} lançamentos** criados para **{len(com)} funcionário(s)**."
                     )
-                    with st.expander("Detalhes"):
-                        for nome_f, qtd in com:
-                            st.caption(f"• {nome_f}: {qtd} lançamento(s)")
-                        if sem:
-                            st.caption(f"Sem extras: {', '.join(sem)}")
+                    # markdown em vez de expander: este bloco roda dentro do
+                    # expander "Fechamento Automático de Mês" (aninhar quebra o Streamlit).
+                    st.markdown("**Detalhes**")
+                    for nome_f, qtd in com:
+                        st.caption(f"• {nome_f}: {qtd} lançamento(s)")
+                    if sem:
+                        st.caption(f"Sem extras: {', '.join(sem)}")
                     invalidar("banco_horas")
                     st.rerun()
                 else:
