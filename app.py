@@ -275,12 +275,22 @@ def _auto_sync_ponto_app() -> None:
 
 @st.cache_data(ttl=300, show_spinner=False)
 def _contar_alertas_criticos() -> tuple:
-    """Conta e retorna alertas críticos/altos. Cacheado 5 min no nível do módulo."""
-    if not _ALERTAS_DISPONIVEL or _GeradorAlertasRH is None:
-        return 0, []
-    g = _GeradorAlertasRH()
-    g.gerar_todos_alertas()
-    criticos = [a for a in g.alertas if a.severidade in ("CRÍTICA", "ALTA")]
+    """Conta e retorna alertas críticos/altos. Cacheado 5 min no nível do módulo.
+
+    Reusa `_alertas_rh_cached` (home_v2) como fonte única — sem isto, a sidebar
+    e a home geravam os alertas (~6s) em caches separados, somando ~12s no
+    primeiro login.
+    """
+    try:
+        from abas.home_v2 import _alertas_rh_cached
+        alertas = _alertas_rh_cached()
+    except Exception:
+        if not _ALERTAS_DISPONIVEL or _GeradorAlertasRH is None:
+            return 0, []
+        g = _GeradorAlertasRH()
+        g.gerar_todos_alertas()
+        alertas = g.alertas
+    criticos = [a for a in alertas if a.severidade in ("CRÍTICA", "ALTA")]
     return len(criticos), [(a.funcionario, a.mensagem) for a in criticos[:5]]
 
 

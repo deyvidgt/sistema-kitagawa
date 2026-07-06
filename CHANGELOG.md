@@ -1,5 +1,17 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.31 (2026-07-06)
+### Corrigido
+- **Tela inicial (home) lenta — maior gargalo de performance** (`abas/home_v2.py`, `app.py`): a home chamava `GeradorAlertasRH().gerar_todos_alertas()` (~6s, varre todos os funcionários) em **três pontos sem cache** — `_kpi_bar`, `_faixa_alertas` e a sidebar via `_contar_alertas_criticos` — em caches separados, fazendo a home levar ~12-18s pra abrir no login e **a cada navegação entre abas**. Nova fonte única cacheada `_alertas_rh_cached()` (TTL 5min) compartilhada pelos três: `gerar_todos_alertas` roda 1x por 5min em todo o app; reruns/navegação caem para ~0ms
+- **Lista de funcionários lenta ao digitar na busca** (`utils/funcionarios_listagem.py`, `utils/cache.py`): a listagem relia `SELECT *` (com os BLOBs de foto de todos os funcionários) do banco a cada tecla digitada. Query movida para `_carregar_lista_funcionarios()` cacheada (TTL 120s), invalidada em toda edição/exclusão via `_limpar_funcionarios`
+- **Painel 360° da ficha lento** (`utils/ficha_funcionario.py`): `_p360_query` (11 queries por render) agora cacheada (TTL 60s), invalidada em edições de funcionário
+- **Expanders aninhados quebravam em runtime** (`StreamlitAPIException`): `banco_horas_ui` (expander "Detalhes" dentro de "Fechamento Automático de Mês" — quebrava no caminho de sucesso) e `registro` (expander de erro dentro de "Gerar Registros do Mês" — mascarava o erro real). Interno → `st.markdown`
+- **Correção cadastral do portal ficava ilegível no RH** (`utils/aprovacao.py`): solicitações tipo `correcao_cadastral` (aba Meus Dados do portal) apareciam com rótulo cru e sem mostrar campo/valor no painel de Aprovações. Adicionado a `_TIPOS` ("✏️ Correção Cadastral") + branch de renderização com campo e valor correto
+- **Stall de rede no dashboard/feriados**: timeout da busca de clima (`abas/dashboard.py`) 5s→2s e `API_TIMEOUT` de feriados (`abas/feriados.py`) 10s→5s — evitam travar o rerun até o timeout quando a rede falha
+
+### Alterado
+- KPI da home: "👥 Ativos" → "👥 Funcionários ativos"
+
 ## 2026.30 (2026-07-04)
 ### Adicionado
 - **Logo Kitagawa em TODOS os Excel** — helpers compartilhados em `excel_helpers.py`: `inserir_logo()` (reusa `pdf_base.get_logo_path()`) para relatórios estilizados com faixa de título (custo por equipe, turnover, absenteísmo, funcionários ativos/demitidos, consolidado índice+resumo); e `banner_logo_topo()` que insere faixa de título com logo no topo das exportações de dados crus, empurrando os dados uma linha para baixo (atestados, EPI, ocorrências, uniformes, cursos NR, RAIS, CAGED, PCMSO e o export genérico de `export_utils.exportar_excel`). Logo inserida uma vez por relatório na aba principal (turnover caiu de ~578KB para ~152KB). Décimo/DRE já embutia logo próprio

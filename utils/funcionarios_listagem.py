@@ -38,6 +38,27 @@ except ImportError:
         _gerar_pdf_ficha_funcionario = None  # type: ignore
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def _carregar_lista_funcionarios(limite: int = 1000) -> pd.DataFrame:
+    """Lista de funcionários para a tela de listagem.
+
+    Cacheada (TTL 120s) e invalidada em toda edição/exclusão via
+    ``_invalidar_cache()`` → ``invalidar('funcionarios')``. Evita reler o
+    ``SELECT *`` (com os BLOBs de foto) do banco a cada tecla digitada na busca.
+    """
+    with get_connection() as conn:
+        return pd.read_sql(
+            f"""
+            SELECT * FROM funcionarios
+            ORDER BY
+                CASE WHEN TRIM(status) = 'Ativo' THEN 0 ELSE 1 END ASC,
+                nome ASC
+            LIMIT {int(limite)}
+            """,
+            conn,
+        )
+
+
 def secao_listagem() -> None:
     """Seção 2 — Listagem, busca e edição de funcionários."""
     st.info(
@@ -110,17 +131,9 @@ def secao_listagem() -> None:
 
     _LIMIT_LISTA = 1000
     try:
-        with get_connection() as conn:
-            df_funcs = pd.read_sql(
-                f"""
-                SELECT * FROM funcionarios
-                ORDER BY
-                    CASE WHEN TRIM(status) = 'Ativo' THEN 0 ELSE 1 END ASC,
-                    nome ASC
-                LIMIT {_LIMIT_LISTA}
-                """,
-                conn,
-            )
+        # .copy() — o df vem de cache; filtros/atribuições abaixo não podem
+        # mutar o objeto cacheado compartilhado.
+        df_funcs = _carregar_lista_funcionarios(_LIMIT_LISTA).copy()
 
         # Garante coluna telefone mesmo em bancos sem a coluna (fallback de segurança)
         if "telefone" not in df_funcs.columns:

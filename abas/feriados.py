@@ -43,7 +43,7 @@ except ImportError:
 # CONFIGURAÇÕES E CONSTANTES
 # ============================
 
-API_TIMEOUT = 10  # segundos
+API_TIMEOUT = 5  # segundos
 API_URL_TEMPLATE = "https://brasilapi.com.br/api/feriados/v1/{ano}"
 ANO_MIN = 2020
 ANO_MAX = 2035

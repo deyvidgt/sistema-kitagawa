@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.07.04 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.07.06 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -31,6 +31,7 @@ programa/
 │   ├── ferias.py
 │   ├── home.py                    # ✅ cabecalho_pagina() aplicado (2026-06-15)
 │   ├── home_v2.py                 # ✅ Tela inicial redesenhada (sessão 10, 2026-06-17)
+│   │                              #    _alertas_rh_cached() (TTL 5min): fonte única dos alertas RH — NÃO gerar direto (2026-07-06)
 │   │                              #    KPI bar (6 métricas), faixa alertas, 5 grupos atalhos,
 │   │                              #    col direita período/aniversários/sazonalidade, clima Open-Meteo
 │   │                              # ✅ Banner wizard: alerta para admin/rh quando setup não concluído (2026-06-27)
@@ -362,7 +363,7 @@ programa/
 │   ├── analytics_modelos_turnover.py  # ✅ Risco de turnover: score+IA+aba (sessão 10)
 │   ├── analytics_modelos_sazonalidade.py # ✅ Sazonalidade safra/entressafra+IA (sessão 10)
 │   ├── analytics_modelos_cid.py       # ✅ Dados CID-10 + IA (sessão 10)
-│   ├── aprovacao.py                   # ✅ Fluxo aprovação: ferias/hora_extra/abono_falta/troca_escala (2026-06-15)
+│   ├── aprovacao.py                   # ✅ Fluxo aprovação: ferias/hora_extra/abono_falta/troca_escala/documento/correcao_cadastral (2026-06-15)
 │   ├── arquivo_digital.py             # ✅ "Criar pasta" cria no Drive quando credenciais disponíveis (2026-06-30)
 │   ├── assistente_folha.py            # ✅ NOVO (2026-06-27): agrega ponto → prévia folha → lança rascunho
 │   │                                  #    apurar_ponto(mes, ano) → DataFrame; calcular_previa(df, ajustes)

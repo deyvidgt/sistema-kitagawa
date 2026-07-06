@@ -200,6 +200,21 @@ def _header_slim(usuario: str) -> None:
 # [2] KPI BAR — headcount, alertas críticos, extras hoje
 # ─────────────────────────────────────────────────────────────────────────────
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _alertas_rh_cached() -> list:
+    """Gera todos os alertas de RH uma vez (TTL 5 min).
+
+    _kpi_bar e _faixa_alertas compartilham este resultado. Antes cada um
+    chamava GeradorAlertasRH().gerar_todos_alertas() SEM cache (~6s cada),
+    fazendo a home (tela inicial pós-login) levar ~12s para abrir.
+    """
+    try:
+        from utils.dashboard_alertas import GeradorAlertasRH
+        return GeradorAlertasRH().gerar_todos_alertas()
+    except Exception:
+        return []
+
+
 def _kpi_bar() -> None:
     headcount, criticos, extras_hoje = 0, 0, 0.0
 
@@ -211,12 +226,7 @@ def _kpi_bar() -> None:
     except Exception:
         pass
 
-    try:
-        from utils.dashboard_alertas import GeradorAlertasRH
-        alertas = GeradorAlertasRH().gerar_todos_alertas()
-        criticos = sum(1 for a in alertas if a.severidade == "CRÍTICA")
-    except Exception:
-        pass
+    criticos = sum(1 for a in _alertas_rh_cached() if a.severidade == "CRÍTICA")
 
     try:
         with get_connection() as conn:
@@ -231,7 +241,7 @@ def _kpi_bar() -> None:
     cor_crit = "#c62828" if criticos > 0 else "#2e7d32"
 
     k = [
-        (str(headcount),        "👥 Ativos",           "#1565c0"),
+        (str(headcount),        "👥 Funcionários ativos", "#1565c0"),
         (str(criticos),         "🔴 Alertas Críticos", cor_crit),
         (f"{extras_hoje:.0f}h", "⏱️ Extras Hoje",      "#e65100"),
     ]
@@ -252,12 +262,7 @@ def _kpi_bar() -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _faixa_alertas() -> None:
-    try:
-        from utils.dashboard_alertas import GeradorAlertasRH
-        alertas = GeradorAlertasRH().gerar_todos_alertas()
-    except Exception as e:
-        st.caption(f"Alertas indisponíveis: {e}")
-        return
+    alertas = _alertas_rh_cached()
 
     urgentes = [a for a in alertas if a.severidade in ("CRÍTICA", "ALTA")]
 

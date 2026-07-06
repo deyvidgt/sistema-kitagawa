@@ -524,9 +524,10 @@ def _aba_registro_manual() -> None:
                     except Exception as e:
                         logger.exception("Erro ao gerar mês de registros")
                         _exibir_erro(e, "Registro de Ponto")
-                        with st.expander("🔍 Detalhes do Erro"):
-
-                            st.code(traceback.format_exc())
+                        # Expander interno removido: este bloco já roda dentro do
+                        # expander "Gerar Registros do Mês" (Streamlit proíbe aninhar).
+                        st.markdown("**🔍 Detalhes do Erro**")
+                        st.code(traceback.format_exc())
 
             # ── Importação em massa e OCR (extraído para registro_importacao.py) ──────
             st.divider()

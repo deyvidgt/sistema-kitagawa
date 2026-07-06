@@ -151,7 +151,7 @@ def _buscar_clima() -> dict | None:
     try:
         import urllib.request, json as _json
         url = _URL_CLIMA.format(lat=_LAT_CLIMA, lon=_LON_CLIMA)
-        with urllib.request.urlopen(url, timeout=5) as resp:
+        with urllib.request.urlopen(url, timeout=2) as resp:
             return _json.loads(resp.read().decode())
     except Exception as _e:
         logger.debug("clima Open-Meteo: %s", _e)
