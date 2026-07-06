@@ -478,8 +478,14 @@ def _p360_iniciais(nome: str) -> str:
     return nome[:2].upper()
 
 
+@st.cache_data(ttl=60, show_spinner=False)
 def _p360_query(sql: str, params: tuple = ()) -> list:
-    """Query segura que retorna lista de dicts."""
+    """Query segura que retorna lista de dicts.
+
+    Cacheada (TTL 60s) — o painel 360° dispara ~11 destas por render e o
+    Streamlit re-executa tudo a cada interação. Invalidada em edições de
+    funcionário via ``_limpar_funcionarios``; demais tabelas auto-expiram no TTL.
+    """
     try:
         with get_connection() as conn:
             conn.row_factory = lambda c, r: {

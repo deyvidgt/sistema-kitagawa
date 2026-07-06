@@ -151,6 +151,12 @@ def _limpar_funcionarios() -> None:
     """Limpa todos os caches que dependem da tabela funcionarios."""
     _safe_clear(get_funcionarios_cached, "get_funcionarios_cached")
 
+    # funcionarios_listagem._carregar_lista_funcionarios (tela de listagem/edição)
+    _clear_by_name("_carregar_lista_funcionarios")
+
+    # ficha_funcionario._p360_query (painel 360° — queries do render)
+    _clear_by_name("_p360_query")
+
     # dashboard._dados_funcionarios
     _clear_by_name("_dados_funcionarios")
 
@@ -290,6 +296,10 @@ def _clear_by_name(fn_name: str) -> None:
         "utils.db",
         "utils.db_funcionarios",
         "utils.db_registros",
+        "utils.funcionarios_listagem",
+        "funcionarios_listagem",
+        "utils.ficha_funcionario",
+        "ficha_funcionario",
         # Fallback legado (caso instalação use subpacote abas/)
         "abas.dashboard",
         "abas.relatorios",
