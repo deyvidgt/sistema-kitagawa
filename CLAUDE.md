@@ -148,7 +148,9 @@ def listar_treinamentos(...) -> pd.DataFrame: ...
 
 TTLs: registros do dia **60–120s** | cadastros **300s** | dados externos **1800s**
 
-Funções já com cache (não duplique): `_contar_alertas_criticos()`, `get_ip()` em `app.py`; `_buscar_clima()`, `_aniversariantes_mes()` em `abas/dashboard.py`; `listar_treinamentos()` em `cursos_nr.py`; `listar_nomes_funcionarios_ativos()` em `cache.py`; múltiplas em `abas/dashboard_dados.py`.
+Funções já com cache (não duplique): `_contar_alertas_criticos()`, `get_ip()` em `app.py`; `_alertas_rh_cached()`, `_kpi_bar` (via cache) em `abas/home_v2.py`; `_buscar_clima()`, `_aniversariantes_mes()` em `abas/dashboard.py`; `listar_treinamentos()` em `cursos_nr.py`; `listar_nomes_funcionarios_ativos()` em `cache.py`; `_carregar_lista_funcionarios()` em `funcionarios_listagem.py`; `_p360_query()` em `ficha_funcionario.py`; múltiplas em `abas/dashboard_dados.py`.
+
+**Gargalo de alertas RH**: `GeradorAlertasRH().gerar_todos_alertas()` custa ~6s (varre todos os funcionários). NUNCA chame direto no render — use `home_v2._alertas_rh_cached()` (fonte única cacheada, TTL 5min). `app._contar_alertas_criticos()` funila por ela.
 
 ### Padrão `_exibir_erro`
 
@@ -223,7 +225,7 @@ programa/
 │   ├── ficha_funcionario.py    # UI ficha digital + painel 360°
 │   │                           # "Abrir pasta": st.link_button (Drive) ou os.startfile (local)
 │   ├── onboarding.py           # Checklist auto-trigger no cadastro
-│   ├── aprovacao.py            # Workflow aprovações: ferias/hora_extra/abono_falta/troca_escala
+│   ├── aprovacao.py            # Workflow aprovações: ferias/hora_extra/abono_falta/troca_escala/documento/correcao_cadastral
 │   ├── organograma.py          # Organograma Plotly: treemap/sunburst/gestor; PNG download via kaleido
 │   ├── advertencia.py / afastamentos.py / atestados.py
 │   ├── historico_salarial.py / cnh.py / uniformes.py
