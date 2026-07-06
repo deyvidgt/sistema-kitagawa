@@ -58,6 +58,7 @@ _TIPOS: dict[str, str] = {
     "abono_falta":  "📋 Abono de Falta",
     "troca_escala": "🔄 Troca de Escala",
     "documento":    "📄 Documento",
+    "correcao_cadastral": "✏️ Correção Cadastral",
 }
 
 _STATUS_LABEL: dict[str, str] = {
@@ -275,6 +276,9 @@ def _secao_pendentes(is_gestor: bool) -> None:
                     st.write(f"**Documento:** {dados.get('documento', '—')}")
                     if dados.get("motivo"):
                         st.write(f"**Observação:** {dados['motivo']}")
+                elif row["tipo"] == "correcao_cadastral":
+                    st.write(f"**Campo:** {dados.get('campo', '—')} · "
+                             f"**Valor correto:** {dados.get('valor_correto', '—')}")
                 if dados.get("observacao_solicitante"):
                     st.caption(f"💬 {dados['observacao_solicitante']}")
 
