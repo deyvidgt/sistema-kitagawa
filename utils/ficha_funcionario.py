@@ -488,10 +488,12 @@ def _p360_query(sql: str, params: tuple = ()) -> list:
     """
     try:
         with get_connection() as conn:
-            conn.row_factory = lambda c, r: {
-                d[0]: r[i] for i, d in enumerate(c.description)
-            }
-            return conn.execute(sql, params).fetchall()
+            # Não usar conn.row_factory: a conexão do libsql/Turso não suporta
+            # esse atributo. Montar os dicts a partir de cursor.description
+            # funciona tanto no sqlite3 local quanto no libsql remoto.
+            cur = conn.execute(sql, params)
+            cols = [d[0] for d in cur.description]
+            return [dict(zip(cols, row)) for row in cur.fetchall()]
     except Exception:
         return []
 
