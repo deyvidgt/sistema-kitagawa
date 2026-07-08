@@ -253,15 +253,23 @@ def migrar_banco() -> None:
                 conn.execute("RELEASE _backfill")
                 logging.info("Backfill realizado com sucesso.")
             except Exception as e:
-                conn.execute("ROLLBACK TO _backfill")
-                conn.execute("RELEASE _backfill")
+                # No Turso remoto o stream HTTP pode cair no meio do SAVEPOINT;
+                # o ROLLBACK/RELEASE então também falha. Nunca deixar isso subir —
+                # o backfill é best-effort (dados novos já nascem com funcionario).
+                try:
+                    conn.execute("ROLLBACK TO _backfill")
+                    conn.execute("RELEASE _backfill")
+                except Exception:
+                    pass
                 logging.warning("Aviso: Não foi possível realizar o backfill: %s", e)
 
             logging.info("Migração concluída com sucesso!")
 
     except Exception as e:
-        logging.error("Erro fatal durante migração: %s", e)
-        raise
+        # Contrato do docstring: nunca interromper o boot. No Turso remoto a
+        # conexão/commit pode falhar por queda de stream — como o schema já está
+        # completo e os dados migrados, logar e seguir (não re-levantar).
+        logging.error("Erro durante migração (ignorado para não interromper o boot): %s", e)
 
 
 # =====================================================

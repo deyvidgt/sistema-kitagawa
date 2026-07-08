@@ -317,16 +317,21 @@ Config.initialize()
 # init_db cria as tabelas base; migrar_banco adiciona colunas novas;
 # inicializar_banco_otimizado executa migrações versionadas (schema_version).
 if "db_inicializado" not in st.session_state:
-    try:
-        init_db()
-        migrar_banco()
-        inicializar_banco_otimizado()
-        st.session_state.db_inicializado = True
+    # Cada etapa é isolada: no Turso remoto uma pode falhar por queda de stream
+    # sem impedir as demais. As funções de init são idempotentes.
+    _falhas_init = []
+    for _etapa, _fn in (("init_db", init_db), ("migrar_banco", migrar_banco),
+                        ("inicializar_banco_otimizado", inicializar_banco_otimizado)):
+        try:
+            _fn()
+        except Exception as _e_init:
+            _falhas_init.append(_etapa)
+            logger.error("Erro ao inicializar banco na etapa %s: %s", _etapa, _e_init)
+    st.session_state.db_inicializado = not _falhas_init
+    if _falhas_init:
+        logger.warning("Boot do banco concluído com falhas em: %s", ", ".join(_falhas_init))
+    else:
         logger.info("Banco de dados inicializado com sucesso.")
-    except Exception as _e_init:
-        st.session_state.db_inicializado = False
-        logger.error("Erro ao inicializar banco: %s", _e_init)
-        _exibir_erro(_e_init, "App")
 
 # Carrega funcionários do cache (st.cache_data — retorna pd.DataFrame)
 try:
