@@ -1,5 +1,22 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.32 (2026-07-08)
+### Adicionado
+- **Banco na nuvem com Turso (libSQL) — persistência real** (`utils/db_core.py`): `get_connection()` passa a usar o Turso remoto quando `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` existem (Secrets do Streamlit Cloud); sem credenciais, cai no SQLite local (dev/testes/desktop). Antes, na nuvem, o disco era efêmero e o banco resetava para o `.db` do repositório a cada reboot, perdendo tudo que era lançado. Produção agora é 100% web
+- **`migrar_para_turso.py`**: sobe o banco local → Turso uma vez (`--dry-run`, `--force`); abre o local em somente-leitura
+- **`baixar_do_turso.py`**: backup real do Turso → `backups/backup_turso_DATA.db` (INSERT multi-linha + reconexão automática se o stream cair). O `backup.py` do app copia só o arquivo local, inútil na nuvem
+- **Login/usuários persistentes no Turso** (`utils/auth_core.py`, Opção B): `_conn()` virou context manager e usa o Turso quando há credenciais — criar-usuário/trocar-senha/RBAC deixam de se perder no reboot. Sem Turso, mantém o arquivo dedicado `kitagawa_usuarios.db`. Todos os consumidores (`auth_ui`, `rbac_config_ui`, `audit`) passam pelo mesmo `_conn()`
+- **Testes** (`tests/test_migracao_turso.py`, +10): helpers de schema/contagem/cópia dos scripts de migração e backup, mais round-trip migrar→baixar (usando dois sqlite, sem rede)
+
+### Corrigido
+- **Boot do banco incompatível com o Turso** (`utils/db.py`, `app.py`): `migrar_banco()` usava `SAVEPOINT` + conexão longa e o stream HTTP do Turso caía (`stream not found`), derrubando a inicialização. Backfill agora não re-levanta `ROLLBACK` sobre stream morto e `migrar_banco()` honra o docstring (nunca interrompe o boot); em `app.py` cada etapa de init (init_db / migrar_banco / inicializar_banco_otimizado) é isolada
+- **Painel 360° da ficha quebrava no Turso** (`utils/ficha_funcionario.py`): `_p360_query` usava `conn.row_factory`, atributo que a conexão libsql/Turso não expõe → as ~11 queries falhavam e o painel vinha vazio. Passa a montar os dicts via `cursor.description` (compatível com sqlite3 e libsql). `lastrowid`, `executemany` e `executescript` foram verificados e funcionam no Turso
+- **Detecção de usuário duplicado no Turso** (`utils/auth_core.py`): o libsql não levanta `sqlite3.IntegrityError` na violação de `UNIQUE` — `criar_usuario` passa a detectar pela mensagem, mantendo o retorno "já existe"
+- **UserWarning ruidoso do pandas com Turso** (`app.py`): a conexão DBAPI2 do libsql gera aviso "pandas only supports SQLAlchemy" em todo `read_sql` (funciona, mas polui o log) — filtrado no boot
+
+### Performance
+- **Menu lento na nuvem** (`utils/auth_core.py`, `utils/rbac_config_ui.py`): `pode_acessar_aba` é chamada ~90x por render (o menu testa cada item) e, após o login no Turso, cada chamada virava uma ida à rede — lentidão sentida sobretudo ao entrar/sair da tela Início. O perfil do usuário passa a ser cacheado em `st.session_state` (1 consulta por sessão em vez de 90 por render), invalidado no logout e na troca de perfil
+
 ## 2026.31 (2026-07-06)
 ### Corrigido
 - **Tela inicial (home) lenta — maior gargalo de performance** (`abas/home_v2.py`, `app.py`): a home chamava `GeradorAlertasRH().gerar_todos_alertas()` (~6s, varre todos os funcionários) em **três pontos sem cache** — `_kpi_bar`, `_faixa_alertas` e a sidebar via `_contar_alertas_criticos` — em caches separados, fazendo a home levar ~12-18s pra abrir no login e **a cada navegação entre abas**. Nova fonte única cacheada `_alertas_rh_cached()` (TTL 5min) compartilhada pelos três: `gerar_todos_alertas` roda 1x por 5min em todo o app; reruns/navegação caem para ~0ms

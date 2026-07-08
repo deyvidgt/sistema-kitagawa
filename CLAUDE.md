@@ -54,7 +54,8 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 5064 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Testes | pytest — baseline **0 falhas / 5074 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
 | Versão migrations | `4.11` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
@@ -72,6 +73,17 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 - **Timestamps em horário de Brasília**: nunca use `CURRENT_TIMESTAMP` (o SQLite grava sempre em UTC). Para default de coluna use `DEFAULT (datetime('now','localtime'))`; em INSERT/UPDATE use `datetime('now','localtime')`. O fuso do processo é fixado por `utils/tz.py::aplicar_fuso_brasil()` no boot de `app.py`/`launcher.py`/`api/run.py`.
 - **Cálculos trabalhistas**: `calcular_inss()` e `calcular_irrf()` vêm de `calculos_trabalhistas`, não de `constantes_trabalhistas` (que tem stub 9%). `calcular_irrf()` retorna dict — usar `irrf_result["irrf"] if isinstance(irrf_result, dict) else irrf_result`.
 - **FGTS_ALIQUOTA**: importar de `constantes_trabalhistas` — nunca usar literal `0.08`.
+
+### Turso / Nuvem (produção 100% web desde 2026-07-08)
+
+- **`get_connection()` (db_core)** usa **Turso** (libSQL remoto) quando `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` existem (em `st.secrets` ou env); senão cai no SQLite local. Em produção as credenciais ficam nos **Secrets do Streamlit Cloud** (não no `secrets.toml` local — local/dev/testes continuam em arquivo).
+- **Incompatibilidades libsql que já queimaram** (validadas contra o Turso real):
+  - `conn.row_factory` **NÃO existe** no libsql → montar dicts via `cursor.description` (ver `ficha_funcionario._p360_query`). `lastrowid`, `executemany`, `executescript` **funcionam**.
+  - Violação de `UNIQUE` **não** levanta `sqlite3.IntegrityError` — detectar pela mensagem (`"unique"`/`"constraint failed"`). Ver `criar_usuario`.
+  - Streams HTTP do Turso caem em operações longas → migração/backup usam INSERT multi-linha + reconexão; `migrar_banco()` nunca interrompe o boot.
+- **Auth no Turso (Opção B)**: `auth_core._conn()` usa Turso quando há credenciais (usuários persistentes), senão o arquivo dedicado `kitagawa_usuarios.db`. **NÃO** fazer `git rm --cached ponto_funcionarios.db` — ele é a semente de login no ramo local/desktop.
+- **Performance**: cada `get_connection()` é uma ida à rede. `pode_acessar_aba` (chamada ~90x/render pelo menu) cacheia o perfil em `st.session_state["_rbac_perfil_cache"]` (invalidado no logout / troca de perfil). Ao adicionar queries em hot paths, cachear.
+- **Backup**: `backup.py` copia só o ARQUIVO LOCAL — inútil na nuvem. Backup real do Turso = `baixar_do_turso.py` (Turso → `backups/backup_turso_DATA.db`). Restaurar = `migrar_para_turso.py --force --db <backup>`.
 
 ## Regras de imports
 

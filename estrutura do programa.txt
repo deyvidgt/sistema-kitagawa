@@ -1,4 +1,4 @@
-SISTEMA KITAGAWA V2026.07.06 - ARQUITETURA DO PROJETO
+SISTEMA KITAGAWA V2026.07.08 - ARQUITETURA DO PROJETO
 ============================================
 
 programa/
@@ -169,7 +169,7 @@ programa/
 │
 ├── temp/                          # ✅ Arquivos temporários
 │
-├── tests/                         # ✅ Testes — baseline: 4993 passed, 0 falhas (2026-06-27)
+├── tests/                         # ✅ Testes — baseline: 5074 passed, 0 falhas (2026-07-08)
 │   ├── __pycache__/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -280,6 +280,7 @@ programa/
 │   ├── test_integracao_fluxo.py
 │   ├── test_launcher.py
 │   ├── test_menu_config.py
+│   ├── test_migracao_turso.py     # ✅ helpers de migrar_para_turso/baixar_do_turso (10 testes, 2026-07-08)
 │   ├── test_migrations.py
 │   ├── test_migrations_extra.py
 │   ├── test_modulos_finais.py
@@ -571,6 +572,8 @@ programa/
 ├── conftest.py
 ├── estrutura do programa.txt      # ✅ Este arquivo
 ├── gerar_pdfs_teste.py            # ✅ Harness visual: gera todos os PDFs (dados normais + stress) em _pdfs_teste/ (2026-07-04)
+├── migrar_para_turso.py           # ✅ Sobe o banco local → Turso (libSQL) uma vez; --dry-run/--force (2026-07-07)
+├── baixar_do_turso.py             # ✅ Backup: baixa o Turso → backups/backup_turso_DATA.db (INSERT multi-linha + reconexão) (2026-07-08)
 ├── GERAR_EXE.bat
 ├── GERAR_INSTALLER.bat
 ├── GUIA_RAPIDO.md
