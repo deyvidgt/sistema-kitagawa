@@ -39,6 +39,15 @@ try:
 except (ImportError, KeyError):
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 import pandas as pd
+# Turso (libSQL) expõe uma conexão DBAPI2 que o pandas não reconhece como
+# SQLAlchemy/sqlite3 puro → UserWarning ruidoso em todo read_sql. A leitura
+# funciona; silenciar só este aviso (setado no boot, vale pro processo todo).
+import warnings as _warnings
+_warnings.filterwarnings(
+    "ignore",
+    message="pandas only supports SQLAlchemy",
+    category=UserWarning,
+)
 import socket
 from pathlib import Path
 from typing import Union, Optional  # ✅ FIX: Substituído 'str | Path' e 'str | None' (Python 3.10+) por Union / Optional (3.7+)
