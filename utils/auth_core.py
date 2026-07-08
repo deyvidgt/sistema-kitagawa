@@ -777,17 +777,27 @@ def pode_acessar_aba(aba: str) -> bool:
     _nivel  = nivel_acesso()
     _usuario = usuario_logado()
 
-    # RBAC — perfil granular por usuário
+    # RBAC — perfil granular por usuário.
+    # O menu chama esta função ~90x por render; com o Turso remoto isso seria
+    # ~90 idas à rede. Cacheia o perfil na sessão (não muda durante o uso) —
+    # 1 consulta por sessão em vez de 90 por render. Invalidado no logout e
+    # quando o perfil é alterado (rbac_config_ui / criar_usuario).
     try:
         from utils.rbac import pode_acessar as _rbac_pode, perfil_efetivo as _perfil_ef
-        with _conn() as _c:
-            _row = _c.execute(
-                "SELECT nivel, perfil FROM usuarios_sistema WHERE LOWER(usuario)=LOWER(?)",
-                (_usuario,)
-            ).fetchone()
-        if _row:
-            _perfil = _perfil_ef(_row[0], _row[1])
-            return _rbac_pode(aba, _perfil)
+        _cache = st.session_state.get("_rbac_perfil_cache")
+        if not isinstance(_cache, dict) or _cache.get("usuario") != _usuario:
+            _perfil = None
+            with _conn() as _c:
+                _row = _c.execute(
+                    "SELECT nivel, perfil FROM usuarios_sistema WHERE LOWER(usuario)=LOWER(?)",
+                    (_usuario,)
+                ).fetchone()
+            if _row:
+                _perfil = _perfil_ef(_row[0], _row[1])
+            _cache = {"usuario": _usuario, "perfil": _perfil}
+            st.session_state["_rbac_perfil_cache"] = _cache
+        if _cache.get("perfil") is not None:
+            return _rbac_pode(aba, _cache["perfil"])
     except Exception:
         pass
 
@@ -804,7 +814,7 @@ def logout() -> None:
     # Flag síncrono: impede que _restaurar_sessao_do_token() refaça login
     # durante o rerun imediatamente após o logout (race condition com JS async).
     st.session_state["_kit_logout"] = True
-    for chave in ("autenticado", "nivel_acesso", "usuario_logado"):
+    for chave in ("autenticado", "nivel_acesso", "usuario_logado", "_rbac_perfil_cache"):
         st.session_state.pop(chave, None)
     # Remove token da URL se presente
     try:

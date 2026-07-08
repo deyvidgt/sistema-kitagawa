@@ -67,6 +67,12 @@ def _salvar_perfil(usuario: str, perfil: str) -> tuple[bool, str]:
             ).rowcount
         if n == 0:
             return False, "Usuário não encontrado."
+        # Invalida o cache de perfil da sessão (usado por pode_acessar_aba).
+        try:
+            import streamlit as _st
+            _st.session_state.pop("_rbac_perfil_cache", None)
+        except Exception:
+            pass
         return True, f"Perfil de '{usuario}' atualizado para **{PERFIS[perfil]}**."
     except Exception as e:
         return False, f"Erro: {e}"
