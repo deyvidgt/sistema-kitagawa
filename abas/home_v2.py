@@ -200,19 +200,65 @@ def _header_slim(usuario: str) -> None:
 # [2] KPI BAR — headcount, alertas críticos, extras hoje
 # ─────────────────────────────────────────────────────────────────────────────
 
-@st.cache_data(ttl=300, show_spinner=False)
-def _alertas_rh_cached() -> list:
-    """Gera todos os alertas de RH uma vez (TTL 5 min).
+import threading as _threading_al
 
-    _kpi_bar e _faixa_alertas compartilham este resultado. Antes cada um
-    chamava GeradorAlertasRH().gerar_todos_alertas() SEM cache (~6s cada),
-    fazendo a home (tela inicial pós-login) levar ~12s para abrir.
-    """
+# ── Alertas RH: warm em BACKGROUND (não bloqueia o render) ────────────────────
+# gerar_todos_alertas() custa ~6s (~15 idas ao Turso + treino ML). Antes rodava
+# síncrono e travava a home/sidebar a cada expiração do cache (5 min) — inclusive
+# no login. Agora um store process-wide é aquecido por uma thread daemon; a UI
+# lê o resultado quando pronto (a home faz polling via fragment até ficar pronto)
+# e nunca mais bloqueia após a 1ª geração (serve o último resultado e re-aquece).
+_ALERTAS_TTL = 300  # segundos — re-aquece em background após isso
+_alertas_lock = _threading_al.Lock()
+_alertas_store: dict = {"ts": 0.0, "alertas": [], "running": False, "pronto": False}
+
+
+def _gerar_alertas_rh() -> list:
     try:
         from utils.dashboard_alertas import GeradorAlertasRH
         return GeradorAlertasRH().gerar_todos_alertas()
     except Exception:
         return []
+
+
+def _disparar_warm_alertas() -> None:
+    """Garante a geração dos alertas em background (idempotente)."""
+    import time as _t
+    _agora = _t.time()
+    with _alertas_lock:
+        if _alertas_store["running"]:
+            return
+        if _alertas_store["pronto"] and (_agora - _alertas_store["ts"] < _ALERTAS_TTL):
+            return  # ainda fresco
+        _alertas_store["running"] = True
+
+    def _run() -> None:
+        res = _gerar_alertas_rh()
+        with _alertas_lock:
+            _alertas_store["alertas"] = res
+            _alertas_store["ts"] = _t.time()
+            _alertas_store["running"] = False
+            _alertas_store["pronto"] = True
+
+    _threading_al.Thread(target=_run, daemon=True).start()
+
+
+def _alertas_estado() -> tuple[bool, list]:
+    """Retorna (pronto, alertas). Dispara o warm em background se necessário.
+
+    `pronto` só é False antes da 1ª geração (cold start do processo). Depois
+    disso serve sempre o último resultado — re-aquecendo em background após o TTL,
+    sem nunca voltar a bloquear."""
+    _disparar_warm_alertas()
+    with _alertas_lock:
+        return _alertas_store["pronto"], list(_alertas_store["alertas"])
+
+
+def _alertas_rh_cached() -> list:
+    """Compat: alertas já computados (pode vir vazio enquanto carrega em
+    background). Prefira _alertas_estado() para saber se está pronto."""
+    _, alertas = _alertas_estado()
+    return alertas
 
 
 def _kpi_bar() -> None:
@@ -226,7 +272,8 @@ def _kpi_bar() -> None:
     except Exception:
         pass
 
-    criticos = sum(1 for a in _alertas_rh_cached() if a.severidade == "CRÍTICA")
+    _pronto_al, _alertas_kpi = _alertas_estado()
+    criticos = sum(1 for a in _alertas_kpi if a.severidade == "CRÍTICA")
 
     try:
         with get_connection() as conn:
@@ -239,10 +286,13 @@ def _kpi_bar() -> None:
         pass
 
     cor_crit = "#c62828" if criticos > 0 else "#2e7d32"
+    # Enquanto os alertas carregam em background, mostra "…" em vez de 0 (evita
+    # exibir "0 críticos" falso antes da 1ª geração).
+    _crit_txt = str(criticos) if _pronto_al else "…"
 
     k = [
         (str(headcount),        "👥 Funcionários ativos", "#1565c0"),
-        (str(criticos),         "🔴 Alertas Críticos", cor_crit),
+        (_crit_txt,             "🔴 Alertas Críticos", cor_crit),
         (f"{extras_hoje:.0f}h", "⏱️ Extras Hoje",      "#e65100"),
     ]
     cols = st.columns(3)
@@ -261,8 +311,19 @@ def _kpi_bar() -> None:
 # [3] FAIXA DE ALERTAS — apenas CRÍTICA e ALTA, 3 por linha
 # ─────────────────────────────────────────────────────────────────────────────
 
+@st.fragment(run_every=1.5)
+def _faixa_alertas_carregando() -> None:
+    """Placeholder enquanto os alertas são gerados em background. Faz polling
+    (run_every) e, quando prontos, força um rerun completo para a página
+    re-renderizar com dados reais (faixa + KPI + badge da sidebar)."""
+    pronto, _ = _alertas_estado()
+    if pronto:
+        st.rerun()
+    st.caption("🔄 Carregando alertas de RH em segundo plano…")
+
+
 def _faixa_alertas() -> None:
-    alertas = _alertas_rh_cached()
+    _, alertas = _alertas_estado()
 
     urgentes = [a for a in alertas if a.severidade in ("CRÍTICA", "ALTA")]
 
@@ -705,7 +766,11 @@ def aba_home_v2() -> None:
 
     # ── [3] Faixa de alertas ──────────────────────────────────────────────────
     if _w.get("alertas", True):
-        _faixa_alertas()
+        _pronto_faixa, _ = _alertas_estado()
+        if _pronto_faixa:
+            _faixa_alertas()
+        else:
+            _faixa_alertas_carregando()  # polling até os alertas ficarem prontos
         st.write("")
 
     # ── Painel operador (aparece ANTES dos atalhos, ocupa largura total) ───────

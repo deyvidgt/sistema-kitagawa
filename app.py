@@ -258,47 +258,66 @@ from datetime import datetime, date  # ✅ restaurado — necessário em toda a 
 
 
 
-# ── Alertas críticos — cache de nível de módulo (fora de main para evitar
-#    entradas de cache órfãs a cada rerun do Streamlit) ──────────────────────
-try:
-    from utils.dashboard_alertas import GeradorAlertasRH as _GeradorAlertasRH
-    _ALERTAS_DISPONIVEL = True
-except Exception:
-    _GeradorAlertasRH = None  # type: ignore[assignment,misc]
-    _ALERTAS_DISPONIVEL = False
+
+import threading as _threading_sync
+
+# Estado do throttle do auto-sync — process-wide (compartilhado entre sessões),
+# não per-sessão. Evita disparar a sincronização mais de 1×/hora no processo.
+_auto_sync_lock = _threading_sync.Lock()
+_auto_sync_state = {"ts": 0.0, "running": False}
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
 def _auto_sync_ponto_app() -> None:
-    """Importa planilha do app e sincroniza ponto oficial. Cacheado 1h."""
-    try:
-        from utils.registros_app import auto_sincronizar_sheets
-    except ImportError:
-        try:
-            from registros_app import auto_sincronizar_sheets
-        except ImportError:
+    """Dispara a sincronização do ponto (Sheets → oficial) em BACKGROUND.
+
+    Antes rodava síncrono (via @st.cache_data 1h) e travava o 1º login da hora
+    por vários segundos (push GAS + download CSV + gravação de 90 dias no Turso).
+    Agora roda numa thread daemon, no máx. 1×/hora por processo — não bloqueia o
+    render. Batidas novas aparecem no próximo refresh."""
+    import time as _t
+    _agora = _t.time()
+    with _auto_sync_lock:
+        if _auto_sync_state["running"] or (_agora - _auto_sync_state["ts"] < 3600):
             return
-    auto_sincronizar_sheets()
+        _auto_sync_state["running"] = True
+
+    def _run() -> None:
+        try:
+            from utils.registros_app import auto_sincronizar_sheets
+        except ImportError:
+            try:
+                from registros_app import auto_sincronizar_sheets
+            except ImportError:
+                auto_sincronizar_sheets = None
+        try:
+            if auto_sincronizar_sheets:
+                auto_sincronizar_sheets()
+        except Exception as _e_sync:
+            logger.warning("auto-sync ponto (background): %s", _e_sync)
+        finally:
+            with _auto_sync_lock:
+                _auto_sync_state["ts"] = _t.time()
+                _auto_sync_state["running"] = False
+
+    _threading_sync.Thread(target=_run, daemon=True).start()
 
 
 
-@st.cache_data(ttl=300, show_spinner=False)
 def _contar_alertas_criticos() -> tuple:
-    """Conta e retorna alertas críticos/altos. Cacheado 5 min no nível do módulo.
+    """Conta alertas críticos/altos para o badge da sidebar.
 
-    Reusa `_alertas_rh_cached` (home_v2) como fonte única — sem isto, a sidebar
-    e a home geravam os alertas (~6s) em caches separados, somando ~12s no
-    primeiro login.
+    Lê o store aquecido em background por home_v2 (`_alertas_estado`) — fonte
+    única e não-bloqueante. Sem cache próprio: o store já faz TTL/aquecimento;
+    cachear aqui congelaria "0" durante o carregamento. Enquanto não estiver
+    pronto, retorna 0 (a home faz polling e força rerun quando os dados chegam).
     """
     try:
-        from abas.home_v2 import _alertas_rh_cached
-        alertas = _alertas_rh_cached()
+        from abas.home_v2 import _alertas_estado
+        pronto, alertas = _alertas_estado()
     except Exception:
-        if not _ALERTAS_DISPONIVEL or _GeradorAlertasRH is None:
-            return 0, []
-        g = _GeradorAlertasRH()
-        g.gerar_todos_alertas()
-        alertas = g.alertas
+        return 0, []
+    if not pronto:
+        return 0, []
     criticos = [a for a in alertas if a.severidade in ("CRÍTICA", "ALTA")]
     return len(criticos), [(a.funcionario, a.mensagem) for a in criticos[:5]]
 
@@ -1608,7 +1627,11 @@ def main():
                     try:
                         from utils.registros_app import auto_sincronizar_sheets
                         auto_sincronizar_sheets()
-                        _auto_sync_ponto_app.clear()
+                        # Sync manual já feito — marca o throttle p/ não redisparar
+                        # em background no próximo render.
+                        with _auto_sync_lock:
+                            import time as _t_sync
+                            _auto_sync_state["ts"] = _t_sync.time()
                         _ultima_sync_ponto_cached.clear()
                         st.success("✅ Ponto do app sincronizado com o sistema.")
                         invalidar("registros")
