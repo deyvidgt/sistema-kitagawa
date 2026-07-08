@@ -303,6 +303,31 @@ def _contar_alertas_criticos() -> tuple:
     return len(criticos), [(a.funcionario, a.mensagem) for a in criticos[:5]]
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _aprovacoes_pendentes_cached() -> int:
+    """Conta aprovações pendentes. Cacheado 60s — roda na sidebar a cada render
+    (troca de aba); sem cache seria 1 ida ao Turso por rerun."""
+    try:
+        from utils.aprovacao import _contar_pendentes
+        return _contar_pendentes()
+    except Exception:
+        return 0
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _ultima_sync_ponto_cached() -> Optional[str]:
+    """Última sync automática do ponto. Cacheado 60s — a query rodava a cada
+    render (corpo do expander executa mesmo colapsado) = 1 ida ao Turso por rerun."""
+    try:
+        with get_connection() as _conn:
+            _row = _conn.execute(
+                "SELECT valor FROM configuracoes WHERE chave='ultima_sync_ponto'"
+            ).fetchone()
+        return _row[0] if _row else None
+    except Exception:
+        return None
+
+
 def _aba_produtividade():
     """Feature 6 — Relatório de produtividade por equipe."""
     from abas.relatorios_extra import secao_produtividade_equipe
@@ -1429,8 +1454,7 @@ def main():
 
         # ── Badge de aprovações pendentes ──────────────────────────────────
         try:
-            from utils.aprovacao import _contar_pendentes as _n_aprov
-            _n_pend = _n_aprov()
+            _n_pend = _aprovacoes_pendentes_cached()
             if _n_pend > 0:
                 st.markdown(
                     f"""<div style='background:#1e5099;color:white;border-radius:8px;
@@ -1570,16 +1594,8 @@ def main():
 
         # ── Ações do sistema ─────────────────────────────────────────────
         with st.expander("⚙️ Ações do sistema", expanded=False):
-            # Horário da última sync automática
-            try:
-                from utils.db import get_connection as _gc
-                with _gc() as _conn:
-                    _row = _conn.execute(
-                        "SELECT valor FROM configuracoes WHERE chave='ultima_sync_ponto'"
-                    ).fetchone()
-                _ultima = _row[0] if _row else None
-            except Exception:
-                _ultima = None
+            # Horário da última sync automática (cacheado — evita ida ao Turso por render)
+            _ultima = _ultima_sync_ponto_cached()
             if _ultima:
                 st.caption(f"🕐 Última sync automática: {_ultima}")
             else:
@@ -1593,6 +1609,7 @@ def main():
                         from utils.registros_app import auto_sincronizar_sheets
                         auto_sincronizar_sheets()
                         _auto_sync_ponto_app.clear()
+                        _ultima_sync_ponto_cached.clear()
                         st.success("✅ Ponto do app sincronizado com o sistema.")
                         invalidar("registros")
                     except Exception as _e_sync_ponto:
