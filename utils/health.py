@@ -488,3 +488,36 @@ def renderizar_painel_saude() -> None:
     with col_net:
         st.markdown(f"📶 [{_ip}:8501](http://{_ip}:8501)")
         st.caption("Acesso rede local")
+
+    # ── Latência do banco (diagnóstico de região) ──────────────────────────────
+    st.divider()
+    st.markdown("**⏱️ Latência do banco**")
+    st.caption("Tempo real de abrir conexão + SELECT 1 (o custo que o app paga por "
+               "consulta). >50 ms sugere banco em região diferente do app.")
+    if st.button("📡 Medir latência", key="health_ping_db"):
+        try:
+            from utils.db import get_connection as _gc
+        except ImportError:
+            from db import get_connection as _gc
+        import time as _t
+        amostras = []
+        try:
+            for _ in range(5):
+                _ini = _t.perf_counter()
+                with _gc() as _c:
+                    _c.execute("SELECT 1").fetchone()
+                amostras.append((_t.perf_counter() - _ini) * 1000)
+        except Exception as _e_ping:
+            st.error(f"Falha ao medir: {_e_ping}")
+        if amostras:
+            amostras.sort()
+            st.session_state["_health_db_ping"] = {
+                "mediana": amostras[len(amostras) // 2],
+                "min": amostras[0], "max": amostras[-1],
+            }
+    _ping = st.session_state.get("_health_db_ping")
+    if _ping:
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Mediana", f"{_ping['mediana']:.0f} ms")
+        c2.metric("Mínimo",  f"{_ping['min']:.0f} ms")
+        c3.metric("Máximo",  f"{_ping['max']:.0f} ms")

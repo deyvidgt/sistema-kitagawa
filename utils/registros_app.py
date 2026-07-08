@@ -175,39 +175,46 @@ def importar_do_sheets(csv_url: str) -> tuple[int, int]:
         return 0, 0
 
     _garantir_tabela()
+    # Monta as tuplas válidas (id não-vazio) de uma vez
+    linhas = []
+    for _, row in df.iterrows():
+        uid = str(row.get("id", "")).strip()
+        if not uid:
+            continue
+        linhas.append((
+            uid,
+            str(row.get("nome", "")).strip(),
+            str(row.get("tipo", "")).strip(),
+            str(row.get("timestamp", "")).strip(),
+            str(row.get("propriedade", "")).strip(),
+            str(row.get("servico", "")).strip(),
+            str(row.get("maquina", "")).strip(),
+            str(row.get("frente", "")).strip(),
+            str(row.get("horimetro", "")).strip(),
+        ))
+
+    # Grava em lotes com INSERT multi-linha, cada lote na sua própria conexão
+    # (stream Turso novo). O stream HTTP cai em operações longas; assim uma
+    # queda custa no máximo 1 lote — que volta no próximo ciclo, pois
+    # INSERT OR IGNORE é idempotente. Ver CLAUDE.md (Turso).
     inseridos = 0
-    duplicatas = 0
-    with get_connection() as conn:
-        for _, row in df.iterrows():
-            uid = str(row.get("id", "")).strip()
-            if not uid:
-                continue
-            try:
+    LOTE = 100  # 100 x 9 params < 999 (limite de variáveis do SQLite)
+    for i in range(0, len(linhas), LOTE):
+        lote = linhas[i:i + LOTE]
+        valores = ",".join(["(?,?,?,?,?,?,?,?,?,'sheets')"] * len(lote))
+        params = [v for linha in lote for v in linha]
+        try:
+            with get_connection() as conn:
                 conn.execute(
-                    """
-                    INSERT OR IGNORE INTO registros_app
-                        (id, nome, tipo, timestamp, propriedade, servico,
-                         maquina, frente, horimetro, origem)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'sheets')
-                    """,
-                    (
-                        uid,
-                        str(row.get("nome", "")).strip(),
-                        str(row.get("tipo", "")).strip(),
-                        str(row.get("timestamp", "")).strip(),
-                        str(row.get("propriedade", "")).strip(),
-                        str(row.get("servico", "")).strip(),
-                        str(row.get("maquina", "")).strip(),
-                        str(row.get("frente", "")).strip(),
-                        str(row.get("horimetro", "")).strip(),
-                    ),
+                    "INSERT OR IGNORE INTO registros_app "
+                    "(id, nome, tipo, timestamp, propriedade, servico, "
+                    "maquina, frente, horimetro, origem) VALUES " + valores,
+                    params,
                 )
-                if conn.execute("SELECT changes()").fetchone()[0]:
-                    inseridos += 1
-                else:
-                    duplicatas += 1
-            except Exception as e:
-                logger.warning("Erro ao importar linha: %s", e)
+                inseridos += conn.execute("SELECT changes()").fetchone()[0]
+        except Exception as e:
+            logger.warning("Erro ao importar lote %d-%d: %s", i, i + len(lote), e)
+    duplicatas = len(linhas) - inseridos
     return inseridos, duplicatas
 
 
