@@ -167,7 +167,15 @@ def get_connection() -> Iterator[Any]:
             conn.rollback()
         except Exception:
             pass
-        logger.error("db_core: erro na transação: %s", e)
+        # O stream HTTP do Turso cai em operações longas/ociosas ("stream not
+        # found"). É transiente e esperado (ver CLAUDE.md); os chamadores
+        # (boot/migração/threads de background) já tratam e re-tentam. Loga em
+        # WARNING para não soar como alarme; demais erros seguem em ERROR.
+        # O `raise` é preservado — o controle de fluxo NÃO muda.
+        if "stream not found" in str(e).lower():
+            logger.warning("db_core: stream Turso caiu (transiente): %s", e)
+        else:
+            logger.error("db_core: erro na transação: %s", e)
         raise
     finally:
         try:
