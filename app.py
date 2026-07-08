@@ -108,6 +108,30 @@ class _SuppressWinError10054(logging.Filter):
 # Aplicar filtro no logger asyncio (gerado pelo Windows Proactor)
 logging.getLogger("asyncio").addFilter(_SuppressWinError10054())
 
+
+class _SuppressMissingScriptRunCtx(logging.Filter):
+    """Silencia o warning benigno 'missing ScriptRunContext'.
+
+    Emitido quando nossas threads daemon de background (auto-sync do ponto e
+    warm de alertas em app.py/home_v2) tocam funções cacheadas do Streamlit
+    fora de um script run. O próprio Streamlit diz que pode ser ignorado — só
+    polui o log; a operação (limpeza de cache global, etc.) funciona normalmente.
+    """
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "missing ScriptRunContext" not in record.getMessage()
+
+
+# O warning é emitido por um sub-logger do Streamlit cujo nome mudou entre versões.
+# Filtrar nos handlers da raiz pega o record via propagação, independente do nome.
+_supp_ctx = _SuppressMissingScriptRunCtx()
+for _nome_lg in (
+    "streamlit.runtime.scriptrunner_utils.script_run_context",  # 1.40+
+    "streamlit.runtime.scriptrunner.script_run_context",         # versões antigas
+):
+    logging.getLogger(_nome_lg).addFilter(_supp_ctx)
+for _h in logging.getLogger().handlers:
+    _h.addFilter(_supp_ctx)
+
 import streamlit.components.v1 as _stcv1
 
 # Suprimir deprecation warning de st.components.v1.html
