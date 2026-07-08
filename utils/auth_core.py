@@ -29,6 +29,7 @@ import logging
 import os
 import sqlite3
 import time
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Optional
 
@@ -386,18 +387,55 @@ def _get_db_path() -> str:
         return "ponto_funcionarios.db"
 
 
-def _conn() -> sqlite3.Connection:
+@contextmanager
+def _conn():
     """
-    Conexão com o banco DEDICADO de usuários (kitagawa_usuarios.db).
+    Conexão com o banco de usuários (context manager).
 
-    Completamente separado do banco de ponto — credenciais não ficam
-    misturadas com dados operacionais.
+    • Na NUVEM (Turso configurado): os usuários vivem no MESMO banco remoto
+      (tabela usuarios_sistema), tornando criar-usuário / trocar-senha
+      PERSISTENTES — não se perdem no reboot do container efêmero.
+    • Sem Turso (desktop/dev/testes): usa o arquivo dedicado
+      kitagawa_usuarios.db, isolado do banco de ponto (comportamento original).
+
+    Usado sempre como ``with _conn() as conn:``.
     """
-    path = _get_users_db_path()
-    conn = sqlite3.connect(path, timeout=10, check_same_thread=False)
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA foreign_keys=ON;")
-    return conn
+    # Detecta credenciais Turso sem quebrar quando streamlit está mockado (testes).
+    url = token = None
+    try:
+        try:
+            from utils.db_core import _obter_credenciais_turso
+        except ImportError:
+            from db_core import _obter_credenciais_turso
+        url, token = _obter_credenciais_turso()
+    except Exception:
+        url = token = None
+
+    if url and token:
+        # Turso: reutiliza o context manager canônico do projeto (commit/rollback/close).
+        try:
+            from utils.db_core import get_connection
+        except ImportError:
+            from db_core import get_connection
+        with get_connection() as conn:
+            yield conn
+        return
+
+    # Local: arquivo dedicado de usuários.
+    conn = sqlite3.connect(_get_users_db_path(), timeout=10, check_same_thread=False)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA foreign_keys=ON;")
+        yield conn
+        conn.commit()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        conn.close()
 
 
 def _migrar_usuarios_do_banco_principal() -> None:
@@ -593,6 +631,11 @@ def criar_usuario(usuario: str, senha: str, nivel: str = "operador") -> tuple[bo
     except sqlite3.IntegrityError:
         return False, f"Usuário '{usuario}' já existe."
     except Exception as e:
+        # O libsql/Turso não levanta sqlite3.IntegrityError na violação de UNIQUE;
+        # detecta a duplicata pela mensagem para manter o retorno amigável.
+        msg = str(e).lower()
+        if "unique" in msg or "already exists" in msg or "constraint failed" in msg:
+            return False, f"Usuário '{usuario}' já existe."
         logger.error("auth: erro ao criar usuário: %s", e)
         return False, f"Erro inesperado: {e}"
 
