@@ -1461,15 +1461,35 @@ def main():
             section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
               ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
                 background: rgba(0,0,0,0.06) !important;
-                padding: 5px 10px !important;
+                padding: 5px 28px 5px 10px !important;
                 font-size: 10.5px !important; font-weight: 700 !important;
                 text-transform: uppercase !important; letter-spacing: 0.6px !important;
                 color: rgba(60,60,60,0.9) !important;
                 border-radius: 5px !important; margin-top: 6px !important;
+                position: relative !important;
             }
             section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
               ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]:hover {
                 background: rgba(0,0,0,0.11) !important;
+            }
+            /* ── Seta colorida do acordeão (fechada por padrão) ──────── */
+            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
+              ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]::after {
+                content: "▾";
+                position: absolute;
+                right: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #1d74e7;
+                font-size: 13px;
+                font-weight: 900;
+                line-height: 1;
+                transition: transform .18s ease;
+            }
+            /* ── Categoria aberta: gira a seta para cima ─────────────── */
+            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr.is-open)
+              ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]::after {
+                transform: translateY(-50%) rotate(180deg);
             }
             </style>""",
             unsafe_allow_html=True,
@@ -1607,9 +1627,14 @@ def main():
                 _is_open = st.session_state["_cats_open"].get(_cat_nome, _is_active_cat)
 
                 # Marcador zero-height → CSS estiliza o botão seguinte como header
-                st.markdown('<span class="cat-hdr"></span>', unsafe_allow_html=True)
+                # (classe "is-open" alimenta a rotação da seta colorida no CSS acima)
+                st.markdown(
+                    f'<span class="cat-hdr{" is-open" if _is_open else ""}"></span>',
+                    unsafe_allow_html=True,
+                )
+                _seta_txt = "▴" if _is_open else "▾"
                 if st.button(
-                    f"{_cat_emoji} {_cat_nome}",
+                    f"{_cat_emoji} {_cat_nome}   :blue[{_seta_txt}]",
                     key=f"_cat_{_cat_nome}",
                     use_container_width=True,
                 ):
