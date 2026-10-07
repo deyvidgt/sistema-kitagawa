@@ -107,11 +107,17 @@ def mostrar_dashboard_alertas():
 
     st.divider()
     
-    # Gerar alertas
-    gerador = GeradorAlertasRH()
-    
-    with st.spinner("Analisando sistema..."):
-        alertas = gerador.gerar_todos_alertas()
+    # Gerar alertas — fonte única cacheada da home (gerar_todos_alertas direto
+    # custava ~17 conexões ao banco a cada clique nesta aba). Só gera aqui no
+    # cold start, antes do primeiro warm em background terminar.
+    try:
+        from abas.home_v2 import _alertas_estado
+        pronto, alertas = _alertas_estado()
+    except Exception:
+        pronto, alertas = False, []
+    if not pronto:
+        with st.spinner("Analisando sistema..."):
+            alertas = GeradorAlertasRH().gerar_todos_alertas()
     
     if not alertas:
         st.success("✅ Nenhum alerta no momento. Sistema operando normalmente!")

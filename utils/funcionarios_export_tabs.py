@@ -20,6 +20,18 @@ from utils.funcionarios import _fmt_data_br, _invalidar_cache
 from utils.funcionarios_exportacao import _gerar_excel_ativos, _gerar_excel_demitidos, _gerar_zip_fichas_todos
 
 
+# Os Excel eram gerados (query + openpyxl) a cada rerun da aba só para alimentar
+# os botões de download. Cacheados; limpos por cache.invalidar("funcionarios").
+@st.cache_data(ttl=120, show_spinner=False)
+def _excel_ativos_cached() -> bytes:
+    return _gerar_excel_ativos()
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def _excel_demitidos_cached() -> bytes:
+    return _gerar_excel_demitidos()
+
+
 def secao_exportacao() -> None:
     """Seções 3-5 — Exportação de dados dos funcionários."""
 
@@ -41,7 +53,7 @@ def secao_exportacao() -> None:
     with col_exp_btn:
         st.write("")
         try:
-            dados_xlsx = _gerar_excel_ativos()
+            dados_xlsx = _excel_ativos_cached()
             _st_download_button(
                 label="📥 Baixar Excel — Ativos",
                 data=dados_xlsx,
@@ -70,7 +82,7 @@ def secao_exportacao() -> None:
     with col_dem_btn:
         st.write("")
         try:
-            dados_dem = _gerar_excel_demitidos()
+            dados_dem = _excel_demitidos_cached()
             _st_download_button(
                 label="📥 Baixar Excel — Demitidos",
                 data=dados_dem,

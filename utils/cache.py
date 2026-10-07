@@ -169,6 +169,10 @@ def _limpar_funcionarios() -> None:
     # abas.escala._dados_mapa_escala (grid do mapa de escalas)
     _clear_by_name("_dados_mapa_escala")
 
+    # funcionarios_export_tabs — Excel de ativos/demitidos dos botões de download
+    _clear_by_name("_excel_ativos_cached")
+    _clear_by_name("_excel_demitidos_cached")
+
 
 def _limpar_registros() -> None:
     """Limpa todos os caches que dependem da tabela registros."""
@@ -303,6 +307,7 @@ def _clear_by_name(fn_name: str) -> None:
         "utils.db_funcionarios",
         "utils.db_registros",
         "utils.funcionarios_listagem",
+        "utils.funcionarios_export_tabs",
         "funcionarios_listagem",
         "utils.ficha_funcionario",
         "ficha_funcionario",

@@ -28,6 +28,34 @@ logger = logging.getLogger(__name__)
 # CONFIGURAÇÕES
 # ─────────────────────────────────────────────────────────────────────────────
 
+# Cache process-wide de TODAS as configurações (1 query em vez de 1 conexão por
+# chave — no Turso cada conexão é uma ida à rede; a aba Férias lia 7 chaves por
+# render). Invalidado por set_configuracao(); TTL cobre escritas diretas na
+# tabela feitas por outros módulos. Atrelado à get_connection em uso para que
+# testes que trocam o banco (monkeypatch) não vejam dados de outro banco.
+_CFG_TTL = 60  # segundos
+_cfg_cache: dict = {"conn_fn": None, "ts": 0.0, "dados": None}
+
+
+def invalidar_cache_configuracoes() -> None:
+    """Força a próxima get_configuracao() a reler o banco."""
+    _cfg_cache["dados"] = None
+
+
+def _configuracoes() -> dict:
+    """{chave: (valor, tipo)} de todas as configurações (cacheado)."""
+    import time as _t
+    agora = _t.time()
+    c = _cfg_cache
+    if c["dados"] is not None and c["conn_fn"] is get_connection and agora - c["ts"] < _CFG_TTL:
+        return c["dados"]
+    with get_connection() as conn:
+        rows = conn.execute("SELECT chave, valor, tipo FROM configuracoes").fetchall()
+    dados = {r[0]: (r[1], r[2]) for r in rows}
+    c.update(conn_fn=get_connection, ts=agora, dados=dados)
+    return dados
+
+
 def get_configuracao(chave: str, default: Optional[Any] = None) -> Any:
     """Retorna o valor de uma configuração do banco.
 
@@ -38,19 +66,15 @@ def get_configuracao(chave: str, default: Optional[Any] = None) -> Any:
         default: valor retornado se a chave não existir
     """
     try:
-        with get_connection() as conn:
-            df = pd.read_sql_query(
-                "SELECT valor, tipo FROM configuracoes WHERE chave=?",
-                conn, params=[chave],
-            )
-            if df.empty:
-                return default
-            valor, tipo = df.iloc[0]
-            if tipo == "float":
-                return float(valor)
-            if tipo == "int":
-                return int(valor)
-            return valor
+        dados = _configuracoes()
+        if chave not in dados:
+            return default
+        valor, tipo = dados[chave]
+        if tipo == "float":
+            return float(valor)
+        if tipo == "int":
+            return int(valor)
+        return valor
     except Exception as e:
         logger.error("Erro ao buscar configuração '%s': %s", chave, e)
         return default
@@ -77,7 +101,8 @@ def set_configuracao(chave: str, valor: Any) -> bool:
                 (chave, str(valor)),
             )
             logger.info("Configuração atualizada: %s = %s", chave, valor)
-            return True
+        invalidar_cache_configuracoes()
+        return True
     except Exception as e:
         logger.error("Erro ao salvar configuração '%s': %s", chave, e)
         return False

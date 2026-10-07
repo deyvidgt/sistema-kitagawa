@@ -216,6 +216,41 @@ def _treinar_modelo(df: pd.DataFrame):
     return model, importancias
 
 
+def _prever_proximos_dias(model, df_recente: pd.DataFrame, dias: int):
+    """Probabilidade de falta de cada funcionário nos próximos `dias` dias.
+
+    Monta todas as linhas (funcionário × dia) e chama predict_proba UMA vez —
+    antes era uma chamada por célula (~260 com 37 funcionários), cada uma
+    pagando o overhead do RandomForest com n_jobs=-1 (~5s no total).
+
+    Returns:
+        (datas, probs) — probs[i][j] = prob. do funcionário i no dia j,
+        ou probs=None se a predição falhar.
+    """
+    datas = [date.today() + timedelta(days=delta) for delta in range(1, dias + 1)]
+    linhas = []
+    for _, row in df_recente.iterrows():
+        for d in datas:
+            linhas.append({
+                "dia_semana":        d.weekday(),
+                "mes":               d.month,
+                "semana_mes":        (d.day - 1) // 7,
+                "escala_num":        row.get("escala_num", 0),
+                "media_faltas_30d":  row.get("media_faltas_30d", 0),
+                "media_faltas_dia":  row.get("media_faltas_dia", 0),
+                "saldo_horas":       row.get("saldo_horas", 0),
+                "atestados_90d":     row.get("atestados_90d", 0),
+                "total_ocorrencias": row.get("total_ocorrencias", 0),
+            })
+    if not linhas:
+        return datas, []
+    try:
+        p = model.predict_proba(pd.DataFrame(linhas)[_FEATURES])[:, 1]
+    except Exception:
+        return datas, None
+    return datas, [p[i * dias:(i + 1) * dias] for i in range(len(df_recente))]
+
+
 def previsao_faltas_ml(
     proximo_dias: int = 7,
 ) -> dict[str, list[dict]]:
@@ -237,26 +272,11 @@ def previsao_faltas_ml(
     # Dados mais recentes de cada funcionário
     df_recente = df.sort_values("data").groupby("nome").last().reset_index()
 
-    for _, row in df_recente.iterrows():
-        nome = row["nome"]
+    datas, probs = _prever_proximos_dias(model, df_recente, proximo_dias)
+    for i, nome in enumerate(df_recente["nome"]):
         previsoes = []
-        for delta in range(1, proximo_dias + 1):
-            d = date.today() + timedelta(days=delta)
-            X_pred = pd.DataFrame([{
-                "dia_semana":       d.weekday(),
-                "mes":              d.month,
-                "semana_mes":       (d.day - 1) // 7,
-                "escala_num":       row.get("escala_num", 0),
-                "media_faltas_30d": row.get("media_faltas_30d", 0),
-                "media_faltas_dia": row.get("media_faltas_dia", 0),
-                "saldo_horas":      row.get("saldo_horas", 0),
-                "atestados_90d":    row.get("atestados_90d", 0),
-                "total_ocorrencias": row.get("total_ocorrencias", 0),
-            }])
-            try:
-                prob = float(model.predict_proba(X_pred[_FEATURES])[0][1])
-            except Exception:
-                prob = 0.0
+        for j, d in enumerate(datas):
+            prob = float(probs[i][j]) if probs is not None else 0.0
 
             risco = "alto" if prob > 0.5 else "médio" if prob > 0.25 else "baixo"
             previsoes.append({
@@ -309,29 +329,15 @@ def alertas_ml(limiar: float = 0.70) -> list:
     alertas: list = []
     df_recente = df.sort_values("data").groupby("nome").last().reset_index()
 
-    for _, row in df_recente.iterrows():
-        nome = row["nome"]
+    datas, probs = _prever_proximos_dias(model, df_recente, 7)  # próximos 7 dias
+    if probs is None:
+        return []
+    for i, nome in enumerate(df_recente["nome"]):
         prob_max = 0.0
         dia_pico: str = ""
 
-        for delta in range(1, 8):          # próximos 7 dias
-            d = date.today() + timedelta(days=delta)
-            X = pd.DataFrame([{
-                "dia_semana":        d.weekday(),
-                "mes":               d.month,
-                "semana_mes":        (d.day - 1) // 7,
-                "escala_num":        row.get("escala_num", 0),
-                "media_faltas_30d":  row.get("media_faltas_30d", 0),
-                "media_faltas_dia":  row.get("media_faltas_dia", 0),
-                "saldo_horas":       row.get("saldo_horas", 0),
-                "atestados_90d":     row.get("atestados_90d", 0),
-                "total_ocorrencias": row.get("total_ocorrencias", 0),
-            }])
-            try:
-                prob = float(model.predict_proba(X[_FEATURES])[0][1])
-            except Exception:
-                continue
-
+        for j, d in enumerate(datas):
+            prob = float(probs[i][j])
             if prob > prob_max:
                 prob_max = prob
                 dia_pico = d.strftime("%d/%m/%Y")

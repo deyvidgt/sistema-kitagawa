@@ -292,9 +292,9 @@ def aba_dashboard() -> None:
     # O expander foi removido: a aba "Alertas" oferece experiência completa
     # com filtros, cards e exportação CSV sem comprimir o Dashboard.
     try:
-        from utils.dashboard_alertas import GeradorAlertasRH
-        _g = GeradorAlertasRH()
-        _tots = _g.gerar_todos_alertas()
+        # Fonte única cacheada (gerar_todos_alertas direto = ~17 conexões por rerun)
+        from abas.home_v2 import _alertas_rh_cached
+        _tots = _alertas_rh_cached()
         if _tots:
             _crit = sum(1 for a in _tots if a.severidade == "CRÍTICA")
             _alto = sum(1 for a in _tots if a.severidade == "ALTA")
