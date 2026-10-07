@@ -1,5 +1,41 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.2 (2026-10-07)
+### Adicionado
+- **Backup do banco na nuvem dentro do app** (`utils/backup_turso.py`, guia "☁️ Nuvem (dados reais)" em Gerenciar Backups): copia o Turso inteiro para um `.zip` sob demanda (download e/ou Google Drive). Antes o backup do app só copiava o arquivo local, que na nuvem não tem os dados reais
+- **Backup automático diário no Google Drive** (`utils/backup_scheduler.py`): no modo Turso checa de hora em hora — e logo ao acordar da hibernação do Streamlit Cloud — se o backup do dia já está em `backups_turso/`; mantém os 14 mais recentes
+- **Restaurar backup pelo app** (guia ☁️ Nuvem, só admin/gestor): arquivo do computador ou do Drive; confirmação com caixa + digitar RESTAURAR; salva automaticamente o estado atual antes; restaura tabela a tabela com reconexão e conferência de contagem se o stream do Turso cair
+- **Testes** (`tests/test_backup_turso.py`, +11)
+
+### Corrigido
+- **F5 deslogava**: o cookie de sessão era injetado junto com o `st.rerun()` do login e o rerun o descartava antes do navegador executar o JS — agora é gravado no render seguinte, já autenticado
+- **Limpeza de cache da escala nunca executava**: três `invalidar(...)` estavam colados no fim de uma linha de comentário (`abas/escala.py`, `abas/escala_exportar.py`)
+- **Upload ao Drive acima de 5 MB** falharia (upload simples) — agora usa upload resumable (`storage_drive.py`)
+
+### Performance
+- **Escala**: grid, calendário e modelo Excel cacheados — o modelo Excel (openpyxl, célula a célula) era refeito a cada clique só para o botão de download; rerun ~250ms → ~45ms. "Gerar Agora" passou de 1 consulta por célula (~1.100 idas ao Turso) para uma leitura + gravação em lote
+- **Previsão de faltas (ML)**: `predict_proba` numa única chamada em vez de uma por funcionário/dia — 7,75s → 0,53s, resultado idêntico. Era o grosso do tempo dos alertas da tela inicial
+- **Dashboard e Alertas** usam a fonte cacheada de alertas da home em vez de recalcular (~17 conexões por clique → 0–4)
+- **Configurações** (`db_config.get_configuracao`): todas as chaves numa consulta, cache de 60s invalidado por `set_configuracao` (a aba Férias abria 7 conexões por clique)
+- **Ficha do Funcionário**: uma conexão por clique em vez de uma por consulta (19 → 5), sem cache — dados continuam frescos após upload
+- **Funcionários**: Excel de ativos/demitidos cacheados
+
+### Removido
+- `obter_status_salvo_escala` em `abas/relatorios.py` (código morto)
+
+## 2026.10.1 (2026-10-06)
+### Adicionado
+- **IRRF pela Lei 15.191/2025** (isenção até R$ 2.428,80, novas deduções) + redutor da Lei 15.270/2025 em `calculos_trabalhistas`, constantes e `tabelas_legais.json`; DIRF e rescisão ajustadas
+- **Tutorial Completo** na Central de Ajuda; docs de regras de cálculo e tabelas INSS/IRRF revisadas
+- **Versão automática ano.mês.contador** (`atualizar_versao.py`): `GERAR_EXE.bat` sobe a versão antes de compilar; `VERSION` é a fonte única (instalador, Configurações, Ajuda, AEJ)
+
+### Corrigido
+- **F5 derrubava o login e a aba aberta**: token também gravado em cookie e lido no servidor via `st.context.cookies`; aba ativa retomada via `?aba=`
+
+### Alterado
+- Divididos os 5 arquivos com mais de 1000 linhas (importar, dashboard_graficos, exportacao_excel, launcher, escala) — nomes antigos continuam importáveis
+- Menu lateral legível em tema claro e escuro
+
 ## 2026.32 (2026-07-08)
 ### Adicionado
 - **Banco na nuvem com Turso (libSQL) — persistência real** (`utils/db_core.py`): `get_connection()` passa a usar o Turso remoto quando `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` existem (Secrets do Streamlit Cloud); sem credenciais, cai no SQLite local (dev/testes/desktop). Antes, na nuvem, o disco era efêmero e o banco resetava para o `.db` do repositório a cada reboot, perdendo tudo que era lançado. Produção agora é 100% web

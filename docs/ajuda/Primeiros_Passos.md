@@ -1,4 +1,4 @@
-## Primeiros Passos — Sistema Kitagawa v2026.10.1
+## Primeiros Passos — Sistema Kitagawa v2026.10.2
 
 Bem-vindo! Este guia cobre o essencial para começar a usar o sistema em poucos minutos.
 
