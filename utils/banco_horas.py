@@ -230,26 +230,32 @@ def importar_extras_do_ponto(nome: str, mes: int, ano: int) -> int:
             """, (nome,)).fetchall()
             ids_importados = {r[0] for r in importados}
 
-        criados = 0
-        for _, row in df.iterrows():
-            if int(row["id"]) in ids_importados:
-                continue
-            data_ref = pd.to_datetime(row["data"]).date()
-            total_extras = float(row.get("extra_50", 0)) + float(row.get("extra_100", 0))
-            if total_extras <= 0:
-                continue
-            ok = registrar_lancamento(
-                nome=nome,
-                tipo="CREDITO",
-                horas=total_extras,
-                data=data_ref,
-                origem="EXTRA_PONTO",
-                descricao=f"Importado do ponto {data_ref} (H50={row.get('extra_50',0):.2f} H100={row.get('extra_100',0):.2f})",
-                referencia_id=int(row["id"]),
-            )
-            if ok:
-                criados += 1
-        return criados
+            novos = []
+            for _, row in df.iterrows():
+                if int(row["id"]) in ids_importados:
+                    continue
+                data_ref = pd.to_datetime(row["data"]).date()
+                total_extras = float(row.get("extra_50", 0)) + float(row.get("extra_100", 0))
+                if total_extras <= 0:
+                    continue
+                novos.append((
+                    nome, str(data_ref), "CREDITO", round(abs(total_extras), 2), "EXTRA_PONTO",
+                    f"Importado do ponto {data_ref} (H50={row.get('extra_50',0):.2f} H100={row.get('extra_100',0):.2f})",
+                    "", int(row["id"]),
+                ))
+
+            # Grava todos na MESMA conexão, num único INSERT multi-linha — antes era
+            # registrar_lancamento() por linha (1 conexão = 1 ida ao Turso cada).
+            # Roda 1×/hora em background pelo auto-sync do ponto.
+            for i in range(0, len(novos), 200):
+                lote = novos[i:i + 200]
+                conn.execute(
+                    "INSERT OR IGNORE INTO banco_horas "
+                    "(nome_funcionario, data, tipo, horas, origem, descricao, aprovado_por, referencia_id) "
+                    "VALUES " + ",".join(["(?,?,?,?,?,?,?,?)"] * len(lote)),
+                    [v for ln in lote for v in ln],
+                )
+        return len(novos)
     except Exception as e:
         logger.error("importar_extras_do_ponto: %s", e)
         return 0

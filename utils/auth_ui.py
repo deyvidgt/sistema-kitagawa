@@ -454,7 +454,11 @@ def exigir_login() -> None:
     Se ainda não autenticado, renderiza setup/login e para com st.stop().
     Se autenticado, retorna normalmente e o app prossegue.
     """
-    _criar_tabela_usuarios()
+    # 1× por sessão: são 3 conexões (CREATE IF NOT EXISTS + PRAGMA + COUNT) —
+    # no Turso, 3 idas à rede em TODO clique de qualquer aba.
+    if not st.session_state.get("_kit_tab_usuarios_ok"):
+        _criar_tabela_usuarios()
+        st.session_state["_kit_tab_usuarios_ok"] = True
 
     if esta_autenticado():
         # Grava o token no navegador (cookie → F5 mantém o login). Injetado em todo

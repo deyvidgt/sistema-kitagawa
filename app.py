@@ -287,8 +287,16 @@ import threading as _threading_sync
 
 # Estado do throttle do auto-sync — process-wide (compartilhado entre sessões),
 # não per-sessão. Evita disparar a sincronização mais de 1×/hora no processo.
-_auto_sync_lock = _threading_sync.Lock()
-_auto_sync_state = {"ts": 0.0, "running": False}
+# Precisa viver no cache_resource: o app.py é reexecutado a cada rerun, então
+# um dict no topo do script zerava a cada clique e o sync (download do Sheets +
+# push GAS + 90 dias de ponto + extras) disparava em TODO clique.
+@st.cache_resource(show_spinner=False)
+def _auto_sync_estado() -> dict:
+    return {"lock": _threading_sync.Lock(), "ts": 0.0, "running": False}
+
+
+_auto_sync_state = _auto_sync_estado()
+_auto_sync_lock = _auto_sync_state["lock"]
 
 
 def _auto_sync_ponto_app() -> None:

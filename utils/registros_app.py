@@ -255,8 +255,51 @@ _TIPO_PARA_CAMPO = {
 _TIPOS_OBSERVACAO = {"Folga", "Falta", "Atestado", "Dispensa"}
 
 
-def sincronizar_para_ponto_oficial(data_ini: str, data_fim: str) -> tuple[int, int]:
+_LOTE_PONTO = 20  # dias gravados por conexão na sincronização do ponto oficial
+
+_CAMPOS_COMPARAVEIS = (
+    "entrada", "saida", "almoco_ida", "almoco_retorno", "observacao",
+    "normal", "extra_50", "extra_100", "adicional_noturno", "total_horas",
+)
+
+
+def _igual(a, b) -> bool:
+    """Compara valor novo x gravado tolerando None/'' e float vs texto."""
+    if a in (None, "") and b in (None, ""):
+        return True
+    try:
+        return round(float(a), 4) == round(float(b), 4)
+    except (TypeError, ValueError):
+        return str(a).strip() == str(b).strip()
+
+
+def _parse_data_admissao(valor):
+    """Data de admissão do cadastro → date (ou None).
+
+    Aceita AAAA-MM-DD, AAAA/MM/DD e DD/MM/AAAA — há cadastros gravados com
+    barra, e com fromisoformat puro as horas desses funcionários nunca eram
+    calculadas na sincronização do app de ponto.
+    """
+    from datetime import date as _date, datetime as _dt
+    if not valor:
+        return None
+    s = str(valor).strip()[:10]
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y"):
+        try:
+            return _dt.strptime(s, fmt).date()
+        except ValueError:
+            continue
+    raise ValueError(f"data de admissão em formato desconhecido: {valor!r}")
+
+
+def sincronizar_para_ponto_oficial(
+    data_ini: str, data_fim: str, somente_alterados: bool = False
+) -> tuple[int, int]:
     """Agrega registros do app em linhas diárias e insere/atualiza tabela oficial.
+
+    `somente_alterados=True` (usado pelo auto-sync de hora em hora) pula os dias
+    cujo registro oficial já tem exatamente esses valores — antes os 90 dias eram
+    regravados a cada hora (~2 comandos por dia, cada um uma ida ao Turso).
 
     Retorna (inseridos, erros).
     """
@@ -313,48 +356,88 @@ def sincronizar_para_ponto_oficial(data_ini: str, data_fim: str) -> tuple[int, i
         except ImportError:
             calcular_detalhes_kitagawa = None
 
-    inseridos = erros = 0
-    with get_connection() as conn:
-        for (nome, data_str), campos in grupos.items():
-            dados = {"nome": nome, "data": data_str}
-            dados.update(campos)
+    existentes: dict = {}
+    if somente_alterados:
+        try:
+            with get_connection() as conn:
+                cur = conn.execute(
+                    "SELECT nome, data, " + ", ".join(_CAMPOS_COMPARAVEIS)
+                    + " FROM registros WHERE data BETWEEN ? AND ?",
+                    (data_ini, data_fim),
+                )
+                existentes = {(r[0], r[1]): dict(zip(_CAMPOS_COMPARAVEIS, r[2:]))
+                              for r in cur.fetchall()}
+        except Exception as e:
+            logger.warning("sincronizar_ponto: leitura dos existentes falhou: %s", e)
+            existentes = {}
 
-            # Calcula horas se entrada e saída presentes
-            if calcular_detalhes_kitagawa and campos.get("entrada") and campos.get("saida"):
-                try:
-                    from datetime import date as _date, time as _time
-                    def _parse_time(s):
-                        h, m = map(int, s.split(":"))
-                        return _time(h, m)
-                    dt = _date.fromisoformat(data_str)
-                    tipo_esc, admissao = escala_map.get(nome, ("5x2", None))
-                    dt_adm = _date.fromisoformat(admissao[:10]) if admissao else None
-                    res = calcular_detalhes_kitagawa(
-                        data=dt,
-                        h_ent=_parse_time(campos["entrada"]),
-                        h_sai=_parse_time(campos["saida"]),
-                        h_alm_sai=_parse_time(campos["almoco_ida"])     if campos.get("almoco_ida")     else None,
-                        h_alm_ret=_parse_time(campos["almoco_retorno"]) if campos.get("almoco_retorno") else None,
-                        tipo_escala=tipo_esc,
-                        data_inicio_escala=dt_adm,
-                    )
-                    dados["normal"]           = res.get("h_normal", 0)
-                    dados["extra_50"]         = res.get("h_extra_50", 0)
-                    dados["extra_100"]        = res.get("h_extra_100", 0)
-                    dados["adicional_noturno"]= res.get("adicional_noturno", 0)
-                    dados["total_horas"]      = res.get("total_liquido", 0)
-                except Exception as e:
-                    logger.warning("calcular_horas %s %s: %s", nome, data_str, e)
+    # 1) Calcula tudo sem tocar no banco
+    a_gravar: list[dict] = []
+    for (nome, data_str), campos in grupos.items():
+        dados = {"nome": nome, "data": data_str}
+        dados.update(campos)
 
+        # Calcula horas se entrada e saída presentes
+        if calcular_detalhes_kitagawa and campos.get("entrada") and campos.get("saida"):
             try:
-                ok = _inserir_registro(conn, dados)
-                if ok:
-                    inseridos += 1
-                else:
-                    erros += 1
+                from datetime import date as _date, time as _time
+                def _parse_time(s):
+                    h, m = map(int, s.split(":"))
+                    return _time(h, m)
+                dt = _date.fromisoformat(data_str)
+                tipo_esc, admissao = escala_map.get(nome, ("5x2", None))
+                dt_adm = _parse_data_admissao(admissao)
+                res = calcular_detalhes_kitagawa(
+                    data=dt,
+                    h_ent=_parse_time(campos["entrada"]),
+                    h_sai=_parse_time(campos["saida"]),
+                    h_alm_sai=_parse_time(campos["almoco_ida"])     if campos.get("almoco_ida")     else None,
+                    h_alm_ret=_parse_time(campos["almoco_retorno"]) if campos.get("almoco_retorno") else None,
+                    tipo_escala=tipo_esc,
+                    data_inicio_escala=dt_adm,
+                )
+                dados["normal"]           = res.get("h_normal", 0)
+                dados["extra_50"]         = res.get("h_extra_50", 0)
+                dados["extra_100"]        = res.get("h_extra_100", 0)
+                dados["adicional_noturno"]= res.get("adicional_noturno", 0)
+                dados["total_horas"]      = res.get("total_liquido", 0)
             except Exception as e:
-                logger.warning("sincronizar_ponto %s %s: %s", nome, data_str, e)
-                erros += 1
+                logger.warning("calcular_horas %s %s: %s", nome, data_str, e)
+
+        atual = existentes.get((nome, data_str))
+        if atual is not None and all(
+            _igual(v, atual.get(k)) for k, v in dados.items() if k in _CAMPOS_COMPARAVEIS
+        ):
+            continue  # já gravado com os mesmos valores
+        a_gravar.append(dados)
+
+    # 2) Grava em lotes curtos, cada um numa conexão nova. Uma transação única
+    # para os 90 dias ficava aberta tempo demais e o Turso a derrubava ("stream
+    # idle for too long" → "stream not found"), perdendo todas as gravações.
+    # Se qualquer linha do lote falha, o Turso já desfez o lote inteiro —
+    # refaz o lote todo 1× numa conexão nova (o upsert é idempotente).
+    inseridos = erros = 0
+    for i in range(0, len(a_gravar), _LOTE_PONTO):
+        lote = a_gravar[i:i + _LOTE_PONTO]
+        for tentativa in (1, 2):
+            oks = []
+            try:
+                with get_connection() as conn:
+                    for dados in lote:
+                        try:
+                            oks.append(bool(_inserir_registro(conn, dados)))
+                        except Exception as e:
+                            logger.warning("sincronizar_ponto %s %s: %s",
+                                           dados["nome"], dados["data"], e)
+                            oks.append(False)
+            except Exception as e:  # commit do lote falhou
+                logger.warning("sincronizar_ponto: lote %d falhou (tentativa %d): %s",
+                               i // _LOTE_PONTO, tentativa, e)
+                oks = [False] * len(lote)
+            if all(oks):
+                break
+        inseridos += sum(oks)
+        erros += len(oks) - sum(oks)
 
     return inseridos, erros
 
@@ -405,7 +488,8 @@ def auto_sincronizar_sheets() -> None:
 
         # 3. Agrega batidas → registros oficial (horas calculadas)
         sincronizar_para_ponto_oficial(
-            str(date.today() - timedelta(days=90)), str(date.today())
+            str(date.today() - timedelta(days=90)), str(date.today()),
+            somente_alterados=True,
         )
 
         # 4. Lança horas extras no banco de horas do mês atual e anterior

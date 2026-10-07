@@ -8,6 +8,11 @@
 - **Testes** (`tests/test_backup_turso.py`, +11)
 
 ### Corrigido
+- **Sincronização do app de ponto disparava a cada clique** (`app.py`): o controle "1× por hora" ficava no topo do `app.py`, que o Streamlit reexecuta a cada rerun — zerava sempre. Cada clique iniciava outra sincronização completa em paralelo (planilha + GAS + 90 dias de ponto + extras), deixando o app pesado. Agora vive em `st.cache_resource`
+- **Batidas do app não chegavam ao ponto oficial na nuvem** (`registros_app.sincronizar_para_ponto_oficial`): os 90 dias eram gravados numa única transação longa; o Turso a derrubava ("stream idle for too long" → "stream not found") e todas as gravações falhavam. Agora grava em lotes de 20 com conexão nova, refaz o lote se cair, e no auto-sync grava só os dias que mudaram
+- **Horas não calculadas para admissão gravada com barra** (`2023/12/28`): afetava BRUNO GOMES MACHADO e PAULO OTAVIO DA SILVA NEVES — as batidas do app entravam sem horas normais/extras. Aceita AAAA-MM-DD, AAAA/MM/DD e DD/MM/AAAA
+- **Tabelas de usuários recriadas a cada clique** (`auth_ui.exigir_login`): 3 idas ao Turso por clique em qualquer aba; agora 1× por sessão
+- **Importação de horas extras**: lançamentos novos gravados num único INSERT por funcionário (era 1 conexão por lançamento)
 - **F5 deslogava**: o cookie de sessão era injetado junto com o `st.rerun()` do login e o rerun o descartava antes do navegador executar o JS — agora é gravado no render seguinte, já autenticado
 - **Limpeza de cache da escala nunca executava**: três `invalidar(...)` estavam colados no fim de uma linha de comentário (`abas/escala.py`, `abas/escala_exportar.py`)
 - **Upload ao Drive acima de 5 MB** falharia (upload simples) — agora usa upload resumable (`storage_drive.py`)
