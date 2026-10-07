@@ -376,7 +376,7 @@ def _tela_setup_inicial() -> None:
                     st.session_state["nivel_acesso"]     = "gestor"
                     st.session_state["usuario_logado"]   = usuario.strip()
                     st.session_state["_kit_last_active"] = _dt.now().timestamp()  # ← timestamp inicial
-                    _injetar_gravador_cookie(_gerar_token(usuario.strip(), "gestor"))
+                    st.session_state["_kit_tok_gravar"] = _gerar_token(usuario.strip(), "gestor")
                     st.success(f"✅ Bem-vindo, {usuario}!")
                     st.rerun()
                 else:
@@ -428,7 +428,7 @@ def _tela_login() -> None:
                 st.session_state["nivel_acesso"]     = u["nivel"]
                 st.session_state["usuario_logado"]   = u["usuario"]
                 st.session_state["_kit_last_active"] = _dt.now().timestamp()  # ← timestamp inicial
-                _injetar_gravador_cookie(_gerar_token(u["usuario"], u["nivel"]))
+                st.session_state["_kit_tok_gravar"] = _gerar_token(u["usuario"], u["nivel"])
                 logger.info("auth: login de '%s' (%s).", u["usuario"], u["nivel"])
                 _registrar_acesso(u["usuario"], "LOGIN_OK", u["nivel"])
                 st.rerun()
@@ -457,6 +457,12 @@ def exigir_login() -> None:
     _criar_tabela_usuarios()
 
     if esta_autenticado():
+        # Grava o token no navegador (cookie → F5 mantém o login). Injetado em todo
+        # render: o login chama st.rerun() logo após autenticar, o que descartaria
+        # um componente injetado só naquele run. HTML idêntico não remonta o iframe.
+        _tok = st.session_state.get("_kit_tok_gravar")
+        if _tok:
+            _injetar_gravador_cookie(_tok)
         return  # já autenticado na sessão atual
 
     # Se houve logout explícito nesta sessão, bloqueia auto-restore via token.
@@ -473,6 +479,7 @@ def exigir_login() -> None:
 
     # Tenta restaurar sessão do token gravado no navegador (sobrevive ao F5)
     if _restaurar_sessao_do_token():
+        _injetar_gravador_cookie(st.session_state["_kit_tok_gravar"])
         return  # sessão restaurada com sucesso
 
     # Sessão não encontrada — injeta leitor de cookie e mostra login

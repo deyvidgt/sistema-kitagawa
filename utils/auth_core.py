@@ -270,9 +270,8 @@ def _restaurar_sessao_do_token() -> bool:
     st.session_state["nivel_acesso"]     = dados["n"]
     st.session_state["usuario_logado"]   = dados["u"]
     st.session_state["_kit_last_active"] = _dt.now().timestamp()
-    # Grava token renovado (reseta o TTL)
-    novo_tok = _gerar_token(dados["u"], dados["n"])
-    _injetar_gravador_cookie(novo_tok)
+    # Grava token renovado (reseta o TTL) — injetado por exigir_login() a cada render
+    st.session_state["_kit_tok_gravar"] = _gerar_token(dados["u"], dados["n"])
     logger.info("auth: sessão restaurada via token para '%s'.", dados["u"])
     return True
 
@@ -830,7 +829,8 @@ def logout() -> None:
     # durante o rerun imediatamente após o logout (race condition com JS async).
     st.session_state["_kit_logout"] = True
     st.session_state["_kit_cookie_off"] = True
-    for chave in ("autenticado", "nivel_acesso", "usuario_logado", "_rbac_perfil_cache"):
+    for chave in ("autenticado", "nivel_acesso", "usuario_logado", "_rbac_perfil_cache",
+                  "_kit_tok_gravar"):
         st.session_state.pop(chave, None)
     # Remove token da URL se presente
     try:
