@@ -77,6 +77,15 @@ def widget_ficha_funcionario(nome: str) -> None:
         from utils.uploads_manager import widget_ficha_funcionario
         widget_ficha_funcionario(nome_selecionado)
     """
+    # Uma única conexão para as ~11 leituras da ficha (antes: uma por query —
+    # no Turso cada conexão é uma ida à rede). Sem cache: os dados continuam
+    # frescos logo após um upload/edição.
+    from contextlib import ExitStack
+    with ExitStack() as pilha:
+        _widget_ficha_impl(nome, pilha)
+
+
+def _widget_ficha_impl(nome: str, _pilha) -> None:
     garantir_pasta_funcionario(nome)
     arqs = listar_pasta_funcionario(nome)
     total_arqs = sum(len(v) for v in arqs.values())
@@ -111,10 +120,13 @@ def widget_ficha_funcionario(nome: str) -> None:
                 abrir_pasta_funcionario(nome)
 
     # ── Dados do banco agrupados por origem ───────────────────────────────────
+    _conn_ref: list = []
+
     def _query(sql: str, params: tuple = ()) -> pd.DataFrame:
         try:
-            with get_connection() as conn:
-                return pd.read_sql(sql, conn, params=params)
+            if not _conn_ref:
+                _conn_ref.append(_pilha.enter_context(get_connection()))
+            return pd.read_sql(sql, _conn_ref[0], params=params)
         except Exception:
             return pd.DataFrame()
 

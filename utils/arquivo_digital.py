@@ -88,8 +88,16 @@ _ICONES_TIPO = {
 _MAX_BYTES = 10 * 1024 * 1024  # 10 MB por arquivo
 
 
+# 1× por processo (era 1 ida ao banco a cada chamada, 3× por clique na aba).
+# Guarda a get_connection usada para que testes que trocam o banco recriem.
+_tabela_criada_em = None
+
+
 def _criar_tabela() -> None:
     """Cria a tabela de documentos se não existir."""
+    global _tabela_criada_em
+    if _tabela_criada_em is get_connection:
+        return
     try:
         with get_connection() as conn:
             conn.execute("""
@@ -110,6 +118,7 @@ def _criar_tabela() -> None:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_doc_func ON documentos_funcionario(nome_func)"
             )
+        _tabela_criada_em = get_connection
     except Exception as e:
         logger.error("arquivo_digital._criar_tabela: %s", e)
 
@@ -235,17 +244,6 @@ def aba_arquivo_digital() -> None:
 
     _criar_tabela()
 
-    # Garantir pastas de todos os funcionários cadastrados (idempotente)
-    if _UPLOADS_MGR:
-        try:
-            with get_connection() as conn:
-                _nomes_todos = [r[0] for r in conn.execute(
-                    "SELECT nome FROM funcionarios ORDER BY nome"
-                ).fetchall()]
-            _garantir_todos(_nomes_todos)
-        except Exception:
-            _nomes_todos = []
-
     # ── Seleção de funcionário ─────────────────────────────────────────────
     try:
         with get_connection() as conn:
@@ -254,6 +252,13 @@ def aba_arquivo_digital() -> None:
             ).fetchall()]
     except Exception:
         nomes = []
+
+    # Garantir pastas de todos os funcionários cadastrados (idempotente)
+    if _UPLOADS_MGR:
+        try:
+            _garantir_todos(nomes)
+        except Exception:
+            pass
 
     if not nomes:
         st.info("Nenhum funcionário cadastrado.")
