@@ -573,13 +573,98 @@ def _secao_backup_nuvem(bt) -> None:
         else:
             _st.info("Nenhum backup no Drive ainda — o primeiro é feito em até 1 hora.")
 
-    with _st.expander("♻️ Como restaurar um backup da nuvem"):
-        _st.markdown(
-            "1. Descompacte o `.zip` — dentro há um arquivo `backup_turso_DATA.db`.\n"
-            "2. No computador com o código do sistema, rode:\n\n"
-            "   `python migrar_para_turso.py --force --db backup_turso_DATA.db`\n\n"
-            "3. Isso **substitui** os dados da nuvem pelos do backup."
+    _st.divider()
+    _secao_restaurar_nuvem(bt, tem_drive)
+
+
+def _secao_restaurar_nuvem(bt, tem_drive: bool) -> None:
+    """Restaura um backup (.zip/.db do computador ou do Drive) no Turso."""
+    import streamlit as _st
+    import tempfile
+
+    _st.subheader("♻️ Restaurar um backup")
+    if _st.session_state.get("nivel_acesso") not in ("admin", "gestor"):
+        _st.info("Somente administradores podem restaurar backups.")
+        return
+
+    _st.error(
+        "⚠️ Restaurar **substitui TODOS os dados da nuvem** pelos do backup — "
+        "tudo que foi lançado depois dele será perdido. Antes de restaurar, o "
+        "sistema faz automaticamente um backup do estado atual."
+    )
+
+    origens = ["💻 Arquivo do computador"] + (["☁️ Backup do Google Drive"] if tem_drive else [])
+    origem = _st.radio("De onde vem o backup?", origens, horizontal=True, key="bkp_rest_origem")
+    dados = None
+    if origem.startswith("💻"):
+        up = _st.file_uploader("Arquivo de backup (.zip ou .db)", type=["zip", "db"],
+                               key="bkp_rest_upload")
+        if up is not None:
+            dados = up.getvalue()
+    else:
+        itens = bt.listar_backups_drive()
+        if not itens:
+            _st.info("Nenhum backup no Drive.")
+            return
+        escolha = _st.selectbox("Backup do Drive", [b["nome"] for b in itens], key="bkp_rest_drive")
+        if _st.button("📥 Carregar este backup", key="bkp_rest_carregar"):
+            with _st.spinner("Baixando do Drive..."):
+                cam = next(b["caminho_logico"] for b in itens if b["nome"] == escolha)
+                _st.session_state["_bkp_rest_drive_dados"] = (escolha, bt._storage().ler(cam))
+        carregado = _st.session_state.get("_bkp_rest_drive_dados")
+        if carregado and carregado[0] == escolha:
+            dados = carregado[1]
+
+    if not dados:
+        return
+
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            caminho = bt.extrair_banco(dados, tmp)
+            resumo = bt.resumo_banco(caminho)
+        except Exception as e:
+            _st.error(f"❌ Arquivo inválido: {e}")
+            return
+
+        _st.info(
+            f"📦 Backup com **{resumo['funcionarios']} funcionário(s)**, "
+            f"{len(resumo['tabelas'])} tabelas e {resumo['linhas']} registros no total."
         )
+        confirmar = _st.checkbox("Entendo que os dados atuais da nuvem serão substituídos",
+                                 key="bkp_rest_conf")
+        texto = _st.text_input('Digite RESTAURAR para confirmar', key="bkp_rest_texto")
+        pode = confirmar and texto.strip().upper() == "RESTAURAR"
+        if not _st.button("♻️ Restaurar agora", type="primary", disabled=not pode,
+                          key="bkp_rest_btn"):
+            return
+
+        try:
+            with _st.spinner("1/2 — Salvando backup do estado atual..."):
+                pre, pre_nome, _info, _env = bt.gerar_backup_manual(tem_drive, tipo="pre_restauracao")
+            _st.session_state["_bkp_turso_arquivo"] = (pre, pre_nome)
+        except Exception as e:
+            _st.error(f"❌ Restauração cancelada: não foi possível salvar o estado atual ({e}).")
+            return
+
+        with _st.spinner("2/2 — Restaurando... (pode levar alguns minutos, não feche a página)"):
+            res = bt.restaurar_banco(caminho)
+
+    if res["divergentes"]:
+        _st.error(
+            "❌ Algumas tabelas não foram restauradas por completo: "
+            + ", ".join(res["divergentes"])
+            + ". Tente restaurar de novo; o estado anterior está salvo em "
+            + f"`{pre_nome}` (botão abaixo)."
+        )
+    else:
+        _st.success(
+            f"✅ Backup restaurado: {res['tabelas']} tabelas, {res['linhas']} registros. "
+            f"O estado anterior foi salvo em `{pre_nome}`."
+        )
+    _st.download_button("📥 Baixar o estado anterior (antes da restauração)", pre, pre_nome,
+                        mime="application/zip", use_container_width=True,
+                        key="bkp_rest_dl_pre")
+    _st.session_state.pop("_bkp_rest_drive_dados", None)
 
 
 def aba_gerenciar_backups() -> None:

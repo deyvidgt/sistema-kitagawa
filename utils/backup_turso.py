@@ -153,10 +153,148 @@ def executar_backup_automatico() -> str:
         _lock.release()
 
 
-def gerar_backup_manual(enviar_drive: bool) -> tuple[bytes, str, dict, bool]:
+def gerar_backup_manual(enviar_drive: bool, tipo: str = "turso_manual") -> tuple[bytes, str, dict, bool]:
     """Backup sob demanda (botão). Retorna (zip, nome, info, enviado_ao_drive)."""
     with _lock:
         dados, nome, info = gerar_backup_zip()
         enviado = bool(enviar_drive) and enviar_para_drive(dados, nome)
-        _registrar_historico(nome, "turso_manual", len(dados))
+        _registrar_historico(nome, tipo, len(dados))
         return dados, nome, info, enviado
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RESTAURAÇÃO (backup → Turso)
+# ─────────────────────────────────────────────────────────────────────────────
+
+TENTATIVAS_POR_TABELA = 3
+
+
+def extrair_banco(dados: bytes, destino_dir: str) -> str:
+    """Grava o .db de um backup (.zip com um .db dentro, ou o .db puro) e
+    devolve o caminho. Levanta ValueError se não for um banco válido do sistema."""
+    caminho = os.path.join(destino_dir, "restaurar.db")
+    if dados[:2] == b"PK":
+        with zipfile.ZipFile(io.BytesIO(dados)) as zf:
+            dbs = [n for n in zf.namelist() if n.endswith(".db")]
+            if len(dbs) != 1:
+                raise ValueError("o .zip deve conter exatamente um arquivo .db")
+            dados = zf.read(dbs[0])
+    if not dados.startswith(b"SQLite format 3\x00"):
+        raise ValueError("o arquivo não é um banco SQLite")
+    with open(caminho, "wb") as f:
+        f.write(dados)
+    resumo = resumo_banco(caminho)
+    if "funcionarios" not in resumo["tabelas"]:
+        raise ValueError("o banco não tem a tabela 'funcionarios' — não é um backup do sistema")
+    return caminho
+
+
+def resumo_banco(caminho: str) -> dict:
+    """{tabelas: {nome: linhas}, funcionarios: n, linhas: total} de um .db local."""
+    import migrar_para_turso as _mig
+    local = _mig._abrir_local_ro(caminho)
+    try:
+        tabelas = {n: _mig._contar(local, n) for n, _ in _mig._objetos_schema(local)["table"]}
+    finally:
+        local.close()
+    return {
+        "tabelas": tabelas,
+        "funcionarios": tabelas.get("funcionarios", 0),
+        "linhas": sum(tabelas.values()),
+    }
+
+
+def _copiar_multilinha(local, destino, tabela: str) -> tuple[int, int]:
+    """Copia `tabela` com INSERT de várias linhas por comando. Retorna (origem, copiadas).
+
+    No Turso o executemany vira uma ida à rede por linha e trava em tabelas
+    grandes (registros, ~13k linhas) — aqui são ~poucas dezenas de comandos.
+    """
+    cols = [r[1] for r in local.execute(f'PRAGMA table_info("{tabela}")').fetchall()]
+    if not cols:
+        return 0, 0
+    col_list = ",".join(f'"{c}"' for c in cols)
+    por_cmd = max(1, min(200, 30000 // len(cols)))  # limite de variáveis do SQLite
+    linhas = local.execute(f'SELECT {col_list} FROM "{tabela}"').fetchall()
+    grupo = "(" + ",".join("?" for _ in cols) + ")"
+    for i in range(0, len(linhas), por_cmd):
+        lote = linhas[i:i + por_cmd]
+        sql = f'INSERT INTO "{tabela}" ({col_list}) VALUES ' + ",".join([grupo] * len(lote))
+        destino.execute(sql, [v for ln in lote for v in ln])
+    return len(linhas), len(linhas)
+
+
+def _conectar_padrao():
+    import baixar_do_turso as _bai
+    url, token = _credenciais()
+    return _bai.conectar_turso(url, token)
+
+
+def restaurar_banco(caminho_db: str, conectar=None, log=None) -> dict:
+    """Substitui as tabelas do Turso pelas do backup em `caminho_db`.
+
+    Tabela por tabela: DROP + CREATE + cópia + conferência da contagem. Se o
+    stream do Turso cair, reconecta e refaz só aquela tabela (até
+    TENTATIVAS_POR_TABELA vezes) — cada tabela é idempotente.
+
+    `conectar`: fábrica de conexão de destino (testes passam um sqlite3).
+    Retorna {tabelas, linhas, divergentes: [nomes]}.
+    """
+    import migrar_para_turso as _mig
+    conectar = conectar or _conectar_padrao
+    log = log or (lambda m: logger.info("backup_turso restaurar: %s", m))
+
+    with _lock:
+        local = _mig._abrir_local_ro(caminho_db)
+        try:
+            schema = _mig._objetos_schema(local)
+            destino = conectar()
+            total = 0
+            divergentes: list[str] = []
+            for nome, sql in schema["table"]:
+                for tentativa in range(1, TENTATIVAS_POR_TABELA + 1):
+                    try:
+                        destino.execute(f'DROP TABLE IF EXISTS "{nome}"')
+                        destino.execute(sql)
+                        origem, copiadas = _copiar_multilinha(local, destino, nome)
+                        destino.commit()
+                        if _mig._contar(destino, nome) != origem:
+                            raise RuntimeError(f"contagem divergente em {nome}")
+                        total += copiadas
+                        break
+                    except Exception as e:
+                        log(f"{nome}: tentativa {tentativa} falhou ({e})")
+                        if tentativa == TENTATIVAS_POR_TABELA:
+                            divergentes.append(nome)
+                        else:
+                            try:
+                                destino = conectar()
+                            except Exception:
+                                pass
+            for tipo in ("index", "trigger", "view"):
+                for _nome, sql in schema[tipo]:
+                    try:
+                        destino.execute(sql)
+                    except Exception:
+                        pass  # já existir / dependência ausente é tolerável
+            destino.commit()
+        finally:
+            local.close()
+
+    try:
+        try:
+            from utils.cache import invalidar
+        except ImportError:
+            from cache import invalidar
+        invalidar("todos")
+    except Exception:
+        pass
+    try:
+        try:
+            from utils.db_config import invalidar_cache_configuracoes
+        except ImportError:
+            from db_config import invalidar_cache_configuracoes
+        invalidar_cache_configuracoes()
+    except Exception:
+        pass
+    return {"tabelas": len(schema["table"]), "linhas": total, "divergentes": divergentes}
