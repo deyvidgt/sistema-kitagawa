@@ -208,7 +208,10 @@ import threading as _threading_al
 # no login. Agora um store process-wide é aquecido por uma thread daemon; a UI
 # lê o resultado quando pronto (a home faz polling via fragment até ficar pronto)
 # e nunca mais bloqueia após a 1ª geração (serve o último resultado e re-aquece).
-_ALERTAS_TTL = 300  # segundos — re-aquece em background após isso
+# Re-aquece em background após isso. Era 5 min: no Turso cada geração congela o
+# app por alguns segundos (o libsql segura o GIL nas ~17 consultas) e os alertas
+# (férias, experiência, CNH, cursos...) mudam em dias, não minutos.
+_ALERTAS_TTL = 1800  # segundos
 _alertas_lock = _threading_al.Lock()
 _alertas_store: dict = {"ts": 0.0, "alertas": [], "running": False, "pronto": False}
 

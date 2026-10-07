@@ -174,6 +174,8 @@ def notificar_aniversarios() -> list[str]:
         Lista de nomes dos aniversariantes notificados.
     """
     global _aniversarios_data_notificada
+    if sys.platform != "win32":
+        return []  # toast só existe no Windows — não consulta o banco à toa (nuvem)
     from utils.db import get_connection
 
     hoje = date.today()
@@ -218,7 +220,9 @@ def notificar_alertas_criticos() -> None:
     Deve ser chamada uma vez por processo via thread daemon.
     """
     global _alertas_criticos_notificados
-    if _alertas_criticos_notificados:
+    if _alertas_criticos_notificados or sys.platform != "win32":
+        # Fora do Windows o toast não aparece: gerar os alertas aqui só
+        # duplicava o trabalho pesado (todas as consultas + ML) no boot da nuvem.
         return
     _alertas_criticos_notificados = True
 

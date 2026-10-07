@@ -8,6 +8,7 @@
 - **Testes** (`tests/test_backup_turso.py`, +11)
 
 ### Corrigido
+- **App travando na nuvem enquanto tarefas de fundo rodavam**: o driver do Turso (`libsql`) segura o GIL do Python durante cada consulta, inclusive esperando a rede — qualquer thread de fundo consultando o banco congelava as telas de todos os usuários. Sincronização do ponto e backup automático agora rodam num processo separado (`utils/processo_isolado.py`, só com Turso); alertas re-aquecem a cada 30 min (eram 5); notificações de desktop não consultam mais o banco fora do Windows
 - **Sincronização do app de ponto disparava a cada clique** (`app.py`): o controle "1× por hora" ficava no topo do `app.py`, que o Streamlit reexecuta a cada rerun — zerava sempre. Cada clique iniciava outra sincronização completa em paralelo (planilha + GAS + 90 dias de ponto + extras), deixando o app pesado. Agora vive em `st.cache_resource`
 - **Batidas do app não chegavam ao ponto oficial na nuvem** (`registros_app.sincronizar_para_ponto_oficial`): os 90 dias eram gravados numa única transação longa; o Turso a derrubava ("stream idle for too long" → "stream not found") e todas as gravações falhavam. Agora grava em lotes de 20 com conexão nova, refaz o lote se cair, e no auto-sync grava só os dias que mudaram
 - **Horas não calculadas para admissão gravada com barra** (`2023/12/28`): afetava BRUNO GOMES MACHADO e PAULO OTAVIO DA SILVA NEVES — as batidas do app entravam sem horas normais/extras. Aceita AAAA-MM-DD, AAAA/MM/DD e DD/MM/AAAA

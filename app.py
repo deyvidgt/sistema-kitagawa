@@ -315,13 +315,29 @@ def _auto_sync_ponto_app() -> None:
 
     def _run() -> None:
         try:
-            from utils.registros_app import auto_sincronizar_sheets
-        except ImportError:
-            try:
-                from registros_app import auto_sincronizar_sheets
-            except ImportError:
-                auto_sincronizar_sheets = None
+            from utils.backup_turso import turso_ativo as _turso_ativo
+            _isolar = _turso_ativo()
+        except Exception:
+            _isolar = False
         try:
+            if _isolar:
+                # Processo separado: o libsql segura o GIL em cada consulta e as
+                # centenas de consultas do sync congelavam o app inteiro.
+                from utils.processo_isolado import rodar_isolado
+                rodar_isolado("utils.registros_app", "auto_sincronizar_sheets")
+                try:
+                    invalidar("registros")
+                    _ultima_sync_ponto_cached.clear()
+                except Exception:
+                    pass
+                return
+            try:
+                from utils.registros_app import auto_sincronizar_sheets
+            except ImportError:
+                try:
+                    from registros_app import auto_sincronizar_sheets
+                except ImportError:
+                    auto_sincronizar_sheets = None
             if auto_sincronizar_sheets:
                 auto_sincronizar_sheets()
         except Exception as _e_sync:

@@ -48,10 +48,18 @@ def iniciar_scheduler_backup() -> threading.Thread:
         # Na nuvem o app hiberna sem visitas, então um horário fixo (02:00) não
         # dispararia. Checa de hora em hora — e logo ao acordar — se o backup
         # de hoje já está no Drive; se não, faz.
+        # A leitura do banco inteiro roda num processo separado: o libsql segura
+        # o GIL em cada consulta e congelaria o app durante o backup. Aqui só
+        # consulta o Drive (HTTP comum, não trava) para saber se precisa.
+        try:
+            from utils.processo_isolado import rodar_isolado
+        except ImportError:
+            from processo_isolado import rodar_isolado
+        time.sleep(600)  # deixa o boot (migrações, 1º sync) terminar antes
         while True:
             try:
-                status = bt.executar_backup_automatico()
-                logger.info("backup_scheduler: backup Turso → Drive: %s", status)
+                if bt.drive_disponivel() and not bt.backup_do_dia_feito():
+                    rodar_isolado("utils.backup_turso", "executar_backup_automatico")
             except Exception as e:
                 logger.error("backup_scheduler: falha no backup Turso: %s", e)
             time.sleep(3600)
