@@ -264,29 +264,31 @@ def _alertas_rh_cached() -> list:
     return alertas
 
 
-def _kpi_bar() -> None:
-    headcount, criticos, extras_hoje = 0, 0, 0.0
-
+@st.cache_data(ttl=60, show_spinner=False)
+def _kpi_contagens(hoje: str) -> tuple:
+    """(headcount, extras_hoje) numa conexão só, cacheado 60s — eram 2 idas ao
+    Turso a cada clique na tela inicial."""
+    headcount, extras_hoje = 0, 0.0
     try:
         with get_connection() as conn:
             headcount = conn.execute(
                 "SELECT COUNT(*) FROM funcionarios WHERE status='Ativo'"
             ).fetchone()[0] or 0
-    except Exception:
-        pass
-
-    _pronto_al, _alertas_kpi = _alertas_estado()
-    criticos = sum(1 for a in _alertas_kpi if a.severidade == "CRÍTICA")
-
-    try:
-        with get_connection() as conn:
             r = conn.execute(
                 "SELECT COALESCE(SUM(extra_50+extra_100),0) FROM registros_ponto WHERE data=?",
-                (date.today().isoformat(),),
+                (hoje,),
             ).fetchone()
             extras_hoje = float(r[0]) if r else 0.0
     except Exception:
         pass
+    return headcount, extras_hoje
+
+
+def _kpi_bar() -> None:
+    headcount, extras_hoje = _kpi_contagens(date.today().isoformat())
+
+    _pronto_al, _alertas_kpi = _alertas_estado()
+    criticos = sum(1 for a in _alertas_kpi if a.severidade == "CRÍTICA")
 
     # Tons médios: contraste >= 3:1 tanto em fundo claro quanto nos temas escuros
     cor_crit = "#e53935" if criticos > 0 else "#2a9247"
@@ -542,18 +544,24 @@ def _mini_aniversarios() -> None:
                 st.caption(f"🎂 {prims} — dia {p['dia']:02d} ({p['idade']} anos)")
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _extras_por_mes_24m() -> pd.DataFrame:
+    """Extras por mês dos últimos 24 meses (histórico — cacheado 5 min)."""
+    with get_connection() as conn:
+        return pd.read_sql(
+            """SELECT SUBSTR(data,1,7) AS mes,
+                      SUM(extra_50+extra_100) AS extras
+               FROM registros_ponto WHERE data >= date('now','-24 months')
+               GROUP BY mes ORDER BY mes""",
+            conn,
+        )
+
+
 def _insight_mini() -> None:
     """Card compacto de sazonalidade: só o número mais relevante."""
     st.markdown("##### 📊 Sazonalidade")
     try:
-        with get_connection() as conn:
-            df = pd.read_sql(
-                """SELECT SUBSTR(data,1,7) AS mes,
-                          SUM(extra_50+extra_100) AS extras
-                   FROM registros_ponto WHERE data >= date('now','-24 months')
-                   GROUP BY mes ORDER BY mes""",
-                conn,
-            )
+        df = _extras_por_mes_24m().copy()
     except Exception:
         st.caption("Sem dados de ponto disponíveis.")
         return

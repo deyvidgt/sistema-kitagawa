@@ -65,6 +65,56 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+
+@st.cache_data(ttl=300, show_spinner=False, max_entries=100)
+def _fig_cacheada(nome: str, hoje: str, a=None, b=None, c=None):
+    """Figura Plotly cacheada pelo conteúdo dos dados (+ data de hoje).
+
+    Montar as ~10 figuras do Dashboard (update_layout/validação do Plotly) era
+    o grosso do custo de cada clique na aba; recuperar uma figura do cache custa
+    ~10ms. `hoje` entra na chave porque várias usam date.today() (mês atual).
+    Lookup por nome no módulo para que monkeypatch em testes continue valendo.
+    """
+    args = [x for x in (a, b, c) if x is not None]
+    return globals()[nome](*args)
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def _resumo_mes(mes: int, ano: int) -> dict:
+    """Resumo do mês para o comparativo (2 consultas) — cacheado 120s."""
+    _filtro = f"{ano}-{mes:02d}-%"
+    with get_connection() as _c:
+        _row = _c.execute(
+            """
+            SELECT
+                COUNT(DISTINCT nome)          AS funcionarios,
+                COALESCE(SUM(normal),0)       AS horas_normais,
+                COALESCE(SUM(extra_50+extra_100),0) AS horas_extras,
+                COALESCE(SUM(total_horas),0)  AS total_horas,
+                COUNT(*)                      AS registros
+            FROM registros WHERE data LIKE ?
+            """,
+            (_filtro,),
+        ).fetchone()
+        _fat  = _c.execute(
+            "SELECT COUNT(*) FROM atestados WHERE data_inicio LIKE ?",
+            (_filtro,)
+        ).fetchone()
+    return {
+        "funcionarios": _row[0] or 0,
+        "horas_normais": round(_row[1] or 0, 1),
+        "horas_extras":  round(_row[2] or 0, 1),
+        "total_horas":   round(_row[3] or 0, 1),
+        "registros":     _row[4] or 0,
+        "atestados":     _fat[0] if _fat else 0,
+    }
+
+
+def _fig(nome: str, *args):
+    from datetime import date as _d
+    return _fig_cacheada(nome, _d.today().isoformat(), *args)
+
+
 # ── Re-exportações públicas ───────────────────────────────────────────────────
 # Funções internas re-exportadas aqui para manter API estável.
 # Testes e outros módulos podem importar de 'utils.dashboard' ou 'abas.dashboard'.
@@ -401,34 +451,6 @@ def aba_dashboard() -> None:
         _MESES_ABREV = ["Jan","Fev","Mar","Abr","Mai","Jun",
                          "Jul","Ago","Set","Out","Nov","Dez"]
 
-        def _resumo_mes(mes: int, ano: int) -> dict:
-            _filtro = f"{ano}-{mes:02d}-%"
-            with get_connection() as _c:
-                _row = _c.execute(
-                    """
-                    SELECT
-                        COUNT(DISTINCT nome)          AS funcionarios,
-                        COALESCE(SUM(normal),0)       AS horas_normais,
-                        COALESCE(SUM(extra_50+extra_100),0) AS horas_extras,
-                        COALESCE(SUM(total_horas),0)  AS total_horas,
-                        COUNT(*)                      AS registros
-                    FROM registros WHERE data LIKE ?
-                    """,
-                    (_filtro,),
-                ).fetchone()
-                _fat  = _c.execute(
-                    "SELECT COUNT(*) FROM atestados WHERE data_inicio LIKE ?",
-                    (_filtro,)
-                ).fetchone()
-            return {
-                "funcionarios": _row[0] or 0,
-                "horas_normais": round(_row[1] or 0, 1),
-                "horas_extras":  round(_row[2] or 0, 1),
-                "total_horas":   round(_row[3] or 0, 1),
-                "registros":     _row[4] or 0,
-                "atestados":     _fat[0] if _fat else 0,
-            }
-
         _atual = _resumo_mes(_mes_cmp, _ano_cmp)
         _ant   = _resumo_mes(_mes_ant, _ano_ant)
 
@@ -532,7 +554,7 @@ def aba_dashboard() -> None:
 
     with col_g:
         if not df_r.empty:
-            fig_gauge = _gauge_extras(df_r)
+            fig_gauge = _fig("_gauge_extras", df_r)
             if fig_gauge:
                 _plotly_chart(fig_gauge, use_container_width=True)
             else:
@@ -541,7 +563,7 @@ def aba_dashboard() -> None:
             st.info("Sem registros de ponto no período.")
 
     with col_p:
-        fig_pizza = _pizza_status(df_esc)
+        fig_pizza = _fig("_pizza_status", df_esc)
         if fig_pizza:
             _plotly_chart(fig_pizza, use_container_width=True)
         else:
@@ -551,7 +573,7 @@ def aba_dashboard() -> None:
 
     # ── Linha 2: Tendência mensal ─────────────────────────────────────────────
     if not df_r.empty:
-        fig_tend = _linha_tendencia(df_r)
+        fig_tend = _fig("_linha_tendencia", df_r)
         if fig_tend:
             _plotly_chart(fig_tend, use_container_width=True)
     divisor_secao()
@@ -560,12 +582,12 @@ def aba_dashboard() -> None:
     col_sun, col_tree = st.columns(2)
     with col_sun:
         if not df_r.empty:
-            fig_sun = _sunburst_horas(df_r, df_f_fil)
+            fig_sun = _fig("_sunburst_horas", df_r, df_f_fil)
             if fig_sun:
                 _plotly_chart(fig_sun, use_container_width=True)
     with col_tree:
         if not df_r.empty:
-            fig_tree = _treemap_custo(df_r, df_f_fil)
+            fig_tree = _fig("_treemap_custo", df_r, df_f_fil)
             if fig_tree:
                 _plotly_chart(fig_tree, use_container_width=True)
 
@@ -575,12 +597,12 @@ def aba_dashboard() -> None:
     col_rank, col_heat = st.columns(2)
     with col_rank:
         if not df_r.empty:
-            fig_rank = _ranking_extras(df_r, cfg["top_n"])
+            fig_rank = _fig("_ranking_extras", df_r, cfg["top_n"])
             if fig_rank:
                 _plotly_chart(fig_rank, use_container_width=True)
     with col_heat:
         if not df_r.empty:
-            fig_heat = _heatmap_presenca(df_r)
+            fig_heat = _fig("_heatmap_presenca", df_r)
             if fig_heat:
                 _plotly_chart(fig_heat, use_container_width=True)
 
@@ -590,12 +612,12 @@ def aba_dashboard() -> None:
     col_sc, col_bh_gr = st.columns(2)
     with col_sc:
         if not df_r.empty:
-            fig_sc = _scatter_produtividade(df_r, df_f_fil)
+            fig_sc = _fig("_scatter_produtividade", df_r, df_f_fil)
             if fig_sc:
                 _plotly_chart(fig_sc, use_container_width=True)
     with col_bh_gr:
         df_bh_fil = df_bh[df_bh["nome"].isin(df_f_fil["nome"])] if not df_bh.empty else df_bh
-        fig_bh = _grafico_banco_horas(df_bh_fil)
+        fig_bh = _fig("_grafico_banco_horas", df_bh_fil)
         if fig_bh:
             _plotly_chart(fig_bh, use_container_width=True)
         else:
@@ -604,7 +626,7 @@ def aba_dashboard() -> None:
     divisor_secao()
 
     # ── Waterfall folha ──────────────────────────────────────────────────────
-    fig_wf = _waterfall_folha(df_f_fil, df_r)
+    fig_wf = _fig("_waterfall_folha", df_f_fil, df_r)
     if fig_wf:
         _plotly_chart(fig_wf, use_container_width=True)
 

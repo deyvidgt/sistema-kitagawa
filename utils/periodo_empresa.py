@@ -64,8 +64,16 @@ PERIODOS = {
 # SCHEMA
 # ─────────────────────────────────────────────────────────────────────────────
 
+# 1× por processo (era 1 ida ao banco em todo clique da Início/Dashboard).
+# Guarda a get_connection usada para que testes que trocam o banco recriem.
+_tabela_criada_em = None
+
+
 def _criar_tabela() -> None:
     """Cria tabela de períodos operacionais. Idempotente."""
+    global _tabela_criada_em
+    if _tabela_criada_em is get_connection:
+        return
     with get_connection() as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS periodos_empresa (
@@ -82,6 +90,7 @@ def _criar_tabela() -> None:
             CREATE INDEX IF NOT EXISTS idx_periodos_data
             ON periodos_empresa (data_inicio DESC)
         """)
+    _tabela_criada_em = get_connection
 
 
 # ─────────────────────────────────────────────────────────────────────────────

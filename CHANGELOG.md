@@ -26,6 +26,10 @@
 - **Ficha do Funcionário**: uma conexão por clique em vez de uma por consulta (19 → 5), sem cache — dados continuam frescos após upload
 - **Funcionários**: Excel de ativos/demitidos cacheados
 
+- **Funcionários paginado** (12 por página): cada cartão (foto, popover de PDF, botões) custava widgets do Streamlit a cada clique; busca e filtros valem para a lista inteira e voltam à página 1 ao mudar. Rerun ~310ms → ~170ms
+- **Dashboard**: as 10 figuras principais cacheadas pelo conteúdo dos dados + data de hoje (`_fig_cacheada`) — montar figura Plotly era o grosso do clique; resumo do comparativo mensal cacheado 120s. "Análise Avançada" só monta os gráficos com a chave "Carregar análise avançada" ligada (o Streamlit executa o expander mesmo fechado). Rerun ~625ms → ~325ms, figuras idênticas
+- **Início**: contagens do topo numa conexão e cacheadas 60s; sazonalidade (24 meses) cacheada 5 min; tabela de períodos criada 1× por processo — 5 → 1 consulta por clique
+
 ### Removido
 - `obter_status_salvo_escala` em `abas/relatorios.py` (código morto)
 

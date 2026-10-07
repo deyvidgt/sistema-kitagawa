@@ -213,6 +213,30 @@ def secao_listagem() -> None:
             import logging as _log_fer
             _log_fer.getLogger(__name__).debug("ferias semáforo: %s", _e_fer_pre)
 
+        # ── Paginação ─────────────────────────────────────────────────────
+        # Cada cartão tem foto, popover e vários botões: montar todos (~37) a
+        # cada clique custava ~300ms só de widgets do Streamlit. Busca e filtros
+        # continuam valendo para a lista inteira; a página volta à 1 quando mudam.
+        _POR_PAGINA = 12
+        _n_paginas = max(1, -(-len(df_funcs) // _POR_PAGINA))
+        _assinatura = (busca_nome, filtro_status, filtro_equipe, filtro_funcao)
+        if st.session_state.get("_func_lista_filtros") != _assinatura:
+            st.session_state["_func_lista_filtros"] = _assinatura
+            st.session_state["func_lista_pagina"] = 1
+        if st.session_state.get("func_lista_pagina", 1) > _n_paginas:
+            st.session_state["func_lista_pagina"] = 1
+        if _n_paginas > 1:
+            _pagina = st.selectbox(
+                "Página",
+                list(range(1, _n_paginas + 1)),
+                key="func_lista_pagina",
+                format_func=lambda p: f"Página {p} de {_n_paginas}",
+            )
+            _ini = (_pagina - 1) * _POR_PAGINA
+            st.caption(f"Colaboradores {_ini + 1}–{min(_ini + _POR_PAGINA, len(df_funcs))} "
+                       f"de {len(df_funcs)}")
+            df_funcs = df_funcs.iloc[_ini:_ini + _POR_PAGINA]
+
         # ─────────────────────────────────────────────────────
         # 2a. CARTÕES
         # ─────────────────────────────────────────────────────

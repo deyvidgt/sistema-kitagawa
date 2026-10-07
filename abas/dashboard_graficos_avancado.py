@@ -270,6 +270,13 @@ def _secao_analise_avancada(df_r: pd.DataFrame, df_f: pd.DataFrame) -> None:
             st.info("Sem registros de ponto no período selecionado para análise avançada.")
             return
 
+        # O Streamlit executa o corpo do expander mesmo fechado: sem esta chave,
+        # os 5 gráficos + tabela eram montados a cada clique no Dashboard.
+        if not st.toggle("Carregar análise avançada", key="adv_carregar",
+                         help="Monta os gráficos desta seção (fica ligado até você desligar)."):
+            st.caption("Ligue a chave acima para carregar os gráficos e a tabela detalhada.")
+            return
+
         # ── Controles ─────────────────────────────────────────────────────
         ctrl1, ctrl2 = st.columns([1, 3])
         with ctrl1:
