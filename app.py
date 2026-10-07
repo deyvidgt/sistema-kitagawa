@@ -1409,6 +1409,11 @@ def main():
         def _icone_de(n: str) -> str: return "circle"  # noqa: E731
 
     # ── Fonte de verdade: aba selecionada ────────────────────────────────
+    # Sessão nova (F5): retoma a aba gravada na URL, se o usuário tiver acesso.
+    if "_menu_escolha" not in st.session_state:
+        _aba_url = st.query_params.get("aba", "")
+        if _aba_url in _OPCOES:
+            st.session_state["_menu_escolha"] = _aba_url
     _menu_escolha = st.session_state.get("_menu_escolha", "Início")
 
     # _MENU_STYLES mantido para o fallback option_menu plano
@@ -1835,6 +1840,9 @@ def main():
 
     fn = _ROTAS.get(escolha)
     if fn:
+        # Grava a aba na URL para o F5 reabrir nela
+        if st.query_params.get("aba") != escolha:
+            st.query_params["aba"] = escolha
         fn()
     elif escolha and escolha != "---":
         st.warning(f"Aba '{escolha}' não encontrada.")

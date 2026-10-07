@@ -205,10 +205,16 @@ def _injetar_gravador_cookie(token: str) -> None:
     _key_js   = json.dumps(_STORAGE_KEY)
     _token_js = json.dumps(token)
     import streamlit.components.v1 as _stc
+    _max_age = _TOKEN_TTL_HORAS * 3600
     _stc.html(f"""
     <script>
     (function() {{
         localStorage.setItem({_key_js}, {_token_js});
+        // Cookie lido no servidor via st.context.cookies — é o que faz o F5
+        // manter o login (o redirect do localStorage não dispara rerun no 1.40).
+        var sec = window.parent.location.protocol === 'https:' ? '; Secure' : '';
+        window.parent.document.cookie = {_key_js} + '=' + {_token_js} +
+            '; path=/; max-age={_max_age}; SameSite=Lax' + sec;
         var url = new URL(window.parent.location.href);
         url.searchParams.delete('_kit_tok');
         window.parent.history.replaceState(null, '', url.toString());
@@ -224,6 +230,7 @@ def _apagar_cookie() -> None:
     _stc.html(f"""
     <script>
     localStorage.removeItem({_key_js});
+    window.parent.document.cookie = {_key_js} + '=; path=/; max-age=0; SameSite=Lax';
     </script>
     """, height=0)
 
@@ -234,10 +241,18 @@ def _restaurar_sessao_do_token() -> bool:
     Retorna True se a sessão foi restaurada com sucesso.
     """
     tok = st.query_params.get("_kit_tok", "")
+    if not tok and not st.session_state.get("_kit_cookie_off"):
+        # Cookie enviado no handshake desta sessão (sobrevive ao F5).
+        # Ignorado após logout: st.context.cookies não muda até a próxima conexão.
+        try:
+            tok = st.context.cookies.get(_STORAGE_KEY, "") or ""
+        except Exception:
+            tok = ""
     if not tok:
         return False
     dados = _validar_token(tok)
     if not dados:
+        st.session_state["_kit_cookie_off"] = True
         # Token inválido ou expirado — limpa da URL e do localStorage.
         # ✅ FIX BUG #12: sem apagar do localStorage, _injetar_leitor_cookie() lê
         # o token expirado e redireciona novamente a cada rerun → loop infinito de
@@ -814,6 +829,7 @@ def logout() -> None:
     # Flag síncrono: impede que _restaurar_sessao_do_token() refaça login
     # durante o rerun imediatamente após o logout (race condition com JS async).
     st.session_state["_kit_logout"] = True
+    st.session_state["_kit_cookie_off"] = True
     for chave in ("autenticado", "nivel_acesso", "usuario_logado", "_rbac_perfil_cache"):
         st.session_state.pop(chave, None)
     # Remove token da URL se presente
