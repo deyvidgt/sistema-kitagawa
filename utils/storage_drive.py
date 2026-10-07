@@ -421,7 +421,8 @@ def _salvar_drive(caminho_logico: str, dados: bytes) -> bool:
         parent_id = _navegar_pastas(service, pastas, root_id)
 
         from googleapiclient.http import MediaInMemoryUpload
-        media = MediaInMemoryUpload(dados, resumable=False)
+        # Upload simples aceita até 5 MB; acima disso precisa ser resumable
+        media = MediaInMemoryUpload(dados, resumable=len(dados) > 5 * 1024 * 1024)
 
         fid = _buscar_arquivo(service, nome_arquivo, parent_id)
         if fid:

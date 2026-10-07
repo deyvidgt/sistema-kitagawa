@@ -85,7 +85,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
   - Streams HTTP do Turso caem em operações longas → migração/backup usam INSERT multi-linha + reconexão; `migrar_banco()` nunca interrompe o boot.
 - **Auth no Turso (Opção B)**: `auth_core._conn()` usa Turso quando há credenciais (usuários persistentes), senão o arquivo dedicado `kitagawa_usuarios.db`. **NÃO** fazer `git rm --cached ponto_funcionarios.db` — ele é a semente de login no ramo local/desktop.
 - **Performance**: cada `get_connection()` é uma ida à rede. `pode_acessar_aba` (chamada ~90x/render pelo menu) cacheia o perfil em `st.session_state["_rbac_perfil_cache"]` (invalidado no logout / troca de perfil). Ao adicionar queries em hot paths, cachear.
-- **Backup**: `backup.py` copia só o ARQUIVO LOCAL — inútil na nuvem. Backup real do Turso = `baixar_do_turso.py` (Turso → `backups/backup_turso_DATA.db`). Restaurar = `migrar_para_turso.py --force --db <backup>`.
+- **Backup**: `backup.py` copia só o ARQUIVO LOCAL — inútil na nuvem. Backup real do Turso = `utils/backup_turso.py` (no app: guia ☁️ Nuvem em Gerenciar Backups + automático 1×/dia no Drive `backups_turso/` via `backup_scheduler`) ou `baixar_do_turso.py` na linha de comando. Restaurar = `migrar_para_turso.py --force --db <backup>`.
 
 ## Regras de imports
 

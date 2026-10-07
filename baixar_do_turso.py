@@ -112,7 +112,23 @@ def main():
     log("=" * 60)
 
     turso = conectar_turso(args.url, args.token)
+    total, _divergentes, duracao = copiar_para_arquivo(turso, saida)
+
+    log("\n" + "=" * 60)
+    log(f"  Tempo: {duracao:.1f}s | linhas baixadas: {total}")
+    log(f"  Backup salvo em: {os.path.abspath(saida)}")
+    log("  OK — guarde este arquivo (e/ou suba pro Google Drive).")
+    return 0
+
+
+def copiar_para_arquivo(turso, saida, log=log):
+    """Copia schema + dados de `turso` para um SQLite novo em `saida`.
+
+    Retorna (linhas_copiadas, tabelas_divergentes, segundos).
+    Usado por main() e pelo backup automático do app (utils/backup_turso.py).
+    """
     local = sqlite3.connect(saida)
+    divergentes = []
     schema = objetos_schema(turso)
     tabelas = [n for n, _ in schema["table"]]
 
@@ -138,6 +154,8 @@ def main():
         total += len(rows)
         if n_turso or rows:
             marca = "OK" if len(rows) == n_turso else "*** DIVERGE ***"
+            if len(rows) != n_turso:
+                divergentes.append(tabela)
             log(f"   {marca} {tabela:<26} turso={n_turso:>6}  baixadas={len(rows):>6}")
 
     log(f"\n[3/3] Indices, triggers e views...")
@@ -149,12 +167,7 @@ def main():
                 pass
     local.commit()
     local.close()
-
-    log("\n" + "=" * 60)
-    log(f"  Tempo: {time.time()-t0:.1f}s | linhas baixadas: {total}")
-    log(f"  Backup salvo em: {os.path.abspath(saida)}")
-    log("  OK — guarde este arquivo (e/ou suba pro Google Drive).")
-    return 0
+    return total, divergentes, time.time() - t0
 
 
 if __name__ == "__main__":

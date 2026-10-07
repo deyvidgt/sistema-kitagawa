@@ -512,6 +512,76 @@ def _historico_db() -> None:
     )
 
 
+def _secao_backup_nuvem(bt) -> None:
+    """Backup do banco na nuvem (Turso): download manual + status do Drive."""
+    import streamlit as _st
+    import pandas as _pd
+
+    _st.info(
+        "Os dados do sistema ficam no **banco na nuvem (Turso)**. Os backups desta "
+        "guia copiam o banco inteiro para um arquivo `.zip` que você pode guardar."
+    )
+    tem_drive = bt.drive_disponivel()
+    if tem_drive:
+        _st.success(
+            f"☁️ Backup automático ativo: 1× por dia no Google Drive "
+            f"(pasta `{bt.PASTA_DRIVE}`, mantém os {bt.MANTER_NO_DRIVE} mais recentes)."
+        )
+    else:
+        _st.warning(
+            "⚠️ Google Drive não configurado — **não há backup automático**. "
+            "Baixe um backup manualmente com frequência."
+        )
+
+    enviar = _st.checkbox("Enviar também ao Google Drive", value=tem_drive,
+                          disabled=not tem_drive, key="bkp_turso_drive")
+    if _st.button("💾 Gerar backup completo agora", type="primary",
+                  use_container_width=True, key="bkp_turso_gerar"):
+        try:
+            with _st.spinner("Copiando o banco da nuvem... (pode levar até 1 minuto)"):
+                dados, nome, info, enviado = bt.gerar_backup_manual(enviar)
+            _st.session_state["_bkp_turso_arquivo"] = (dados, nome)
+            msg = f"✅ Backup gerado: {info['linhas']} registros em {info['segundos']}s."
+            if enviado:
+                msg += " Enviado ao Google Drive."
+            elif enviar:
+                msg += " ⚠️ Falhou o envio ao Drive — baixe o arquivo abaixo."
+            _st.success(msg)
+            if info["divergentes"]:
+                _st.warning("⚠️ Contagem divergente em: " + ", ".join(info["divergentes"]))
+        except Exception as e:
+            _st.error(f"❌ Não foi possível gerar o backup. Motivo: {e}")
+
+    arq = _st.session_state.get("_bkp_turso_arquivo")
+    if arq:
+        _st.download_button("📥 Baixar backup (.zip)", arq[0], arq[1],
+                            mime="application/zip", use_container_width=True,
+                            key="bkp_turso_dl")
+
+    if tem_drive:
+        _st.divider()
+        _st.subheader("Backups no Google Drive")
+        itens = bt.listar_backups_drive()
+        if itens:
+            _st.dataframe(
+                _pd.DataFrame([
+                    {"arquivo": b["nome"], "tamanho": f"{b['tamanho']/1024/1024:.1f} MB"}
+                    for b in itens
+                ]),
+                use_container_width=True, hide_index=True,
+            )
+        else:
+            _st.info("Nenhum backup no Drive ainda — o primeiro é feito em até 1 hora.")
+
+    with _st.expander("♻️ Como restaurar um backup da nuvem"):
+        _st.markdown(
+            "1. Descompacte o `.zip` — dentro há um arquivo `backup_turso_DATA.db`.\n"
+            "2. No computador com o código do sistema, rode:\n\n"
+            "   `python migrar_para_turso.py --force --db backup_turso_DATA.db`\n\n"
+            "3. Isso **substitui** os dados da nuvem pelos do backup."
+        )
+
+
 def aba_gerenciar_backups() -> None:
     """Aba Streamlit para gerenciamento de backups do banco de dados."""
     import streamlit as _st
@@ -519,17 +589,35 @@ def aba_gerenciar_backups() -> None:
         from utils.ui_estilo import cabecalho_pagina
     except ImportError:
         from ui_estilo import cabecalho_pagina
+    try:
+        from utils import backup_turso as _bt
+    except ImportError:
+        import backup_turso as _bt
     cabecalho_pagina("💾 Gerenciar Backups", "Backups do banco de dados SQLite")
 
-    tab_hist, tab_arquivos, tab_restaurar = _st.tabs(
-        ["📜 Histórico", "📁 Arquivos em Disco", "♻️ Restaurar"]
-    )
+    if _bt.turso_ativo():
+        tab_nuvem, tab_hist, tab_arquivos, tab_restaurar = _st.tabs(
+            ["☁️ Nuvem (dados reais)", "📜 Histórico", "📁 Arquivos em Disco", "♻️ Restaurar"]
+        )
+        with tab_nuvem:
+            _secao_backup_nuvem(_bt)
+    else:
+        tab_hist, tab_arquivos, tab_restaurar = _st.tabs(
+            ["📜 Histórico", "📁 Arquivos em Disco", "♻️ Restaurar"]
+        )
 
     with tab_hist:
         _st.subheader("Histórico de Backups")
         _historico_db()
 
+    _aviso_local = (
+        "ℹ️ Esta guia trata do **arquivo local** do servidor, não do banco na nuvem. "
+        "Para os dados reais use a guia ☁️ Nuvem."
+    )
+
     with tab_arquivos:
+        if _bt.turso_ativo():
+            _st.caption(_aviso_local)
         c1, c2, c3 = _st.columns(3)
         with c1:
             if _st.button("💾 Criar Backup Agora", use_container_width=True, key="bkp_criar"):
@@ -565,6 +653,8 @@ def aba_gerenciar_backups() -> None:
 
     with tab_restaurar:
         _st.subheader("♻️ Restaurar Backup")
+        if _bt.turso_ativo():
+            _st.caption(_aviso_local)
         _st.warning("⚠️ Restaurar substitui o banco atual. Crie um backup antes.")
         backups = listar_backups()
         if not backups:

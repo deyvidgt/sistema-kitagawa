@@ -44,7 +44,30 @@ def iniciar_scheduler_backup() -> threading.Thread:
     Executado 1× por processo Streamlit (garantido por cache_resource).
     Thread daemon — encerrada automaticamente quando o servidor para.
     """
+    def _loop_turso(bt) -> None:
+        # Na nuvem o app hiberna sem visitas, então um horário fixo (02:00) não
+        # dispararia. Checa de hora em hora — e logo ao acordar — se o backup
+        # de hoje já está no Drive; se não, faz.
+        while True:
+            try:
+                status = bt.executar_backup_automatico()
+                logger.info("backup_scheduler: backup Turso → Drive: %s", status)
+            except Exception as e:
+                logger.error("backup_scheduler: falha no backup Turso: %s", e)
+            time.sleep(3600)
+
     def _loop() -> None:
+        try:
+            try:
+                from utils import backup_turso as _bt
+            except ImportError:
+                import backup_turso as _bt
+            if _bt.turso_ativo():
+                _loop_turso(_bt)
+                return
+        except Exception as e:
+            logger.error("backup_scheduler: backup Turso indisponível: %s", e)
+
         espera = _segundos_ate_prox_02h()
         logger.info(
             "backup_scheduler: próximo backup em %.0f min (às 02:00).",
