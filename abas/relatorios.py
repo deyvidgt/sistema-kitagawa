@@ -102,17 +102,6 @@ def aba_relatorios():
                 df_temp.loc[mask_total, col] = 0
         return df_temp
 
-    def obter_status_salvo_escala(nome: str, data_alvo: date) -> str:
-        """Busca status na escala. Se não achar nada, assume FOLGA."""
-        try:
-            with get_connection() as conn:
-                query = "SELECT status FROM escala WHERE nome = ? AND data = ?"
-                res = conn.execute(query, (nome, str(data_alvo))).fetchone()
-                # Se o banco retornar None ou vazio, vira FOLGA
-                return res[0] if (res and res[0]) else "FOLGA"
-        except Exception:
-            return "FOLGA"
-
     def calcular_metricas_presenca(df: pd.DataFrame) -> dict:
         if df.empty:
             return {"total": 0, "trabalhados": 0, "folgas": 0, "ferias": 0}
