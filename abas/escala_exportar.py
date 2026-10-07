@@ -20,6 +20,10 @@ try:
 except ImportError:
     from db import get_connection
 try:
+    from utils.cache import invalidar
+except ImportError:
+    from cache import invalidar
+try:
     from utils.escala_mural import _gerar_escala_mural_png
 except ImportError:
     from escala_mural import _gerar_escala_mural_png
@@ -316,6 +320,65 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
 
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _modelo_excel_escala(df_editavel: pd.DataFrame) -> bytes:
+    """Planilha estilizada para edição da escala.
+
+    Cacheada pelo conteúdo do grid: antes era montada célula a célula (openpyxl)
+    a cada rerun da aba só para alimentar o botão de download — ~85% do render.
+    """
+    output_modelo = io.BytesIO()
+    # ✅ FIX BUG 2: engine alterado de "xlsxwriter" para "openpyxl"
+    # xlsxwriter não está nos requirements e causava ModuleNotFoundError.
+    # Formatação adaptada para a API do openpyxl.
+    from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    with pd.ExcelWriter(output_modelo, engine="openpyxl") as writer:
+        df_editavel.to_excel(writer, sheet_name="Escala", index=False)
+        wb = writer.book
+        ws = writer.sheets["Escala"]
+
+        _thin = Side(style="thin")
+        _border = Border(left=_thin, right=_thin, top=_thin, bottom=_thin)
+
+        def _fill(hex_color):
+            return PatternFill("solid", fgColor=hex_color.lstrip("#"))
+
+        # Formata cabeçalho
+        for col_num, col_name in enumerate(df_editavel.columns, start=1):
+            cell = ws.cell(row=1, column=col_num)
+            cell.fill = _fill("#2C3E50")
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+            cell.border = _border
+            col_letter = get_column_letter(col_num)
+            if str(col_name).isdigit():
+                ws.column_dimensions[col_letter].width = 9
+            elif col_name == "Funcionário":
+                ws.column_dimensions[col_letter].width = 24
+            else:
+                ws.column_dimensions[col_letter].width = 10
+
+        # Formata células de dados
+        for row_num, (_, row_data) in enumerate(df_editavel.iterrows(), start=2):
+            for col_num, col_name in enumerate(df_editavel.columns, start=1):
+                val = str(row_data[col_name])
+                cell = ws.cell(row=row_num, column=col_num, value=val)
+                cell.alignment = Alignment(horizontal="center")
+                cell.border = _border
+                if "Folga" in val or val == "F":
+                    cell.fill = _fill("#87CEEB")
+                elif val in ["FÉRIAS", "FERIAS"]:
+                    cell.fill = _fill("#DDA0DD")
+                elif val == "Atestado":
+                    cell.fill = _fill("#f1c40f")
+                else:
+                    cell.fill = _fill("#FFFFFF")
+
+    return output_modelo.getvalue()
+
+
 def secao_editar_via_excel(df_mapa, ano_f: int, mes_f: int) -> None:
     """Editar a escala do mês via planilha Excel (modelo + importação)."""
     st.markdown("---")
@@ -331,60 +394,11 @@ def secao_editar_via_excel(df_mapa, ano_f: int, mes_f: int) -> None:
 
         with col_dl_modelo:
             st.markdown("**📥 Baixar modelo para edição:**")
-            output_modelo = io.BytesIO()
             df_editavel = df_mapa.drop(columns=["Total Folgas", "funcao"], errors="ignore")
             try:
-                # ✅ FIX BUG 2: engine alterado de "xlsxwriter" para "openpyxl"
-                # xlsxwriter não está nos requirements e causava ModuleNotFoundError.
-                # Formatação adaptada para a API do openpyxl.
-                from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
-                from openpyxl.utils import get_column_letter
-
-                with pd.ExcelWriter(output_modelo, engine="openpyxl") as writer:
-                    df_editavel.to_excel(writer, sheet_name="Escala", index=False)
-                    wb = writer.book
-                    ws = writer.sheets["Escala"]
-
-                    _thin = Side(style="thin")
-                    _border = Border(left=_thin, right=_thin, top=_thin, bottom=_thin)
-
-                    def _fill(hex_color):
-                        return PatternFill("solid", fgColor=hex_color.lstrip("#"))
-
-                    # Formata cabeçalho
-                    for col_num, col_name in enumerate(df_editavel.columns, start=1):
-                        cell = ws.cell(row=1, column=col_num)
-                        cell.fill = _fill("#2C3E50")
-                        cell.font = Font(bold=True, color="FFFFFF")
-                        cell.alignment = Alignment(horizontal="center", vertical="center")
-                        cell.border = _border
-                        col_letter = get_column_letter(col_num)
-                        if str(col_name).isdigit():
-                            ws.column_dimensions[col_letter].width = 9
-                        elif col_name == "Funcionário":
-                            ws.column_dimensions[col_letter].width = 24
-                        else:
-                            ws.column_dimensions[col_letter].width = 10
-
-                    # Formata células de dados
-                    for row_num, (_, row_data) in enumerate(df_editavel.iterrows(), start=2):
-                        for col_num, col_name in enumerate(df_editavel.columns, start=1):
-                            val = str(row_data[col_name])
-                            cell = ws.cell(row=row_num, column=col_num, value=val)
-                            cell.alignment = Alignment(horizontal="center")
-                            cell.border = _border
-                            if "Folga" in val or val == "F":
-                                cell.fill = _fill("#87CEEB")
-                            elif val in ["FÉRIAS", "FERIAS"]:
-                                cell.fill = _fill("#DDA0DD")
-                            elif val == "Atestado":
-                                cell.fill = _fill("#f1c40f")
-                            else:
-                                cell.fill = _fill("#FFFFFF")
-
                 _st_download_button(
                     "📥 Baixar Modelo Excel (editável)",
-                    output_modelo.getvalue(),
+                    _modelo_excel_escala(df_editavel),
                     f"Editar_Escala_{ano_f}_{mes_f:02d}.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
                     key="dl_modelo_escala",
@@ -440,7 +454,8 @@ def secao_editar_via_excel(df_mapa, ano_f: int, mes_f: int) -> None:
 
                             if salvos > 0:
                                 # ✅ FIX: era invalidar("funcionarios") mas a tabela
-                                # modificada é 'escala' — cache correto a invalidar.                                    invalidar("escala")
+                                # modificada é 'escala' — cache correto a invalidar.
+                                invalidar("escala")
                                 st.success(f"✅ {salvos} células importadas com sucesso!")
                             if erros > 0:
                                 st.warning(f"⚠️ {erros} células ignoradas por erro.")

@@ -166,6 +166,9 @@ def _limpar_funcionarios() -> None:
     # db.buscar_funcionarios
     _clear_by_name("buscar_funcionarios")
 
+    # abas.escala._dados_mapa_escala (grid do mapa de escalas)
+    _clear_by_name("_dados_mapa_escala")
+
 
 def _limpar_registros() -> None:
     """Limpa todos os caches que dependem da tabela registros."""
@@ -177,12 +180,14 @@ def _limpar_escala() -> None:
     """Limpa todos os caches que dependem da tabela escala."""
     _clear_by_name("_dados_escala")
     _clear_by_name("_carregar_escala_funcionario")
+    _clear_by_name("_dados_mapa_escala")
 
 
 def _limpar_ferias() -> None:
     """Limpa todos os caches que dependem da tabela ferias."""
     _clear_by_name("_carregar_ferias_funcionario")
     _clear_by_name("_dados_atestados_faltas")
+    _clear_by_name("_dados_mapa_escala")  # mapa de escala marca FÉRIAS
 
 
 def _limpar_banco_horas() -> None:
@@ -289,6 +294,7 @@ def _clear_by_name(fn_name: str) -> None:
         "banco_horas",
         "ferias",
         "escala",
+        "abas.escala",
         # Módulos de IA (incluídos após registro de aba_ia_avancada em _ROTAS)
         "analytics_ia_avancado",
         "analytics_ia",
