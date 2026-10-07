@@ -7,7 +7,6 @@ color 0A
 echo.
 echo  ================================================
 echo   SISTEMA KITAGAWA - GERADOR DE EXECUTAVEL
-echo   v2026.5
 echo  ================================================
 echo.
 
@@ -37,6 +36,16 @@ if not exist "KITAGAWA.spec" (
     exit /b 1
 )
 echo  KITAGAWA.spec OK
+echo.
+
+:: Versao automatica (ano.mes.contador) gravada em VERSION
+for /f "delims=" %%V in ('python atualizar_versao.py') do set "VERSAO=%%V"
+if "!VERSAO!"=="" (
+    echo  [ERRO] Nao foi possivel atualizar a versao!
+    pause
+    exit /b 1
+)
+echo  Versao: !VERSAO!
 echo.
 
 :: Dependencias

@@ -445,7 +445,12 @@ def _tab_sobre_sistema() -> None:
     # Card de versão
     col_v, col_d = st.columns([1, 2])
     with col_v:
-        st.metric("Versão", "2026.6")
+        try:
+            from config import Config as _Cfg
+            _versao = _Cfg.VERSAO
+        except Exception:
+            _versao = "2026.10"
+        st.metric("Versão", _versao)
         st.metric("Data de build", str(date.today()))
     with col_d:
         st.markdown("""

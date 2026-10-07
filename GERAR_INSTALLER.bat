@@ -4,14 +4,19 @@ setlocal enabledelayedexpansion
 title KITAGAWA - Gerador de Instalador
 color 0B
 
+cd /d "%~dp0"
+
+:: Versao: fonte unica no arquivo VERSION (atualizado pelo GERAR_EXE.bat)
+set "VERSAO="
+if exist "VERSION" set /p VERSAO=<VERSION
+if "!VERSAO!"=="" set "VERSAO=2026.10"
+
 echo.
 echo  ================================================
 echo   SISTEMA KITAGAWA - GERADOR DE INSTALADOR
-echo   v2026.6
+echo   v!VERSAO!
 echo  ================================================
 echo.
-
-cd /d "%~dp0"
 
 :: Verificar arquivos obrigatorios
 set "ERRO_ENCONTRADO=0"
@@ -79,12 +84,12 @@ echo.
 
 :: Garantir LICENSE.txt
 if not exist "LICENSE.txt" (
-    (echo Sistema Kitagawa v2026.6 - DGT) > LICENSE.txt
+    (echo Sistema Kitagawa v!VERSAO! - DGT) > LICENSE.txt
 )
 
 :: Compilar o instalador
 echo  Compilando instalador (pode levar alguns minutos)...
-"!MAKENSIS!" /V2 "KITAGAWA_INSTALLER.nsi"
+"!MAKENSIS!" /V2 /DVERSAO=!VERSAO! "KITAGAWA_INSTALLER.nsi"
 
 if errorlevel 1 (
     echo.
@@ -95,11 +100,11 @@ if errorlevel 1 (
 )
 
 :: Resultado
-if exist "KITAGAWA_INSTALLER_v2026.6.exe" (
+if exist "KITAGAWA_INSTALLER_v!VERSAO!.exe" (
     echo.
     echo  ================================================
     echo   INSTALADOR GERADO COM SUCESSO!
-    echo   Arquivo: KITAGAWA_INSTALLER_v2026.6.exe
+    echo   Arquivo: KITAGAWA_INSTALLER_v!VERSAO!.exe
     echo   Entregue este unico arquivo ao cliente.
     echo  ================================================
     echo.

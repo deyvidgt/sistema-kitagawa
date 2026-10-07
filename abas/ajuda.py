@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-ajuda.py — Central de Ajuda do Sistema Kitagawa v2026.6
+ajuda.py — Central de Ajuda do Sistema Kitagawa v2026.10
 
 O conteúdo de cada seção está em docs/ajuda/*.md — um arquivo por seção.
 Este módulo carrega os arquivos em tempo de importação e monta o dicionário
@@ -642,7 +642,12 @@ def aba_ajuda() -> None:
         from utils.ui_estilo import cabecalho_pagina, divisor_secao
     except ImportError:
         from ui_estilo import cabecalho_pagina, divisor_secao
-    cabecalho_pagina("Central de Ajuda — Sistema Kitagawa", subtitulo="Manual completo · v2026.5 · Suporte: Deyvid Gustavo — (34) 99774-8166", icone="📖")
+    try:
+        from config import Config as _Cfg
+        _versao = _Cfg.VERSAO
+    except Exception:
+        _versao = "2026.10"
+    cabecalho_pagina("Central de Ajuda — Sistema Kitagawa", subtitulo=f"Manual completo · v{_versao} · Suporte: Deyvid Gustavo — (34) 99774-8166", icone="📖")
 
     # ── Busca ──────────────────────────────────────────────────────────────
     # Padrão oficial Streamlit para resetar text_input:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-config.py — Configurações centrais do Sistema Kitagawa v2026.5
+config.py — Configurações centrais do Sistema Kitagawa v2026.10
 ==============================================================
 Fonte única de verdade para caminhos, constantes e parâmetros do sistema.
 
@@ -32,11 +32,11 @@ def _project_root() -> Path:
 
 
 def _ler_version() -> str:
-    """Lê a versão do arquivo VERSION na raiz. Fallback para '2026.6'."""
+    """Lê a versão do arquivo VERSION na raiz. Fallback para '2026.10'."""
     try:
         return (_project_root() / "VERSION").read_text(encoding="utf-8").strip()
     except Exception:
-        return "2026.6"
+        return "2026.10"
 
 
 # ─────────────────────────────────────────────────────────────────────────────

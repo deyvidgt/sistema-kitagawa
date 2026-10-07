@@ -1,7 +1,7 @@
 # 📋 MANUAL DO USUÁRIO — SISTEMA KITAGAWA
 
 > **Sistema de Controle de Ponto e Gestão de RH**  
-> Versão 2026.5 · Desenvolvido por DGT  
+> Versão 2026.10.1 · Desenvolvido por DGT  
 > 📞 Suporte: Deyvid Gustavo — **(34) 99774-8166**
 
 ---
@@ -950,4 +950,4 @@ R: O sistema faz backup automático a cada inicialização. Para operações cr�
 
 ---
 
-*Sistema Kitagawa v2026.5 — Desenvolvido por DGT · Todos os direitos reservados.*
+*Sistema Kitagawa v2026.10.1 — Desenvolvido por DGT · Todos os direitos reservados.*

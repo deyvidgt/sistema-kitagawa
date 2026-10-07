@@ -1,6 +1,6 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
-║           SISTEMA KITAGAWA — LAUNCHER v2026.6               ║
+║           SISTEMA KITAGAWA — LAUNCHER v2026.10              ║
 ║                                                             ║
 ║  Gerar o .exe:  execute GERAR_EXE.bat                       ║
 ║  Dependências:  pip install pywebview pyinstaller           ║
@@ -122,9 +122,9 @@ def _ler_versao() -> str:
     try:
         import pathlib as _pl
         v = (_pl.Path(__file__).parent / "VERSION").read_text(encoding="utf-8").strip()
-        return v if v else "2026.6"
+        return v if v else "2026.10"
     except Exception:
-        return "2026.6"
+        return "2026.10"
 
 
 VERSAO = _ler_versao()

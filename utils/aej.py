@@ -341,7 +341,12 @@ def aba_aej() -> None:
                "cnpj_cpf": cnpj, "caepf": "", "cno": "", "razao": razao}
     contratual = {"dur_minutos": dur, "entrada1": ent1, "saida1": sai1,
                   "entrada2": ent2, "saida2": sai2}
-    ptrp = {"nome": "Sistema Kitagawa", "versao": "2026.27",
+    try:
+        from config import Config as _Cfg
+        _versao = _Cfg.VERSAO
+    except Exception:
+        _versao = "2026.10"
+    ptrp = {"nome": "Sistema Kitagawa", "versao": _versao,
             "tipo_id_dev": "1" if tipo_lbl == "CNPJ" else "2",
             "idt_dev": cnpj, "razao_dev": razao, "email": email_dev}
 

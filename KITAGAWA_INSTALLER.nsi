@@ -1,5 +1,5 @@
 ; ============================================================================
-; KITAGAWA_INSTALLER.nsi v2026.5
+; KITAGAWA_INSTALLER.nsi
 ; ============================================================================
 
 !include "MUI2.nsh"
@@ -9,7 +9,10 @@
 !include "FileFunc.nsh"
 
 !define PRODUTO  "Sistema Kitagawa"
-!define VERSAO   "2026.5"
+; VERSAO vem do arquivo VERSION via GERAR_INSTALLER.bat (makensis /DVERSAO=...)
+!ifndef VERSAO
+    !define VERSAO "2026.10"
+!endif
 !define EXE_NOME "KITAGAWA.exe"
 !define REGKEY   "Software\Microsoft\Windows\CurrentVersion\Uninstall\Kitagawa"
 !define MENU_DIR "$SMPROGRAMS\Sistema Kitagawa"
@@ -131,6 +134,9 @@ Section "Principal" SecMain
     !endif
     !if /FileExists "launcher.cfg"
         File "launcher.cfg"
+    !endif
+    !if /FileExists "VERSION"
+        File "VERSION"
     !endif
     !if /FileExists "app.py"
         File "app.py"
