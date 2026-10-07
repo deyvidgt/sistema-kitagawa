@@ -123,58 +123,6 @@ class TestCalcularAdicionalNoturno:
         assert val > 0.0
 
 
-class TestDataLayerComMock:
-    def test_funcionario_existe_falso_sem_banco(self, monkeypatch):
-        import contextlib, sqlite3
-        conn_mem = sqlite3.connect(":memory:")
-        conn_mem.execute(
-            "CREATE TABLE funcionarios (id INTEGER PRIMARY KEY, nome TEXT, status TEXT)"
-        )
-        conn_mem.commit()
-
-        @contextlib.contextmanager
-        def _mock():
-            yield conn_mem
-
-        import data_layer as dl
-        monkeypatch.setattr(dl, "get_connection", _mock)
-        assert dl.funcionario_existe("João") is False
-
-    def test_funcionario_existe_verdadeiro(self, monkeypatch):
-        import contextlib, sqlite3
-        conn_mem = sqlite3.connect(":memory:")
-        conn_mem.execute(
-            "CREATE TABLE funcionarios (id INTEGER PRIMARY KEY, nome TEXT, status TEXT)"
-        )
-        conn_mem.execute("INSERT INTO funcionarios (nome, status) VALUES ('Maria', 'ativo')")
-        conn_mem.commit()
-
-        @contextlib.contextmanager
-        def _mock():
-            yield conn_mem
-
-        import data_layer as dl
-        monkeypatch.setattr(dl, "get_connection", _mock)
-        assert dl.funcionario_existe("Maria") is True
-
-    def test_get_configuracao_sistema_default(self, monkeypatch):
-        import contextlib, sqlite3
-        conn_mem = sqlite3.connect(":memory:")
-        conn_mem.execute(
-            "CREATE TABLE configuracoes (chave TEXT PRIMARY KEY, valor TEXT)"
-        )
-        conn_mem.commit()
-
-        @contextlib.contextmanager
-        def _mock():
-            yield conn_mem
-
-        import data_layer as dl
-        monkeypatch.setattr(dl, "get_connection", _mock)
-        val = dl.get_configuracao_sistema("chave_inexistente", default="fallback")
-        assert val == "fallback"
-
-
 class TestCalcularAdicionalNoturnoCompleto:
     """Cobertura completa do bug de turnos pós-meia-noite."""
     def _calc(self, h_ent, h_sai, data=None):

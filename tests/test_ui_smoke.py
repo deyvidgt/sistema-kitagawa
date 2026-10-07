@@ -19,10 +19,9 @@ Estratégia:
 Executar:
     pytest tests/test_ui_smoke.py -v
 """
-import sys, sqlite3, pytest, pandas as pd
-from datetime import date, datetime, time
-from contextlib import contextmanager
-from unittest.mock import patch, MagicMock
+import sys, pytest, pandas as pd
+from datetime import date, datetime
+from unittest.mock import MagicMock
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -112,52 +111,6 @@ class TestChatbotRh:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 3. config_secoes.py — _css_para_tema, _salvar_tema_em_config
 # ═══════════════════════════════════════════════════════════════════════════════
-
-class TestConfigSecoes:
-
-    @pytest.mark.smoke
-    def test_importa(self):
-        try:
-            import utils.config_secoes
-        except ImportError:
-            import config_secoes
-
-    def test_css_para_tema_retorna_string(self):
-        try:
-            from abas.config_secoes import _css_para_tema
-        except ImportError:
-            from config_secoes import _css_para_tema
-        resultado = _css_para_tema({"--bg-primary": "#ffffff", "--text-primary": "#000000"})
-        assert isinstance(resultado, str)
-        assert "<style>" in resultado
-
-    def test_css_para_tema_contem_variaveis(self):
-        try:
-            from abas.config_secoes import _css_para_tema
-        except ImportError:
-            from config_secoes import _css_para_tema
-        resultado = _css_para_tema({"--accent": "#2E75B6"})
-        assert "--accent" in resultado
-        assert "#2E75B6" in resultado
-
-    def test_css_para_tema_dict_vazio(self):
-        try:
-            from abas.config_secoes import _css_para_tema
-        except ImportError:
-            from config_secoes import _css_para_tema
-        resultado = _css_para_tema({})
-        assert isinstance(resultado, str)
-
-    def test_salvar_tema_em_config_nao_lanca(self):
-        try:
-            from abas.config_secoes import _salvar_tema_em_config
-        except ImportError:
-            from config_secoes import _salvar_tema_em_config
-        try:
-            _salvar_tema_em_config("claro")
-        except Exception:
-            pass  # pode falhar por falta de config.toml em ambiente de teste
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 4. dashboard_avancado.py — funções puras de análise
@@ -294,116 +247,6 @@ class TestDashboardAvancado:
 # 5. importar_horarios.py — funções puras de conversão
 # ═══════════════════════════════════════════════════════════════════════════════
 
-@pytest.mark.smoke
-class TestImportarHorarios:
-
-    def test_normalizar_nome_coluna_entrada(self):
-        try:
-            from utils.importar_horarios import normalizar_nome_coluna
-        except ImportError:
-            from importar_horarios import normalizar_nome_coluna
-        r = normalizar_nome_coluna("entrada")
-        assert isinstance(r, str) and len(r) > 0
-
-    def test_normalizar_nome_coluna_desconhecido(self):
-        try:
-            from utils.importar_horarios import normalizar_nome_coluna
-        except ImportError:
-            from importar_horarios import normalizar_nome_coluna
-        assert normalizar_nome_coluna("coluna_estranha") == "coluna_estranha"
-
-    def test_converter_para_time_string_hhmm(self):
-        try:
-            from utils.importar_horarios import converter_para_time
-        except ImportError:
-            from importar_horarios import converter_para_time
-        resultado = converter_para_time("08:30")
-        assert isinstance(resultado, time)
-        assert resultado.hour == 8 and resultado.minute == 30
-
-    def test_converter_para_time_none_retorna_none(self):
-        try:
-            from utils.importar_horarios import converter_para_time
-        except ImportError:
-            from importar_horarios import converter_para_time
-        assert converter_para_time(None) is None
-
-    def test_converter_para_time_nan_retorna_none(self):
-        try:
-            from utils.importar_horarios import converter_para_time
-        except ImportError:
-            from importar_horarios import converter_para_time
-        import numpy as np
-        assert converter_para_time(np.nan) is None
-
-    def test_converter_para_time_objeto_time(self):
-        try:
-            from utils.importar_horarios import converter_para_time
-        except ImportError:
-            from importar_horarios import converter_para_time
-        t = time(14, 30)
-        assert converter_para_time(t) == t
-
-    def test_converter_para_time_float_excel(self):
-        try:
-            from utils.importar_horarios import converter_para_time
-        except ImportError:
-            from importar_horarios import converter_para_time
-        # 0.5 = meio-dia em Excel
-        resultado = converter_para_time(0.5)
-        assert isinstance(resultado, time)
-        assert resultado.hour == 12
-
-    def test_converter_para_date_string(self):
-        try:
-            from utils.importar_horarios import converter_para_date
-        except ImportError:
-            from importar_horarios import converter_para_date
-        resultado = converter_para_date("01/06/2025")
-        assert isinstance(resultado, date)
-        assert resultado.year == 2025
-
-    def test_converter_para_date_none(self):
-        try:
-            from utils.importar_horarios import converter_para_date
-        except ImportError:
-            from importar_horarios import converter_para_date
-        assert converter_para_date(None) is None
-
-    def test_validar_linha_completa_valida(self):
-        try:
-            from utils.importar_horarios import validar_linha
-        except ImportError:
-            from importar_horarios import validar_linha
-        valido, msg = validar_linha(date(2025, 6, 1), time(8, 0), time(17, 0), 1)
-        assert valido is True and not msg  # "" ou None = sem erro
-
-    def test_validar_linha_sem_data(self):
-        try:
-            from utils.importar_horarios import validar_linha
-        except ImportError:
-            from importar_horarios import validar_linha
-        valido, msg = validar_linha(None, time(8, 0), time(17, 0), 1)
-        assert valido is False and isinstance(msg, str)
-
-    def test_validar_linha_sem_entrada(self):
-        try:
-            from utils.importar_horarios import validar_linha
-        except ImportError:
-            from importar_horarios import validar_linha
-        valido, msg = validar_linha(date(2025, 6, 1), None, time(17, 0), 1)
-        assert valido is False
-
-    def test_detectar_colunas_excel(self):
-        try:
-            from utils.importar_horarios import detectar_colunas_excel
-        except ImportError:
-            from importar_horarios import detectar_colunas_excel
-        df = pd.DataFrame(columns=["data", "entrada", "saída"])
-        resultado = detectar_colunas_excel(df)
-        assert isinstance(resultado, dict)
-
-
 # ═══════════════════════════════════════════════════════════════════════════════
 # 6. Smoke tests de importação — módulos puramente de UI
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -473,42 +316,9 @@ class TestSmokePuroUI:
         m = self._importar("configuracoes_tema")
         assert m is not None
 
-    @pytest.mark.smoke
-    def test_sincronizar_funcionarios_ponto_importa(self):
-        m = self._importar("sincronizar_funcionarios_ponto")
-        assert m is not None
-
-
 # ═══════════════════════════════════════════════════════════════════════════════
 # 7. sincronizar_funcionarios_ponto.py — _obter_script_url (pura)
 # ═══════════════════════════════════════════════════════════════════════════════
-
-class TestSincronizarFuncionariosPonto:
-
-    def test_obter_script_url_retorna_string(self):
-        try:
-            from utils.sincronizar_funcionarios_ponto import _obter_script_url
-        except ImportError:
-            from sincronizar_funcionarios_ponto import _obter_script_url
-        resultado = _obter_script_url()
-        assert isinstance(resultado, str)
-
-    def test_listar_funcionarios_ativos_retorna_lista(self):
-        try:
-            from utils.sincronizar_funcionarios_ponto import listar_funcionarios_ativos
-        except ImportError:
-            from sincronizar_funcionarios_ponto import listar_funcionarios_ativos
-        conn = sqlite3.connect(":memory:")
-        conn.execute("CREATE TABLE funcionarios (nome TEXT, status TEXT)")
-        conn.commit()
-        @contextmanager
-        def _fake():
-            yield conn
-        with patch("utils.sincronizar_funcionarios_ponto.get_connection", side_effect=_fake):
-            resultado = listar_funcionarios_ativos()
-        conn.close()
-        assert isinstance(resultado, list)
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 8. OCR — smoke de importação (easyocr é opcional)

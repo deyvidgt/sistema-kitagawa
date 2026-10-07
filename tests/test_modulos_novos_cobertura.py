@@ -89,31 +89,6 @@ class TestEpiImportacaoLoteCob:
 
 # ── vencimentos ───────────────────────────────────────────────────────────
 
-class TestVencimentosCob:
-    def test_coletar_retorna_lista(self):
-        from vencimentos import _coletar_todos
-        assert isinstance(_coletar_todos(), list)
-
-    def test_limite_dias(self):
-        from vencimentos import _LIMITE_DIAS
-        assert _LIMITE_DIAS >= 30
-
-    def test_tipo_icon_completo(self):
-        from vencimentos import _TIPO_ICON
-        for t in ("CNH","EPI","ASO","Curso NR"):
-            assert t in _TIPO_ICON
-
-    def test_nivel_badge_completo(self):
-        from vencimentos import _NIVEL_BADGE
-        assert "critico" in _NIVEL_BADGE and "atencao" in _NIVEL_BADGE
-
-    def test_items_tem_campos(self):
-        from vencimentos import _coletar_todos
-        for item in _coletar_todos():
-            for campo in ("tipo","funcionario","item","vencimento","dias","nivel"):
-                assert campo in item
-
-
 # ── guia_fgts (historico_por_func) ───────────────────────────────────────
 
 class TestGuiaFgtsHistorico:

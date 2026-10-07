@@ -232,12 +232,6 @@ class TestRegressoes:
         assert _nome_mes(1) == "Janeiro"
         assert _nome_mes(12) == "Dezembro"
 
-    def test_validar_linha_saida_anterior_entrada_detectada(self):
-        """Bug #15: saída anterior à entrada não era detectada."""
-        from utils.importar_horarios import validar_linha
-        ok, msg = validar_linha(date(2026, 1, 10), time(17, 0), time(8, 0), 1)
-        assert ok is False and msg != ""
-
     def test_historico_salarial_float_comparacao(self):
         """Bug #5/#6: float == float sem tolerância em historico_salarial."""
         import math

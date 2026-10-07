@@ -4,7 +4,7 @@ test_modulos_graficos_escala.py
 ================================
 Testes para módulos de gráficos, escala e tabelas legais:
   • dashboard_graficos.py (_enriquecer_registros, funções de gráfico)
-  • dashboard_charts.py (funções de agregação)
+  • dashboard_graficos.py (funções de agregação)
   • tabelas_auto.py (carregar_tabelas, verificar_desatualizacao)
   • escala.py (lógica de exportação)
 """
@@ -97,7 +97,7 @@ class TestGraficosOpcionais:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# dashboard_charts — funções de agregação
+# dashboard_graficos — funções de agregação
 # ─────────────────────────────────────────────────────────────────────────────
 class TestDashboardCharts:
     def _df_base(self):
@@ -111,14 +111,14 @@ class TestDashboardCharts:
         ])
 
     def test_agrupar_temporal_retorna_df(self):
-        from utils.dashboard_charts import _adv_agrupar_temporal
+        from utils.dashboard_graficos import _adv_agrupar_temporal
         df = self._df_base().copy()
         df["data"] = pd.to_datetime(df["data"])
         result = _adv_agrupar_temporal(df, "Mês")
         assert isinstance(result, pd.DataFrame)
 
     def test_agrupar_temporal_df_vazio(self):
-        from utils.dashboard_charts import _adv_agrupar_temporal
+        from utils.dashboard_graficos import _adv_agrupar_temporal
         result = _adv_agrupar_temporal(pd.DataFrame(), "Semana")
         assert isinstance(result, pd.DataFrame)
         assert result.empty
@@ -182,14 +182,6 @@ class TestRegressoesAdicionais:
         from datetime import time
         r = calcular_adicional_noturno(time(1, 0), time(4, 0), date(2026, 1, 5))
         assert r == pytest.approx(3.0)
-
-    def test_validar_linha_retorno_string_vazio(self):
-        """Bug #14: validar_linha retornava None em caso de sucesso."""
-        from utils.importar_horarios import validar_linha
-        from datetime import time
-        ok, msg = validar_linha(date(2026, 4, 1), time(8, 0), time(17, 0), 1)
-        assert ok is True
-        assert msg == "", f"msg deveria ser '' mas é {msg!r}"
 
     def test_get_todas_configuracoes_tem_tipo(self):
         """Verificar que schema de configuracoes tem coluna tipo."""

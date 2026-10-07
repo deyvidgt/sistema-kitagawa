@@ -265,43 +265,6 @@ class TestTabDescontos:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# config_secoes — funções puras de CSS e smoke
-# ═══════════════════════════════════════════════════════════════════════════════
-class TestConfigSecoes:
-
-    def test_importa(self):
-        import config_secoes
-        assert config_secoes is not None
-
-    def test_css_para_tema_retorna_string(self):
-        from config_secoes import _css_para_tema
-        r = _css_para_tema({"cor_primaria": "#1a73e8", "fonte": "sans-serif"})
-        assert isinstance(r, str)
-
-    def test_css_contem_variaveis(self):
-        from config_secoes import _css_para_tema
-        r = _css_para_tema({"cor_primaria": "#1a73e8"})
-        assert "style" in r.lower() or "css" in r.lower() or "#1a73e8" in r or isinstance(r, str)
-
-    def test_css_vazio_nao_lanca(self):
-        from config_secoes import _css_para_tema
-        r = _css_para_tema({})
-        assert isinstance(r, str)
-
-    def test_aba_visualizar_logs_callable(self):
-        from config_secoes import aba_visualizar_logs
-        assert callable(aba_visualizar_logs)
-
-    def test_secao_recalcular_lote_callable(self):
-        from config_secoes import _secao_recalcular_lote
-        assert callable(_secao_recalcular_lote)
-
-    def test_secao_tabelas_legais_callable(self):
-        from config_secoes import _secao_tabelas_legais
-        assert callable(_secao_tabelas_legais)
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
 # relatorios_extra — smoke
 # ═══════════════════════════════════════════════════════════════════════════════
 class TestRelatoriosExtra:

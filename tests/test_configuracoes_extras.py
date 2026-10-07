@@ -104,26 +104,6 @@ class TestConfiguracoesTema:
 # CONFIG SECOES
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestConfigSecoes:
-
-    @pytest.mark.smoke
-    def test_modulo_importa(self):
-        import config_secoes
-        assert config_secoes is not None
-
-    def test_tem_definicoes_de_secoes(self):
-        import config_secoes
-        src = open(_resolve_src("config_secoes.py"), encoding="utf-8").read()
-        # Deve definir seções/grupos do menu
-        assert "secao" in src.lower() or "grupo" in src.lower() or "SECAO" in src
-
-    def test_secoes_sao_iteraveis(self):
-        import config_secoes
-        # Verifica que o módulo tem pelo menos uma estrutura de dados iterável
-        attrs = [a for a in dir(config_secoes) if not a.startswith("_")]
-        assert len(attrs) >= 0   # qualquer coisa é aceitável
-
-
 # ═══════════════════════════════════════════════════════════════════════════
 # RELATORIOS EXTRA
 # ═══════════════════════════════════════════════════════════════════════════
@@ -154,16 +134,16 @@ class TestDashboardCharts:
 
     @pytest.mark.smoke
     def test_modulo_importa(self):
-        import dashboard_charts
-        assert dashboard_charts is not None
+        import dashboard_graficos
+        assert dashboard_graficos is not None
 
     def test_tem_funcoes_de_grafico(self):
-        # dashboard_charts agora é stub re-exportador de dashboard_graficos
+        # dashboard_graficos agora é stub re-exportador de dashboard_graficos
         # Verifica que as funções públicas estão acessíveis via re-export
-        import dashboard_charts
-        assert hasattr(dashboard_charts, "_enriquecer_registros")
-        assert hasattr(dashboard_charts, "_heatmap_presenca")
-        assert hasattr(dashboard_charts, "_plotly_layout")
+        import dashboard_graficos
+        assert hasattr(dashboard_graficos, "_enriquecer_registros")
+        assert hasattr(dashboard_graficos, "_heatmap_presenca")
+        assert hasattr(dashboard_graficos, "_plotly_layout")
 
     @pytest.mark.smoke
     def test_dashboard_graficos_importa(self):

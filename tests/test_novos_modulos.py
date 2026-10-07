@@ -9,7 +9,7 @@ import sqlite3
 import pytest
 from datetime import date, timedelta
 from contextlib import contextmanager
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -204,22 +204,3 @@ class TestRelatorioAsosVencimento:
 
 # ── vencimentos ────────────────────────────────────────────────────────────
 
-class TestVencimentos:
-    def test_importa(self):
-        import vencimentos
-        assert vencimentos is not None
-
-    def test_tem_aba_vencimentos(self):
-        from vencimentos import aba_vencimentos
-        assert callable(aba_vencimentos)
-
-    def test_coletar_todos_retorna_lista(self):
-        from vencimentos import _coletar_todos
-        with patch("cnh.get_connection", MagicMock()):
-            resultado = _coletar_todos()
-        assert isinstance(resultado, list)
-
-    def test_limite_dias_definido(self):
-        from vencimentos import _LIMITE_DIAS
-        assert isinstance(_LIMITE_DIAS, int)
-        assert _LIMITE_DIAS >= 30

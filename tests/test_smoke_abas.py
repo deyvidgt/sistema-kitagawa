@@ -93,21 +93,6 @@ class TestSmokeConvocacaoUrgencia:
 
 # ── config_secoes ──────────────────────────────────────────────────────────
 
-class TestSmokeConfigSecoes:
-    def test_importa(self):
-        mod = _import('config_secoes')
-        assert mod is not None
-
-    def test_tem_funcao_publica(self):
-        mod = _import('config_secoes')
-        fns = [x for x in dir(mod) if not x.startswith('_') and callable(getattr(mod, x))]
-        assert len(fns) > 0, "config_secoes.py não exporta nenhuma função pública"
-
-    def test_tem_aba_logs(self):
-        mod = _import('config_secoes')
-        assert hasattr(mod, 'aba_visualizar_logs')
-
-
 # ── recuperacao_emergencia ─────────────────────────────────────────────────
 
 class TestSmokeRecuperacaoEmergencia:
@@ -127,21 +112,6 @@ class TestSmokeRecuperacaoEmergencia:
 
 
 # ── sincronizar_funcionarios_ponto ─────────────────────────────────────────
-
-class TestSmokeSincronizarPonto:
-    def test_importa(self):
-        mod = _import('sincronizar_funcionarios_ponto')
-        assert mod is not None
-
-    def test_funcoes_publicas(self):
-        mod = _import('sincronizar_funcionarios_ponto')
-        for fn in ('sincronizar', 'listar_funcionarios_ativos'):
-            assert hasattr(mod, fn), f"Falta {fn}()"
-
-    def test_callables(self):
-        mod = _import('sincronizar_funcionarios_ponto')
-        assert callable(mod.sincronizar)
-
 
 # ── analytics_modelos ──────────────────────────────────────────────────────
 

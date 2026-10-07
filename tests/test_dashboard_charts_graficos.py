@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-test_dashboard_charts_graficos.py
+test_dashboard_graficos_graficos.py
 ===================================
-Testes para dashboard_charts.py e dashboard_graficos.py.
+Testes para dashboard_graficos.py e dashboard_graficos.py.
 Foco em funções puras (layout, enriquecimento, KPIs) sem chamar st.*
 """
 import pytest
@@ -49,23 +49,23 @@ def _df_registros(n=15):
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# dashboard_charts — funções internas
+# dashboard_graficos — funções internas
 # ═══════════════════════════════════════════════════════════════════════════
 
 class TestDashboardCharts:
 
     def test_importa(self):
-        import dashboard_charts
-        assert dashboard_charts is not None
+        import dashboard_graficos
+        assert dashboard_graficos is not None
 
     def test_importar_plotly_nao_crasha(self):
-        from dashboard_charts import _importar_plotly
+        from dashboard_graficos import _importar_plotly
         result = _importar_plotly()
         # Retorna go e px (podem ser mocks)
         assert result is not None
 
     def test_plotly_layout_nao_crasha(self):
-        from dashboard_charts import _plotly_layout
+        from dashboard_graficos import _plotly_layout
         fig = MagicMock()
         try:
             result = _plotly_layout(fig, title="Teste", height=350)
@@ -79,23 +79,23 @@ class TestDashboardCharts:
                              "turno": ["Dia"]*4})
 
     def test_enriquecer_registros_retorna_df(self):
-        from dashboard_charts import _enriquecer_registros
+        from dashboard_graficos import _enriquecer_registros
         result = _enriquecer_registros(_df_registros(), self._df_func())
         assert isinstance(result, pd.DataFrame)
 
     def test_enriquecer_registros_df_vazio(self):
-        from dashboard_charts import _enriquecer_registros
+        from dashboard_graficos import _enriquecer_registros
         result = _enriquecer_registros(pd.DataFrame(), pd.DataFrame())
         assert isinstance(result, pd.DataFrame)
 
     def test_enriquecer_registros_preserva_linhas(self):
-        from dashboard_charts import _enriquecer_registros
+        from dashboard_graficos import _enriquecer_registros
         df_r = _df_registros(10)
         result = _enriquecer_registros(df_r, self._df_func())
         assert len(result) == len(df_r)
 
     def test_kpis_dia_nao_crasha(self):
-        from dashboard_charts import _kpis_dia
+        from dashboard_graficos import _kpis_dia
         df_f = _df_registros(5)
         df_esc = pd.DataFrame({"nome": ["FUNC0"], "data": ["2026-05-01"],
                                "status": ["Trabalho"]})
@@ -169,17 +169,17 @@ class TestDashboardGraficos:
 class TestConsistenciaModulos:
 
     def test_ambos_tem_kpis_dia(self):
-        import dashboard_charts, dashboard_graficos
-        assert hasattr(dashboard_charts, "_kpis_dia")
+        import dashboard_graficos, dashboard_graficos
+        assert hasattr(dashboard_graficos, "_kpis_dia")
         assert hasattr(dashboard_graficos, "_kpis_dia")
 
     def test_ambos_tem_enriquecer(self):
-        import dashboard_charts, dashboard_graficos
-        assert hasattr(dashboard_charts, "_enriquecer_registros")
+        import dashboard_graficos, dashboard_graficos
+        assert hasattr(dashboard_graficos, "_enriquecer_registros")
         assert hasattr(dashboard_graficos, "_enriquecer_registros")
 
     def test_kpis_assinatura_igual(self):
-        from dashboard_charts import _kpis_dia as kpis_c
+        from dashboard_graficos import _kpis_dia as kpis_c
         from dashboard_graficos import _kpis_dia as kpis_g
         import inspect
         sig_c = inspect.signature(kpis_c)

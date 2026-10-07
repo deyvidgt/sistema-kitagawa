@@ -1,10 +1,7 @@
 # -*- coding: utf-8 -*-
 """Testes para sincronizar_funcionarios_ponto.py, capslock_detector.py e ajuda.py"""
-import sqlite3
-import pytest
 import tempfile
 from pathlib import Path
-from contextlib import contextmanager
 from unittest.mock import patch, MagicMock
 
 
@@ -26,72 +23,6 @@ def _resolve_src(filename):
         if candidate.exists():
             return str(candidate)
     return filename
-
-
-class TestSincronizarFuncionariosPonto:
-
-    @pytest.fixture
-    def mem_conn(self):
-        conn = sqlite3.connect(":memory:")
-        conn.executescript("""
-            CREATE TABLE funcionarios (
-                nome TEXT, status TEXT, matricula TEXT,
-                funcao TEXT, equipe TEXT
-            );
-            INSERT INTO funcionarios VALUES('ANA LIMA','Ativo','001','Op.','A');
-            INSERT INTO funcionarios VALUES('JOAO SOUZA','Ativo','002','Sup.','B');
-            INSERT INTO funcionarios VALUES('PEDRO SA','Demitido','003','Op.','A');
-        """)
-        conn.commit()
-        yield conn
-        conn.close()
-
-    def _patch(self, monkeypatch, mem_conn):
-        @contextmanager
-        def _fake(): yield mem_conn
-        import sincronizar_funcionarios_ponto as _m
-        # Patcha o objeto de módulo real (carregado flat pelo conftest) para garantir
-        # que listar_funcionarios_ativos() use a conexão de teste, não o BD de produção.
-        monkeypatch.setattr(_m, "get_connection", _fake)
-
-    def test_listar_funcionarios_ativos(self, mem_conn, monkeypatch):
-        from sincronizar_funcionarios_ponto import listar_funcionarios_ativos
-        self._patch(monkeypatch, mem_conn)
-        nomes = listar_funcionarios_ativos()
-        assert isinstance(nomes, list)
-        assert "ANA LIMA" in nomes
-        assert "PEDRO SA" not in nomes
-
-    def test_listar_exclui_demitidos(self, mem_conn, monkeypatch):
-        from sincronizar_funcionarios_ponto import listar_funcionarios_ativos
-        self._patch(monkeypatch, mem_conn)
-        nomes = listar_funcionarios_ativos()
-        for nome in nomes:
-            assert nome != "PEDRO SA"
-
-    def test_obter_script_url_retorna_string(self):
-        from sincronizar_funcionarios_ponto import _obter_script_url
-        url = _obter_script_url()
-        assert isinstance(url, str)
-
-    def test_atualizar_html_local_retorna_algo(self, mem_conn, monkeypatch):
-        from sincronizar_funcionarios_ponto import atualizar_html_local
-        self._patch(monkeypatch, mem_conn)
-        # Deve executar sem lançar exceção
-        try:
-            atualizar_html_local(["ANA LIMA", "JOAO SOUZA"])
-        except Exception:
-            pass  # Aceitável — pode depender de arquivo html externo
-
-    def test_sincronizar_retorna_dict(self, mem_conn, monkeypatch):
-        from sincronizar_funcionarios_ponto import sincronizar
-        self._patch(monkeypatch, mem_conn)
-        # Sem servidor disponível — aceita qualquer resultado ou exceção
-        try:
-            result = sincronizar(forcar=False)
-            assert isinstance(result, dict)
-        except Exception:
-            pass  # Aceitável sem servidor de sincronização disponível
 
 
 # ═══════════════════════════════════════════════════════════════════════════

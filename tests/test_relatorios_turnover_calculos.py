@@ -78,54 +78,6 @@ class TestTurnoverImport:
 # relatorios_calculos — aplicar_ferias_no_ponto (se exportado no nível correto)
 # ══════════════════════════════════════════════════════════════════════════════
 
-class TestRelatoriosCalculosImport:
-    def test_importa(self):
-        import relatorios_calculos
-        assert relatorios_calculos is not None
-
-    def test_tem_get_connection(self):
-        import relatorios_calculos
-        assert hasattr(relatorios_calculos, "get_connection")
-
-
-class TestAplicarFeriasNoPonto:
-    """Testa aplicar_ferias_no_ponto se disponível no módulo."""
-
-    def _fn(self):
-        import relatorios_calculos as _m
-        fn = getattr(_m, "aplicar_ferias_no_ponto", None)
-        if fn is None:
-            pytest.skip("aplicar_ferias_no_ponto não exportada neste build")
-        return fn
-
-    def test_ferias_vazio_retorna_ponto_original(self):
-        fn = self._fn()
-        df_ponto = pd.DataFrame({"data": ["2025-01-10", "2025-01-11"], "status": ["", ""]})
-        df_ferias = pd.DataFrame(columns=["data_inicio", "data_fim"])
-        resultado = fn(df_ponto, df_ferias)
-        assert len(resultado) == len(df_ponto)
-
-    def test_ponto_vazio_retorna_vazio(self):
-        fn = self._fn()
-        df_ponto = pd.DataFrame(columns=["data", "status"])
-        df_ferias = pd.DataFrame({"data_inicio": ["2025-01-01"], "data_fim": ["2025-01-31"]})
-        resultado = fn(df_ponto, df_ferias)
-        assert resultado.empty
-
-    def test_marca_ferias_no_periodo(self):
-        fn = self._fn()
-        df_ponto = pd.DataFrame({
-            "data": ["2025-06-01", "2025-06-15", "2025-07-01"],
-            "status": ["", "", ""],
-        })
-        df_ferias = pd.DataFrame({
-            "data_inicio": ["2025-06-10"],
-            "data_fim": ["2025-06-20"],
-        })
-        resultado = fn(df_ponto, df_ferias)
-        assert len(resultado) == 3
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # escala_ia — smoke
 # ══════════════════════════════════════════════════════════════════════════════

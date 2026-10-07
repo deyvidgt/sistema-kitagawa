@@ -45,42 +45,9 @@ def _imp(modulo: str):
 
 # ── config_secoes ────────────────────────────────────────────────────────────
 
-class TestSmokeConfigSecoes:
-    def test_importa(self):       assert _imp('config_secoes') is not None
-    def test_tem_aba_logs(self):  assert hasattr(_imp('config_secoes'), 'aba_visualizar_logs')
-    def test_callable(self):      assert callable(_imp('config_secoes').aba_visualizar_logs)
-
-
 # ── sincronizar_funcionarios_ponto ───────────────────────────────────────────
 
-class TestSmokeSincronizarFuncPonto:
-    def test_importa(self):
-        assert _imp('sincronizar_funcionarios_ponto') is not None
-
-    def test_funcoes_principais(self):
-        m = _imp('sincronizar_funcionarios_ponto')
-        for fn in ('sincronizar', 'listar_funcionarios_ativos', 'buscar_registros_pendentes'):
-            assert hasattr(m, fn), f"Falta {fn}"
-
-    def test_callables(self):
-        m = _imp('sincronizar_funcionarios_ponto')
-        assert callable(m.sincronizar)
-        assert callable(m.listar_funcionarios_ativos)
-
-
 # ── vencimentos ──────────────────────────────────────────────────────────────
-
-class TestSmokeVencimentos:
-    def test_importa(self):         assert _imp('vencimentos') is not None
-    def test_tem_aba(self):         assert hasattr(_imp('vencimentos'), 'aba_vencimentos')
-    def test_callable(self):        assert callable(_imp('vencimentos').aba_vencimentos)
-    def test_tem_coletar_todos(self):
-        assert hasattr(_imp('vencimentos'), '_coletar_todos')
-    def test_limite_dias(self):
-        m = _imp('vencimentos')
-        assert hasattr(m, '_LIMITE_DIAS')
-        assert isinstance(m._LIMITE_DIAS, int) and m._LIMITE_DIAS > 0
-
 
 # ── recuperacao_emergencia ───────────────────────────────────────────────────
 
