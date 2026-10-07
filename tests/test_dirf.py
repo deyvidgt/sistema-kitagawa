@@ -19,13 +19,13 @@ def _mock_deps(monkeypatch):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# calcular_irrf_mensal — Tabela IRPF 2025
+# calcular_irrf_mensal — Tabela IRPF jan–abr/2025
 # ══════════════════════════════════════════════════════════════════════════════
 
 class TestCalcularIrrfMensal:
     def _fn(self, base):
         from dirf import calcular_irrf_mensal
-        return calcular_irrf_mensal(base)
+        return calcular_irrf_mensal(base, mes=1)
 
     def test_isento_zero(self):
         # Base zero → isento
@@ -177,3 +177,31 @@ class TestTabelaIrpf:
         from dirf import _IRPF_TABELA_2025
         aliquotas = [f[1] for f in _IRPF_TABELA_2025]
         assert aliquotas == sorted(aliquotas)
+
+
+class TestIrrfMensal2025Maio:
+    """A partir de maio/2025 vale a tabela da Lei 15.191/2025."""
+
+    def test_isento_ate_2428_80(self):
+        from dirf import calcular_irrf_mensal
+        assert calcular_irrf_mensal(2428.80, mes=5) == 0.0
+
+    def test_faixa_maxima_deducao_908_73(self):
+        from dirf import calcular_irrf_mensal
+        assert calcular_irrf_mensal(10000.0, mes=12) == pytest.approx(10000 * 0.275 - 908.73, abs=0.01)
+
+    def test_abril_ainda_usa_tabela_antiga(self):
+        from dirf import calcular_irrf_mensal
+        assert calcular_irrf_mensal(10000.0, mes=4) == pytest.approx(10000 * 0.275 - 896.00, abs=0.01)
+
+
+class TestEstimarMes:
+    def test_2026_aplica_redutor(self):
+        from dirf import _estimar_mes
+        _, irrf = _estimar_mes(5000.0, 2026, 3)
+        assert irrf == 0.0
+
+    def test_2025_sem_redutor(self):
+        from dirf import _estimar_mes
+        _, irrf = _estimar_mes(5000.0, 2025, 6)
+        assert irrf > 0.0

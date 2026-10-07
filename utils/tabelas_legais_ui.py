@@ -106,7 +106,7 @@ def _secao_irrf(tabelas: dict) -> dict:
     if not irrf:
         st.warning("Dados IRRF não encontrados no JSON."); return tabelas
 
-    isencao = irrf.get("isencao_ate", 2259.20)
+    isencao = irrf.get("isencao_ate", 2428.80)
     deduc_dep = irrf.get("deducao_dependente", 189.59)
     simplif = irrf.get("desconto_simplificado", 528.00)
 

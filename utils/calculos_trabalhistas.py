@@ -126,10 +126,15 @@ def _anos_meses_dias(admissao: date, referencia: date) -> tuple[int, int, int]:
         return anos, meses, dias
 
 
-def _meses_trabalhados_no_ano(admissao: date, referencia: date) -> int:
+def _meses_trabalhados_no_ano(
+    admissao: date, referencia: date, ate_fim_do_mes: bool = True
+) -> int:
     """
     Meses que contam para o 13º no ano da referência.
     Regra CLT: mês com >= 15 dias trabalhados = mês cheio.
+
+    ate_fim_do_mes=False conta só até o próprio dia da referência — usado na
+    rescisão, onde o vínculo termina na data de desligamento (ou na projeção do aviso).
     """
     from datetime import timedelta as _td  # ✅ FIX: stdlib timedelta, não pd.Timedelta
     ano_ref = referencia.year
@@ -148,6 +153,8 @@ def _meses_trabalhados_no_ano(admissao: date, referencia: date) -> int:
     import calendar as _cal
     _ultimo_dia_ref = _cal.monthrange(ano_ref, referencia.month)[1]
     fim_contagem = date(ano_ref, referencia.month, _ultimo_dia_ref)
+    if not ate_fim_do_mes:
+        fim_contagem = referencia
 
     meses = 0
     for m in range(1, 13):
@@ -186,6 +193,15 @@ def _meses_aquisitivos_ferias(admissao: date, referencia: date) -> tuple[int, in
         delta_total_meses -= 1
     periodos_completos = delta_total_meses // 12
     meses_no_periodo = delta_total_meses % 12
+    # CLT art. 146, parágrafo único: fração superior a 14 dias conta como mês.
+    # Limitado a 12 para não converter proporcionais em período vencido.
+    try:
+        from dateutil.relativedelta import relativedelta as _rd
+        _ancora = admissao + _rd(months=delta_total_meses)
+        if (referencia - _ancora).days + 1 > 14:
+            meses_no_periodo = min(meses_no_periodo + 1, 12)
+    except ImportError:
+        pass
     return meses_no_periodo, periodos_completos
 
 
@@ -402,9 +418,15 @@ def calcular_rescisao(
     tipo_demissao: str,          # ver _TIPOS_DEMISSAO abaixo
     saldo_banco_horas: float = 0.0,
     fgts_acumulado: float = 0.0,
+    periodos_gozados: Optional[int] = None,
 ) -> dict:
     """
     Calcula rescisão contratual completa.
+
+    periodos_gozados: quantos períodos aquisitivos completos já foram gozados.
+      None → assume que nenhum foi gozado (todos os períodos completos são devidos).
+      Os gozados são sempre os mais antigos; os não gozados que já passaram do
+      prazo concessivo são pagos em dobro (CLT art. 137).
 
     Tipos suportados:
       "sem_justa_causa"       → empresa demite sem motivo
@@ -431,20 +453,9 @@ def calcular_rescisao(
         raise ValueError(f"Salário base não pode ser negativo: {salario_base}")
 
     # — Saldo de salário (dias trabalhados no mês da demissão) —
-    dias_no_mes = demissao.day
+    # Mês comercial de 30 dias: demissão no dia 31 = salário integral, não 31/30.
+    dias_no_mes = min(demissao.day, 30)
     saldo_salario = round((salario_base / 30) * dias_no_mes, 2)
-
-    # — 13º proporcional —
-    # ✅ FIX: justa causa (CLT art. 482) não tem direito ao 13º proporcional.
-    # O valor é calculado mas zerado para que o campo no retorno reflita
-    # o que será efetivamente pago — consistente com verbas["decimo_prop"]=False.
-    dados_13 = calcular_decimo_terceiro(salario_base, admissao, referencia=ref)
-    decimo_terceiro_prop = 0.0 if tipo_demissao == "justa_causa" else dados_13["valor_bruto"]
-
-    # — Férias —
-    dados_ferias = calcular_ferias_proporcionais(salario_base, admissao, referencia=ref)
-    ferias_prop  = dados_ferias["valor_proporcional_total"]
-    ferias_venc  = dados_ferias["valor_vencidas_total"]
 
     # — Aviso prévio —
     # ✅ FIX BUG #7: culpa_reciproca (CLT art. 484) tem direito a 50% do aviso
@@ -461,6 +472,51 @@ def calcular_rescisao(
             aviso_valor = dados_av["valor_aviso"]                    # 100% — sem_justa_causa
     else:
         aviso_valor = 0.0
+
+    # — Projeção do aviso indenizado (CLT art. 487 §1º, OJ 82 SDI-1 TST) —
+    # O período do aviso indenizado integra o tempo de serviço para 13º e férias.
+    from datetime import timedelta as _td
+    # Acordo e culpa recíproca: projeta só os dias efetivamente pagos (metade).
+    data_projetada = ref
+    if tipo_demissao == "sem_justa_causa":
+        data_projetada = ref + _td(days=dados_av["dias_total"])
+    elif tipo_demissao in ("acordo", "culpa_reciproca"):
+        data_projetada = ref + _td(days=dados_av["dias_total"] // 2)
+
+    # — 13º proporcional — conta até a data projetada (não até o fim do mês)
+    # ✅ FIX: justa causa (CLT art. 482) não tem direito ao 13º proporcional.
+    meses_13 = _meses_trabalhados_no_ano(admissao, data_projetada, ate_fim_do_mes=False)
+    if data_projetada.year > ref.year:
+        # Projeção atravessou o ano: avos do ano da demissão + avos do ano seguinte
+        meses_13 += _meses_trabalhados_no_ano(admissao, date(ref.year, 12, 31))
+    decimo_bruto = round(salario_base * min(meses_13, 24) / 12, 2)
+    decimo_terceiro_prop = 0.0 if tipo_demissao == "justa_causa" else decimo_bruto
+
+    # — Férias —
+    dados_ferias = calcular_ferias_proporcionais(salario_base, admissao, referencia=data_projetada)
+    ferias_prop  = dados_ferias["valor_proporcional_total"]
+
+    # Culpa recíproca: 50% do 13º e das férias proporcionais (Súmula 14 TST)
+    if tipo_demissao == "culpa_reciproca":
+        decimo_terceiro_prop = round(decimo_terceiro_prop * 0.5, 2)
+        ferias_prop = round(ferias_prop * 0.5, 2)
+
+    # Férias vencidas: só os períodos não gozados; após o prazo concessivo, em dobro
+    periodos_completos = dados_ferias["periodos_completos"]
+    n_gozados = 0 if periodos_gozados is None else max(0, int(periodos_gozados))
+    n_vencidos = max(0, periodos_completos - n_gozados)
+    n_dobro = 0
+    try:
+        from dateutil.relativedelta import relativedelta as _rd_f
+        for k in range(periodos_completos - n_vencidos + 1, periodos_completos + 1):
+            # período k termina em adm + 12k meses; prazo concessivo, 12 meses depois
+            if admissao + _rd_f(months=12 * (k + 1)) <= data_projetada:
+                n_dobro += 1
+    except ImportError:
+        pass
+    valor_periodo = round(salario_base * 4 / 3, 2)   # 30 dias + 1/3
+    ferias_venc = round(valor_periodo * (n_vencidos - n_dobro), 2)
+    ferias_venc_dobro = round(valor_periodo * 2 * n_dobro, 2)
 
     # — FGTS e multa —
     # ✅ FIX: // 365 subestimava anos em anos bissextos — mesmo padrão corrigido
@@ -518,12 +574,18 @@ def calcular_rescisao(
     _add("13º Salário Proporcional",   decimo_terceiro_prop,   verbas["decimo_prop"])
     _add("Férias Proporcionais (+1/3)",ferias_prop,            verbas["ferias_prop"])
     _add("Férias Vencidas (+1/3)",     ferias_venc,            verbas["ferias_venc"] and ferias_venc > 0)
+    _add("Férias Vencidas em Dobro (+1/3) — CLT art. 137", ferias_venc_dobro,
+         verbas["ferias_venc"] and ferias_venc_dobro > 0)
     _add("Aviso Prévio Indenizado",    aviso_valor,            verbas["aviso_ind"])
     _add("Banco de Horas",             valor_banco_horas,      valor_banco_horas != 0)
     _add("FGTS do mês",                fgts_mes,               verbas["fgts_mes"])
     _add(f"{_label_multa}",            multa_fgts,             multa_fgts > 0)
 
-    inss_rescisao = calcular_inss(saldo_salario + decimo_terceiro_prop)
+    # INSS do 13º é apurado em separado do salário (Lei 8.212/91 art. 28 §7º);
+    # aviso indenizado e férias indenizadas não têm incidência.
+    inss_saldo = calcular_inss(saldo_salario)
+    inss_13 = calcular_inss(decimo_terceiro_prop)
+    inss_rescisao = round(inss_saldo + inss_13, 2)
 
     # ✅ FIX: base do IRRF ampliada para incluir todas as verbas tributáveis.
     # RIR/2018 art. 693 e RFB IN 1.500/2014:
@@ -535,17 +597,22 @@ def calcular_rescisao(
     #   ✗ Multa FGTS                      → não tributável
     # Versão anterior incluía apenas saldo_salario + decimo_terceiro_prop,
     # ignorando o aviso prévio indenizado quando devido — subestimava o IRRF.
-    _base_irrf_rescisao = saldo_salario + decimo_terceiro_prop
+    # 13º tem tributação exclusiva (RIR/2018 art. 700) — IRRF apurado em separado.
+    _base_irrf_rescisao = saldo_salario
     if verbas.get("aviso_ind") and aviso_valor > 0:
         _base_irrf_rescisao += aviso_valor
 
     irrf_rescisao = calcular_irrf(
         max(0.0, _base_irrf_rescisao),
-        deducao_inss=inss_rescisao,
+        deducao_inss=inss_saldo,
     )
+    irrf_13 = calcular_irrf(decimo_terceiro_prop, deducao_inss=inss_13)["irrf"]
+    irrf_total = round(irrf_rescisao["irrf"] + irrf_13, 2)
     # FGTS não entra no líquido pago ao funcionário (vai para conta FGTS separada)
+    # Multa rescisória também é depositada na conta FGTS (GRRF), não paga no TRCT.
     total_sem_fgts = round(total_bruto - fgts_mes, 2) if verbas["fgts_mes"] else total_bruto
-    total_liquido = round(total_sem_fgts - inss_rescisao - irrf_rescisao["irrf"], 2)
+    total_sem_fgts = round(total_sem_fgts - multa_fgts, 2)
+    total_liquido = round(total_sem_fgts - inss_rescisao - irrf_total, 2)
 
     anos, meses_r, _ = _anos_meses_dias(admissao, demissao)
     tempo_casa = f"{anos} ano(s) e {meses_r} mês(es)"
@@ -561,17 +628,21 @@ def calcular_rescisao(
         "decimo_terceiro_prop": decimo_terceiro_prop,
         "ferias_prop":          ferias_prop,
         "ferias_venc":          ferias_venc,
+        "ferias_venc_dobro":    ferias_venc_dobro,
+        "periodos_vencidos":    n_vencidos,
+        "periodos_em_dobro":    n_dobro,
         "aviso_valor":          aviso_valor,
         "valor_banco_horas":    valor_banco_horas,
         "fgts_mes":             fgts_mes,
         "multa_fgts":           multa_fgts,
         "total_bruto":          round(total_bruto, 2),
         "inss_rescisao":        inss_rescisao,
-        "irrf_rescisao":        irrf_rescisao["irrf"],
+        "irrf_rescisao":        irrf_total,
         "irrf_rescisao_detalhes": irrf_rescisao,
         "total_liquido":        total_liquido,
         "detalhes":             detalhes,
         "aviso_previo":         dados_av,
+        "data_projetada":       data_projetada,
     }
 
 
@@ -626,13 +697,13 @@ def _carregar_tabela_irrf() -> tuple[list, float]:
         deducao_dep = _tab["irrf"].get("deducao_por_dependente", 189.59)
         return faixas, deducao_dep
     except Exception:
-        # Fallback — tabela progressiva 2026 (Lei 9.250/95, inalterada)
+        # Fallback — tabela progressiva vigente desde 05/2025 (Lei 15.191/2025), mantida em 2026
         return [
-            (2_259.20, 0.000,  0.00),
-            (2_826.65, 0.075, 169.44),
-            (3_751.05, 0.150, 381.44),
-            (4_664.68, 0.225, 662.77),
-            (99_999.99, 0.275, 896.00),
+            (2_428.80, 0.000,  0.00),
+            (2_826.65, 0.075, 182.16),
+            (3_751.05, 0.150, 394.16),
+            (4_664.68, 0.225, 675.49),
+            (99_999.99, 0.275, 908.73),
         ], 189.59
 
 
@@ -643,12 +714,12 @@ _FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF = _carregar_tabela_irrf()
 # Fonte: Lei nº 15.270/2025, art. 3º-A inserido na Lei nº 9.250/1995.
 #
 #   rendimento_bruto ≤ R$5.000,00  → redutor = total do IRRF (isenção efetiva)
-#   R$5.000,01 a R$7.350,00        → redutor = 978,61 − 0,133145 × rendimento_bruto
+#   R$5.000,01 a R$7.350,00        → redutor = 978,62 − 0,133145 × rendimento_bruto
 #   rendimento_bruto > R$7.350,00  → sem redutor (tabela tradicional integral)
 #
 _IRRF_REDUTOR_TETO_ISENCAO  = 5_000.00   # ≤ R$5.000 → isento
 _IRRF_REDUTOR_TETO_PARCIAL  = 7_350.00   # > R$7.350 → sem redutor
-_IRRF_REDUTOR_CONSTANTE     = 978.61     # constante da fórmula linear
+_IRRF_REDUTOR_CONSTANTE     = 978.62     # constante da fórmula linear
 _IRRF_REDUTOR_COEFICIENTE   = 0.133145   # coeficiente da fórmula linear
 _IRRF_REDUTOR_MAX           = 312.89     # redutor máximo (@ R$5.000 bruto)
 
@@ -664,16 +735,16 @@ def calcular_irrf(
 
     Base de cálculo = base_calculo − deducao_inss − (dependentes × dedução) − outras_deducoes.
 
-    Tabela progressiva 2026 (Lei 9.250/95 — inalterada):
-      Até R$ 2.259,20            → isento
-      R$ 2.259,21 – R$ 2.826,65 →  7,5% (− R$ 169,44)
-      R$ 2.826,66 – R$ 3.751,05 → 15,0% (− R$ 381,44)
-      R$ 3.751,06 – R$ 4.664,68 → 22,5% (− R$ 662,77)
-      Acima de R$ 4.664,68       → 27,5% (− R$ 896,00)
+    Tabela progressiva 2026 (Lei 15.191/2025, mantida pela Lei 15.270/2025):
+      Até R$ 2.428,80            → isento
+      R$ 2.428,81 – R$ 2.826,65 →  7,5% (− R$ 182,16)
+      R$ 2.826,66 – R$ 3.751,05 → 15,0% (− R$ 394,16)
+      R$ 3.751,06 – R$ 4.664,68 → 22,5% (− R$ 675,49)
+      Acima de R$ 4.664,68       → 27,5% (− R$ 908,73)
 
     Redutor Lei 15.270/2025 (aplicado APÓS tabela, sobre rendimento_bruto):
       ≤ R$ 5.000,00              → isenção total (IRRF = 0)
-      R$ 5.000,01 – R$ 7.350,00 → redução parcial (978,61 − 0,133145 × bruto)
+      R$ 5.000,01 – R$ 7.350,00 → redução parcial (978,62 − 0,133145 × bruto)
       > R$ 7.350,00              → sem redutor (tabela tradicional integral)
 
     Args:

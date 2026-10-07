@@ -460,3 +460,80 @@ class TestAliquotasFGTS:
         r = calcular_rescisao(3000.0, date(2022, 1, 1), date(2026, 4, 1),
                                "sem_justa_causa", 0, fgts_acumulado=0.0)
         assert r["multa_fgts"] == 0.0
+
+
+class TestRescisaoRegrasLegais:
+    """Regressão: contagem de avos, projeção do aviso e descontos separados do 13º."""
+
+    def _resc(self, admissao, demissao, tipo, fgts=0.0):
+        from utils.calculos_trabalhistas import calcular_rescisao
+        return calcular_rescisao(3000.0, admissao, demissao, tipo, fgts_acumulado=fgts)
+
+    def test_13_nao_conta_mes_da_demissao_com_menos_de_15_dias(self):
+        # 10/01 a 05/03: jan (22 dias) + fev = 2/12; março (5 dias) não conta
+        r = self._resc(date(2026, 1, 10), date(2026, 3, 5), "pedido_demissao")
+        assert r["decimo_terceiro_prop"] == pytest.approx(500.0, abs=0.01)
+
+    def test_ferias_fracao_maior_que_14_dias_conta_mes(self):
+        # 1 mês e 23 dias → 2/12 de férias = 5 dias × R$100 + 1/3
+        r = self._resc(date(2026, 1, 10), date(2026, 3, 5), "pedido_demissao")
+        assert r["ferias_prop"] == pytest.approx(666.67, abs=0.01)
+
+    def test_saldo_dia_31_e_salario_integral(self):
+        r = self._resc(date(2024, 1, 1), date(2026, 3, 31), "pedido_demissao")
+        assert r["saldo_salario"] == pytest.approx(3000.0, abs=0.01)
+
+    def test_aviso_indenizado_projeta_13_e_ferias(self):
+        # 2 anos → aviso 36 dias → projeção até 06/05/2026: 4/12 de 13º e de férias
+        r = self._resc(date(2024, 1, 1), date(2026, 3, 31), "sem_justa_causa")
+        assert r["data_projetada"] == date(2026, 5, 6)
+        assert r["decimo_terceiro_prop"] == pytest.approx(1000.0, abs=0.01)
+        assert r["ferias_prop"] == pytest.approx(1333.33, abs=0.01)
+
+    def test_projecao_que_cruza_o_ano_soma_avos(self):
+        # demissão 20/12/2026 + 33 dias → 22/01/2027: 12/12 + 1/12
+        r = self._resc(date(2025, 6, 1), date(2026, 12, 20), "sem_justa_causa")
+        assert r["decimo_terceiro_prop"] == pytest.approx(3250.0, abs=0.01)
+
+    def test_pedido_demissao_nao_projeta(self):
+        r = self._resc(date(2024, 1, 1), date(2026, 3, 31), "pedido_demissao")
+        assert r["data_projetada"] == date(2026, 3, 31)
+
+    def test_inss_do_13_calculado_em_separado(self):
+        from utils.calculos_trabalhistas import calcular_inss
+        r = self._resc(date(2026, 1, 1), date(2026, 6, 15), "pedido_demissao")
+        esperado = calcular_inss(r["saldo_salario"]) + calcular_inss(r["decimo_terceiro_prop"])
+        assert r["inss_rescisao"] == pytest.approx(esperado, abs=0.01)
+
+    def test_multa_fgts_fora_do_liquido(self):
+        r = self._resc(date(2024, 1, 1), date(2026, 3, 31), "sem_justa_causa", fgts=6000.0)
+        esperado = (r["total_bruto"] - r["fgts_mes"] - r["multa_fgts"]
+                    - r["inss_rescisao"] - r["irrf_rescisao"])
+        assert r["multa_fgts"] == pytest.approx(2400.0)
+        assert r["total_liquido"] == pytest.approx(esperado, abs=0.01)
+
+
+class TestIrrfTabela2026:
+    """Tabela da Lei 15.191/2025 (mantida em 2026) + redutor da Lei 15.270/2025."""
+
+    def test_acima_de_7350_usa_deducao_908_73(self):
+        from utils.calculos_trabalhistas import calcular_irrf
+        r = calcular_irrf(10_000.0, deducao_inss=0.0)
+        assert r["irrf"] == pytest.approx(10_000 * 0.275 - 908.73, abs=0.01)
+
+    def test_ate_5000_isento(self):
+        from utils.calculos_trabalhistas import calcular_irrf
+        assert calcular_irrf(5_000.0)["irrf"] == 0.0
+
+
+class TestFolhaIrrfRedutor:
+    """Regressão: folha mensal aplica o redutor da Lei 15.270 sobre o bruto, não sobre bruto − INSS."""
+
+    def test_salario_5400_tem_irrf(self):
+        from utils.folha_mensal import calcular_folha_funcionario
+        r = calcular_folha_funcionario(5400.0)
+        assert r["irrf"] == pytest.approx(163.32, abs=0.02)
+
+    def test_salario_5000_isento(self):
+        from utils.folha_mensal import calcular_folha_funcionario
+        assert calcular_folha_funcionario(5000.0)["irrf"] == 0.0

@@ -208,7 +208,6 @@ def _card_periodo_ativo(ativo: Optional[dict]) -> None:
     cfg      = PERIODOS.get(ativo["periodo"], {})
     icone    = cfg.get("icone", "📅")
     cor      = cfg.get("cor", "#555")
-    bg       = cfg.get("cor_bg", "#f5f5f5")
     borda    = cfg.get("cor_borda", "#ccc")
     dias     = _dias_no_periodo_atual()
     dias_str = f"{dias} dia{'s' if dias != 1 else ''}" if dias is not None else "—"
@@ -242,7 +241,7 @@ def _card_periodo_ativo(ativo: Optional[dict]) -> None:
         [data-testid="stVerticalBlockBorderWrapper"]:has(
             p[style*="{cor}"]
         ) {{
-            background: {bg} !important;
+            background: {cor}1f !important;
             border-color: {borda} !important;
             border-width: 2px !important;
             border-radius: 12px !important;
@@ -266,7 +265,7 @@ def _form_ativar(periodo_destino: str, periodo_atual: Optional[str]) -> None:
     st.markdown(
         f"<p style='margin:0 0 .2rem;font-size:.93rem;font-weight:600;"
         f"color:{cfg['cor']};'>{cfg['icone']} {cfg['descricao']}</p>"
-        f"<p style='margin:0;font-size:.84rem;color:#666;'>{cfg['dica']}</p>",
+        f"<p style='margin:0;font-size:.84rem;color:var(--text-primary,#555);opacity:.8;'>{cfg['dica']}</p>",
         unsafe_allow_html=True,
     )
     st.markdown(
@@ -274,7 +273,7 @@ def _form_ativar(periodo_destino: str, periodo_atual: Optional[str]) -> None:
         [data-testid="stVerticalBlock"] > [data-testid="stMarkdownContainer"]:has(
             p[style*="{cfg['cor']}"]
         ) {{
-            background: {cfg['cor_bg']};
+            background: {cfg['cor']}1f;
             border-left: 4px solid {cfg['cor_borda']};
             border-radius: 8px;
             padding: .85rem 1.1rem;

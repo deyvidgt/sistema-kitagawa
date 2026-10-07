@@ -124,7 +124,7 @@ div[data-testid="stButton"] > button:hover {
     background: var(--card-bg, #f8fafd);
 }
 .kpi-num  { font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
-.kpi-lbl  { font-size: .75rem; color: #666; margin-top: 2px; }
+.kpi-lbl  { font-size: .75rem; color: var(--text-primary, #555); opacity: .78; margin-top: 2px; }
 </style>
 """
 
@@ -285,15 +285,16 @@ def _kpi_bar() -> None:
     except Exception:
         pass
 
-    cor_crit = "#c62828" if criticos > 0 else "#2e7d32"
+    # Tons médios: contraste >= 3:1 tanto em fundo claro quanto nos temas escuros
+    cor_crit = "#e53935" if criticos > 0 else "#2a9247"
     # Enquanto os alertas carregam em background, mostra "…" em vez de 0 (evita
     # exibir "0 críticos" falso antes da 1ª geração).
     _crit_txt = str(criticos) if _pronto_al else "…"
 
     k = [
-        (str(headcount),        "👥 Funcionários ativos", "#1565c0"),
+        (str(headcount),        "👥 Funcionários ativos", "#3b82f6"),
         (_crit_txt,             "🔴 Alertas Críticos", cor_crit),
-        (f"{extras_hoje:.0f}h", "⏱️ Extras Hoje",      "#e65100"),
+        (f"{extras_hoje:.0f}h", "⏱️ Extras Hoje",      "#ea580c"),
     ]
     cols = st.columns(3)
     for col, (num, lbl, cor) in zip(cols, k):
@@ -437,7 +438,6 @@ def _card_periodo_mini() -> None:
     cfg     = PERIODOS.get(periodo, {})
     icone   = cfg.get("icone", "🏭")
     cor     = cfg.get("cor", "#555")
-    cor_bg  = cfg.get("cor_bg", "#f5f5f5")
     cor_brd = cfg.get("cor_borda", "#ccc")
 
     try:
@@ -448,10 +448,11 @@ def _card_periodo_mini() -> None:
         dias_tx = ativo.get("data_inicio", "")
 
     st.markdown(
-        f"<div style='background:{cor_bg};border:1.5px solid {cor_brd};"
+        # Tom translúcido da cor do período: pastel no tema claro, tinta escura nos escuros
+        f"<div style='background:{cor}1f;border:1.5px solid {cor_brd};"
         f"border-radius:9px;padding:11px 14px'>"
         f"<span style='font-weight:700;color:{cor};font-size:.95rem'>{icone} {periodo}</span>"
-        f"<div style='font-size:.78rem;color:#666;margin-top:3px'>{dias_tx}</div>"
+        f"<div style='font-size:.78rem;color:var(--text-primary,#555);opacity:.75;margin-top:3px'>{dias_tx}</div>"
         f"</div>",
         unsafe_allow_html=True,
     )

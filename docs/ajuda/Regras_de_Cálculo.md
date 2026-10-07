@@ -97,19 +97,19 @@ Teto de contribuição: R$ 988,09
 Base = Salário bruto − INSS − (dependentes × R$ 189,59) − outras deduções
 ```
 
-**Passo 2 — Tabela progressiva tradicional (faixas inalteradas):**
+**Passo 2 — Tabela progressiva (Lei 15.191/2025, mantida em 2026):**
 ```
-Até R$ 2.259,20        → isento
-R$ 2.259,21–R$ 2.826,65 →  7,5% − R$ 169,44
-R$ 2.826,66–R$ 3.751,05 → 15,0% − R$ 381,44
-R$ 3.751,06–R$ 4.664,68 → 22,5% − R$ 662,77
-Acima de R$ 4.664,68    → 27,5% − R$ 896,00
+Até R$ 2.428,80        → isento
+R$ 2.428,81–R$ 2.826,65 →  7,5% − R$ 182,16
+R$ 2.826,66–R$ 3.751,05 → 15,0% − R$ 394,16
+R$ 3.751,06–R$ 4.664,68 → 22,5% − R$ 675,49
+Acima de R$ 4.664,68    → 27,5% − R$ 908,73
 ```
 
 **Passo 3 — Redutor Lei 15.270/2025 (aplicado sobre o salário bruto):**
 ```
 Bruto ≤ R$ 5.000,00              → IRRF = R$ 0,00 (isenção total)
-R$ 5.000,01 a R$ 7.350,00       → Redutor = R$ 978,61 − (0,133145 × bruto)
+R$ 5.000,01 a R$ 7.350,00       → Redutor = R$ 978,62 − (0,133145 × bruto)
 Bruto > R$ 7.350,00              → sem redutor — tabela tradicional integral
 ```
 
@@ -135,10 +135,10 @@ DSR sobre extras:          R$    17,58
 ──────────────────────────────────────
 Total Bruto:               R$ 2.430,58
 
-INSS:  R$ 182,29
+INSS:  R$ 194,44
 IRRF:  R$   0,00  ← bruto ≤ R$ 5.000 → isenção Lei 15.270/2025
 ──────────────────────────────────────
-Líquido:                   R$ 2.248,29
+Líquido:                   R$ 2.236,14
 ```
 
 ---

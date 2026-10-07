@@ -37,6 +37,7 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+# IRPF 2025 mudou em maio: jan–abr (Lei 14.848/2024) e mai–dez (Lei 15.191/2025)
 _IRPF_TABELA_2025 = [
     (2259.20,  0.0,    0.0),
     (2826.65,  7.5,  169.44),
@@ -44,10 +45,19 @@ _IRPF_TABELA_2025 = [
     (4664.68, 22.5,  662.77),
     (float("inf"), 27.5, 896.00),
 ]
+_IRPF_TABELA_2025_MAIO = [
+    (2428.80,  0.0,    0.0),
+    (2826.65,  7.5,  182.16),
+    (3751.05, 15.0,  394.16),
+    (4664.68, 22.5,  675.49),
+    (float("inf"), 27.5, 908.73),
+]
 
 
-def calcular_irrf_mensal(base: float) -> float:
-    for limite, aliq, deducao in _IRPF_TABELA_2025:
+def calcular_irrf_mensal(base: float, mes: int = 12) -> float:
+    """IRRF mensal de 2025 sobre a base já deduzida do INSS (mes < 5 → tabela jan–abr)."""
+    tabela = _IRPF_TABELA_2025 if mes < 5 else _IRPF_TABELA_2025_MAIO
+    for limite, aliq, deducao in tabela:
         if base <= limite:
             return max(0.0, base * aliq / 100 - deducao)
     return 0.0
@@ -71,24 +81,57 @@ def calcular_inss_mensal(salario: float) -> float:
     return round(inss, 2)
 
 
+def _estimar_mes(salario: float, ano: int, mes: int) -> tuple[float, float]:
+    """(INSS, IRRF) estimados de um mês com as tabelas vigentes naquele mês."""
+    if ano >= 2026:
+        try:
+            from utils.calculos_trabalhistas import calcular_inss, calcular_irrf
+        except ImportError:
+            from calculos_trabalhistas import calcular_inss, calcular_irrf
+        inss = calcular_inss(salario)
+        return inss, calcular_irrf(salario, deducao_inss=inss)["irrf"]
+    inss = calcular_inss_mensal(salario)
+    return inss, calcular_irrf_mensal(salario - inss, mes if ano == 2025 else 1)
+
+
+def _agregar_folha(df: pd.DataFrame) -> pd.DataFrame:
+    """Soma por funcionário os valores efetivamente lançados na folha mensal."""
+    import json
+
+    def _linha(r):
+        prov = json.loads(r["proventos_json"] or "{}")
+        desc = json.loads(r["descontos_json"] or "{}")
+        bruto = float(prov.get("total_proventos") or r["salario_base"] or 0)
+        bruto -= float(desc.get("desconto_falta") or 0)
+        return pd.Series({
+            "bruto": bruto,
+            "inss": float(desc.get("inss") or 0),
+            "irrf": float(desc.get("irrf") or 0),
+            "fgts": float(r["fgts"] or 0),
+            "liquido": float(r["liquido"] or 0),
+        })
+
+    valores = df.apply(_linha, axis=1)
+    out = pd.concat([df[["nome", "cpf"]], valores], axis=1)
+    out["cpf"] = out["cpf"].fillna("")
+    return out.groupby(["nome", "cpf"], as_index=False).sum()
+
+
 def coletar_rendimentos_anuais(ano: int) -> pd.DataFrame:
     try:
         with get_connection() as conn:
             # Tenta usar folha_mensal se existir
             try:
                 df = pd.read_sql(
-                    """SELECT f.nome, f.cpf,
-                              SUM(fm.salario_base) AS bruto,
-                              SUM(fm.fgts) AS fgts,
-                              SUM(fm.liquido) AS liquido
+                    """SELECT f.nome, f.cpf, fm.salario_base, fm.proventos_json,
+                              fm.descontos_json, fm.fgts, fm.liquido
                        FROM folha_mensal fm
                        JOIN funcionarios f ON f.nome = fm.funcionario
-                       WHERE fm.ano = ?
-                       GROUP BY f.nome, f.cpf""",
+                       WHERE fm.ano = ?""",
                     conn, params=(ano,),
                 )
                 if not df.empty:
-                    return df
+                    return _agregar_folha(df)
             except Exception:
                 pass
 
@@ -102,10 +145,11 @@ def coletar_rendimentos_anuais(ano: int) -> pd.DataFrame:
                 return pd.DataFrame()
 
             df["bruto"]  = df["salario_base"] * 12
-            df["inss"]   = df["salario_base"].apply(lambda s: calcular_inss_mensal(s) * 12)
-            df["irrf"]   = df.apply(
-                lambda r: calcular_irrf_mensal(r["salario_base"] - r["inss"] / 12) * 12, axis=1
+            _meses = df["salario_base"].apply(
+                lambda s: [_estimar_mes(float(s), ano, m) for m in range(1, 13)]
             )
+            df["inss"] = _meses.apply(lambda ms: round(sum(i for i, _ in ms), 2))
+            df["irrf"] = _meses.apply(lambda ms: round(sum(r for _, r in ms), 2))
             df["fgts"]   = df["salario_base"] * FGTS_ALIQUOTA * 12
             df["liquido"] = df["bruto"] - df["inss"] - df["irrf"]
             return df

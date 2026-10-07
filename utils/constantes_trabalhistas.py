@@ -101,15 +101,15 @@ TETO_INSS: float = 8_475.55
 
 # ─────────────────────────────────────────────────────────────────────────────
 # IRRF — Tabela progressiva 2026
-# Lei 9.250/95 com redutor da Lei 15.270/2025
+# Lei 15.191/2025 (vigente desde 05/2025) + redutor da Lei 15.270/2025
 # ─────────────────────────────────────────────────────────────────────────────
 # Cada tupla: (limite_superior, aliquota, deducao_fixa)
 FAIXAS_IRRF: list[tuple[float, float, float]] = [
-    (2_824.00,  0.00,   0.00),
-    (3_751.05,  0.075, 212.08),
-    (4_664.68,  0.15,  442.91),
-    (6_101.06,  0.225, 790.87),
-    (float("inf"), 0.275, 1_096.37),
+    (2_428.80,  0.00,   0.00),
+    (2_826.65,  0.075, 182.16),
+    (3_751.05,  0.15,  394.16),
+    (4_664.68,  0.225, 675.49),
+    (float("inf"), 0.275, 908.73),
 ]
 DEDUCAO_POR_DEPENDENTE_IRRF: float = 189.59
 REDUCAO_ISENCAO_LEI15270:     float = 528.70   # redutor introduzido pela Lei 15.270/2025

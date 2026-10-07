@@ -109,6 +109,21 @@ def render(df_func: pd.DataFrame) -> None:
             ),
         )
 
+    try:
+        from abas.rescisao import _ferias_gozadas
+    except ImportError:
+        from rescisao import _ferias_gozadas
+    _per_goz, _dias_goz = _ferias_gozadas(nome_res)
+    per_gozados_res = st.number_input(
+        "🏖️ Períodos de férias já gozados",
+        min_value=0, value=int(_per_goz), step=1, key="dec_per_goz_res",
+        help=(
+            f"Sugestão a partir das férias registradas no sistema ({_dias_goz} dias). "
+            "Períodos completos não gozados entram como férias vencidas; "
+            "os que passaram do prazo concessivo são pagos em dobro (CLT art. 137)."
+        ),
+    )
+
     if admissao_res and salario_res > 0 and demissao_res >= admissao_res:
         # ✅ FIX: sem try/except, qualquer erro em calcular_rescisao expunha
         # traceback completo na tela do usuário (dados internos + stack trace).
@@ -120,6 +135,7 @@ def render(df_func: pd.DataFrame) -> None:
                 tipo_demissao=tipo_res,
                 saldo_banco_horas=banco_horas,
                 fgts_acumulado=fgts_acum,
+                periodos_gozados=int(per_gozados_res),
             )
         except Exception as _e_res:
             st.error(f"❌ Erro ao calcular rescisão: {_e_res}")

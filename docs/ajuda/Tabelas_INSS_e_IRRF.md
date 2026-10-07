@@ -28,17 +28,17 @@ INSS total:                    R$  245,68
 ---
 
 ### IRRF 2026 — Tabela Progressiva Base
-*(Lei 9.250/95 — faixas inalteradas em 2026)*
+*(Lei 15.191/2025 — vigente desde 05/2025 e mantida em 2026)*
 
 **Base de cálculo** = Salário bruto − INSS − (nº dependentes × R$ 189,59) − outras deduções legais
 
 | Base tributável (após deduções) | Alíquota | Dedução |
 |---------------------------------|----------|---------|
-| Até R$ 2.259,20 | Isento | — |
-| R$ 2.259,21 a R$ 2.826,65 | 7,5% | R$ 169,44 |
-| R$ 2.826,66 a R$ 3.751,05 | 15,0% | R$ 381,44 |
-| R$ 3.751,06 a R$ 4.664,68 | 22,5% | R$ 662,77 |
-| Acima de R$ 4.664,68 | 27,5% | R$ 896,00 |
+| Até R$ 2.428,80 | Isento | — |
+| R$ 2.428,81 a R$ 2.826,65 | 7,5% | R$ 182,16 |
+| R$ 2.826,66 a R$ 3.751,05 | 15,0% | R$ 394,16 |
+| R$ 3.751,06 a R$ 4.664,68 | 22,5% | R$ 675,49 |
+| Acima de R$ 4.664,68 | 27,5% | R$ 908,73 |
 
 **Fórmula:** `IRRF = (Base tributável × Alíquota) − Dedução`
 
@@ -59,7 +59,7 @@ A Lei 15.270/2025 criou um **redutor adicional** aplicado *depois* da tabela pro
 
 **Fórmula do redutor parcial:**
 ```
-Redutor = R$ 978,61 − (0,133145 × rendimento_bruto)
+Redutor = R$ 978,62 − (0,133145 × rendimento_bruto)
 ```
 O redutor é limitado ao IRRF apurado (não gera crédito/restituição).
 
@@ -67,11 +67,11 @@ O redutor é limitado ao IRRF apurado (não gera crédito/restituição).
 
 | Salário bruto | INSS | Base trib. | IRRF tradicional | Redutor | **IRRF final** |
 |---------------|------|-----------|-----------------|---------|---------------|
-| R$ 3.000 | R$ 245,68 | R$ 2.754,32 | R$ 37,88 | R$ 37,88 | **R$ 0,00** |
-| R$ 5.000 | R$ 501,54 | R$ 4.498,46 | R$ 349,38 | R$ 349,38 | **R$ 0,00** |
-| R$ 6.000 | R$ 669,27 | R$ 5.330,73 | R$ 569,95 | R$ 179,74 | **R$ 390,21** |
-| R$ 7.000 | R$ 841,28 | R$ 6.158,72 | R$ 797,65 | R$ 46,59 | **R$ 751,06** |
-| R$ 8.000 | R$ 975,27 | R$ 7.024,73 | R$ 1.035,80 | R$ 0,00 | **R$ 1.035,80** |
+| R$ 3.000 | R$ 248,60 | R$ 2.751,40 | R$ 24,19 | R$ 24,19 | **R$ 0,00** |
+| R$ 5.000 | R$ 501,51 | R$ 4.498,49 | R$ 336,67 | R$ 336,67 | **R$ 0,00** |
+| R$ 6.000 | R$ 641,51 | R$ 5.358,49 | R$ 564,85 | R$ 179,75 | **R$ 385,10** |
+| R$ 7.000 | R$ 781,51 | R$ 6.218,49 | R$ 801,35 | R$ 46,60 | **R$ 754,75** |
+| R$ 8.000 | R$ 921,51 | R$ 7.078,49 | R$ 1.037,85 | R$ 0,00 | **R$ 1.037,85** |
 
 > Cálculo aplicado automaticamente em todos os holerites, rescisões e 13º.
 

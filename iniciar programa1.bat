@@ -16,7 +16,7 @@ echo    \_ ^|                            ^|.
 echo       ^|    INICIANDO SERVIÇOS...   ^|.
 echo       ^|    BACKUP: ATIVO!           ^|.
 echo       ^|    VENV:   OK!              ^|.
-echo       ^|    VERSÃO: 2026.5          ^|.
+echo       ^|    VERSÃO: 2026.8          ^|.
 echo       ^|    (˵ •̀ ᴗ •̀ ˵ )          ^|.
 echo       ^|                            ^|.
 echo       ^|    ________________________^|____

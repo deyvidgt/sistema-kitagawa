@@ -75,6 +75,7 @@ def _ler_md(filename: str) -> str:
 GRUPOS = {
     "🚀 Início Rápido": [
         "🚀 Primeiros Passos",
+        "📚 Tutorial Completo",
         "🔑 Login e Usuários",
     ],
     "🕐 Ponto": [
@@ -208,6 +209,7 @@ TODAS_SECOES = [s for grupo in GRUPOS.values() for s in grupo]
 
 _SECAO_PARA_ARQUIVO = {
     "🚀 Primeiros Passos":          "Primeiros_Passos.md",
+    "📚 Tutorial Completo":         "Tutorial_Completo.md",
     "🔑 Login e Usuários":          "Login_e_Usuários.md",
     "✏️ Registrar Ponto":           "Registrar_Ponto.md",
     "📱 QR Ponto":                  "QR_Ponto.md",
@@ -337,6 +339,8 @@ SECOES: dict[str, str] = {
 
 SECAO_PARA_ABA = {
     # Abas diretas no menu
+    "🚀 Primeiros Passos":          "Início",
+    "📚 Tutorial Completo":         "Início",
     "✏️ Registrar Ponto":           "Registrar Ponto",
     "📱 QR Ponto":                  "Registrar Ponto",  # sub-aba
     "📄 Relatórios de Ponto":       "Relatórios de Ponto",

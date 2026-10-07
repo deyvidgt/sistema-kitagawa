@@ -97,8 +97,8 @@ def calcular_folha_funcionario(
     )
     base_inss = total_proventos - desconto_falta
     inss = calcular_inss(base_inss)
-    base_irrf = base_inss - inss
-    irrf_result = calcular_irrf(base_irrf, dependentes)
+    # Redutor da Lei 15.270/2025 usa o rendimento bruto — o INSS entra como dedução.
+    irrf_result = calcular_irrf(base_inss, dependentes, deducao_inss=inss)
     irrf = irrf_result["irrf"] if isinstance(irrf_result, dict) else irrf_result
     fgts = base_inss * FGTS_RATE
     desconto_vt = min(vt, salario_base * 0.06)   # teto legal 6% do salário

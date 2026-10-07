@@ -43,6 +43,7 @@ _TEMAS = {
         "--bg-secondary": "#1c2337",
         "--text-primary": "#e8edf8",
         "--accent":       "#4da6ff",
+        "--on-accent":    "#0e1117",
         "--accent2":      "#7ec8ff",
         "--border":       "#3a5080",
         "--card-bg":      "#1a2540",
@@ -67,6 +68,7 @@ _TEMAS = {
         "--bg-secondary": "#2d2d2d",
         "--text-primary": "#eeeeea",
         "--accent":       "#8dc63f",
+        "--on-accent":    "#1a1a1a",
         "--accent2":      "#a8d95a",
         "--border":       "#596e38",
         "--card-bg":      "#292929",
@@ -80,6 +82,7 @@ _TEMAS = {
         "--bg-secondary": "#eee8d5",
         "--text-primary": "#586e75",
         "--accent":       "#268bd2",
+        "--on-accent":    "#002b36",
         "--accent2":      "#2aa198",
         "--border":       "#d4c9a8",
         "--card-bg":      "#f5eedb",
@@ -91,6 +94,7 @@ _TEMAS = {
         "--bg-secondary": "#0f2040",
         "--text-primary": "#b8cfe8",
         "--accent":       "#00b4d8",
+        "--on-accent":    "#0a1628",
         "--accent2":      "#48cae4",
         "--border":       "#1a3560",
         "--card-bg":      "#0d1e38",
@@ -212,7 +216,7 @@ div[data-testid="stExpander"],
     border-radius: 4px;
     padding: 6px 10px !important;
 }}
-.stDataFrame thead tr th {{ background-color: var(--accent) !important; color: white !important; }}
+.stDataFrame thead tr th {{ background-color: var(--accent) !important; color: var(--on-accent, #ffffff) !important; }}
 .stDataFrame tbody tr:nth-child(even) {{ background-color: var(--table-alt) !important; }}
 input, textarea, select, .stSelectbox select {{
     background-color: var(--bg-secondary) !important;
@@ -220,45 +224,39 @@ input, textarea, select, .stSelectbox select {{
     border: 1px solid var(--border) !important;
     border-radius: 4px;
 }}
-.stButton > button[kind="primary"] {{ background-color: var(--accent) !important; color: white !important; border: none !important; }}
 hr {{ border-color: var(--border) !important; }}
 .nav-link {{ color: var(--text-primary) !important; }}
-.nav-link.active {{ background-color: var(--accent) !important; color: white !important; }}
+.nav-link.active {{ background-color: var(--accent) !important; color: var(--on-accent, #ffffff) !important; }}
 
 /* ── Botões — contraste garantido em todos os temas ─────────────────────────
-   Sem esse bloco, botões secundários ficam invisíveis em fundos escuros
-   porque Streamlit usa rgba(38,39,48) como fundo mas sem cor de texto explícita. */
-.stButton > button {{
+   Cobre botão comum, download, envio de formulário e popover. Usa descendente
+   (não ">") porque botões com help= ganham um wrapper de tooltip no meio.
+   kind^="primary" pega "primary" e "primaryFormSubmit". */
+:is([data-testid="stButton"], [data-testid="stDownloadButton"],
+    [data-testid="stFormSubmitButton"], [data-testid="stPopover"]) button {{
     color: var(--text-primary) !important;
     border: 1px solid var(--border) !important;
 }}
-.stButton > button p,
-.stButton > button span,
-.stButton > button div[data-testid] {{
-    color: var(--text-primary) !important;
+:is([data-testid="stButton"], [data-testid="stDownloadButton"],
+    [data-testid="stFormSubmitButton"], [data-testid="stPopover"]) button :is(p, span, div) {{
+    color: inherit !important;
 }}
 /* Botão secundário (padrão) */
-.stButton > button:not([kind="primary"]) {{
+:is([data-testid="stButton"], [data-testid="stDownloadButton"],
+    [data-testid="stFormSubmitButton"], [data-testid="stPopover"]) button:not([kind^="primary"]) {{
     background-color: var(--btn-bg, var(--bg-secondary)) !important;
 }}
-.stButton > button:not([kind="primary"]):hover {{
+:is([data-testid="stButton"], [data-testid="stDownloadButton"],
+    [data-testid="stFormSubmitButton"], [data-testid="stPopover"]) button:not([kind^="primary"]):hover {{
     background-color: var(--btn-hover, var(--card-bg)) !important;
     border-color: var(--accent) !important;
 }}
 /* Botão primário */
-.stButton > button[kind="primary"] {{
+:is([data-testid="stButton"], [data-testid="stDownloadButton"],
+    [data-testid="stFormSubmitButton"]) button[kind^="primary"] {{
     background-color: var(--accent) !important;
-    color: #ffffff !important;
+    color: var(--on-accent, #ffffff) !important;
     border: none !important;
-}}
-.stButton > button[kind="primary"] p,
-.stButton > button[kind="primary"] span {{
-    color: #ffffff !important;
-}}
-/* Popover trigger button */
-.stPopover .stButton > button {{
-    background-color: var(--btn-bg, var(--bg-secondary)) !important;
-    color: var(--text-primary) !important;
 }}
 
 /* ── Texto: garante legibilidade em temas escuros ─────────────────────────────
@@ -328,13 +326,13 @@ details > summary span {{
 }}
 [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
     background: var(--accent) !important;
-    color: #ffffff !important;
+    color: var(--on-accent, #ffffff) !important;
     border-color: var(--accent) !important;
     border-bottom-color: var(--accent) !important;
 }}
 [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p,
 [data-testid="stTabs"] button[role="tab"][aria-selected="true"] span {{
-    color: #ffffff !important;
+    color: var(--on-accent, #ffffff) !important;
 }}
 /* ── Sub-abas (dentro de tabpanel — underline sutil) ─────────────────────── */
 [role="tabpanel"] [data-testid="stTabs"] button[role="tab"] {{

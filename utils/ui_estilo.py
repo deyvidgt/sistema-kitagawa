@@ -187,8 +187,8 @@ _KIT_COMPONENTS = """
         max-width: 100vw;
     }
     /* Botões com altura mínima para toque */
-    .stButton > button,
-    .stDownloadButton > button { min-height: 44px !important; }
+    .stButton button,
+    .stDownloadButton button { min-height: 44px !important; }
     /* Métricas empilhadas */
     [data-testid="metric-container"] { padding: 6px 8px !important; }
     /* Expanders com gap menor */

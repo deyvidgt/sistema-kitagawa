@@ -17,12 +17,12 @@ Tabela INSS 2026 (tabelas_legais.json):
   Até  R$ 8.475,55  → 14%
   Teto de contribuição: R$ 8.475,55 (INSS máximo progressivo: R$988,09)
 
-Tabela IRRF 2026 (Lei 9.250/95 — faixas inalteradas):
-  Até  R$ 2.259,20   →  isento
-  Até  R$ 2.826,65   →  7,5%  – R$ 169,44
-  Até  R$ 3.751,05   → 15%    – R$ 381,44
-  Até  R$ 4.664,68   → 22,5%  – R$ 662,77
-  Acima              → 27,5%  – R$ 896,00
+Tabela IRRF 2026 (Lei 15.191/2025, mantida pela Lei 15.270/2025):
+  Até  R$ 2.428,80   →  isento
+  Até  R$ 2.826,65   →  7,5%  – R$ 182,16
+  Até  R$ 3.751,05   → 15%    – R$ 394,16
+  Até  R$ 4.664,68   → 22,5%  – R$ 675,49
+  Acima              → 27,5%  – R$ 908,73
   Dedução por dependente: R$ 189,59
 """
 
@@ -235,41 +235,41 @@ class TestINSS2026:
 class TestIRRF2026:
 
     def test_isento_abaixo_teto(self):
-        # Qualquer base ≤ R$2.259,20 → IRRF = 0
+        # Qualquer base ≤ R$2.428,80 → IRRF = 0
         assert calcular_irrf_ref(2_000.00) == 0.0
-        assert calcular_irrf_ref(2_259.20) == 0.0
+        assert calcular_irrf_ref(2_428.80) == 0.0
 
     def test_isento_com_dependente(self):
         # Base R$2.400,00 − R$189,59 = R$2.210,41 → isento
         assert calcular_irrf_ref(2_400.00, dependentes=1) == 0.0
 
     def test_faixa_7_5_porcento(self):
-        # Base R$2.500,00: 2.500 × 7,5% − 169,44 = 187,50 − 169,44 = R$18,06
+        # Base R$2.500,00: 2.500 × 7,5% − 182,16 = 187,50 − 182,16 = R$5,34
         resultado = calcular_irrf_ref(2_500.00)
-        assert resultado == pytest.approx(18.06, abs=0.02)
+        assert resultado == pytest.approx(5.34, abs=0.02)
 
     def test_faixa_15_porcento(self):
-        # Base R$3.000,00: 3.000 × 15% − 381,44 = 450 − 381,44 = R$68,56
+        # Base R$3.000,00: 3.000 × 15% − 394,16 = 450 − 394,16 = R$55,84
         resultado = calcular_irrf_ref(3_000.00)
-        assert resultado == pytest.approx(68.56, abs=0.02)
+        assert resultado == pytest.approx(55.84, abs=0.02)
 
     def test_faixa_22_5_porcento(self):
-        # Base R$4.000,00: 4.000 × 22,5% − 662,77 = 900 − 662,77 = R$237,23
+        # Base R$4.000,00: 4.000 × 22,5% − 675,49 = 900 − 675,49 = R$224,51
         resultado = calcular_irrf_ref(4_000.00)
-        assert resultado == pytest.approx(237.23, abs=0.02)
+        assert resultado == pytest.approx(224.51, abs=0.02)
 
     def test_faixa_27_5_porcento(self):
-        # Base R$6.000,00: 6.000 × 27,5% − 896,00 = 1.650 − 896 = R$754,00
+        # Base R$6.000,00: 6.000 × 27,5% − 908,73 = 1.650 − 908,73 = R$741,27
         resultado = calcular_irrf_ref(6_000.00)
-        assert resultado == pytest.approx(754.00, abs=0.02)
+        assert resultado == pytest.approx(741.27, abs=0.02)
 
     def test_dois_dependentes(self):
         # Base R$4.000,00, 2 dependentes
         # Base ajustada: 4.000 − 2 × 189,59 = 3.620,82
         # 3.620,82 ≤ 3.751,05 → faixa 15% (não 22,5% — teto 15% é 3.751,05)
-        # IRRF: 3.620,82 × 15% − 381,44 = 543,12 − 381,44 = R$161,68
+        # IRRF: 3.620,82 × 15% − 394,16 = 543,12 − 394,16 = R$148,96
         resultado = calcular_irrf_ref(4_000.00, dependentes=2)
-        assert resultado == pytest.approx(161.68, abs=0.05)
+        assert resultado == pytest.approx(148.96, abs=0.05)
 
     def test_muitos_dependentes_zera_base(self):
         # Dependentes suficientes para zerar a base → IRRF = 0
@@ -281,9 +281,9 @@ class TestIRRF2026:
         assert calcular_irrf_ref(0.0) == 0.0
 
     def test_salario_muito_alto(self):
-        # Alíquota máxima sempre 27,5% − R$896
+        # Alíquota máxima sempre 27,5% − R$908,73
         base = 50_000.00
-        esperado = round(base * 0.275 - 896.0, 2)
+        esperado = round(base * 0.275 - 908.73, 2)
         assert calcular_irrf_ref(base) == pytest.approx(esperado, abs=0.01)
 
 
@@ -300,7 +300,7 @@ class TestLiquido:
         inss_esperado = round(_SALARIO_MINIMO * 0.075, 2)
         assert r["bruto"]   == _SALARIO_MINIMO
         assert r["inss"]    == pytest.approx(inss_esperado, abs=0.01)  # ✅ FIX: era 113,85 (2025)
-        assert r["irrf"]    == 0.0  # Base < R$2.259,20 → isento
+        assert r["irrf"]    == 0.0  # Base < R$2.428,80 → isento
         assert r["liquido"] == pytest.approx(_SALARIO_MINIMO - inss_esperado, abs=0.01)
 
     def test_salario_medio_com_irrf(self):

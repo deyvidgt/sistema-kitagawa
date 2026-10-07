@@ -1439,62 +1439,35 @@ def main():
         # CSS: navegação compacta no sidebar
         st.markdown(
             """<style>
-            /* ── Itens de navegação ─────────────────────────────────── */
-            section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"] {
+            /* ── Itens de navegação — só botões do menu (keys _nav_* / _cat_*) ── */
+            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button {
+                height: auto !important;
+                justify-content: flex-start !important; text-align: left !important;
+                padding: 3px 8px 3px 18px !important;
+                font-size: 13px !important; border-radius: 6px !important;
+                min-height: 0 !important;
+            }
+            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"] {
                 background: transparent !important; border: none !important;
-                box-shadow: none !important; color: inherit !important;
-                text-align: left !important;
-                padding: 3px 8px 3px 18px !important;
-                font-size: 13px !important; border-radius: 6px !important;
-                min-height: 0 !important;
+                box-shadow: none !important; color: var(--text-primary, inherit) !important;
             }
-            section[data-testid="stSidebar"] button[data-testid="baseButton-secondary"]:hover {
-                background: rgba(0,0,0,0.07) !important; border: none !important;
+            /* cinza translúcido: escurece fundo claro e clareia fundo escuro */
+            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"]:hover {
+                background: rgba(128,128,128,0.18) !important; border: none !important;
             }
-            section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] {
-                text-align: left !important;
-                padding: 3px 8px 3px 18px !important;
-                font-size: 13px !important; border-radius: 6px !important;
-                min-height: 0 !important;
-            }
-            /* ── Marcador zero-height antes do botão de categoria ───── */
-            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr) {
-                height: 0 !important; overflow: hidden !important;
-                padding: 0 !important; margin: 0 !important;
-            }
-            /* ── Botão de categoria (logo após o marcador) ──────────── */
-            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
-              ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"] {
-                background: rgba(0,0,0,0.06) !important;
-                padding: 5px 28px 5px 10px !important;
+            /* ── Botão de categoria (cabeçalho do acordeão) ──────────── */
+            section[data-testid="stSidebar"] [class*="st-key-_cat_"] button {
+                height: auto !important;
+                background: rgba(128,128,128,0.16) !important; border: none !important;
+                justify-content: flex-start !important;
+                padding: 5px 10px !important; min-height: 0 !important;
                 font-size: 10.5px !important; font-weight: 700 !important;
                 text-transform: uppercase !important; letter-spacing: 0.6px !important;
-                color: rgba(60,60,60,0.9) !important;
+                color: var(--text-primary, inherit) !important;
                 border-radius: 5px !important; margin-top: 6px !important;
-                position: relative !important;
             }
-            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
-              ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]:hover {
-                background: rgba(0,0,0,0.11) !important;
-            }
-            /* ── Seta colorida do acordeão (fechada por padrão) ──────── */
-            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr)
-              ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]::after {
-                content: "▾";
-                position: absolute;
-                right: 10px;
-                top: 50%;
-                transform: translateY(-50%);
-                color: #1d74e7;
-                font-size: 13px;
-                font-weight: 900;
-                line-height: 1;
-                transition: transform .18s ease;
-            }
-            /* ── Categoria aberta: gira a seta para cima ─────────────── */
-            section[data-testid="stSidebar"] [data-testid="stMarkdown"]:has(.cat-hdr.is-open)
-              ~ [data-testid="stButton"] button[data-testid="baseButton-secondary"]::after {
-                transform: translateY(-50%) rotate(180deg);
+            section[data-testid="stSidebar"] [class*="st-key-_cat_"] button:hover {
+                background: rgba(128,128,128,0.26) !important;
             }
             </style>""",
             unsafe_allow_html=True,
@@ -1631,12 +1604,6 @@ def main():
                 )
                 _is_open = st.session_state["_cats_open"].get(_cat_nome, _is_active_cat)
 
-                # Marcador zero-height → CSS estiliza o botão seguinte como header
-                # (classe "is-open" alimenta a rotação da seta colorida no CSS acima)
-                st.markdown(
-                    f'<span class="cat-hdr{" is-open" if _is_open else ""}"></span>',
-                    unsafe_allow_html=True,
-                )
                 _seta_txt = "▴" if _is_open else "▾"
                 if st.button(
                     f"{_cat_emoji} {_cat_nome}   :blue[{_seta_txt}]",

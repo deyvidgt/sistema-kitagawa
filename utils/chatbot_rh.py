@@ -923,8 +923,7 @@ def _executar_ferramenta(tool_name: str, tool_input: dict, nome_ctx: str, nivel:
                     ).fetchone()
                     sal = float(row_sal[0] if row_sal else 0)
                     inss = _calcular_inss(sal)
-                    base_ir = sal - inss
-                    _irrf_r = _calcular_irrf(base_ir)
+                    _irrf_r = _calcular_irrf(sal, deducao_inss=inss)
                     irrf = _irrf_r["irrf"] if isinstance(_irrf_r, dict) else float(_irrf_r)
                     resultado.update({
                         "bruto":    round(sal, 2),

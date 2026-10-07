@@ -38,10 +38,12 @@ Regras de comportamento para este projeto. Leia antes de qualquer implementaçã
 **Defina critérios de sucesso. Execute até verificar.**
 
 Para tarefas de múltiplos passos, declare um plano breve:
-```
+
+```text
 1. [Passo] → verificar: [checagem]
 2. [Passo] → verificar: [checagem]
 ```
+
 Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 
 ---
@@ -49,7 +51,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 ## Stack técnica
 
 | Item | Valor |
-|------|-------|
+| ------ | ------- |
 | Framework UI | Streamlit **1.40.0** |
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
@@ -99,6 +101,7 @@ except ImportError:
 ## Regras do Streamlit 1.40.0
 
 APIs que **NÃO existem** nesta versão — não use:
+
 - `st.button(width=...)` / `st.download_button(width=...)` — use `use_container_width=True`
 - `st.dataframe(width='stretch')` — use `use_container_width=True`
 - `st.html(unsafe_allow_javascript=True)` — use `st.components.v1.html(html, height=0)` (JS deve usar `window.parent.location` em vez de `window.location`)
@@ -119,6 +122,7 @@ APIs que **NÃO existem** nesta versão — não use:
 ### Facade pattern (lazy import)
 
 Módulos grandes com UI pesada são divididos em:
+
 - `modulo.py` — constantes, lógica de DB, funções públicas puras + stub facade
 - `modulo_ui.py` — toda a camada Streamlit (widgets, seções, `aba_*`)
 
@@ -135,7 +139,7 @@ def aba_exemplo() -> None:
 **Módulos já divididos (não redivida):**
 
 | Original | UI extraída |
-|----------|-------------|
+| ---------- | ------------- |
 | `uploads_manager.py` | `ficha_funcionario.py` |
 | `cursos_nr.py` | `cursos_nr_ui.py` |
 | `ocorrencias.py` | `ocorrencias_ui.py` |
@@ -153,6 +157,7 @@ def aba_exemplo() -> None:
 | `abas/escala.py` | `abas/escala_exportar.py` (seções mural + edição via Excel) |
 
 **Módulos que NÃO devem ser divididos:**
+
 - `app.py` — já usa `_lazy()` pattern internamente
 - `utils/migrations.py` — monolítico por design
 
@@ -209,7 +214,7 @@ Tipos: `acidente_trabalho | quase_acidente | comportamental | desempenho | falta
 
 ## Estrutura de arquivos relevante
 
-```
+```text
 programa/
 ├── app.py                      # Entrada principal; _lazy() + _ROTAS (66+ abas)
 ├── config.py                   # MIGRATION_VERSION, SCHEMA_VERSION, constantes
@@ -317,7 +322,7 @@ programa/
 ## Modos de execução
 
 | Modo | Como iniciar | Bind | Caso de uso |
-|------|-------------|------|-------------|
+| ------ | ------------- | ------ | ------------- |
 | Desktop | `KITAGAWA.exe` | 127.0.0.1 | 1 PC, janela nativa pywebview |
 | Servidor | `KITAGAWA.exe --servidor` | 0.0.0.0 | Múltiplos PCs via navegador |
 | Servidor + boot | `KITAGAWA.exe --servidor --startup` | 0.0.0.0 | Auto-inicia com Windows |

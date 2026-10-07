@@ -71,6 +71,22 @@ def _buscar_dados_funcionario(nome: str) -> dict:
     return {"salario_base": 0.0, "admissao": None}
 
 
+def _ferias_gozadas(nome: str) -> tuple[int, int]:
+    """Retorna (períodos de 30 dias gozados, total de dias) a partir da tabela ferias."""
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT COALESCE(SUM(julianday(data_fim) - julianday(data_inicio) + 1), 0)"
+                " FROM ferias WHERE nome_funcionario = ?",
+                (nome,),
+            ).fetchone()
+        dias = int(float(row[0] or 0)) if row else 0
+        return dias // 30, dias
+    except Exception as e:
+        logger.warning("rescisao._ferias_gozadas: %s", e)
+        return 0, 0
+
+
 def _saldo_banco_horas(nome: str) -> float:
     """Retorna saldo de banco de horas em horas."""
     try:
@@ -194,11 +210,13 @@ def aba_rescisao() -> None:
         salario_val = dados["salario_base"]
         admissao_val = dados["admissao"] or date.today()
         saldo_bh     = _saldo_banco_horas(func_sel)
+        per_gozados, dias_gozados = _ferias_gozadas(func_sel)
     else:
         func_sel     = col_func.text_input("👤 Nome do Funcionário", key="rescisao_func_manual")
         salario_val  = 0.0
         admissao_val = date.today()
         saldo_bh     = 0.0
+        per_gozados, dias_gozados = 0, 0
 
     # ── Formulário principal ──────────────────────────────────────────────────
     with st.form("form_rescisao"):
@@ -225,7 +243,7 @@ def aba_rescisao() -> None:
         )
         tipo_key = {v: k for k, v in _TIPOS_DEMISSAO.items()}[tipo_label]
 
-        r2c1, r2c2 = st.columns(2)
+        r2c1, r2c2, r2c3 = st.columns(3)
         saldo_bh_input = r2c1.number_input(
             "⏱️ Saldo Banco de Horas (h)",
             value=float(saldo_bh),
@@ -239,6 +257,16 @@ def aba_rescisao() -> None:
             help="Saldo total do FGTS do trabalhador (para cálculo da multa). "
                  "Se não souber, deixe 0 — a multa não será calculada.",
             key="rescisao_fgts",
+        )
+        periodos_gozados = r2c3.number_input(
+            "🏖️ Períodos de férias já gozados",
+            min_value=0, value=int(per_gozados), step=1,
+            help=(
+                f"Sugestão a partir das férias registradas no sistema ({dias_gozados} dias). "
+                "Os períodos completos não gozados entram como férias vencidas; "
+                "os que passaram do prazo concessivo são pagos em dobro (CLT art. 137)."
+            ),
+            key="rescisao_per_gozados",
         )
 
         calcular = st.form_submit_button("🧮 Calcular Rescisão", type="primary", use_container_width=True)
@@ -258,6 +286,7 @@ def aba_rescisao() -> None:
                 tipo_demissao=tipo_key,
                 saldo_banco_horas=saldo_bh_input,
                 fgts_acumulado=fgts_acumulado,
+                periodos_gozados=int(periodos_gozados),
             )
             st.session_state["rescisao_resultado"] = resultado
         except ValueError as ve:
