@@ -146,6 +146,11 @@ def aba_exemplo() -> None:
 | `cracha.py` | `cracha_ui.py` |
 | `qrponto.py` | `qrponto_ui.py` |
 | `pcmso.py` | `pcmso_ui.py` |
+| `importar.py` | `importar_ui.py` |
+| `abas/dashboard_graficos.py` | `abas/dashboard_graficos_avancado.py` (re-export lazy via `__getattr__`) |
+| `exportacao_excel.py` | `exportacao_excel_abas.py` (re-export lazy via `__getattr__`) |
+| `launcher.py` | `launcher_janela.py` (HTML/JS; não pode importar `launcher`, que roda como `__main__`) |
+| `abas/escala.py` | `abas/escala_exportar.py` (seções mural + edição via Excel) |
 
 **Módulos que NÃO devem ser divididos:**
 - `app.py` — já usa `_lazy()` pattern internamente
