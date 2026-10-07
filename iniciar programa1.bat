@@ -4,6 +4,13 @@ title SISTEMA KITAGAWA - INICIALIZADOR PROFISSIONAL
 setlocal enabledelayedexpansion
 set VENV_PATH=venv
 
+:: Versao: fonte unica no arquivo VERSION (largura fixa para alinhar a moldura)
+set "VERSAO="
+if exist "%~dp0VERSION" set /p VERSAO=<"%~dp0VERSION"
+if "!VERSAO!"=="" set "VERSAO=2026.10"
+set "VERSAO_PAD=!VERSAO!                "
+set "VERSAO_PAD=!VERSAO_PAD:~0,16!"
+
 :: ======================================================
 :: CAMADA 1: VERIFICAÇÃO DE AMBIENTE (PYTHON 3.12)
 :: ======================================================
@@ -16,7 +23,7 @@ echo    \_ ^|                            ^|.
 echo       ^|    INICIANDO SERVIÇOS...   ^|.
 echo       ^|    BACKUP: ATIVO!           ^|.
 echo       ^|    VENV:   OK!              ^|.
-echo       ^|    VERSÃO: 2026.8          ^|.
+echo       ^|    VERSÃO: !VERSAO_PAD!^|.
 echo       ^|    (˵ •̀ ᴗ •̀ ˵ )          ^|.
 echo       ^|                            ^|.
 echo       ^|    ________________________^|____
