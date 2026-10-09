@@ -38,6 +38,11 @@ def preparar(postgres: bool = False):
     for info in pkgutil.iter_modules(pacote.__path__):
         if not info.ispkg:
             sys.modules[info.name] = importlib.import_module(f"modulos.insumos.{info.name}")
+    import modulos.insumos.paginas as paginas
+
+    sys.modules["paginas"] = paginas
+    for info in pkgutil.iter_modules(paginas.__path__):
+        sys.modules[f"paginas.{info.name}"] = importlib.import_module(f"modulos.insumos.paginas.{info.name}")
     import conexao
 
     if postgres:

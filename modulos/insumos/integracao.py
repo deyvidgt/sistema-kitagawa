@@ -101,7 +101,19 @@ def aba_insumos():
         dados_popup = popup_avisos.coletar()
         if popup_avisos.tem_algo(dados_popup):
             popup_avisos.marcar_visto(usuario["id"])
-            popup_avisos.mostrar(dados_popup)
+            st.session_state["_ins_popup_aberto"] = True
+    # Quadro na própria página, não st.dialog: no Streamlit 1.40 a janela aberta sozinha ao carregar perdia o
+    # fragment ("Could not find fragment with id") e os botões dela davam erro. O quadro fica aberto até
+    # "Fechar" ou "Ver todos os avisos" (os botões são tratados aqui, antes de o quadro ser desenhado).
+    if st.session_state.get("_ins_popup_aberto"):
+        if st.session_state.get("popup_fechar") or st.session_state.get("popup_ver"):
+            st.session_state["_ins_popup_aberto"] = False
+            if st.session_state.get("popup_ver"):
+                st.session_state["_ir_para_avisos"] = True
+        else:
+            with st.container(border=True):
+                st.markdown("### 🔔 Avisos importantes")
+                popup_avisos.mostrar.__wrapped__(popup_avisos.coletar())
 
     n_avisos = resumo["total"] + resumo["aplicacao"] + resumo["validade"]
     paginas = {

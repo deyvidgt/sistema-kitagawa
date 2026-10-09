@@ -1269,14 +1269,15 @@ def main():
                     if _q in _norm(_w):
                         _score = max(_score, 50)
                         break
-            if _score > 0:
+            if _score > 0 and pode_acessar_aba(_aba):
                 _res_abas.append((_score, _aba))
         _res_abas.sort(reverse=True)
 
         # Pontua funcionários
         _res_funcs = []
         try:
-            _df_s = get_funcionarios_cached("ativo")
+            # Perfis sem a aba Funcionários (ex.: mecânico) não veem dados dos funcionários na busca
+            _df_s = get_funcionarios_cached("ativo") if pode_acessar_aba("Funcionários") else pd.DataFrame()
             if not _df_s.empty:
                 for _, _fr in _df_s.iterrows():
                     _nn = _norm(str(_fr.get("nome", "")))
@@ -1831,6 +1832,13 @@ def main():
     # Tratamento especial: busca global deve preencher o campo antes de renderizar
     if escolha == "Funcionários" and "func_selecionado_busca" in st.session_state:
         st.session_state["busca_funcionario"] = st.session_state.pop("func_selecionado_busca")
+
+    # Atalhos, busca e links internos navegam por _navegar_para_aba: confere o perfil aqui também,
+    # não só no menu (que já esconde as abas sem acesso).
+    if escolha != "Início" and escolha in _ROTAS and not pode_acessar_aba(escolha):
+        st.warning(f"🔒 Seu perfil não tem acesso a '{escolha}'.")
+        escolha = "Início"
+        st.session_state["_menu_escolha"] = escolha
 
     fn = _ROTAS.get(escolha)
     if fn:

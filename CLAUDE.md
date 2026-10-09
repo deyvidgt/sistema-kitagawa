@@ -56,7 +56,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 4963 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Testes | pytest — baseline **0 falhas / 4964 passando** (13 skipped, 4 xfailed pré-existentes) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
 | Versão migrations | `4.11` — definida em `config.py` como `MIGRATION_VERSION` |
 
@@ -99,7 +99,7 @@ Os antigos apps separados viraram abas do RH (categoria **Estoque**), **cada um 
 - Entrada: `integracao.py` de cada pacote (`aba_estoque_pecas()` / `aba_insumos()`). Login é o do RH; o usuário do RH é ligado ao usuário de mesmo login no banco do módulo (criado na 1ª entrada). Perfil vem do RBAC: `admin`/`gestor` → admin do módulo; perfis RH `almoxarifado`, `mecanico`, `insumos`.
 - Imports internos são **relativos** (`from . import db`) — os nomes `utils`, `auth`, `db`, `importar` colidiriam com os do RH.
 - Navegação interna por `st.session_state` (`_mec_pagina` / `_ins_pagina`), sem `st.navigation`. O tema é o do RH (o `aplicar_aparencia` da mecânica mudava o tema do servidor inteiro — não chamar).
-- Testes: `tests/test_modulos_estoque.py` (no RH, bancos temporários); suítes próprias rodam **separadas**: `pytest modulos/mecanica/tests` e `python modulos/insumos/testes/testar_banco.py`. `pytest.ini` exclui `modulos` da coleta recursiva do RH.
+- Testes: `tests/test_modulos_estoque.py` (no RH, bancos temporários); suítes próprias rodam **separadas**: `pytest modulos/mecanica/tests`, `python modulos/insumos/testes/testar_banco.py` e `testar_telas.py` (abre todas as janelas, edita/exclui). `pytest.ini` exclui `modulos` da coleta recursiva do RH.
 - Apps originais (com `.git` e histórico) arquivados em `../_apps_antigos/`.
 
 ## Regras de imports
@@ -127,7 +127,7 @@ APIs que **NÃO existem** nesta versão — não use:
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- Baseline: **0 falhas / 4963 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
+- Baseline: **0 falhas / 4964 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
 - `_resolve_src()` nos testes busca em `utils/` e `abas/` além da raiz.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat. Monkeypatch: `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca via string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
 

@@ -179,6 +179,27 @@ def test_insumos_todas_as_telas_abrem(bancos_temporarios, tela):
     assert at.session_state["usuario"]["perfil"] == "admin"
 
 
+def test_insumos_avisos_importantes_em_quadro_na_pagina(bancos_temporarios):
+    """Os avisos ao entrar ficam num quadro da página (não st.dialog: no 1.40 a janela aberta sozinha perdia
+    o fragment e os botões dela davam "Could not find fragment with id")."""
+    _popular_insumos()
+    at = _app(SCRIPT_INSUMOS, "gestor.teste", "gestor").run()
+    _sem_erros(at)
+    assert any("Avisos importantes" in m.value for m in at.markdown)
+    [b for b in at.button if b.label == "Ver todos os avisos"][0].click().run()
+    _sem_erros(at)
+    assert at.session_state["_ins_pagina"] == "avisos"
+    assert not any("Avisos importantes" in m.value for m in at.markdown)  # uma vez por dia
+
+    at = _app(SCRIPT_INSUMOS, "outro.gestor", "gestor").run()
+    [b for b in at.button if b.label == "Fechar"][0].click().run()
+    _sem_erros(at)
+    assert not any("Avisos importantes" in m.value for m in at.markdown)
+    at.button(key="abrir_popup").click().run()  # 🔔 Ver alertas importantes reabre o quadro
+    _sem_erros(at)
+    assert any("Avisos importantes" in m.value for m in at.markdown)
+
+
 def test_insumos_perfil_insumos_e_operador_sem_telas_de_admin(bancos_temporarios):
     at = _app(SCRIPT_INSUMOS, "op.teste", "insumos", {"_ins_pagina": "auditoria"}).run()
     _sem_erros(at)

@@ -150,6 +150,20 @@ def test_tela_pedidos_abre_e_cria(banco):
     assert at.session_state["ped_aberto"] == banco.obter_pedidos().iloc[0]["ID"]
 
 
+def test_criar_pedido_com_lista_ja_aberta_nao_da_erro(banco):
+    """Com pedidos na lista o filtro (ped_filtro) já foi desenhado quando o "Novo pedido" salva:
+    mudar o filtro ali levantava StreamlitAPIException depois de o pedido já ter sido gravado."""
+    _pedido_simples(banco, qtd_axe=3, qtd_par=0)
+    at = AppTest.from_string("import pedidos\npedidos.pagina_pedidos()\n", default_timeout=60).run()
+    criar = [b for b in at.button if "Criar pedido" in b.label]
+    assert criar
+    criar[0].click()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert len(banco.obter_pedidos()) == 2
+    assert at.session_state["ped_filtro"] == "pendentes"
+
+
 def test_tela_detalhe_enviar_e_receber(banco):
     novo = _pedido_simples(banco, qtd_axe=3, qtd_par=0)
     at = AppTest.from_string("import pedidos\npedidos.pagina_pedidos()\n", default_timeout=60)

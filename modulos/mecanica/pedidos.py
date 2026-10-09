@@ -88,6 +88,9 @@ def _lista_pedidos(todos):
         st.info("Nenhum pedido ainda. Crie em **➕ Novo pedido** ou pela tela **Reposição** (botão *Gerar pedidos de compra*).")
         return
     c1, c2 = st.columns([2, 1])
+    # O filtro só pode mudar antes de o rádio ser desenhado (o "Novo pedido" vem depois na página)
+    if st.session_state.pop("_ped_filtro_pendente", None):
+        st.session_state["ped_filtro"] = "pendentes"
     st.session_state.setdefault("ped_filtro", "pendentes")
     filtro = c1.radio("Mostrar", list(FILTROS), format_func=FILTROS.get, horizontal=True, key="ped_filtro")
     fornecedores = ["Todos"] + sorted(todos["Fornecedor"].unique().tolist())
@@ -468,7 +471,7 @@ def _novo_pedido():
         st.session_state["ped_novo_n"] = n + 1
         st.session_state["ped_aberto"] = novo["ID"]
         st.session_state.pop("ped_tabela", None)
-        st.session_state["ped_filtro"] = "pendentes"
+        st.session_state["_ped_filtro_pendente"] = True  # aplicado na próxima execução, antes do rádio
         avisar("success", f"Pedido {db.numero_pedido(novo['Numero'])} criado. Abra-o na aba Pedidos para enviar ao fornecedor.")
         st.rerun()
 
