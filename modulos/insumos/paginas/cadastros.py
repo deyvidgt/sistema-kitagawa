@@ -1,0 +1,411 @@
+import difflib
+
+import pandas as pd
+import streamlit as st
+
+from .. import auth
+from .. import db
+from .. import ui
+from ..utils import CLASSES, CLASSES_TOXICOLOGICAS, DOSE_UNIDADES, EMBALAGENS, UNIDADES, chave
+
+NOMES = {"produtos": "produto", "locais": "local", "fazendas": "fazenda", "funcionarios": "funcionário"}
+COLUNA_MOV = {"produtos": "produto_id", "locais": "local_id", "fazendas": "fazenda_id",
+              "funcionarios": "funcionario_id"}
+
+
+def pagina():
+    st.title("🗂️ Cadastros")
+    ui.mensagem_pendente()
+    # Usuários ficam no sistema RH (Usuários & Permissões).
+    nomes_abas = ["🧪 Produtos", "🏠 Locais de estoque", "🌾 Fazendas", "👷 Funcionários", "🔗 Mesclar duplicados"]
+    abas = st.tabs(nomes_abas)
+    with abas[0]:
+        produtos()
+    with abas[1]:
+        simples("locais", "Locais onde o produto fica guardado (depósitos, barracões, salas).")
+    with abas[2]:
+        simples("fazendas", "Destinos das saídas de produto.")
+    with abas[3]:
+        simples("funcionarios", "Quem retira / transporta os produtos.")
+    with abas[4]:
+        mesclar()
+
+
+# ---------------------------------------------------------------- componentes comuns
+def _usos(tabela: str) -> pd.Series:
+    col = COLUNA_MOV[tabela]
+    extra = (" UNION ALL SELECT local_destino_id FROM movimentos WHERE local_destino_id IS NOT NULL"
+             if tabela == "locais" else "")
+    df = db.consulta(f"SELECT id, COUNT(*) AS n FROM (SELECT {col} AS id FROM movimentos WHERE {col} IS NOT NULL"
+                     f"{extra}) GROUP BY id")
+    return df.set_index("id")["n"]
+
+
+def _txt(v):
+    return "" if v is None or (isinstance(v, float) and pd.isna(v)) else str(v)
+
+
+@st.dialog("🗑️ Excluir")
+def dialogo_excluir(tabela: str, registro: dict):
+    nome = NOMES[tabela]
+    n = int(registro.get("n") or 0)
+    st.markdown(f"Excluir {nome} **{registro['nome']}**?")
+    if n:
+        st.error(f"Não é possível excluir: há **{n} movimentação(ões)** ligadas a este {nome}. "
+                 "Você pode **desativar** (some das listas, mas o histórico fica) ou usar *Mesclar duplicados*.")
+        c1, c2 = st.columns(2)
+        if registro.get("ativo", 1) and c1.button("🚫 Desativar", type="primary", use_container_width=True):
+            _desativar(tabela, registro)
+            ui.ok_e_recarregar(f"{registro['nome']} desativado.")
+        if c2.button("Cancelar", use_container_width=True):
+            st.rerun()
+        return
+    st.warning("Esta ação não pode ser desfeita.")
+    c1, c2 = st.columns(2)
+    if c1.button("Sim, excluir", type="primary", use_container_width=True):
+        try:
+            db.excluir_cadastro(tabela, int(registro["id"]))
+            ui.ok_e_recarregar(f"{registro['nome']} excluído.")
+        except ValueError as e:
+            st.error(str(e))
+    if c2.button("Cancelar", use_container_width=True):
+        st.rerun()
+
+
+def _desativar(tabela, r):
+    if tabela == "produtos":
+        dados = {k: (None if isinstance(v, float) and pd.isna(v) else v) for k, v in r.items()}
+        db.salvar_produto({**dados, "ativo": False}, int(r["id"]))
+    else:
+        db.salvar_simples(tabela, r["nome"], int(r["id"]), False, r.get("descricao"))
+
+
+# ---------------------------------------------------------------- produtos
+def _sel(label, opcoes, atual, **kw):
+    return st.selectbox(label, opcoes, index=opcoes.index(atual) if atual in opcoes else None, **kw)
+
+
+@st.dialog("🧪 Produto", width="large")
+def dialogo_produto(p: dict | None):
+    p = {k: (None if isinstance(v, float) and pd.isna(v) else v) for k, v in (p or {}).items()}
+    with st.form("form_produto"):
+        nome = st.text_input("Nome comercial *", _txt(p.get("nome")))
+        ab = st.tabs(["Identificação", "Agronômico / segurança", "Estoque e embalagem"])
+        with ab[0]:
+            c1, c2 = st.columns(2)
+            classe = _sel("Categoria", CLASSES, p.get("classe"), placeholder="Herbicida, Inseticida...")
+            principio = c1.text_input("Princípio ativo", _txt(p.get("principio_ativo")))
+            conc = c2.text_input("Concentração", _txt(p.get("concentracao")), placeholder="ex.: 480 g/L")
+            obs = st.text_area("Observação", _txt(p.get("observacao")), height=70)
+        with ab[1]:
+            tox = _sel("Classe toxicológica", CLASSES_TOXICOLOGICAS, p.get("classe_toxicologica"),
+                       placeholder="Classificação ANVISA")
+            c1, c2 = st.columns(2)
+            grupo = c1.text_input("Grupo químico", _txt(p.get("grupo_quimico")), placeholder="ex.: Neonicotinoide")
+            modo = c2.text_input("Modo de ação (grupo HRAC/IRAC/FRAC)", _txt(p.get("modo_acao")),
+                                 placeholder="ex.: IRAC 4A",
+                                 help="Use para rotacionar modos de ação e evitar resistência de pragas.")
+            c1, c2, c3, c4 = st.columns(4)
+            dose = c1.number_input("Dose recomendada", min_value=0.0, value=float(p.get("dose_ha") or 0),
+                                   format="%.3f", help="Por hectare")
+            dose_un = c2.selectbox("Unidade da dose", DOSE_UNIDADES,
+                                   index=DOSE_UNIDADES.index(p["dose_unidade"]) if p.get("dose_unidade") in DOSE_UNIDADES else 0)
+            carencia = c3.number_input("Carência (dias)", min_value=0, step=1, value=int(p.get("carencia_dias") or 0),
+                                       help="Intervalo de segurança entre a aplicação e a colheita.")
+            reentrada = c4.number_input("Reentrada (horas)", min_value=0, step=1,
+                                        value=int(p.get("reentrada_horas") or 0),
+                                        help="Tempo após a aplicação em que ninguém pode entrar na área sem EPI.")
+        with ab[2]:
+            c1, c2 = st.columns(2)
+            un = p.get("unidade") or "L"
+            unidade = c1.selectbox("Unidade de estoque", UNIDADES, index=UNIDADES.index(un) if un in UNIDADES else 0)
+            minimo = c2.number_input("Estoque mínimo", min_value=0.0, value=float(p.get("estoque_minimo") or 0),
+                                     help=f"Deixe 0 para usar o automático ({db.config('minimo_percentual')}% "
+                                          "do total que chegou)")
+            c1, c2 = st.columns(2)
+            emb = _sel("Embalagem", EMBALAGENS, p.get("embalagem"), placeholder="Bombona, Bag, Galão...")
+            conteudo = c2.number_input("Conteúdo de cada embalagem (na unidade de estoque)", min_value=0.0,
+                                       value=float(p.get("conteudo_embalagem") or 0),
+                                       help="ex.: bombona de 20 L → 20. Permite lançar entradas em embalagens.")
+            ativo = st.checkbox("Ativo", value=bool(p.get("ativo", True)))
+        if st.form_submit_button("💾 Salvar", type="primary", use_container_width=True):
+            try:
+                db.salvar_produto(dict(
+                    nome=nome, principio_ativo=principio.strip().upper() or None, classe=classe,
+                    concentracao=conc.strip() or None, unidade=unidade, estoque_minimo=minimo,
+                    observacao=obs.strip() or None, ativo=ativo, classe_toxicologica=tox,
+                    grupo_quimico=grupo.strip() or None, modo_acao=modo.strip().upper() or None,
+                    dose_ha=dose or None, dose_unidade=dose_un if dose else None,
+                    carencia_dias=carencia or None, reentrada_horas=reentrada or None,
+                    embalagem=emb, conteudo_embalagem=conteudo or None,
+                ), int(p["id"]) if p.get("id") else None)
+                ui.ok_e_recarregar(f"Produto {nome.strip().upper()} salvo.")
+            except ValueError as e:
+                st.error(str(e))
+
+
+def produtos():
+    df = db.produtos()
+    c1, c2, c3 = st.columns([3, 2, 1.5])
+    busca = c1.text_input("Buscar produto, princípio ativo ou modo de ação", key="cad_busca")
+    classe = c2.selectbox("Classe", ["Todas", "Sem classe"] + CLASSES, key="cad_classe")
+    inativos = c3.toggle("Mostrar inativos", key="cad_inat")
+    if busca:
+        b = busca.upper()
+        df = df[df["nome"].str.contains(b, regex=False)
+                | df["principio_ativo"].fillna("").str.upper().str.contains(b, regex=False)
+                | df["modo_acao"].fillna("").str.upper().str.contains(b, regex=False)
+                | df["grupo_quimico"].fillna("").str.upper().str.contains(b, regex=False)]
+    if classe == "Sem classe":
+        df = df[df["classe"].isna() | (df["classe"] == "")]
+    elif classe != "Todas":
+        df = df[df["classe"] == classe]
+    if not inativos:
+        df = df[df["ativo"] == 1]
+    df = df.reset_index(drop=True)
+    df["n"] = df["id"].map(_usos("produtos")).fillna(0).astype(int)
+    df["Ativo"] = df["ativo"].map({1: "✅", 0: "🚫"})
+    df["Dose"] = [f"{d:g} {u or ''}".strip() if pd.notna(d) and d else "" for d, u in zip(df["dose_ha"], df["dose_unidade"])]
+
+    sel = ui.tabela_selecionavel(
+        df, f"tab_prod_{busca}_{classe}_{inativos}",
+        ["nome", "principio_ativo", "classe", "classe_toxicologica", "modo_acao", "Dose", "carencia_dias",
+         "reentrada_horas", "unidade", "embalagem", "estoque_minimo", "Ativo", "n"],
+        {"nome": "Produto", "principio_ativo": "Princípio ativo", "classe": "Categoria", "concentracao": "Concentração",
+         "classe_toxicologica": "Classe toxicológica", "modo_acao": "Modo de ação",
+         "carencia_dias": st.column_config.NumberColumn("Carência (d)", format="%d"),
+         "reentrada_horas": st.column_config.NumberColumn("Reentrada (h)", format="%d"), "embalagem": "Embalagem",
+         "unidade": "Un.", "estoque_minimo": st.column_config.NumberColumn("Mínimo (cadastro)"),
+         "n": st.column_config.NumberColumn("Lançamentos", format="%d")},
+    )
+    st.caption(f"{len(df)} produto(s). Mínimo 0 = automático ({db.config('minimo_percentual')}% do que chegou).")
+    novo, editar, excluir = ui.barra_acoes("prod", None if sel is None else sel["nome"], "Novo produto")
+    if novo:
+        dialogo_produto(None)
+    elif editar and sel is not None:
+        dialogo_produto(sel.to_dict())
+    elif excluir and sel is not None:
+        dialogo_excluir("produtos", sel.to_dict())
+
+
+# ---------------------------------------------------------------- locais / fazendas / funcionários
+@st.dialog("✏️ Cadastro")
+def dialogo_simples(tabela: str, r: dict | None):
+    r = r or {}
+    st.markdown(f"**{'Editar' if r.get('id') else 'Novo(a)'} {NOMES[tabela]}**")
+    with st.form(f"form_{tabela}"):
+        nome = st.text_input("Nome *", _txt(r.get("nome")))
+        descricao = st.text_input("Descrição", _txt(r.get("descricao"))) if tabela == "locais" else None
+        ativo = st.checkbox("Ativo", value=bool(r.get("ativo", True)))
+        if st.form_submit_button("💾 Salvar", type="primary", use_container_width=True):
+            try:
+                db.salvar_simples(tabela, nome, int(r["id"]) if r.get("id") else None, ativo,
+                                  (descricao or "").strip() or None)
+                ui.ok_e_recarregar(f"{nome.strip().upper()} salvo.")
+            except ValueError as e:
+                st.error(str(e))
+
+
+def simples(tabela: str, ajuda: str):
+    st.caption(ajuda)
+    df = {"locais": db.locais, "fazendas": db.fazendas, "funcionarios": db.funcionarios}[tabela](False)
+    df = df.reset_index(drop=True)
+    df["n"] = df["id"].map(_usos(tabela)).fillna(0).astype(int)
+    df["Ativo"] = df["ativo"].map({1: "✅", 0: "🚫"})
+    colunas = ["nome"] + (["descricao"] if tabela == "locais" else []) + ["Ativo", "n"]
+    sel = ui.tabela_selecionavel(df, f"tab_{tabela}", colunas,
+                                 {"nome": "Nome", "descricao": "Descrição",
+                                  "n": st.column_config.NumberColumn("Lançamentos", format="%d")}, altura=400)
+    novo, editar, excluir = ui.barra_acoes(tabela, None if sel is None else sel["nome"],
+                                           f"Novo(a) {NOMES[tabela]}")
+    if novo:
+        dialogo_simples(tabela, None)
+    elif editar and sel is not None:
+        dialogo_simples(tabela, sel.to_dict())
+    elif excluir and sel is not None:
+        dialogo_excluir(tabela, sel.to_dict())
+
+
+# ---------------------------------------------------------------- usuários
+@st.dialog("👤 Usuário")
+def dialogo_usuario(u: dict | None):
+    u = u or {}
+    novo = not u.get("id")
+    with st.form("form_usuario"):
+        login = st.text_input("Usuário (para entrar) *", _txt(u.get("usuario")), disabled=not novo)
+        nome = st.text_input("Nome *", _txt(u.get("nome")))
+        perfis = list(auth.PERFIS)
+        perfil = st.selectbox("Perfil", perfis, format_func=auth.PERFIS.get,
+                              index=perfis.index(u.get("perfil", "operador")),
+                              help="Administrador: tudo, inclusive usuários e importação. Operador: lançamentos, "
+                                   "consultas e cadastros.")
+        ativo = st.checkbox("Ativo", value=bool(u.get("ativo", True)))
+        st.markdown("**Senha**" + ("" if novo else " — preencha só para redefinir"))
+        senha = st.text_input("Senha", type="password")
+        conf = st.text_input("Confirme a senha", type="password")
+        if st.form_submit_button("💾 Salvar", type="primary", use_container_width=True):
+            try:
+                if novo:
+                    auth.validar_senha(senha, conf)
+                    auth.criar(login, nome, senha, perfil)
+                else:
+                    if senha or conf:
+                        auth.validar_senha(senha, conf)  # antes de gravar: senha errada não salva nada pela metade
+                    auth.atualizar(int(u["id"]), nome, perfil, ativo)
+                    if senha:
+                        auth.trocar_senha(int(u["id"]), senha)
+                ui.ok_e_recarregar("Usuário salvo.")
+            except ValueError as e:
+                st.error(str(e))
+    auth.aviso_capslock()
+
+
+@st.dialog("🗑️ Excluir usuário")
+def dialogo_excluir_usuario(u: dict):
+    st.markdown(f"Excluir o usuário **{u['nome']}** ({u['usuario']})?")
+    st.caption("Os lançamentos feitos por ele continuam no histórico.")
+    c1, c2 = st.columns(2)
+    if c1.button("Sim, excluir", type="primary", use_container_width=True):
+        try:
+            auth.excluir(int(u["id"]))
+            ui.ok_e_recarregar("Usuário excluído.")
+        except ValueError as e:
+            st.error(str(e))
+    if c2.button("Cancelar", use_container_width=True):
+        st.rerun()
+
+
+def usuarios():
+    st.caption("Quem pode entrar no sistema. Só administradores veem esta aba.")
+    df = auth.listar().reset_index(drop=True)
+    df["Perfil"] = df["perfil"].map(auth.PERFIS)
+    df["Ativo"] = df["ativo"].map({1: "✅", 0: "🚫"})
+    agora = pd.Timestamp.now()
+    df["Bloqueado"] = [("🔒 até " + pd.Timestamp(b).strftime("%H:%M")) if b and pd.Timestamp(b) > agora else ""
+                       for b in df["bloqueado_ate"]]
+    sel = ui.tabela_selecionavel(df, "tab_usuarios",
+                                 ["usuario", "nome", "Perfil", "Ativo", "Bloqueado", "ultimo_acesso"],
+                                 {"usuario": "Usuário", "nome": "Nome", "ultimo_acesso": "Último acesso"}, altura=300)
+    novo, editar, excluir = ui.barra_acoes("usr", None if sel is None else sel["nome"], "Novo usuário")
+    if sel is not None and sel["Bloqueado"] and st.button("🔓 Desbloquear usuário"):
+        auth.desbloquear(int(sel["id"]))
+        ui.ok_e_recarregar("Usuário desbloqueado.")
+    if novo:
+        dialogo_usuario(None)
+    elif editar and sel is not None:
+        dialogo_usuario(sel.to_dict())
+    elif excluir and sel is not None:
+        dialogo_excluir_usuario(sel.to_dict())
+
+
+def mesclar():
+    st.caption("Junte nomes diferentes que são a mesma coisa (ex.: 'TE-AX' e 'TE AX', 'R.CUNHA' e 'RONALDO CUNHA'). "
+               "Todas as movimentações passam para o cadastro que fica, e o nome antigo vira apelido "
+               "(numa próxima importação ele é reconhecido).")
+    tabela = st.radio("O que mesclar", ["produtos", "fazendas", "funcionarios"], horizontal=True,
+                      format_func={"produtos": "Produtos", "fazendas": "Fazendas", "funcionarios": "Funcionários"}.get)
+    df = {"produtos": db.produtos, "fazendas": lambda: db.fazendas(False),
+          "funcionarios": lambda: db.funcionarios(False)}[tabela]()
+    col = {"produtos": "produto_id", "fazendas": "fazenda_id", "funcionarios": "funcionario_id"}[tabela]
+    usos = db.consulta(f"SELECT {col} AS id, COUNT(*) AS n FROM movimentos WHERE {col} IS NOT NULL GROUP BY 1")
+    df = df.merge(usos, on="id", how="left").fillna({"n": 0})
+    # o id no rótulo evita que dois cadastros com o mesmo nome virem a mesma opção
+    rotulo = {int(r["id"]): f"{r['nome']}  ({int(r['n'])} lanç.) · #{int(r['id'])}" for _, r in df.iterrows()}
+
+    def fmt(i):
+        # nunca devolver None: o Streamlit quebra (TypeError) se um valor guardado não está mais na lista
+        return rotulo.get(i, f"#{i}")
+
+    # marcados para mesclar (guardados por tabela); descarta os que não existem mais (ex.: já mesclados)
+    k_sel, k_manter, k_ver = f"m_sel_{tabela}", f"m_manter_{tabela}", f"m_ver_{tabela}"
+    sel = [i for i in st.session_state.get(k_sel, []) if i in rotulo]
+    st.session_state.setdefault(k_ver, 0)
+
+    def marcar(ids, manter=None):
+        st.session_state[k_sel] = list(ids)
+        st.session_state.pop(k_manter, None)
+        if manter is not None:
+            st.session_state[k_manter] = manter
+        st.session_state[k_ver] += 1  # recria a lista com as novas marcações
+        st.rerun()
+
+    with st.expander("💡 Sugestões de possíveis duplicados", expanded=not sel):
+        sugestoes = _sugestoes_cache(tuple(zip(df["id"].astype(int), df["nome"], df["n"])))
+        if not sugestoes:
+            st.caption("Nenhuma sugestão encontrada.")
+        else:
+            st.caption("Pares com nomes parecidos — confira antes de mesclar. Clique em um para marcar os dois na lista.")
+            for i, (a, b, nota) in enumerate(sugestoes[:40]):
+                if st.button(f"{rotulo[a]}  ⟷  {rotulo[b]}", key=f"sug_{tabela}_{i}"):
+                    marcar([a, b], manter=a)
+
+    busca = st.text_input("🔎 Procurar", key=f"m_busca_{tabela}", placeholder="Digite parte do nome")
+    lista = pd.DataFrame({"Mesclar": df["id"].astype(int).isin(sel), "Nome": df["nome"],
+                          "Lançamentos": df["n"].astype(int), "Nº": df["id"].astype(int)})
+    if busca and busca.strip():
+        alvo = chave(busca)
+        lista = lista[lista["Nome"].map(lambda n: alvo in chave(n))]
+    # ordem fixa: a lista não pode mudar de lugar enquanto se marca (as marcações são guardadas por linha)
+    lista = lista.sort_values(["Nome", "Nº"]).reset_index(drop=True)
+    st.caption("Marque na coluna **Mesclar** os cadastros que são a mesma coisa. Dá para procurar um nome, "
+               "marcar, procurar outro e marcar também.")
+    editada = st.data_editor(
+        lista, hide_index=True, use_container_width=True, height=380,
+        key=f"m_lista_{tabela}_{st.session_state[k_ver]}_{chave(busca or '')}",
+        disabled=["Nome", "Lançamentos", "Nº"],
+        column_config={"Mesclar": st.column_config.CheckboxColumn("Mesclar", width="small"),
+                       "Lançamentos": st.column_config.NumberColumn(width="small"),
+                       "Nº": st.column_config.NumberColumn(width="small", format="%d")},
+    )
+    visiveis = set(lista["Nº"])
+    sel = [i for i in sel if i not in visiveis] + [int(i) for i in editada.loc[editada["Mesclar"], "Nº"]]
+    st.session_state[k_sel] = sel
+
+    if len(sel) < 2:
+        st.info("Marque pelo menos **2** cadastros para mesclar.")
+        return
+
+    # sugere manter o que tem mais lançamentos
+    if st.session_state.get(k_manter) not in sel:
+        st.session_state[k_manter] = max(sel, key=lambda i: (df.loc[df["id"] == i, "n"].iloc[0], -i))
+    manter = st.radio("Qual nome fica? (os outros são juntados nele e removidos)", sel, format_func=fmt,
+                      key=k_manter)
+    remover = [i for i in sel if i != manter]
+    st.warning(f"**{len(remover)}** cadastro(s) serão juntados em **{fmt(manter)}**: "
+               + ", ".join(fmt(i) for i in remover)
+               + ". Não dá para desfazer (faça um backup antes se tiver dúvida).")
+    c1, c2 = st.columns([1, 1])
+    if c1.button(f"🔗 Mesclar {len(sel)} cadastros", type="primary", use_container_width=True):
+        try:
+            db.mesclar(tabela, manter, remover)
+        except ValueError as e:
+            st.error(str(e))
+            return
+        st.session_state[k_sel] = []
+        st.session_state.pop(k_manter, None)
+        st.session_state[k_ver] += 1
+        ui.ok_e_recarregar("Cadastros mesclados.")
+    if c2.button("Limpar marcações", use_container_width=True):
+        marcar([])
+
+
+@st.cache_data(show_spinner="Procurando nomes parecidos...")
+def _sugestoes_cache(itens: tuple) -> list:
+    return sugerir_duplicados(pd.DataFrame(itens, columns=["id", "nome", "n"]))
+
+
+def sugerir_duplicados(df: pd.DataFrame) -> list[tuple[int, int, float]]:
+    itens = [(int(r["id"]), chave(r["nome"]), r["n"]) for _, r in df.iterrows()]
+    pares = []
+    for i, (ia, ka, na) in enumerate(itens):
+        if len(ka) < 3:
+            continue
+        for ib, kb, nb in itens[i + 1:]:
+            if len(kb) < 3:
+                continue
+            nota = difflib.SequenceMatcher(None, ka, kb).ratio()
+            contem = min(len(ka), len(kb)) >= 4 and (ka.startswith(kb) or kb.startswith(ka))
+            if nota >= 0.85 or contem:
+                # sugere manter o que tem mais lançamentos
+                pares.append((ia, ib, nota) if na >= nb else (ib, ia, nota))
+    return sorted(pares, key=lambda p: -p[2])

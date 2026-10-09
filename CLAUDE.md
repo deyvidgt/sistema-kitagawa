@@ -56,7 +56,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 4930 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Testes | pytest — baseline **0 falhas / 4963 passando** (13 skipped, 4 xfailed pré-existentes) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
 | Versão migrations | `4.11` — definida em `config.py` como `MIGRATION_VERSION` |
 
@@ -87,6 +87,21 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 - **Performance**: cada `get_connection()` é uma ida à rede. `pode_acessar_aba` (chamada ~90x/render pelo menu) cacheia o perfil em `st.session_state["_rbac_perfil_cache"]` (invalidado no logout / troca de perfil). Ao adicionar queries em hot paths, cachear.
 - **Backup**: `backup.py` copia só o ARQUIVO LOCAL — inútil na nuvem. Backup real do Turso = `utils/backup_turso.py` (no app: guia ☁️ Nuvem em Gerenciar Backups + automático 1×/dia no Drive `backups_turso/` via `backup_scheduler`) ou `baixar_do_turso.py` na linha de comando. Restaurar = `migrar_para_turso.py --force --db <backup>`.
 
+### Módulos de estoque (`modulos/`, unificados em 2026-10-08)
+
+Os antigos apps separados viraram abas do RH (categoria **Estoque**), **cada um no seu banco** — nunca misturar com o banco do RH:
+
+| Aba | Pacote | Banco (secrets) | Fallback local |
+| --- | --- | --- | --- |
+| Estoque de Peças | `modulos/mecanica/` | `[turso]` `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` (Turso **próprio** da mecânica, ≠ das chaves Turso de nível superior do RH) | `modulos/mecanica/dados/estoque_local.db` |
+| Insumos Agrícolas | `modulos/insumos/` | `[banco] url` (Supabase/PostgreSQL) ou env `DATABASE_URL` | `modulos/insumos/kitagawa_insumos.db` |
+
+- Entrada: `integracao.py` de cada pacote (`aba_estoque_pecas()` / `aba_insumos()`). Login é o do RH; o usuário do RH é ligado ao usuário de mesmo login no banco do módulo (criado na 1ª entrada). Perfil vem do RBAC: `admin`/`gestor` → admin do módulo; perfis RH `almoxarifado`, `mecanico`, `insumos`.
+- Imports internos são **relativos** (`from . import db`) — os nomes `utils`, `auth`, `db`, `importar` colidiriam com os do RH.
+- Navegação interna por `st.session_state` (`_mec_pagina` / `_ins_pagina`), sem `st.navigation`. O tema é o do RH (o `aplicar_aparencia` da mecânica mudava o tema do servidor inteiro — não chamar).
+- Testes: `tests/test_modulos_estoque.py` (no RH, bancos temporários); suítes próprias rodam **separadas**: `pytest modulos/mecanica/tests` e `python modulos/insumos/testes/testar_banco.py`. `pytest.ini` exclui `modulos` da coleta recursiva do RH.
+- Apps originais (com `.git` e histórico) arquivados em `../_apps_antigos/`.
+
 ## Regras de imports
 
 Todo import de `utils.*` em módulos de produção deve usar o padrão try/except:
@@ -107,11 +122,12 @@ APIs que **NÃO existem** nesta versão — não use:
 - `st.html(unsafe_allow_javascript=True)` — use `st.components.v1.html(html, height=0)` (JS deve usar `window.parent.location` em vez de `window.location`)
 - `st.text_area(height=N)` com `N < 68` — mínimo 68px; valor menor levanta `StreamlitAPIException`
 - Expanders aninhados dentro de outros expanders — substituir o inner por `st.markdown("**título**")`
+- `st.tabs(key=..., on_change=...)`, `st.iframe`, `st.context.cookies`/`st.context.theme`, `NumberColumn(format="localized")` — não existem (o último mostra o texto "localized" no lugar do número)
 
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- Baseline: **0 falhas / 4930 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
+- Baseline: **0 falhas / 4963 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
 - `_resolve_src()` nos testes busca em `utils/` e `abas/` além da raiz.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat. Monkeypatch: `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca via string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
 

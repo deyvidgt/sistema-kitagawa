@@ -10,6 +10,9 @@ Perfis:
   rh_operacional  → ponto, SST, funcionários (sem folha financeira)
   financeiro      → folha, cálculos, obrigações legais
   operador        → leitura básica (compatibilidade legada)
+  almoxarifado    → Estoque de Peças (perfil Almoxarifado do módulo)
+  mecanico        → Estoque de Peças (perfil Mecânico do módulo)
+  insumos         → Insumos Agrícolas (perfil Operador do módulo)
 """
 from __future__ import annotations
 
@@ -20,6 +23,9 @@ PERFIS: dict[str, str] = {
     "rh_operacional":  "👤 RH Operacional — Ponto, SST e funcionários",
     "financeiro":      "💰 Financeiro — Folha, cálculos e obrigações",
     "operador":        "🔑 Operador — Leitura básica",
+    "almoxarifado":    "📦 Almoxarifado — Estoque de Peças e Oficina",
+    "mecanico":        "🔧 Mecânico — Peças, saídas, O.S. e pneus",
+    "insumos":         "🌱 Insumos — Controle de insumos agrícolas",
 }
 
 _ABAS_PUBLICAS: frozenset[str] = frozenset({"Início", "Ajuda"})
@@ -94,6 +100,10 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
         "Banco de Horas", "Férias", "Atestados", "Ocorrências",
         "Feriados", "Ajuda", "Changelog",
     }),
+
+    "almoxarifado": frozenset({"Estoque de Peças"}),
+    "mecanico":     frozenset({"Estoque de Peças"}),
+    "insumos":      frozenset({"Insumos Agrícolas"}),
 }
 
 

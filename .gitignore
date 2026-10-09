@@ -91,3 +91,7 @@ backups/
 *.exe
 _pdfs_teste/
 _excel_teste/
+# ── Módulos Estoque de Peças / Insumos (modulos/) ────────────
+# Bancos locais (*.db já ignorado acima) e cache de imagens das peças
+modulos/mecanica/dados/
+modulos/mecanica/cache_imagens/
