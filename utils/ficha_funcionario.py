@@ -319,7 +319,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
                     return "⬜"
             df_cur["Status"] = df_cur.apply(_status, axis=1)
             df_cur.columns = ["Código", "Curso", "Tipo", "Realização",
-                               "Vencimento", "CH (h)", "Instrutor", "Local", "Status"]
+                               "Vencimento", "CH (h)", "Instrutor", "Local", "Certificado", "Status"]
             st.dataframe(df_cur, width="stretch", hide_index=True)
         else:
             st.info("Nenhum curso/treinamento registrado.")

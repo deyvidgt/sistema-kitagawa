@@ -212,13 +212,16 @@ def importar_extras_do_ponto(nome: str, mes: int, ano: int) -> int:
             _cols_r = [r[1] for r in conn.execute("PRAGMA table_info(registros)").fetchall()]
             _col_nome = "nome_funcionario" if "nome_funcionario" in _cols_r else "nome"
 
-            df = pd.read_sql(f"""
+            # DataFrame pelo cursor: pd.read_sql com a conexão do libsql (Turso)
+            # emite um UserWarning a cada chamada — e isto roda 1× por funcionário.
+            _cur = conn.execute(f"""
                 SELECT id, data, extra_50, extra_100
                 FROM registros
                 WHERE {_col_nome} = ?
                   AND strftime('%Y-%m', data) = ?
                   AND (extra_50 > 0 OR extra_100 > 0)
-            """, conn, params=[nome, mes_str])
+            """, (nome, mes_str))
+            df = pd.DataFrame(_cur.fetchall(), columns=[d[0] for d in _cur.description])
 
             if df.empty:
                 return 0

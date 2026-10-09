@@ -308,7 +308,7 @@ details > summary span {{
     color: var(--text-primary) !important;
 }}
 /* ── Abas mestres (nível raiz — estilo bloco preenchido) ─────────────────── */
-[data-testid="stTabs"] button[role="tab"] {{
+[data-testid="stTabs"] [role="tab"] {{
     color: var(--text-primary) !important;
     font-weight: 600;
     font-size: 0.88rem;
@@ -320,22 +320,22 @@ details > summary span {{
     margin-right: 2px;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
 }}
-[data-testid="stTabs"] button[role="tab"]:hover {{
+[data-testid="stTabs"] [role="tab"]:hover {{
     background: var(--card-bg) !important;
     color: var(--accent) !important;
 }}
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] {{
     background: var(--accent) !important;
     color: var(--on-accent, #ffffff) !important;
     border-color: var(--accent) !important;
     border-bottom-color: var(--accent) !important;
 }}
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] p,
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] span {{
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] p,
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] span {{
     color: var(--on-accent, #ffffff) !important;
 }}
 /* ── Sub-abas (dentro de tabpanel — underline sutil) ─────────────────────── */
-[role="tabpanel"] [data-testid="stTabs"] button[role="tab"] {{
+[role="tabpanel"] [data-testid="stTabs"] [role="tab"] {{
     font-weight: 400;
     font-size: 0.84rem;
     padding: 5px 12px !important;
@@ -348,25 +348,25 @@ details > summary span {{
     margin-right: 0;
     transition: opacity 0.12s, border-color 0.12s, color 0.12s;
 }}
-[role="tabpanel"] [data-testid="stTabs"] button[role="tab"]:hover {{
+[role="tabpanel"] [data-testid="stTabs"] [role="tab"]:hover {{
     opacity: 1;
     color: var(--accent) !important;
     background: transparent !important;
     border-bottom-color: var(--accent2, var(--accent)) !important;
 }}
-[role="tabpanel"] [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+[role="tabpanel"] [data-testid="stTabs"] [role="tab"][aria-selected="true"] {{
     background: transparent !important;
     color: var(--accent) !important;
     border-bottom: 2px solid var(--accent) !important;
     opacity: 1;
     font-weight: 600;
 }}
-[role="tabpanel"] [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p,
-[role="tabpanel"] [data-testid="stTabs"] button[role="tab"][aria-selected="true"] span {{
+[role="tabpanel"] [data-testid="stTabs"] [role="tab"][aria-selected="true"] p,
+[role="tabpanel"] [data-testid="stTabs"] [role="tab"][aria-selected="true"] span {{
     color: var(--accent) !important;
 }}
 /* Remove indicador padrão do BaseWeb (barra inferior animada) */
-[data-baseweb="tab-highlight"] {{ display: none !important; }}
+[data-testid="stTabs"] .react-aria-SelectionIndicator {{ display: none !important; }}
 [data-baseweb="tab-border"] {{ background: var(--border) !important; }}
 /* inputs */
 [data-baseweb="input"] input,
@@ -458,6 +458,11 @@ section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] a {{
     color: var(--text-primary) !important;
 }}
+/* botão primário (item ativo do menu): mantém o texto claro do próprio botão */
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] p,
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] span {{
+    color: inherit !important;
+}}
 
 /* ── Sidebar scrollbar sempre visível e mais grossa ── */
 section[data-testid="stSidebar"] > div:first-child {{
@@ -523,6 +528,13 @@ def _secao_aparencia() -> None:
     """Seletor visual de tema dentro de aba_configuracoes."""
     with st.container(border=True):
         st.markdown("### 🎨 Aparência e Tema")
+        try:
+            from utils.ui_estilo import alternador_modo_facil
+        except ImportError:
+            from ui_estilo import alternador_modo_facil
+        alternador_modo_facil("tgl_modo_facil_config")
+        st.caption("Letras e botões maiores e mais contraste, só para o seu usuário. "
+                   "Também dá para ligar pelo menu lateral, abaixo do seu nome.")
 
         tema_atual = st.session_state.get("_tema_kitagawa", "🌞 Claro")
         opcoes = list(_TEMAS.keys())

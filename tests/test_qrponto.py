@@ -184,3 +184,12 @@ class TestUrlEQr:
         from qrponto import _qr_html
         html = _qr_html("https://example.com/batida?token=abc")
         assert isinstance(html, str) and len(html) > 0
+
+
+def test_token_consumido_le_o_banco(patch_db):
+    """Regressão: _token_consumido usava get_connection (não importado) e sempre dizia 'não usado'."""
+    import qrponto
+    patch_db.execute("INSERT INTO qr_tokens (token, nome, tipo, expira_em, usado) VALUES ('t-usado','A','entrada',9999999999,1)")
+    patch_db.execute("INSERT INTO qr_tokens (token, nome, tipo, expira_em, usado) VALUES ('t-livre','A','entrada',9999999999,0)")
+    assert qrponto._token_consumido("t-usado") is True
+    assert qrponto._token_consumido("t-livre") is False

@@ -1463,6 +1463,11 @@ def main():
                 font-size: 13px !important; border-radius: 6px !important;
                 min-height: 0 !important;
             }
+            /* Streamlit 1.65 envolve o rótulo num div centralizado */
+            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button > div,
+            section[data-testid="stSidebar"] [class*="st-key-_cat_"] button > div {
+                justify-content: flex-start !important;
+            }
             section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"] {
                 background: transparent !important; border: none !important;
                 box-shadow: none !important; color: var(--text-primary, inherit) !important;
@@ -1499,6 +1504,13 @@ def main():
         # ── Usuário logado + logout ────────────────────────────────────────
         _nivel_label = "🔐 Gestor" if nivel_acesso() == "gestor" else "👤 Operador"
         st.caption(f"{_nivel_label} · **{usuario_logado()}**")
+        if os.environ.get("KITAGAWA_DEMO") == "1":
+            st.info("🧪 **Modo demonstração** — dados de exemplo; somem ao fechar.")
+        try:
+            from utils.ui_estilo import alternador_modo_facil
+            alternador_modo_facil("tgl_modo_facil_menu")
+        except ImportError:
+            pass
         if st.button("🚪 Sair", key="btn_logout_sidebar", width="stretch",
                      help="Encerrar sessão"):
             logout()

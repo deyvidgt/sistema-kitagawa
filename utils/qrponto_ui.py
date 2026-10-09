@@ -20,10 +20,15 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
-@st.fragment(run_every=2)
+@st.fragment(run_every=5)
 def _painel_qr_ativo(token: str, nome_exib: str, tipo_exib: str,
                      gerado_em: float, ip_atual: str) -> None:
-    """Exibe QR e verifica a cada 2s se foi consumido (scan do celular)."""
+    """Exibe QR e verifica a cada 5s se foi consumido (scan do celular).
+
+    5s e não menos: cada execução automática é um rerun, e reruns muito seguidos
+    disparam uma corrida interna do Streamlit ("dictionary changed size during
+    iteration"). O cronômetro na tela é JavaScript e segue contando a cada segundo.
+    """
     if _token_consumido(token):
         st.session_state.pop("qr_token_atual", None)
         cor = CORES_BATIDA.get(tipo_exib, "#27ae60")

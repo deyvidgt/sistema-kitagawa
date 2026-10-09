@@ -126,3 +126,9 @@ class TestBadgeStatus:
         from abas.whatsapp import _renderizar_badge_status
         badge = _renderizar_badge_status("status_inexistente")
         assert isinstance(badge, str)
+
+
+def test_modulo_html_importado():
+    """Regressão: 'import html as _html_mod' estava dentro da docstring e a lista de contatos quebrava."""
+    import abas.whatsapp as w
+    assert w._html_mod.escape("<b>") == "&lt;b&gt;"

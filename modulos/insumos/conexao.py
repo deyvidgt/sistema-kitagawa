@@ -39,6 +39,8 @@ def normalizar_url(url: str | None) -> str | None:
 
 
 def url_postgres() -> str | None:
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return None  # modo demonstração: nunca o Supabase
     url = os.environ.get("DATABASE_URL")
     if not url:
         try:

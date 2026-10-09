@@ -31,8 +31,8 @@ CSS = """
 .block-container [data-testid="stMetric"] {
     background-color: rgba(128, 128, 128, 0.07); border-radius: 12px; padding: 0.6rem 0.75rem;
 }
-.block-container .stTabs [data-baseweb="tab-list"] { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; gap: 2px; }
-.block-container .stTabs [data-baseweb="tab"] { white-space: nowrap; padding: 0.55rem 0.9rem; }
+.block-container .stTabs [role="tablist"] { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; gap: 2px; }
+.block-container .stTabs [role="tab"] { white-space: nowrap; padding: 0.55rem 0.9rem; }
 </style>
 """
 

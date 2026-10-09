@@ -410,13 +410,14 @@ def _tab_visualizar() -> None:
     if st.button("📄 Gerar Resumo PDF", width="stretch", key="fm_pdf"):
         try:
             # Busca detalhes completos
-            df_full = pd.read_sql(
-                "SELECT f.*, func.cargo FROM folha_mensal f "
-                "LEFT JOIN funcionarios func ON func.nome=f.funcionario "
-                "WHERE f.mes=? AND f.ano=?",
-                get_connection().__enter__(),
-                params=(int(mes), int(ano))
-            )
+            with get_connection() as conn:
+                df_full = pd.read_sql(
+                    "SELECT f.*, func.cargo FROM folha_mensal f "
+                    "LEFT JOIN funcionarios func ON func.nome=f.funcionario "
+                    "WHERE f.mes=? AND f.ano=?",
+                    conn,
+                    params=(int(mes), int(ano))
+                )
             pdf_b = _gerar_pdf_resumo(int(mes), int(ano), df_full)
             fname = f"Folha_{MESES[mes-1]}_{ano}.pdf"
             _dl_btn("⬇️ Baixar PDF", data=pdf_b, file_name=fname,

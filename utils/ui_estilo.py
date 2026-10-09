@@ -13,6 +13,7 @@ de configuracoes_tema.py e acrescenta:
 
 Interface pública:
     aplicar_estilos()               — injeção CSS única; chame em app.py
+    modo_facil_ativo() / definir_modo_facil(bool) — preferência por usuário
     cabecalho_pagina(titulo, ...)   — h1 + subtítulo padronizado
     card_metrica(label, valor, ...) — card HTML de métrica simples
     divisor_secao(label)            — divisor com label centralizado
@@ -102,6 +103,11 @@ _KIT_SPACING = """
 # Usa apenas tokens --kit-* para que funcione em todos os temas.
 
 _KIT_COMPONENTS = """
+/* ── rótulos de botão quebram linha (o Streamlit 1.65 corta com "…") ─────── */
+.stApp button[data-testid^="stBaseButton"] [data-testid="stMarkdownContainer"],
+.stApp button[data-testid^="stBaseButton"] [data-testid="stMarkdownContainer"] p {
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+}
 /* ── cabecalho_pagina ───────────────────────────────────────────────────── */
 .kit-page-header {
     padding: var(--kit-space-4) 0 var(--kit-space-2);
@@ -236,6 +242,85 @@ def aplicar_estilos() -> None:
 {_KIT_COMPONENTS}
 </style>""",
         unsafe_allow_html=True,
+    )
+
+    # 3. Modo fácil (preferência por usuário): letras e alvos de clique maiores
+    if modo_facil_ativo():
+        st.markdown(_CSS_MODO_FACIL, unsafe_allow_html=True)
+
+
+# ─── Modo fácil ───────────────────────────────────────────────────────────────
+# Quase todo o layout do Streamlit e do tema usa rem: subir a fonte-base da
+# página escala texto, botões e campos juntos. O resto reforça contraste e foco.
+
+_CSS_MODO_FACIL = """<style>
+html { font-size: 18px !important; }
+.stApp p, .stApp li, .stApp label { line-height: 1.6; }
+/* texto comum: o tema usa .875rem; no modo fácil fica no tamanho cheio */
+.stApp [data-testid="stMarkdownContainer"] p, .stApp [data-testid="stMarkdownContainer"] li { font-size: 1rem !important; }
+/* ...menos nos números grandes das métricas, que seguem o tamanho próprio */
+.stApp [data-testid="stMetricValue"] [data-testid="stMarkdownContainer"] p { font-size: inherit !important; }
+/* botões e campos: alvo de clique maior e borda mais visível */
+.stApp button[data-testid^="stBaseButton"] { min-height: 3rem; font-weight: 600; }
+.stApp [data-testid="stSidebar"] button { min-height: 2.75rem; }
+/* menu lateral: o app.py fixa 13px / 10.5px com !important */
+.stApp section[data-testid="stSidebar"] [class*="st-key-_nav_"] button { font-size: 1rem !important; }
+.stApp section[data-testid="stSidebar"] [class*="st-key-_cat_"] button { font-size: .72rem !important; }
+.stApp section[data-testid="stSidebar"] [class*="st-key-_cat_"] button p { white-space: nowrap !important; text-align: left !important; }
+.stApp [data-baseweb="input"], .stApp [data-baseweb="select"] > div,
+.stApp [data-baseweb="textarea"] { min-height: 3rem; border-width: 2px !important; }
+/* textos secundários sem esmaecimento */
+.stApp [data-testid="stCaptionContainer"] { opacity: 1 !important; color: inherit !important; font-size: .95rem; }
+.stApp ::placeholder { opacity: .85 !important; }
+/* abas internas maiores */
+.stApp [role="tab"] p { font-size: 1.05rem; font-weight: 600; }
+/* foco do teclado bem visível */
+.stApp :focus-visible { outline: 3px solid #f59e0b !important; outline-offset: 2px; }
+</style>"""
+
+_CHAVE_MODO_FACIL = "modo_facil:{}"
+
+
+def modo_facil_ativo() -> bool:
+    """True se o usuário logado ligou o modo fácil (lido do banco 1x por sessão)."""
+    usuario = (st.session_state.get("usuario_logado") or "").strip().lower()
+    if not usuario:
+        return False
+    cache = st.session_state.get("_modo_facil")
+    if cache and cache[0] == usuario:
+        return cache[1]
+    try:
+        from utils.db_config import get_configuracao
+    except ImportError:
+        from db_config import get_configuracao
+    ativo = str(get_configuracao(_CHAVE_MODO_FACIL.format(usuario), "0")) == "1"
+    st.session_state["_modo_facil"] = (usuario, ativo)
+    return ativo
+
+
+def definir_modo_facil(ativo: bool) -> bool:
+    """Liga/desliga o modo fácil do usuário logado e grava no banco."""
+    usuario = (st.session_state.get("usuario_logado") or "").strip().lower()
+    if not usuario:
+        return False
+    try:
+        from utils.db_config import set_configuracao
+    except ImportError:
+        from db_config import set_configuracao
+    st.session_state["_modo_facil"] = (usuario, bool(ativo))
+    return set_configuracao(_CHAVE_MODO_FACIL.format(usuario), "1" if ativo else "0")
+
+
+def alternador_modo_facil(key: str) -> None:
+    """Toggle do modo fácil. Vários na mesma página ficam sincronizados: o estado
+    do widget é reposto pelo valor salvo a cada execução e o callback grava antes
+    do rerun (o CSS já sai certo na mesma execução)."""
+    st.session_state[key] = modo_facil_ativo()
+    st.toggle(
+        "🔎 Modo fácil",
+        key=key,
+        on_change=lambda: definir_modo_facil(st.session_state[key]),
+        help="Letras e botões maiores e mais contraste. Fica salvo para o seu usuário.",
     )
 
 

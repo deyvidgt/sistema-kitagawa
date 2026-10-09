@@ -101,6 +101,8 @@ def agora_iso():
 # ---------------------------------------------------------------------------
 
 def _ler_secrets_turso():
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return "", ""  # modo demonstração: nunca o banco da nuvem
     try:
         turso = st.secrets.get("turso", {}) or {}
     except Exception:

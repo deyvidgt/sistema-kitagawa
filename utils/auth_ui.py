@@ -401,6 +401,9 @@ def _tela_login() -> None:
 
     # ── Aviso de CapsLock (módulo isolado — injetado 1× por sessão) ────────────
     _injetar_capslock()
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        st.info("🧪 **Modo demonstração** — dados de exemplo, nada é gravado no banco de verdade.  \n"
+                "Entre com **admin** / **demo123** (administrador) ou **operador** / **demo123**.")
     with st.form("form_login"):
         usuario = st.text_input("Usuário", placeholder="Digite seu usuário")
         senha   = st.text_input("Senha", type="password", placeholder="Digite sua senha")

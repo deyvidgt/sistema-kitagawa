@@ -550,11 +550,10 @@ def _secao_conformidade() -> None:
                 alt.Chart(df_conf).mark_bar().encode(
                     x=alt.X("NR:N", title="NR"),
                     y=alt.Y("Conf. %:Q", scale=alt.Scale(domain=[0, 100])),
-                    color=alt.condition(
-                        alt.datum["Conf. %"] >= 80, alt.value("#27ae60"),
-                        alt.condition(alt.datum["Conf. %"] >= 50,
-                                      alt.value("#f39c12"), alt.value("#c0392b")),
-                    ),
+                    # alt.when (Altair >= 5.4): o Altair 6 não aceita alt.condition aninhado
+                    color=alt.when(alt.datum["Conf. %"] >= 80).then(alt.value("#27ae60"))
+                             .when(alt.datum["Conf. %"] >= 50).then(alt.value("#f39c12"))
+                             .otherwise(alt.value("#c0392b")),
                     tooltip=["NR", "Treinamento", "Conf. %", "✅ Válidos", "🔴 Vencidos"],
                 ).properties(height=260, title="Conformidade por NR"),
                 width="stretch",

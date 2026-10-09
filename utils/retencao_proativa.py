@@ -231,7 +231,7 @@ def _tab_acompanhamento() -> None:
             _bex = None
     if _bex is not None:
         _bex(df_exib, "retencao_proativa", key_prefix="ret_exp",
-             titulo="Plano de Retenção Proativa")
+             titulo_pdf="Plano de Retenção Proativa")
 
     st.divider()
     sel_id = st.selectbox("Selecionar ação pelo ID", df["id"].tolist(), key="ret_sel_id")
