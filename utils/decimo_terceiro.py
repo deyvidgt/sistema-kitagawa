@@ -96,11 +96,11 @@ def aba_decimo_terceiro() -> None:
 
     st.markdown("""
         <style>
-        div[data-testid="stTabs"] button[data-baseweb="tab"] p {
+        div[data-testid="stTabs"] [role="tab"] p {
             font-size: 1.05rem !important;
             font-weight: 600 !important;
         }
-        div[data-testid="stTabs"] button[data-baseweb="tab"] {
+        div[data-testid="stTabs"] [role="tab"] {
             padding: 10px 20px !important;
         }
         </style>

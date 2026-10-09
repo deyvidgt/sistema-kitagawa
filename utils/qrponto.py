@@ -482,7 +482,7 @@ def url_batida(token: str, tipo: str) -> str:
 
 def _token_consumido(token: str) -> bool:
     try:
-        with get_connection() as conn:
+        with _conn() as conn:
             row = conn.execute(
                 "SELECT usado FROM qr_tokens WHERE token=?", (token,)
             ).fetchone()

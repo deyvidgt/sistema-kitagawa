@@ -6,6 +6,7 @@ Fonte dupla: SQLite (via API) + Google Sheets (CSV público).
 from __future__ import annotations
 
 import logging
+import os
 from datetime import date, timedelta
 
 try:
@@ -448,6 +449,18 @@ def sincronizar_para_ponto_oficial(
 
 def _push_funcionarios_para_gas() -> None:
     """Envia lista de funcionários ativos para a aba Funcionarios do Sheets via GAS."""
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return  # modo demonstração: nunca envia nomes de exemplo para a planilha real
+    # Só o banco oficial (Turso) define a lista do app de ponto. Cópias locais
+    # (desktop, testes, bancos antigos) enviariam uma lista desatualizada para a
+    # planilha de produção — o endereço do GAS é fixo no código.
+    try:
+        from utils.backup_turso import turso_ativo
+    except ImportError:
+        from backup_turso import turso_ativo
+    if not turso_ativo():
+        logger.info("_push_funcionarios_para_gas: banco local — lista não enviada à planilha")
+        return
     gas_url = _ler_config(_SHEETS_GAS_URL_KEY, _GAS_URL_PADRAO)
     if not gas_url:
         return
@@ -474,6 +487,8 @@ def _push_funcionarios_para_gas() -> None:
 
 def auto_sincronizar_sheets() -> None:
     """Importa planilha, sincroniza ponto oficial e banco de horas. TTL 1h via cache do chamador."""
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return  # modo demonstração: não lê nem escreve na planilha real do app de ponto
     csv_url = _ler_config(_SHEETS_CSV_URL_KEY, _CSV_URL_PADRAO)
     if not csv_url:
         return

@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-import html as _html_mod
 Aba WhatsApp — Sistema KITAGAWA
 Integra envio de mensagens via:
   • WhatsApp Web  — link wa.me / web.whatsapp.com (sem API)
   • WhatsApp Business Cloud API  — Meta Graph API v20
 """
 
+import html as _html_mod
 import re
 import json
 import logging
@@ -788,11 +788,11 @@ def aba_whatsapp():
     # ── CSS: aumenta fonte e padding das abas ────────────────────────────────
     st.markdown("""
         <style>
-        div[data-testid="stTabs"] button[data-baseweb="tab"] p {
+        div[data-testid="stTabs"] [role="tab"] p {
             font-size: 1.05rem !important;
             font-weight: 600 !important;
         }
-        div[data-testid="stTabs"] button[data-baseweb="tab"] {
+        div[data-testid="stTabs"] [role="tab"] {
             padding: 10px 20px !important;
         }
         </style>

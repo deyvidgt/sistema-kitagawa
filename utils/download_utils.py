@@ -23,7 +23,7 @@ import sys
 import re
 import logging
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 
 import streamlit as st
 
@@ -66,6 +66,7 @@ def exibir_erro(
     contexto: str = "operação",
     *,
     detalhes: bool = False,
+    ctx: Optional[str] = None,
 ) -> None:
     """
     Exibe mensagem de erro orientada ao usuário (sem traceback bruto).
@@ -75,7 +76,11 @@ def exibir_erro(
         e:        Exceção capturada.
         contexto: Nome da operação que falhou (ex: "gerar PDF", "exportar Excel").
         detalhes: Se True, exibe o tipo do erro para usuários técnicos.
+        ctx:      Sinônimo de ``contexto`` — é o nome usado pelos chamadores
+                  (padrão ``_exibir_erro(e, ctx="...")``).
     """
+    if ctx is not None:
+        contexto = ctx
     import streamlit as _st
     import logging as _log
     _log.getLogger(__name__).exception("Erro em %s: %s", contexto, e)

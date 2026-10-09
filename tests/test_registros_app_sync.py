@@ -78,3 +78,31 @@ class TestGravacaoEmLotes:
         monkeypatch.setattr(RA, "_inserir_registro", lambda conn, d: gravados.append(d) or True)
         RA.sincronizar_para_ponto_oficial("2026-09-01", "2026-09-30")
         assert gravados and gravados[0].get("total_horas", 0) > 0
+
+
+class TestPushFuncionariosGas:
+    """A lista do app de ponto só pode sair do banco oficial (Turso) — nunca de cópias locais ou da demonstração."""
+
+    def _sem_rede(self, monkeypatch):
+        import urllib.request
+        enviados = []
+        monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: enviados.append(a) or None)
+        return enviados
+
+    def test_banco_local_nao_envia(self, monkeypatch):
+        enviados = self._sem_rede(monkeypatch)
+        monkeypatch.delenv("KITAGAWA_DEMO", raising=False)
+        import utils.backup_turso as bt
+        monkeypatch.setattr(bt, "turso_ativo", lambda: False)
+        RA._push_funcionarios_para_gas()
+        assert enviados == []
+
+    def test_modo_demo_nao_envia_nem_sincroniza(self, monkeypatch):
+        enviados = self._sem_rede(monkeypatch)
+        monkeypatch.setenv("KITAGAWA_DEMO", "1")
+        import utils.backup_turso as bt
+        monkeypatch.setattr(bt, "turso_ativo", lambda: True)
+        monkeypatch.setattr(RA, "importar_do_sheets", lambda url: pytest.fail("demo não pode ler a planilha real"))
+        RA._push_funcionarios_para_gas()
+        RA.auto_sincronizar_sheets()
+        assert enviados == []

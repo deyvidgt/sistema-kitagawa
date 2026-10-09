@@ -639,8 +639,11 @@ def criar_usuario(usuario: str, senha: str, nivel: str = "operador") -> tuple[bo
             )
         logger.info("auth: usuário '%s' (%s) criado.", usuario, nivel)
         return True, f"Usuário '{usuario}' criado com sucesso."
-    except sqlite3.IntegrityError:
-        return False, f"Usuário '{usuario}' já existe."
+    except sqlite3.IntegrityError as e:
+        if "unique" in str(e).lower():
+            return False, f"Usuário '{usuario}' já existe."
+        logger.error("auth: erro ao criar usuário: %s", e)
+        return False, f"Não foi possível criar o usuário: {e}"
     except Exception as e:
         # O libsql/Turso não levanta sqlite3.IntegrityError na violação de UNIQUE;
         # detecta a duplicata pela mensagem para manter o retorno amigável.

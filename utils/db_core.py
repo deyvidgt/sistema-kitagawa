@@ -51,6 +51,8 @@ def _obter_credenciais_turso() -> tuple:
     que aparecem em testes onde streamlit está mockado.
     """
     url = token = None
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return None, None  # modo demonstração: nunca o banco da nuvem
     try:
         import streamlit as st
         raw_url = st.secrets.get("TURSO_DATABASE_URL")

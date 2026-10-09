@@ -297,7 +297,7 @@ def _tab_veiculos() -> None:
         st.dataframe(df_exib, width="stretch", hide_index=True)
         if _bex:
             _bex(df_exib, "frota_veiculos", key_prefix="trp_vei",
-                 titulo="Frota — Transporte Rural NR-31")
+                 titulo_pdf="Frota — Transporte Rural NR-31")
 
     st.divider()
     with st.expander("➕ Cadastrar veículo", expanded=df.empty):
@@ -428,7 +428,7 @@ def _tab_viagens() -> None:
     st.caption(f"{len(df_viag)} viagem(ns) nos últimos {dias_hist} dias")
     if _bex:
         _bex(df_exib, "viagens_transporte", key_prefix="trp_hist",
-             titulo=f"Viagens — Transporte Rural NR-31 (últimos {dias_hist} dias)")
+             titulo_pdf=f"Viagens — Transporte Rural NR-31 (últimos {dias_hist} dias)")
 
 
 def _tab_compliance() -> None:

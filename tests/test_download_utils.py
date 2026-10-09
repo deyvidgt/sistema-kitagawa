@@ -72,3 +72,23 @@ class TestSanitizarNomeZip:
     def test_nome_so_especiais_usa_fallback(self):
         r = self._san_zip("!@#$%", 4)
         assert r == "Func_5"
+
+
+class TestExibirErro:
+    """Regressão: os chamadores usam _exibir_erro(e, ctx=...), mas a função só aceitava 'contexto'."""
+
+    def test_aceita_ctx(self, monkeypatch):
+        import streamlit as st
+        from utils.download_utils import exibir_erro
+        msgs = []
+        monkeypatch.setattr(st, "error", lambda m, *a, **k: msgs.append(m))
+        exibir_erro(ValueError("x"), ctx="salvar o funcionário")
+        assert msgs and "salvar o funcionário" in msgs[0]
+
+    def test_contexto_posicional_continua_valendo(self, monkeypatch):
+        import streamlit as st
+        from utils.download_utils import exibir_erro
+        msgs = []
+        monkeypatch.setattr(st, "error", lambda m, *a, **k: msgs.append(m))
+        exibir_erro(ValueError("x"), "gerar PDF")
+        assert msgs and "gerar PDF" in msgs[0]
