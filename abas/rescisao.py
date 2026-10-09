@@ -127,7 +127,7 @@ def _exibir_resultado(r: dict) -> None:
         df_verbas = pd.DataFrame(r["detalhes"])
         df_verbas["valor"] = df_verbas["valor"].apply(formatar_moeda)
         _df_verbas = df_verbas.rename(columns={"verba": "Verba", "valor": "Valor"})
-        st.dataframe(_df_verbas, use_container_width=True, hide_index=True)
+        st.dataframe(_df_verbas, width="stretch", hide_index=True)
         if _exportar:
             _exportar(_df_verbas, nome="rescisao_verbas", key_prefix="resc_tbl",
                       titulo_pdf="Verbas Rescisórias")
@@ -269,7 +269,7 @@ def aba_rescisao() -> None:
             key="rescisao_per_gozados",
         )
 
-        calcular = st.form_submit_button("🧮 Calcular Rescisão", type="primary", use_container_width=True)
+        calcular = st.form_submit_button("🧮 Calcular Rescisão", type="primary", width="stretch")
 
     if calcular:
         if salario <= 0:

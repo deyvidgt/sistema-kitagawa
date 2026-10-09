@@ -177,7 +177,7 @@ def _secao_catalogo() -> None:
                 estoque_min   = st.number_input("⚠️ Estoque mínimo", min_value=0, value=2, step=1)
                 vida_util     = st.number_input("⏳ Vida útil (meses)", min_value=0, value=VIDA_UTIL_PADRAO_MESES,
                                                 step=1, help="0 = sem prazo de renovação")
-            if st.form_submit_button("💾 Cadastrar", type="primary", use_container_width=True):
+            if st.form_submit_button("💾 Cadastrar", type="primary", width="stretch"):
                 if not nome_unif.strip():
                     st.error("❌ Nome obrigatório.")
                 else:
@@ -226,7 +226,7 @@ def _secao_catalogo() -> None:
             "estoque": "Estoque", "estoque_minimo": "Mínimo",
             "vida_util_meses": "Vida útil (m)",
         }).drop(columns=["id"]),
-        use_container_width=True, hide_index=True,
+        width="stretch", hide_index=True,
     )
 
     # Edição rápida de estoque
@@ -282,7 +282,7 @@ def _secao_entrega() -> None:
             data_ent    = st.date_input("📅 Data de Entrega", value=date.today(), format="DD/MM/YYYY")
             responsavel = st.text_input("👔 Responsável", max_chars=100)
             observacao  = st.text_area("💬 Observação", max_chars=200, height=80)
-        submitted = st.form_submit_button("💾 Registrar Entrega", type="primary", use_container_width=True)
+        submitted = st.form_submit_button("💾 Registrar Entrega", type="primary", width="stretch")
 
     if submitted:
         unif_id  = unif_opts[unif_sel_k]
@@ -377,7 +377,7 @@ def _secao_ficha() -> None:
                 columns={"uniforme":"Uniforme","tipo":"Tipo","tamanho":"Tam.",
                          "quantidade":"Qtd.","responsavel":"Responsável"}
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
         # Devolução
@@ -487,7 +487,7 @@ def _secao_alertas() -> None:
                 criticos[["funcionario","uniforme","tamanho","Entrega","Renovação","Status"]].rename(
                     columns={"funcionario":"Funcionário","uniforme":"Uniforme","tamanho":"Tam."}
                 ),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
         else:
             st.success("✅ Todos os uniformes dentro do prazo de renovação.")
@@ -506,7 +506,7 @@ def _secao_alertas() -> None:
             st.dataframe(
                 df_critico.rename(columns={"nome":"Uniforme","tipo":"Tipo",
                                            "estoque":"Estoque","estoque_minimo":"Mínimo"}),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
 
 

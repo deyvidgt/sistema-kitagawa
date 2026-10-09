@@ -109,7 +109,7 @@ def _secao_upload(tipo: str) -> None:
         )
 
         salvar = st.form_submit_button(f"💾 Salvar {tipo}", type="primary",
-                                       use_container_width=True)
+                                       width="stretch")
 
     if salvar:
         if not arquivo:
@@ -168,16 +168,16 @@ def _secao_lista_documentos(tipo: str) -> None:
                         data=arq_bytes,
                         file_name=doc["arquivo_nome"],
                         mime="application/pdf",
-                        use_container_width=True,
+                        width="stretch",
                     )
                 # Botão médico (só PCMSO)
                 if tipo == "PCMSO":
                     if st.button("🩺 Editar Médico", key=f"btn_med_{doc['id']}",
-                                 use_container_width=True):
+                                 width="stretch"):
                         st.session_state[f"_editar_medico_{doc['id']}"] = True
                 # Remoção
                 if st.button("🗑️ Remover", key=f"rem_{doc['id']}",
-                             use_container_width=True):
+                             width="stretch"):
                     st.session_state[f"_confirmar_rem_{doc['id']}"] = True
 
             # Confirmação de remoção
@@ -271,7 +271,7 @@ def _secao_funcoes_pcmso() -> None:
             "Freq. (m)":      f["frequencia_meses"],
             "Apos. Especial": f.get("aposentadoria_especial", "")[:35],
         } for f in funcoes])
-        st.dataframe(df_view, use_container_width=True, hide_index=True)
+        st.dataframe(df_view, width="stretch", hide_index=True)
 
         # Exportação
         xls_bytes = _exportar_periodicidade_excel(funcoes)
@@ -280,7 +280,7 @@ def _secao_funcoes_pcmso() -> None:
             data=xls_bytes,
             file_name=f"periodicidade_exames_{date.today()}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
+            width="stretch",
         )
     else:
         st.info("Nenhuma função cadastrada para este PCMSO ainda.")
@@ -294,7 +294,7 @@ def _secao_funcoes_pcmso() -> None:
             "Pré-carrega os 8 cargos identificados no PGRTR 2025/2026 "
             "(Tratoristas, Operadores, Motoristas, Mecânicos)."
         )
-        if st.button("📋 Importar todos os cargos do PGRTR", use_container_width=True):
+        if st.button("📋 Importar todos os cargos do PGRTR", width="stretch"):
             cargos_importados = []
             for cargo in _FUNCOES_PADRAO_PGRTR:
                 cargos_importados.append({
@@ -366,7 +366,7 @@ def _secao_funcoes_pcmso() -> None:
                                default=_TIPOS_EXAME,
                                format_func=lambda x: f"{x} — {_TIPOS_EXAME_LABEL[x]}")
         salvar_f = st.form_submit_button("💾 Salvar Função", type="primary",
-                                         use_container_width=True)
+                                         width="stretch")
 
     if salvar_f:
         if not funcao.strip():
@@ -472,7 +472,7 @@ def _secao_planilha_periodicidade() -> None:
         data=xls_bytes,
         file_name=f"periodicidade_exames_{date.today()}.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        use_container_width=True,
+        width="stretch",
     )
 
 

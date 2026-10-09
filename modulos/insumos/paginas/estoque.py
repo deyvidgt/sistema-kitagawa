@@ -60,7 +60,7 @@ def pagina():
     }
     for c in colunas_locais:
         config[c] = st.column_config.NumberColumn(c.title())
-    evento = st.dataframe(tabela[exibir], hide_index=True, use_container_width=True, height=520,
+    evento = st.dataframe(tabela[exibir], hide_index=True, width="stretch", height=520,
                           column_config=config, on_select="rerun", selection_mode="single-row", key="tab_estoque")
 
     ui.botao_excel({"Estoque": tabela[exibir]}, "estoque_kitagawa")

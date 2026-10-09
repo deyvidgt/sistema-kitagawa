@@ -245,7 +245,7 @@ def aba_nr31() -> None:
                 "Corrija antes do início do turno ou documente justificativa."
             )
 
-        if st.button("💾 Salvar Inspeção", type="primary", use_container_width=True, key="nr31_salvar"):
+        if st.button("💾 Salvar Inspeção", type="primary", width="stretch", key="nr31_salvar"):
             try:
                 n = registrar_inspecao(str(data_sel), turno_sel, frente_sel, resp_sel, respostas)
                 st.success(f"✅ Inspeção salva — {n} itens registrados. "
@@ -279,6 +279,6 @@ def aba_nr31() -> None:
         st.dataframe(
             df_ex[["Data","Turno","Frente","Responsável","Itens","Conformes","Não Conf.","Conf. %"]]
             .style.apply(_cor_linha, axis=1),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
         st.caption(f"{len(df)} inspeção(ões) registrada(s)")

@@ -292,7 +292,7 @@ def aba_previsao_folha() -> None:
             height=400,
             yaxis_tickformat=",.0f",
         )
-        _plotly_chart(fig, file_name="previsao_folha.png", use_container_width=True)
+        _plotly_chart(fig, file_name="previsao_folha.png", width="stretch")
     except Exception as e:
         st.warning(f"Gráfico indisponível: {e}")
 
@@ -302,7 +302,7 @@ def aba_previsao_folha() -> None:
     df_exib.columns = ["Competência", "Previsão (R$)", "Cenário Otimista (R$)", "Cenário Pessimista (R$)", "Fonte"]
     for col in ["Previsão (R$)", "Cenário Otimista (R$)", "Cenário Pessimista (R$)"]:
         df_exib[col] = df_exib[col].map(lambda v: f"R$ {v:,.2f}")
-    st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    st.dataframe(df_exib, width="stretch", hide_index=True)
 
     fonte = df_prev["fonte"].iloc[0]
     if fonte == "estimativa_estatica":

@@ -412,7 +412,7 @@ class AuditLog:
 
         st.dataframe(
             df_exibir[colunas_visiveis],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             column_config={
                 "registro_id": st.column_config.NumberColumn("ID Registro", width="small"),
@@ -444,7 +444,7 @@ class AuditLog:
             data=csv,
             file_name=f"auditoria_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 
         # ── FEATURE 9 — Log de acessos (logins/logouts) ───────────────────────
@@ -482,7 +482,7 @@ class AuditLog:
                         "host": "Máquina",
                         "detalhes": "Detalhes",
                     }),
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                 )
 
@@ -520,7 +520,7 @@ class AuditLog:
             with _col_btn:
                 st.write("")
                 st.write("")
-                st.button("🔄 Atualizar", key="aud_log_refresh", use_container_width=True)
+                st.button("🔄 Atualizar", key="aud_log_refresh", width="stretch")
 
             _log_path = _CfgAudit.paths.LOG_FILE
             if not _log_path.exists():

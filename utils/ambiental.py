@@ -184,7 +184,7 @@ def aba_ambiental() -> None:
                 help="Recibo de devolução, nota fiscal ou foto do comprovante"
             )
 
-            if st.form_submit_button("💾 Salvar comprovante", type="primary", use_container_width=True):
+            if st.form_submit_button("💾 Salvar comprovante", type="primary", width="stretch"):
                 if not arq_dev:
                     st.error("❌ Selecione o arquivo do comprovante.")
                 else:
@@ -263,7 +263,7 @@ def aba_ambiental() -> None:
         st.link_button(
             "📂 Abrir AMBIENTAL no Drive",
             url="https://drive.google.com/drive/folders/10iwQL14vtnDB0n4mcUezBh2VhJte9yJt",
-            use_container_width=True,
+            width="stretch",
         )
 
 
@@ -307,7 +307,7 @@ def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> No
                     try:
                         st.image(_foto["caminho"],
                                  caption=f"{_foto['nome']} · {_foto['tamanho_kb']} KB · {_foto['data_mod']}",
-                                 use_container_width=True)
+                                 width="stretch")
                     except Exception:
                         pass
             # Grade
@@ -317,7 +317,7 @@ def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> No
                     try:
                         st.image(img["caminho"],
                                  caption=f"{img['nome']}\n{img['tamanho_kb']} KB",
-                                 use_container_width=True)
+                                 width="stretch")
                     except Exception:
                         st.markdown(f"📸 `{img['nome']}`")
         if docs:
@@ -328,7 +328,7 @@ def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> No
         import pandas as pd
         df = pd.DataFrame(arqs)[["nome","tamanho_kb","data_mod","extensao"]]
         df.columns = ["Arquivo","Tamanho (KB)","Modificado","Tipo"]
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
 
     if st.button(f"📂 Abrir no Explorer", key=f"amb_abrir_{subpasta[:8]}"):
         try:

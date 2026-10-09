@@ -133,7 +133,7 @@ def atalho_cadastrar(codigo, chave, voltar_para=None):
     aviso, botao = st.columns([3, 1.3], vertical_alignment="center")
     aviso.warning(f"O código **{codigo}** não está cadastrado.")
     if pode_abrir("cadastro"):
-        if botao.button("➕ Cadastrar esta peça", key=f"{chave}_cadastrar", type="primary", use_container_width=True):
+        if botao.button("➕ Cadastrar esta peça", key=f"{chave}_cadastrar", type="primary", width="stretch"):
             st.session_state.pop(f"{chave}_nao_encontrado", None)
             if voltar_para:
                 st.session_state["cad_voltar"] = voltar_para

@@ -71,7 +71,7 @@ logger = logging.getLogger(__name__)
 def _dl_btn(data: bytes, label: str, file_name: str, mime: str) -> None:
     """Download button wrapper."""
     st.download_button(label=label, data=data, file_name=file_name,
-                       mime=mime, use_container_width=True)
+                       mime=mime, width="stretch")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -205,7 +205,7 @@ def _secao_registrar() -> None:
             st.info("📅 **Sem vencimento** — treinamento permanente.")
 
         enviado = st.form_submit_button(
-            "💾 Salvar Treinamento", type="primary", use_container_width=True
+            "💾 Salvar Treinamento", type="primary", width="stretch"
         )
 
     if enviado:
@@ -355,7 +355,7 @@ def _secao_consultar() -> None:
     )
     df_show["Tipo"] = df_show["Tipo"].map({"NR": "📋 NR", "OUTRO": "🎓 Outro"}).fillna("—")
 
-    st.dataframe(df_show, use_container_width=True, hide_index=True)
+    st.dataframe(df_show, width="stretch", hide_index=True)
 
     col_exp, _ = st.columns([1, 3])
     with col_exp:
@@ -442,7 +442,7 @@ def _secao_por_funcionario() -> None:
 
     st.divider()
     if st.button("📄 Gerar PDF do Histórico", key="cnr_pdf_hist",
-                 type="primary", use_container_width=True):
+                 type="primary", width="stretch"):
         try:
             pdf_bytes = _gerar_pdf_funcionario(
                 func, df if not df.empty else pd.DataFrame()
@@ -542,7 +542,7 @@ def _secao_conformidade() -> None:
         st.dataframe(
             df_conf[["Status", "NR", "Treinamento", "Val.",
                      "✅ Válidos", "🔴 Vencidos", "📋 Registros", "Conf. %"]],
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
         try:
             import altair as alt
@@ -557,7 +557,7 @@ def _secao_conformidade() -> None:
                     ),
                     tooltip=["NR", "Treinamento", "Conf. %", "✅ Válidos", "🔴 Vencidos"],
                 ).properties(height=260, title="Conformidade por NR"),
-                use_container_width=True,
+                width="stretch",
             )
         except ImportError:
             pass
@@ -581,7 +581,7 @@ def _secao_conformidade() -> None:
                 .rename(columns={"nr_nome": "Treinamento"})
             )
             resumo["Vencidos"] = resumo["Registros"] - resumo["Válidos"]
-            st.dataframe(resumo, use_container_width=True, hide_index=True)
+            st.dataframe(resumo, width="stretch", hide_index=True)
 
 
 def _secao_importacao_lote_nr() -> None:
@@ -612,7 +612,7 @@ def _secao_importacao_lote_nr() -> None:
         st.download_button("⬇️ Baixar modelo Excel", data=buf.getvalue(),
                            file_name="modelo_cursos_nr_lote.xlsx",
                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                           use_container_width=True)
+                           width="stretch")
 
         arq = st.file_uploader("📎 Upload da planilha", type=["xlsx","xls","csv"],
                                key="nr_lote_plan")
@@ -635,10 +635,10 @@ def _secao_importacao_lote_nr() -> None:
 
         df = df[df["funcionario"].str.strip() != ""]
         st.info(f"📋 **{len(df)} linha(s)** carregadas.")
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
 
         if st.button(f"💾 Importar {len(df)} curso(s)", key="nr_lote_salvar",
-                     type="primary", use_container_width=True):
+                     type="primary", width="stretch"):
             ok = err = 0
             with st.spinner("Importando..."):
                 with get_connection() as conn:
@@ -711,7 +711,7 @@ def _secao_importacao_lote_nr() -> None:
                                              key=f"nr_la_ch_{arq_f.name}")
 
                 if st.button("💾 Salvar", key=f"nr_la_sv_{arq_f.name}",
-                             use_container_width=True, type="primary"):
+                             width="stretch", type="primary"):
                     try:
                         arq_bytes = arq_f.read()
                         with get_connection() as conn:

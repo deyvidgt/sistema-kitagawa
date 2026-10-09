@@ -483,7 +483,7 @@ def painel_alertas_ferias_whatsapp() -> None:
             msg_total = "\n".join(linhas)
             link = _link_wa(tel_ges, msg_total)
             if link:
-                st.link_button("📤 Enviar resumo ao gestor", link, use_container_width=True)
+                st.link_button("📤 Enviar resumo ao gestor", link, width="stretch")
 
     with col_env:
         # Tentar envio automático via API
@@ -542,7 +542,7 @@ def painel_alertas_ferias_whatsapp() -> None:
                     st.link_button(
                         f"📋 Avisar gestor",
                         link_g,
-                        use_container_width=True,
+                        width="stretch",
                         key=f"wha_g_{i}",
                     )
                 else:
@@ -555,7 +555,7 @@ def painel_alertas_ferias_whatsapp() -> None:
                     st.link_button(
                         f"💬 Avisar {alerta.nome.split()[0]}",
                         link_c,
-                        use_container_width=True,
+                        width="stretch",
                         key=f"wha_c_{i}",
                     )
                 else:

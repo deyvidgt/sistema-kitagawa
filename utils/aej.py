@@ -351,7 +351,7 @@ def aba_aej() -> None:
             "idt_dev": cnpj, "razao_dev": razao, "email": email_dev}
 
     if st.button("🗓️ Gerar AEJ do mês", type="primary",
-                 use_container_width=True, key="aej_gerar"):
+                 width="stretch", key="aej_gerar"):
         try:
             texto, meta = gerar_aej(mes, ano, empresa, contratual, ptrp)
         except Exception as e:

@@ -270,7 +270,7 @@ def aba_wbgt() -> None:
             st.success(f"✅ **OK** — {_aval['mensagem']}")
 
         if st.button("💾 Registrar Leitura", type="primary",
-                     use_container_width=True, key="wbgt_btn_salvar"):
+                     width="stretch", key="wbgt_btn_salvar"):
             try:
                 resultado = registrar_leitura(
                     data=str(data_sel),
@@ -331,7 +331,7 @@ def aba_wbgt() -> None:
             })
             st.dataframe(
                 df_ex.style.apply(_cor_status, axis=1),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
             st.caption(f"{len(df)} leitura(s) nos últimos {dias_sel} dias")
 

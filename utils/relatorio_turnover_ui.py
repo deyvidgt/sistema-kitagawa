@@ -76,7 +76,7 @@ def _grafico_turnover_mensal(df_hc: pd.DataFrame, ano: int) -> None:
         plot_bgcolor="white", paper_bgcolor="rgba(0,0,0,0)",
         height=340, margin=dict(l=8, r=8, t=44, b=8),
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def _grafico_motivos(df_mot: pd.DataFrame) -> None:
@@ -106,7 +106,7 @@ def _grafico_motivos(df_mot: pd.DataFrame) -> None:
         height=max(240, len(df_mot) * 42 + 80),
         margin=dict(l=8, r=60, t=44, b=8),
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def _painel_editar_motivo(df_demitidos: pd.DataFrame) -> None:
@@ -166,7 +166,7 @@ def aba_turnover() -> None:
         equipe_sel = st.selectbox("Equipe", equipes_disp, key="tv_equipe")
     with col_q:
         st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-        gerar = st.button("🔍 Gerar", type="primary", use_container_width=True, key="tv_gerar")
+        gerar = st.button("🔍 Gerar", type="primary", width="stretch", key="tv_gerar")
 
     chave = f"tv_{ano_sel}_{equipe_sel}"
     if gerar or chave not in st.session_state:
@@ -233,7 +233,7 @@ def aba_turnover() -> None:
         st.dataframe(
             df_hc_exib[["Rótulo","Ativos (início)","Admitidos","Desligados","Taxa Turnover"]].rename(
                 columns={"Rótulo":"Mês"}),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
     with tab_distrib:
@@ -250,12 +250,12 @@ def aba_turnover() -> None:
                 )
                 df_eq_exib["custo_estimado"] = df_eq_exib["custo_estimado"].apply(_fmt_brl)
                 df_eq_exib.columns = ["Equipe", "Desligamentos", "Tempo Médio", "Custo Est."]
-                st.dataframe(df_eq_exib, use_container_width=True, hide_index=True)
+                st.dataframe(df_eq_exib, width="stretch", hide_index=True)
             st.markdown("##### Por função")
             if not df_fnc.empty:
                 st.dataframe(
                     df_fnc.rename(columns={"funcao": "Função", "desligamentos": "Desligamentos"}),
-                    use_container_width=True, hide_index=True,
+                    width="stretch", hide_index=True,
                 )
         _painel_editar_motivo(df_dem)
 
@@ -276,7 +276,7 @@ def aba_turnover() -> None:
                     plot_bgcolor="white", paper_bgcolor="rgba(0,0,0,0)",
                     height=300, margin=dict(l=8, r=8, t=44, b=8),
                 )
-                st.plotly_chart(fig_hist, use_container_width=True)
+                st.plotly_chart(fig_hist, width="stretch")
             except ImportError:
                 pass
 
@@ -298,7 +298,7 @@ def aba_turnover() -> None:
                 "Faixa":      lbl,
                 "Quantidade": len(g),
                 "Percentual": f"{len(g)/total_v*100:.1f}%" if total_v else "0%",
-            } for lbl, g in faixas]), use_container_width=True, hide_index=True)
+            } for lbl, g in faixas]), width="stretch", hide_index=True)
 
     with tab_lista:
         if df_dem.empty:
@@ -319,7 +319,7 @@ def aba_turnover() -> None:
             df_exib["salario_base"] = df_exib["salario_base"].apply(_fmt_brl)
             df_exib.columns = ["Nome","Equipe","Função","Admissão","Demissão",
                                 "Tempo na empresa","Motivo","Salário"]
-            st.dataframe(df_exib, use_container_width=True, hide_index=True)
+            st.dataframe(df_exib, width="stretch", hide_index=True)
             st.caption(f"{len(df_lst)} registro(s) exibido(s)")
 
     st.divider()
@@ -332,7 +332,7 @@ def aba_turnover() -> None:
                 "📥 Exportar Excel", data=xlsx,
                 file_name=f"turnover_{ano_sel}" + (f"_{equipe_sel}" if equipe_sel != "Todas" else "") + ".xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                key="tv_dl_xlsx", use_container_width=True,
+                key="tv_dl_xlsx", width="stretch",
             )
         except Exception as e:
             st.warning(f"Excel indisponível: {e}")
@@ -343,7 +343,7 @@ def aba_turnover() -> None:
                 "📄 Exportar PDF", data=pdf_bytes,
                 file_name=f"turnover_{ano_sel}" + (f"_{equipe_sel}" if equipe_sel != "Todas" else "") + ".pdf",
                 mime="application/pdf",
-                key="tv_dl_pdf", use_container_width=True,
+                key="tv_dl_pdf", width="stretch",
             )
         except Exception as e:
             st.warning(f"PDF indisponível: {e}")

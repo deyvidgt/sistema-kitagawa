@@ -52,7 +52,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 
 | Item | Valor |
 | ------ | ------- |
-| Framework UI | Streamlit **1.40.0** |
+| Framework UI | Streamlit **1.65.0** (ramo `atualiza-streamlit`; o executável desktop em `_internal/` ainda leva a 1.40 — precisa ser regerado) |
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
@@ -113,16 +113,16 @@ except ImportError:
     from modulo import funcao
 ```
 
-## Regras do Streamlit 1.40.0
+## Regras do Streamlit 1.65
 
-APIs que **NÃO existem** nesta versão — não use:
+O código deste ramo **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.iframe` não existem lá). Testes e app local rodam num ambiente com a 1.65.
 
-- `st.button(width=...)` / `st.download_button(width=...)` — use `use_container_width=True`
-- `st.dataframe(width='stretch')` — use `use_container_width=True`
-- `st.html(unsafe_allow_javascript=True)` — use `st.components.v1.html(html, height=0)` (JS deve usar `window.parent.location` em vez de `window.location`)
-- `st.text_area(height=N)` com `N < 68` — mínimo 68px; valor menor levanta `StreamlitAPIException`
-- Expanders aninhados dentro de outros expanders — substituir o inner por `st.markdown("**título**")`
-- `st.tabs(key=..., on_change=...)`, `st.iframe`, `st.context.cookies`/`st.context.theme`, `NumberColumn(format="localized")` — não existem (o último mostra o texto "localized" no lugar do número)
+- Largura: use `width="stretch"` / `width="content"` — **nunca** `use_container_width` (obsoleto; gera aviso). Os wrappers `download_utils.download_button`/`plotly_chart` aceitam `width`.
+- HTML com JS: use `st.iframe(html, ...)` — **nunca** `st.components.v1.html` (obsoleto). O iframe é srcdoc same-origin: o JS acessa a página por `window.parent`.
+  - Script invisível: `st.iframe(html, height=1, alt="kit-script")` — `height=0` é inválido no `st.iframe`; o CSS do `app.py` colapsa iframes com título `kit-script`.
+  - Conteúdo visível: prefira `height="content"` (ajusta ao conteúdo; o `st.iframe` sempre permite rolagem, então altura fixa menor que o conteúdo mostra barra).
+- `st.text_area(height=N)` com `N < 68` levanta `StreamlitAPIException`.
+- Expanders aninhados dentro de outros expanders — substituir o inner por `st.markdown("**título**")`.
 
 ## Regras de testes
 

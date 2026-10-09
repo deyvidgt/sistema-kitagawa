@@ -154,7 +154,7 @@ def aba_heatmap_absenteismo() -> None:
                 xaxis_title="Semana do mês",
                 yaxis_title="Dia da semana",
             )
-            _plotly_chart(fig, file_name="heatmap_absenteismo.png", use_container_width=True)
+            _plotly_chart(fig, file_name="heatmap_absenteismo.png", width="stretch")
         except Exception as e:
             st.warning(f"Heatmap indisponível: {e}")
 
@@ -171,7 +171,7 @@ def aba_heatmap_absenteismo() -> None:
     por_dia["Total faltas"] = por_dia["total"].astype(int)
     por_dia = por_dia.sort_values("taxa", ascending=False)
     _df_por_dia = por_dia[["Dia", "Taxa (%)", "Total faltas"]]
-    st.dataframe(_df_por_dia, use_container_width=True, hide_index=True)
+    st.dataframe(_df_por_dia, width="stretch", hide_index=True)
     if _exportar:
         _exportar(_df_por_dia, nome="absenteismo_por_dia", key_prefix="abs_dia",
                   titulo_pdf="Absenteísmo por Dia da Semana")
@@ -189,6 +189,6 @@ def aba_heatmap_absenteismo() -> None:
                        markers=True, height=300)
         fig2.add_hline(y=taxa_geral, line_dash="dash",
                        annotation_text=f"Média {taxa_geral:.1f}%")
-        _plotly_chart(fig2, file_name="absenteismo_mensal.png", use_container_width=True)
+        _plotly_chart(fig2, file_name="absenteismo_mensal.png", width="stretch")
     except Exception:
         pass

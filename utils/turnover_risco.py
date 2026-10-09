@@ -225,7 +225,7 @@ def aba_turnover_risco() -> None:
                       annotation_text="Crítico")
         fig.add_hline(y=50, line_dash="dash", line_color="orange",
                       annotation_text="Alto")
-        _plotly_chart(fig, file_name="turnover_risco.png", use_container_width=True)
+        _plotly_chart(fig, file_name="turnover_risco.png", width="stretch")
     except Exception:
         pass
 
@@ -243,7 +243,7 @@ def aba_turnover_risco() -> None:
                    "ultimo_aumento_meses": "Meses s/ Aumento",
                    "faltas_90d": "Faltas (90d)", "ocorrencias": "Ocorrências",
                }))
-    st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    st.dataframe(df_exib, width="stretch", hide_index=True)
     if _exportar:
         _exportar(df_exib, nome="risco_turnover", key_prefix="trn_tbl1",
                   titulo_pdf="Risco de Turnover por Funcionário", mostrar_pdf=False)
@@ -461,7 +461,7 @@ def _secao_risco() -> None:
         )
         fig.add_hline(y=75, line_dash="dash", line_color="red", annotation_text="Crítico")
         fig.add_hline(y=50, line_dash="dash", line_color="orange", annotation_text="Alto")
-        _plotly_chart(fig, file_name="turnover_risco.png", use_container_width=True)
+        _plotly_chart(fig, file_name="turnover_risco.png", width="stretch")
     except Exception:
         pass
 
@@ -479,7 +479,7 @@ def _secao_risco() -> None:
             "faltas_90d": "Faltas (90d)", "ocorrencias": "Ocorrências",
         })
     )
-    st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    st.dataframe(df_exib, width="stretch", hide_index=True)
     if _exportar:
         _exportar(df_exib, nome="risco_turnover_geral", key_prefix="trn_tbl2",
                   titulo_pdf="Análise Geral de Turnover", mostrar_pdf=False)
@@ -623,7 +623,7 @@ def _secao_tracking() -> None:
                       line=dict(color="gray", dash="dash"))
         fig.add_annotation(x=80, y=75, text="Abaixo = efetivo", showarrow=False,
                            font=dict(color="green", size=11))
-        _plotly_chart(fig, file_name="tracking_retencao.png", use_container_width=True)
+        _plotly_chart(fig, file_name="tracking_retencao.png", width="stretch")
     except Exception:
         pass
 
@@ -635,7 +635,7 @@ def _secao_tracking() -> None:
         "score_antes": "Score Antes", "score_depois": "Score Depois",
         "reducao": "Redução", "resolvido_em": "Concluído em",
     })
-    st.dataframe(_df_retencao, use_container_width=True, hide_index=True)
+    st.dataframe(_df_retencao, width="stretch", hide_index=True)
     if _exportar:
         _exportar(_df_retencao, nome="historico_retencao", key_prefix="trn_ret",
                   titulo_pdf="Histórico de Retenção")

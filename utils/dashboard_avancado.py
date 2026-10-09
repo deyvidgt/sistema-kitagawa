@@ -360,7 +360,7 @@ def renderizar_analise_funcionarios(
             color_discrete_map=DashboardConfig.CORES,
         )
         fig_rank.update_layout(showlegend=True, legend_title_text="Tipo de Extra")
-        _plotly_chart(fig_rank, use_container_width=True)
+        _plotly_chart(fig_rank, width="stretch")
 
         # Tabela de ranking
         st.dataframe(
@@ -384,7 +384,7 @@ def renderizar_analise_funcionarios(
                     "total_extra": "Total Extra (h)",
                     "perc_extra": "% Extra",
                 }
-            ), use_container_width=True,
+            ), width="stretch",
             hide_index=True,
         )
 
@@ -409,7 +409,7 @@ def renderizar_analise_funcionarios(
             ]
         )
         fig_pizza.update_layout(title="🥧 Distribuição de Tipos de Horas")
-        _plotly_chart(fig_pizza, use_container_width=True)
+        _plotly_chart(fig_pizza, width="stretch")
 
     with tab3:
         renderizar_analise_custo(df_rank, metricas)
@@ -469,7 +469,7 @@ def renderizar_analise_custo(df_rank: pd.DataFrame, metricas: dict):
             margin=dict(t=50, b=50, l=50, r=50),
         )
 
-        _plotly_chart(fig_custo, use_container_width=True)
+        _plotly_chart(fig_custo, width="stretch")
 
 
 def renderizar_analise_temporal(df_ponto: pd.DataFrame, config: dict):
@@ -487,7 +487,7 @@ def renderizar_analise_temporal(df_ponto: pd.DataFrame, config: dict):
         title=f"Evolução de {config['metrica_alvo']}",
         markers=True,
     )
-    _plotly_chart(fig_linha_metrica, use_container_width=True)
+    _plotly_chart(fig_linha_metrica, width="stretch")
 
     # Gráfico de evolução completo
     fig_linha = _go().Figure()
@@ -518,7 +518,7 @@ def renderizar_analise_temporal(df_ponto: pd.DataFrame, config: dict):
         yaxis_title="Horas",
         hovermode="x unified",
     )
-    _plotly_chart(fig_linha, use_container_width=True)
+    _plotly_chart(fig_linha, width="stretch")
 
     # Comparativo mensal
     if config["mostrar_comparativo"] and "mes" in df_ponto.columns:
@@ -537,7 +537,7 @@ def renderizar_analise_temporal(df_ponto: pd.DataFrame, config: dict):
             barmode="group",
             color_discrete_map=DashboardConfig.CORES,
         )
-        _plotly_chart(fig_mensal, use_container_width=True)
+        _plotly_chart(fig_mensal, width="stretch")
 
     # Heatmap semanal
     if config["mostrar_heatmap"] and "dia_semana" in df_ponto.columns:
@@ -564,7 +564,7 @@ def renderizar_analise_temporal(df_ponto: pd.DataFrame, config: dict):
             xaxis_title="Dia da Semana",
             yaxis_title="Média de Horas",
         )
-        _plotly_chart(fig_heat, use_container_width=True)
+        _plotly_chart(fig_heat, width="stretch")
 
 
 def renderizar_alertas_compliance(df_ponto: pd.DataFrame, df_rank: pd.DataFrame):
@@ -606,7 +606,7 @@ def renderizar_alertas_compliance(df_ponto: pd.DataFrame, df_rank: pd.DataFrame)
                     "total_extra": "Total Extra (h)",
                     "perc_extra": "% Extra",
                 }
-            ), use_container_width=True,
+            ), width="stretch",
             hide_index=True,
         )
     else:
@@ -631,7 +631,7 @@ def renderizar_alertas_compliance(df_ponto: pd.DataFrame, df_rank: pd.DataFrame)
                         "data": "Data",
                         "total_horas": "Horas",
                     }
-                ), use_container_width=True,
+                ), width="stretch",
                 hide_index=True,
             )
     else:
@@ -650,7 +650,7 @@ def renderizar_tabela_analitica(df_ponto: pd.DataFrame):
     ).round(2)
 
     st.dataframe(
-        df_exibicao, use_container_width=True,
+        df_exibicao, width="stretch",
         hide_index=True,
         column_config={
             "data": st.column_config.DateColumn("Data", format="DD/MM/YYYY"),
@@ -720,7 +720,7 @@ def renderizar_analise_turnos(df_funcionarios: pd.DataFrame):
 
         fig_custo.update_traces(texttemplate="R$ %{text:,.2f}", textposition="outside")
 
-        _plotly_chart(fig_custo, use_container_width=True)
+        _plotly_chart(fig_custo, width="stretch")
 
     with col2:
         # Quantidade por turno
@@ -738,7 +738,7 @@ def renderizar_analise_turnos(df_funcionarios: pd.DataFrame):
         )
 
         fig_qtd.update_traces(textposition="outside")
-        _plotly_chart(fig_qtd, use_container_width=True)
+        _plotly_chart(fig_qtd, width="stretch")
 
 
 # ==============================

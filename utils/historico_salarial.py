@@ -359,7 +359,7 @@ def _grafico_evolucao(df: pd.DataFrame, nome: str) -> None:
         margin=dict(l=10, r=10, t=40, b=10),
         hovermode="x unified",
     )
-    _plotly_chart(fig, use_container_width=True)
+    _plotly_chart(fig, width="stretch")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -457,7 +457,7 @@ def secao_historico_salarial() -> None:
                 df_exib[[c for c in [
                     "Data", "Anterior (R$)", "Novo (R$)", "Reajuste (%)",
                     "Motivo", "Obs.", "Responsável"
-                ] if c in df_exib.columns]], use_container_width=True,
+                ] if c in df_exib.columns]], width="stretch",
                 hide_index=True,
             )
 
@@ -615,7 +615,7 @@ def secao_historico_salarial() -> None:
             "motivo":           "Motivo",
             "responsavel":      "Registrado por",
         })
-        st.dataframe(df_filtrado, use_container_width=True, hide_index=True)
+        st.dataframe(df_filtrado, width="stretch", hide_index=True)
 
         # Export
         csv = df_filtrado.to_csv(index=False, encoding="utf-8-sig")

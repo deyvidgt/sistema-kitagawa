@@ -294,7 +294,7 @@ def _tab_veiculos() -> None:
         df_exib["validade_vistoria"] = df_exib["validade_vistoria"].apply(_semaforo)
         df_exib.columns = ["Placa", "Tipo", "Modelo", "Capacidade",
                             "Motorista", "Vistoria NR-31"]
-        st.dataframe(df_exib, use_container_width=True, hide_index=True)
+        st.dataframe(df_exib, width="stretch", hide_index=True)
         if _bex:
             _bex(df_exib, "frota_veiculos", key_prefix="trp_vei",
                  titulo="Frota — Transporte Rural NR-31")
@@ -424,7 +424,7 @@ def _tab_viagens() -> None:
                          "horario_saida", "horario_retorno", "motorista", "n_pass"]].copy()
     df_exib.columns = ["Data", "Placa", "Tipo", "Origem", "Destino",
                         "Saída", "Retorno", "Motorista", "Passageiros"]
-    st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    st.dataframe(df_exib, width="stretch", hide_index=True)
     st.caption(f"{len(df_viag)} viagem(ns) nos últimos {dias_hist} dias")
     if _bex:
         _bex(df_exib, "viagens_transporte", key_prefix="trp_hist",
@@ -460,7 +460,7 @@ def _tab_compliance() -> None:
             "motorista": "Motorista", "data_vistoria": "Vistoria",
             "validade_vistoria": "Válido até", "status_vistoria": "Status",
         }),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 

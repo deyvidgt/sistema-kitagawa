@@ -363,7 +363,7 @@ def aba_burnout() -> None:
 
     with tab_visao:
         if st.button("🔄 Calcular Riscos de Toda a Equipe", type="primary",
-                     key="bo_calc_todos", use_container_width=True):
+                     key="bo_calc_todos", width="stretch"):
             with st.spinner("Analisando indicadores de todos os funcionários..."):
                 resultados = calcular_todos()
             st.session_state["_bo_resultados"] = resultados
@@ -459,7 +459,7 @@ def aba_burnout() -> None:
                                 label_visibility="collapsed")
 
         if st.button("🔍 Analisar", type="primary", key="bo_analisar",
-                     use_container_width=True):
+                     width="stretch"):
             with st.spinner("Calculando score de burnout..."):
                 resultado = calcular_score_burnout(nome_sel)
             st.session_state["_bo_ind"] = resultado

@@ -76,7 +76,7 @@ def _painel_saude_backup() -> None:
                 "💾 Backup agora",
                 key="alerta_backup_btn",
                 type="primary" if nivel == "CRITICO" else "secondary",
-                use_container_width=True,
+                width="stretch",
                 help="Cria um backup manual imediatamente",
             ):
                 with st.spinner("Criando backup..."):

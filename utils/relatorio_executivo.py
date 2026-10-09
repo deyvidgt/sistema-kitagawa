@@ -368,7 +368,7 @@ def aba_relatorio_executivo() -> None:
         df_set = _headcount_por_setor()
         if not df_set.empty:
             st.markdown("**Headcount por Setor:**")
-            st.dataframe(df_set, use_container_width=True, hide_index=True)
+            st.dataframe(df_set, width="stretch", hide_index=True)
 
     st.divider()
     if st.button("📄 Gerar Relatório Executivo PDF", type="primary", key="re_gerar"):

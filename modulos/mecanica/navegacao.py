@@ -43,8 +43,8 @@ def ir_para(chave, **estado):
         st.rerun()
 
 
-def link_pagina(pagina, label=None, icon=None, use_container_width=False, help=None):
+def link_pagina(pagina, label=None, icon=None, width="content", help=None):
     """Substitui o st.page_link: botão que abre a tela do módulo."""
     rotulo = f"{icon or pagina.icon} {label or pagina.title}"
-    if st.button(rotulo, key=f"_mec_link_{pagina.chave}_{label}", use_container_width=use_container_width, help=help):
+    if st.button(rotulo, key=f"_mec_link_{pagina.chave}_{label}", width=width, help=help):
         ir_para(pagina.chave)

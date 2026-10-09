@@ -54,21 +54,21 @@ def dialogo_excluir(tabela: str, registro: dict):
         st.error(f"Não é possível excluir: há **{n} movimentação(ões)** ligadas a este {nome}. "
                  "Você pode **desativar** (some das listas, mas o histórico fica) ou usar *Mesclar duplicados*.")
         c1, c2 = st.columns(2)
-        if registro.get("ativo", 1) and c1.button("🚫 Desativar", type="primary", use_container_width=True):
+        if registro.get("ativo", 1) and c1.button("🚫 Desativar", type="primary", width="stretch"):
             _desativar(tabela, registro)
             ui.ok_e_recarregar(f"{registro['nome']} desativado.")
-        if c2.button("Cancelar", use_container_width=True):
+        if c2.button("Cancelar", width="stretch"):
             st.rerun()
         return
     st.warning("Esta ação não pode ser desfeita.")
     c1, c2 = st.columns(2)
-    if c1.button("Sim, excluir", type="primary", use_container_width=True):
+    if c1.button("Sim, excluir", type="primary", width="stretch"):
         try:
             db.excluir_cadastro(tabela, int(registro["id"]))
             ui.ok_e_recarregar(f"{registro['nome']} excluído.")
         except ValueError as e:
             st.error(str(e))
-    if c2.button("Cancelar", use_container_width=True):
+    if c2.button("Cancelar", width="stretch"):
         st.rerun()
 
 
@@ -128,7 +128,7 @@ def dialogo_produto(p: dict | None):
                                        value=float(p.get("conteudo_embalagem") or 0),
                                        help="ex.: bombona de 20 L → 20. Permite lançar entradas em embalagens.")
             ativo = st.checkbox("Ativo", value=bool(p.get("ativo", True)))
-        if st.form_submit_button("💾 Salvar", type="primary", use_container_width=True):
+        if st.form_submit_button("💾 Salvar", type="primary", width="stretch"):
             try:
                 db.salvar_produto(dict(
                     nome=nome, principio_ativo=principio.strip().upper() or None, classe=classe,
@@ -197,7 +197,7 @@ def dialogo_simples(tabela: str, r: dict | None):
         nome = st.text_input("Nome *", _txt(r.get("nome")))
         descricao = st.text_input("Descrição", _txt(r.get("descricao"))) if tabela == "locais" else None
         ativo = st.checkbox("Ativo", value=bool(r.get("ativo", True)))
-        if st.form_submit_button("💾 Salvar", type="primary", use_container_width=True):
+        if st.form_submit_button("💾 Salvar", type="primary", width="stretch"):
             try:
                 db.salvar_simples(tabela, nome, int(r["id"]) if r.get("id") else None, ativo,
                                   (descricao or "").strip() or None)
@@ -243,7 +243,7 @@ def dialogo_usuario(u: dict | None):
         st.markdown("**Senha**" + ("" if novo else " — preencha só para redefinir"))
         senha = st.text_input("Senha", type="password")
         conf = st.text_input("Confirme a senha", type="password")
-        if st.form_submit_button("💾 Salvar", type="primary", use_container_width=True):
+        if st.form_submit_button("💾 Salvar", type="primary", width="stretch"):
             try:
                 if novo:
                     auth.validar_senha(senha, conf)
@@ -265,13 +265,13 @@ def dialogo_excluir_usuario(u: dict):
     st.markdown(f"Excluir o usuário **{u['nome']}** ({u['usuario']})?")
     st.caption("Os lançamentos feitos por ele continuam no histórico.")
     c1, c2 = st.columns(2)
-    if c1.button("Sim, excluir", type="primary", use_container_width=True):
+    if c1.button("Sim, excluir", type="primary", width="stretch"):
         try:
             auth.excluir(int(u["id"]))
             ui.ok_e_recarregar("Usuário excluído.")
         except ValueError as e:
             st.error(str(e))
-    if c2.button("Cancelar", use_container_width=True):
+    if c2.button("Cancelar", width="stretch"):
         st.rerun()
 
 
@@ -350,7 +350,7 @@ def mesclar():
     st.caption("Marque na coluna **Mesclar** os cadastros que são a mesma coisa. Dá para procurar um nome, "
                "marcar, procurar outro e marcar também.")
     editada = st.data_editor(
-        lista, hide_index=True, use_container_width=True, height=380,
+        lista, hide_index=True, width="stretch", height=380,
         key=f"m_lista_{tabela}_{st.session_state[k_ver]}_{chave(busca or '')}",
         disabled=["Nome", "Lançamentos", "Nº"],
         column_config={"Mesclar": st.column_config.CheckboxColumn("Mesclar", width="small"),
@@ -375,7 +375,7 @@ def mesclar():
                + ", ".join(fmt(i) for i in remover)
                + ". Não dá para desfazer (faça um backup antes se tiver dúvida).")
     c1, c2 = st.columns([1, 1])
-    if c1.button(f"🔗 Mesclar {len(sel)} cadastros", type="primary", use_container_width=True):
+    if c1.button(f"🔗 Mesclar {len(sel)} cadastros", type="primary", width="stretch"):
         try:
             db.mesclar(tabela, manter, remover)
         except ValueError as e:
@@ -385,7 +385,7 @@ def mesclar():
         st.session_state.pop(k_manter, None)
         st.session_state[k_ver] += 1
         ui.ok_e_recarregar("Cadastros mesclados.")
-    if c2.button("Limpar marcações", use_container_width=True):
+    if c2.button("Limpar marcações", width="stretch"):
         marcar([])
 
 

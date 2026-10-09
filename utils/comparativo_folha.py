@@ -295,7 +295,7 @@ def _aba_mensal() -> None:
             legend=dict(orientation="h", yanchor="bottom", y=1.02),
             height=400,
         )
-        _plotly_chart(fig, file_name="comparativo_folha.png", use_container_width=True)
+        _plotly_chart(fig, file_name="comparativo_folha.png", width="stretch")
     except Exception as e:
         st.warning(f"Gráfico indisponível: {e}")
 

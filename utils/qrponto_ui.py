@@ -7,10 +7,10 @@ Contém _painel_qr_ativo e aba_qr_ponto.
 from __future__ import annotations
 
 import logging
+import time
 from datetime import datetime, date, timezone, timedelta
 
 import streamlit as st
-import streamlit.components.v1 as _stcv1
 
 try:
     from utils.qrponto import CORES_BATIDA, LABELS_BATIDA, PORTA_API, PORTA_STREAMLIT, TIPOS_BATIDA, VALIDADE_SEGUNDOS, _ip_local, _qr_html, _token_consumido, gerar_token, url_batida
@@ -50,7 +50,7 @@ def _painel_qr_ativo(token: str, nome_exib: str, tipo_exib: str,
     col_qr, col_info = st.columns([1, 1])
 
     with col_qr:
-        _stcv1.html(_qr_html(url, cor=cor_exib, tamanho=260), height=360)
+        st.iframe(_qr_html(url, cor=cor_exib, tamanho=260), height="content")
 
     with col_info:
         st.markdown(f"""
@@ -66,7 +66,7 @@ def _painel_qr_ativo(token: str, nome_exib: str, tipo_exib: str,
         """, unsafe_allow_html=True)
 
         expira_em_ts = int(gerado_em + VALIDADE_SEGUNDOS)
-        _stcv1.html(f"""
+        st.iframe(f"""
         <div id="qr_timer" style="text-align:center;padding:.5rem 0">
           <p id="qr_t_val" style="font-size:1.5rem;font-weight:700;margin:0;color:#27ae60">⏱️ --:--</p>
           <p style="color:#aaa;font-size:.8rem;margin:.25rem 0 0">Validade restante</p>
@@ -99,7 +99,7 @@ def _painel_qr_ativo(token: str, nome_exib: str, tipo_exib: str,
           setInterval(tick, 1000);
         }})();
         </script>
-        """, height=90, scrolling=False)
+        """, height=90)
 
         if restam <= 0:
             st.error("⌛ Expirado — gere um novo.")
@@ -158,7 +158,7 @@ def aba_qr_ponto() -> None:
             )
 
         if st.button(f"🔄 Gerar QR — {LABELS_BATIDA[tipo_sel]}",
-                     key="qr_gerar", type="primary", use_container_width=True):
+                     key="qr_gerar", type="primary", width="stretch"):
             token = gerar_token(nome_sel, tipo_sel)
             st.session_state.update({
                 "qr_token_atual": token,
@@ -192,7 +192,7 @@ def aba_qr_ponto() -> None:
         with c_btn:
             st.write("")
             if st.button("📋 Gerar para todos", key="qr_gerar_lote",
-                         type="primary", use_container_width=True):
+                         type="primary", width="stretch"):
                 with st.spinner("Gerando QR Codes..."):
                     tokens = {n: gerar_token(n, tipo_lote) for n in nomes}
                 st.session_state["qr_lote"] = {
@@ -235,7 +235,7 @@ def aba_qr_ponto() -> None:
                             f"color:{cor_l};margin-bottom:.25rem'>{nome.title()}</p>",
                             unsafe_allow_html=True
                         )
-                        _stcv1.html(_qr_html(url, cor=cor_l, tamanho=200), height=270)
+                        st.iframe(_qr_html(url, cor=cor_l, tamanho=200), height="content")
 
     # ── TAB 3: Histórico ─────────────────────────────────────────────────────
     with tab_hist:
@@ -271,7 +271,7 @@ def aba_qr_ponto() -> None:
                         "almoco_ida": "Saída Almoço", "almoco_retorno": "Retorno Almoço",
                         "saida": "Saída", "total_horas": "Total (h)", "observacao": "Via",
                     }),
-                    use_container_width=True, hide_index=True,
+                    width="stretch", hide_index=True,
                     column_config={"Total (h)": st.column_config.NumberColumn(format="%.2f h")},
                 )
         except Exception as e:
@@ -339,7 +339,7 @@ def aba_qr_ponto() -> None:
             </div>
             """, unsafe_allow_html=True)
 
-            _stcv1.html(_qr_html(url_q, cor=cor_q, tamanho=300), height=430)
+            st.iframe(_qr_html(url_q, cor=cor_q, tamanho=300), height="content")
 
             # Contador de renovação
             pct_q = restam_q / RENOVAR_A_CADA

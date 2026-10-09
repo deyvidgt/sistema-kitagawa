@@ -110,7 +110,7 @@ def _formulario_nova_peca():
         maquinas = st.multiselect("Máquinas que usam esta peça", maquinas_lista)
         obs = st.text_area("Observações", placeholder="Ex.: trocar a cada 500 h; usar com junta nova")
 
-        enviado = st.form_submit_button("📦 Cadastrar peça", type="primary", use_container_width=True)
+        enviado = st.form_submit_button("📦 Cadastrar peça", type="primary", width="stretch")
 
     if enviado:
         if not nome.strip():
@@ -208,7 +208,7 @@ def _importar_planilha():
     c1.metric("Novas", novas)
     c2.metric("Atualizar", atualizar)
     c3.metric("Com erro (serão ignoradas)", erros)
-    st.dataframe(preparado, hide_index=True, use_container_width=True)
+    st.dataframe(preparado, hide_index=True, width="stretch")
 
     if st.button(f"📥 Importar {novas + atualizar} peça(s)", type="primary", disabled=(novas + atualizar) == 0):
         resultado = importar_pecas(preparado, existentes)
@@ -333,7 +333,7 @@ def _importar_planilha_almoxarifado(arquivo=None):
             "Contar uma linha só": repetidas["Uma_Linha"], "Código": repetidas["Codigo"], "Peça": repetidas["Nome"],
             "Linhas da planilha": repetidas["Detalhe_Linhas"], "Saldo que vai entrar": repetidas["Por_Almoxarifado"],
         })
-        editado = st.data_editor(tabela, hide_index=True, use_container_width=True, key=f"{prefixo}_rep_editor",
+        editado = st.data_editor(tabela, hide_index=True, width="stretch", key=f"{prefixo}_rep_editor",
                                  disabled=["Código", "Peça", "Linhas da planilha", "Saldo que vai entrar"])
         if editado["Contar uma linha só"].tolist() != tabela["Contar uma linha só"].tolist():
             if st.button("🔄 Recalcular saldos com esta escolha", key=f"{prefixo}_rep_aplicar"):
@@ -346,13 +346,13 @@ def _importar_planilha_almoxarifado(arquivo=None):
         with st.expander(f"ℹ️ {len(juntas)} peça(s) estão nas duas cidades (ou em duas abas) e viraram um cadastro só"):
             st.dataframe(juntas[["Codigo", "Nome", "Por_Almoxarifado", "Detalhe_Linhas"]].rename(columns={
                 "Codigo": "Código", "Nome": "Peça", "Por_Almoxarifado": "Saldo por cidade",
-                "Detalhe_Linhas": "Linhas da planilha"}), hide_index=True, use_container_width=True)
+                "Detalhe_Linhas": "Linhas da planilha"}), hide_index=True, width="stretch")
     exibir = catalogo.drop(columns=["Saldos", "Minimos", "Linhas_Planilha", "Repetida_Na_Aba", "Uma_Linha",
                                     "Detalhe_Linhas"]).rename(columns={
         "Acao": "Ação", "Codigo": "Código", "Nome": "Peça", "Quantidade_Atual": "Total", "Por_Almoxarifado": "Por almoxarifado",
         "Quantidade_Minima": "Mínimo", "Embalagem_Compra": "Embalagem", "Qtd_Por_Embalagem": "Qtd/emb.",
         "Maquinas": "Máquinas", "Observacoes": "Observações"})
-    st.dataframe(exibir, hide_index=True, use_container_width=True, height=320,
+    st.dataframe(exibir, hide_index=True, width="stretch", height=320,
                  column_config={"Total": st.column_config.NumberColumn(format="%g"),
                                 "Mínimo": st.column_config.NumberColumn(format="%g"),
                                 "Qtd/emb.": st.column_config.NumberColumn(format="%g")})
@@ -385,7 +385,7 @@ def _importar_planilha_almoxarifado(arquivo=None):
                 tabela = pendentes[["Produto", "Saidas", "Exemplo", "Situacao"]].copy()
                 tabela.insert(0, "Ligar a", "")
                 editado = st.data_editor(
-                    tabela, hide_index=True, use_container_width=True, key=f"{prefixo}_editor",
+                    tabela, hide_index=True, width="stretch", key=f"{prefixo}_editor",
                     disabled=["Produto", "Saidas", "Exemplo", "Situacao"],
                     column_config={"Ligar a": st.column_config.SelectboxColumn("Ligar a", options=opcoes, width="large"),
                                    "Saidas": st.column_config.NumberColumn("Saídas")})
@@ -400,7 +400,7 @@ def _importar_planilha_almoxarifado(arquivo=None):
             saidas.drop(columns=["Data_Hora"]).rename(columns={
                 "Situacao": "Situação", "Qtd_Planilha": "Qtd na planilha", "Codigo": "Código", "Peca": "Peça",
                 "Maquina": "Máquina", "Destino": "Fazenda / setor", "Responsavel": "Responsável"}),
-            hide_index=True, use_container_width=True, height=320,
+            hide_index=True, width="stretch", height=320,
             column_config={"Data": st.column_config.DateColumn(format="DD/MM/YYYY"),
                            "Quantidade": st.column_config.NumberColumn(format="%g")})
 
@@ -411,7 +411,7 @@ def _importar_planilha_almoxarifado(arquivo=None):
     rotulo = f"📥 Importar {total_pecas} peça(s)" + (f" e {len(prontas)} saída(s)" if len(prontas) else "")
     if ajustar:
         rotulo += f" e ajustar {ja_n}"
-    if st.button(rotulo, type="primary", use_container_width=True, disabled=not (total_pecas or ajustar),
+    if st.button(rotulo, type="primary", width="stretch", disabled=not (total_pecas or ajustar),
                  key=f"{prefixo}_ok"):
         pecas = catalogo[~catalogo["Acao"].str.startswith("Erro")].to_dict("records") + novas_das_saidas.to_dict("records")
         try:
@@ -485,7 +485,7 @@ def _pecas_arquivadas():
         with st.container(border=True):
             a, b = st.columns([4, 1])
             a.markdown(f"**{peca['Nome']}** · `{peca['Codigo']}`  \n<small>saldo {fmt_qtd(peca['Quantidade_Atual'], peca['Unidade'])}</small>", unsafe_allow_html=True)
-            if b.button("♻️ Restaurar", key=f"restaurar_{peca['Codigo']}", use_container_width=True):
+            if b.button("♻️ Restaurar", key=f"restaurar_{peca['Codigo']}", width="stretch"):
                 db.definir_ativo(peca["Codigo"], True)
                 avisar("success", f"Peça {peca['Codigo']} restaurada.")
                 st.rerun()
@@ -525,7 +525,7 @@ def pagina_fornecedores():
     evento = st.dataframe(
         exibir,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         on_select="rerun",
         selection_mode="single-row",
         key="forn_tabela",
@@ -537,9 +537,9 @@ def pagina_fornecedores():
         return
     escolhido = tabela.iloc[linhas[0]]
     c1, c2 = st.columns(2)
-    if c1.button(f"✏️ Editar {escolhido['Nome']}", use_container_width=True):
+    if c1.button(f"✏️ Editar {escolhido['Nome']}", width="stretch"):
         dialogo_fornecedor(escolhido["ID"])
-    with c2.popover("🗑️ Excluir", use_container_width=True):
+    with c2.popover("🗑️ Excluir", width="stretch"):
         st.write(f"Excluir **{escolhido['Nome']}**? As peças ligadas a ele ficarão sem fornecedor.")
         if st.button("Sim, excluir", type="primary", key="forn_excluir_ok"):
             db.excluir_fornecedor(escolhido["ID"])
@@ -550,7 +550,7 @@ def pagina_fornecedores():
     das_pecas = pecas[pecas["Fornecedor"] == escolhido["Nome"]]
     if not das_pecas.empty:
         st.markdown(f"**Peças fornecidas por {escolhido['Nome']}**")
-        st.dataframe(tabela_pecas_para_exibir(das_pecas), hide_index=True, use_container_width=True, column_config=CONFIG_TABELA_PECAS)
+        st.dataframe(tabela_pecas_para_exibir(das_pecas), hide_index=True, width="stretch", column_config=CONFIG_TABELA_PECAS)
 
 
 @st.dialog("🏭 Fornecedor")
@@ -570,7 +570,7 @@ def dialogo_fornecedor(id_fornecedor):
         cnpj = c2.text_input("CNPJ", value=atual.get("CNPJ", ""))
         prazo = st.number_input("Prazo de entrega (dias)", min_value=0, value=int(atual.get("Prazo_Entrega_Dias", 7)))
         obs = st.text_area("Observações", value=atual.get("Observacoes", ""))
-        salvar = st.form_submit_button("💾 Salvar", type="primary", use_container_width=True)
+        salvar = st.form_submit_button("💾 Salvar", type="primary", width="stretch")
     if salvar:
         try:
             db.salvar_fornecedor(

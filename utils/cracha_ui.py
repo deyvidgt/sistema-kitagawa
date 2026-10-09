@@ -134,7 +134,7 @@ def aba_cracha() -> None:
 
         _chave = f"_crc_{nome_sel}"
         if st.button("🪪 Gerar Crachá", type="primary", key="crc_gerar",
-                     use_container_width=True):
+                     width="stretch"):
             with st.spinner("Gerando..."):
                 try:
                     pdf = gerar_cracha_pdf(
@@ -173,7 +173,7 @@ def aba_cracha() -> None:
                 file_name=f"cracha_{nome_sel.replace(' ', '_')}.pdf",
                 mime="application/pdf",
                 key="crc_dl",
-                use_container_width=True,
+                width="stretch",
             )
 
     # ── LOTE ─────────────────────────────────────────────────────────────────
@@ -193,7 +193,7 @@ def aba_cracha() -> None:
 
         _chave_lote = f"_crc_lote_{equipe_sel}"
         if st.button("📦 Gerar Lote", type="primary",
-                     key="crc_lote_gerar", use_container_width=True):
+                     key="crc_lote_gerar", width="stretch"):
             with st.spinner(f"Gerando {n} crachás..."):
                 try:
                     df_l = df_lote.copy()
@@ -224,7 +224,7 @@ def aba_cracha() -> None:
                 file_name=f"crachas_{equipe_sel.replace(' ', '_')}.pdf",
                 mime="application/pdf",
                 key="crc_lote_dl",
-                use_container_width=True,
+                width="stretch",
             )
 
     with st.expander("💡 Dicas", expanded=False):

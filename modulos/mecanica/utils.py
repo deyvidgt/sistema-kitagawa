@@ -92,11 +92,11 @@ def scanner_botao(session_key, rotulo="📷 Escanear Código de Barras"):
             st.session_state[scan_key] = False
             st.toast(f"✅ Código lido: {codigo_lido}")
             st.rerun()
-        if st.button("✖️ Fechar câmera", key=f"fechar_{session_key}", use_container_width=True):
+        if st.button("✖️ Fechar câmera", key=f"fechar_{session_key}", width="stretch"):
             st.session_state[scan_key] = False
             st.rerun()
     else:
-        if st.button(rotulo, key=f"abrir_{session_key}", use_container_width=True):
+        if st.button(rotulo, key=f"abrir_{session_key}", width="stretch"):
             st.session_state[scan_key] = True
             st.rerun()
 

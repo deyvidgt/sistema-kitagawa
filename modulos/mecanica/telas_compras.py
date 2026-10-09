@@ -79,7 +79,7 @@ def pagina_reposicao():
     editado = st.data_editor(
         editor_base,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         key="reposicao_editor",
         disabled=["Motivo", "Código", "Peça", "Saldo", "Mínimo", "Dura (dias)", "Já pedido", "Compra em", "Preço"],
         column_config={
@@ -141,7 +141,7 @@ def pagina_reposicao():
             st.dataframe(
                 itens[["Código", "Peça", "Qtd a comprar", "Compra em", "Preço", "Total"]],
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
                 column_config={
                     "Qtd a comprar": st.column_config.NumberColumn(format="%g"),
                     "Preço": st.column_config.NumberColumn(format="R$ %.2f"),
@@ -297,14 +297,14 @@ def secao_recebimento_planilha(chave, itens_pedido=None):
     if itens_pedido is not None and not itens_pedido.empty:
         c1.download_button(
             "⬇️ Modelo com as peças pedidas", data=modelo_recebimento_xlsx(itens_pedido),
-            file_name=f"recebimento_pedido_{agora}.xlsx", key=f"{chave}_modelo_pedido", use_container_width=True,
+            file_name=f"recebimento_pedido_{agora}.xlsx", key=f"{chave}_modelo_pedido", width="stretch",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary",
         )
     abaixo = pecas_local[pecas_local["Quantidade_Atual"] <= pecas_local["Quantidade_Minima"]]
     if not abaixo.empty:
         c2.download_button(
             f"⬇️ Modelo com as {len(abaixo)} peças a repor", data=modelo_recebimento_xlsx(itens_para_recebimento(abaixo)),
-            file_name=f"recebimento_repor_{agora}.xlsx", key=f"{chave}_modelo_repor", use_container_width=True,
+            file_name=f"recebimento_repor_{agora}.xlsx", key=f"{chave}_modelo_repor", width="stretch",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
     st.download_button(
@@ -352,7 +352,7 @@ def secao_recebimento_planilha(chave, itens_pedido=None):
             "Situacao": "Situação", "Codigo": "Código", "Peca": "Peça", "Qtd_Compra": "Qtd na planilha",
             "Entra": "Entra no estoque", "Custo": "Custo por unidade", "Nota_Fiscal": "Nota fiscal", "Observacao": "Observação",
         }),
-        hide_index=True, use_container_width=True,
+        hide_index=True, width="stretch",
         column_config={"Custo por unidade": st.column_config.NumberColumn(format="R$ %.2f"),
                        "Qtd na planilha": st.column_config.NumberColumn(format="%g")},
     )
@@ -374,7 +374,7 @@ def secao_recebimento_planilha(chave, itens_pedido=None):
     )
     valor = sum(q * (c if c is not None else custos.get(cod, 0)) for q, c, cod in
                 zip(entrar["Qtd_Recebida"], entrar["Custo_Unitario"], entrar["Codigo"]))
-    if st.button(f"✅ Dar entrada em {len(entrar)} item(ns) · {brl(valor)}", type="primary", use_container_width=True,
+    if st.button(f"✅ Dar entrada em {len(entrar)} item(ns) · {brl(valor)}", type="primary", width="stretch",
                  key=f"{chave}_ok_{n}"):
         fornecedor_cadastro = dict(zip(pecas["Codigo"].astype(str).str.upper(), pecas["Fornecedor"]))
         lancamentos = [

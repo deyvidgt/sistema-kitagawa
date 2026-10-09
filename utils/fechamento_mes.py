@@ -192,7 +192,7 @@ def aba_fechamento_mes() -> None:
         # ── Botão de execução ────────────────────────────────────────────────────
         if st.button(
             f"🚀 Fechar {_nome_mes(mes_sel)} / {ano_sel}",
-            type="primary", use_container_width=True,
+            type="primary", width="stretch",
             key="btn_fechar_mes",
         ):
             st.session_state["fech_resultado"] = None
@@ -282,11 +282,11 @@ def aba_fechamento_mes() -> None:
                         "📊 Baixar Excel Consolidado",
                         data=excel_bytes,
                         file_name=f"Fechamento_{nome_per}.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
                         key="dl_fech_excel",
                     )
                 else:
-                    st.button("📊 Excel não disponível", disabled=True, use_container_width=True, key="dl_fech_excel_off")
+                    st.button("📊 Excel não disponível", disabled=True, width="stretch", key="dl_fech_excel_off")
 
             with dl_col2:
                 if pdf_bytes:
@@ -294,11 +294,11 @@ def aba_fechamento_mes() -> None:
                         "📄 Baixar PDF Consolidado",
                         data=pdf_bytes,
                         file_name=f"Fechamento_{nome_per}.pdf",
-                        mime="application/pdf", use_container_width=True,
+                        mime="application/pdf", width="stretch",
                         key="dl_fech_pdf",
                     )
                 else:
-                    st.button("📄 PDF não disponível", disabled=True, use_container_width=True, key="dl_fech_pdf_off")
+                    st.button("📄 PDF não disponível", disabled=True, width="stretch", key="dl_fech_pdf_off")
 
             # Limpar resultados
             st.divider()
@@ -346,11 +346,11 @@ def aba_fechamento_mes() -> None:
                 with _wpp_col1:
                     with st.expander(f"👥 Ver {_total_wpp} destinatário(s)"):
                         if _df_wpp is not None:
-                            st.dataframe(_df_wpp[["nome", "telefone"]], use_container_width=True, hide_index=True)
+                            st.dataframe(_df_wpp[["nome", "telefone"]], width="stretch", hide_index=True)
                 with _wpp_col2:
                     if st.button(
                         f"📲 Enviar para {_total_wpp} funcionário(s)",
-                        type="primary", use_container_width=True,
+                        type="primary", width="stretch",
                         key="btn_fech_wpp",
                     ):
                         try:
@@ -447,7 +447,7 @@ def aba_fechamento_mes() -> None:
             with _cx:
                 if st.button(
                     "📊 Gerar Excel Consolidado",
-                    type="primary", use_container_width=True,
+                    type="primary", width="stretch",
                     key="btn_avul_xlsx",
                 ):
                     _barra_x = st.progress(0, text="Iniciando...")
@@ -475,13 +475,13 @@ def aba_fechamento_mes() -> None:
                         "⬇️ Baixar Excel",
                         data=st.session_state[_chave_xl],
                         file_name=f"{_nome_arq}_consolidado.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
                         key="dl_avul_xlsx",
                     )
 
             with _cp:
                 if st.button(
-                    "📕 Gerar PDF Consolidado", use_container_width=True,
+                    "📕 Gerar PDF Consolidado", width="stretch",
                     key="btn_avul_pdf",
                 ):
                     try:
@@ -502,7 +502,7 @@ def aba_fechamento_mes() -> None:
                         "⬇️ Baixar PDF",
                         data=st.session_state[_chave_pdf],
                         file_name=f"{_nome_arq}_consolidado.pdf",
-                        mime="application/pdf", use_container_width=True,
+                        mime="application/pdf", width="stretch",
                         key="dl_avul_pdf",
                     )
 
@@ -553,7 +553,7 @@ def aba_fechamento_mes() -> None:
                 _agencia  = st.text_input("Agência", placeholder="0001", key="fech_cnab_ag")
                 _conta    = st.text_input("Conta corrente", placeholder="123456", key="fech_cnab_cc")
 
-            if st.button("⚙️ Gerar CNAB 240", type="primary", use_container_width=True, key="fech_cnab_gerar"):
+            if st.button("⚙️ Gerar CNAB 240", type="primary", width="stretch", key="fech_cnab_gerar"):
                 if not _cnpj_emp.strip():
                     st.error("Informe o CNPJ da empresa.")
                 else:
@@ -603,6 +603,6 @@ def aba_fechamento_mes() -> None:
                     data=st.session_state["_fech_cnab_bytes"],
                     file_name=st.session_state.get("_fech_cnab_nome", "CNAB240.rem"),
                     mime="application/octet-stream",
-                    use_container_width=True,
+                    width="stretch",
                     key="fech_cnab_dl",
                 )

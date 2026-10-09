@@ -215,7 +215,7 @@ def _secao_gerenciar() -> None:
     if pesquisas:
         df = pd.DataFrame(pesquisas)
         df.columns = ["ID", "Título", "Tipo", "Início", "Fim", "Status", "Questões", "Respostas"]
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
 
         # Ações rápidas
         ids_ativos = [p["id"] for p in pesquisas if p["status"] == "rascunho"]
@@ -385,7 +385,7 @@ def _secao_resultados() -> None:
                                     title="Distribuição das notas NPS",
                                     color_discrete_sequence=["#1e5099"])
             fig_nps.update_xaxes(tickvals=list(range(11)))
-            st.plotly_chart(fig_nps, use_container_width=True)
+            st.plotly_chart(fig_nps, width="stretch")
 
     # Escala 5
     df_esc = df[df["tipo"] == "escala5"]
@@ -413,7 +413,7 @@ def _secao_resultados() -> None:
             contagem.columns = ["Opção", "Votos"]
             fig_bar = px.bar(contagem, x="Votos", y="Opção", orientation="h",
                               title=pergunta[:80], color_discrete_sequence=["#1e5099"])
-            st.plotly_chart(fig_bar, use_container_width=True)
+            st.plotly_chart(fig_bar, width="stretch")
 
     # Texto aberto
     df_txt = df[df["tipo"] == "texto"]

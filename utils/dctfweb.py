@@ -135,6 +135,6 @@ def aba_dctfweb() -> None:
         "inss_segurado": "INSS segurado", "inss_patronal": "CPP patronal",
         "rat": "RAT", "terceiros": "Terceiros",
     })
-    st.dataframe(vis, use_container_width=True, hide_index=True)
+    st.dataframe(vis, width="stretch", hide_index=True)
     st.caption("💡 Confira estes valores com a apuração da DCTFWeb no eCAC. "
                "Divergências geralmente indicam evento faltante no eSocial/EFD-Reinf.")

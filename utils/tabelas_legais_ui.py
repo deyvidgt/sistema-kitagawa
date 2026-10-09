@@ -195,7 +195,7 @@ def aba_tabelas_legais() -> None:
     st.markdown("---")
     col_sal, col_json = st.columns(2)
     with col_sal:
-        if st.button("💾 Salvar Alterações", type="primary", use_container_width=True,
+        if st.button("💾 Salvar Alterações", type="primary", width="stretch",
                      key="tl_salvar"):
             if _salvar_tabelas(tabelas):
                 st.success("✅ Tabelas atualizadas com sucesso!")
@@ -203,5 +203,5 @@ def aba_tabelas_legais() -> None:
             else:
                 st.error("Erro ao salvar. Verifique as permissões do arquivo.")
     with col_json:
-        if st.button("👀 Visualizar JSON atual", use_container_width=True, key="tl_json"):
+        if st.button("👀 Visualizar JSON atual", width="stretch", key="tl_json"):
             st.json(tabelas)

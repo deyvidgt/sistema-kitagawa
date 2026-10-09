@@ -72,14 +72,14 @@ def copias_automaticas():
                f" · por {r.usuario}" for r in df.itertuples()}
     escolha = st.selectbox("Cópia", list(rotulos), format_func=rotulos.get, key="copia_sel")
     c1, c2 = st.columns(2)
-    if c1.button("⬇️ Preparar download (.zip)", key="copia_baixar", use_container_width=True):
+    if c1.button("⬇️ Preparar download (.zip)", key="copia_baixar", width="stretch"):
         c1.download_button("⬇️ Baixar esta cópia", gerar_backup(db.ler_copia(escolha)), mime="application/zip",
-                           file_name=f"copia_automatica_{escolha}.zip", key="copia_download", use_container_width=True)
+                           file_name=f"copia_automatica_{escolha}.zip", key="copia_download", width="stretch")
     with c2:
         confirma = st.checkbox("Quero voltar os dados para esta cópia", key="copia_conf",
                                help="O que existe agora também é guardado como cópia antes, então dá para desfazer.")
         if st.button("↩️ Voltar para esta cópia", type="primary", disabled=not confirma, key="copia_voltar",
-                     use_container_width=True):
+                     width="stretch"):
             restaurar(db.ler_copia(escolha), f"Dados voltaram para a cópia automática de {rotulos[escolha]}",
                       motivo="voltar para uma cópia automática")
 

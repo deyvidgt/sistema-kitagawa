@@ -399,7 +399,7 @@ def aba_afd() -> None:
     }
 
     if st.button("🕓 Gerar AFD do mês", type="primary",
-                 use_container_width=True, key="afd_gerar"):
+                 width="stretch", key="afd_gerar"):
         try:
             texto, meta = gerar_afd(mes, ano, empresa, cpf_resp, local)
         except Exception as e:

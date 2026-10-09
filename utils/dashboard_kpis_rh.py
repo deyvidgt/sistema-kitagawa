@@ -161,17 +161,17 @@ def _kpi_absenteismo(df_f: pd.DataFrame, df_r: pd.DataFrame) -> None:
         col_l1, col_l2, col_l3 = st.columns(3)
         with col_l1:
             if st.button("🔍 Relatório detalhado →", key="kpi_abs_goto_rel",
-                         use_container_width=True, help="Abre 📉 Absenteísmo com filtros completos"):
+                         width="stretch", help="Abre 📉 Absenteísmo com filtros completos"):
                 st.session_state["_navegar_para_aba"] = "Absenteísmo"
                 st.rerun()
         with col_l2:
             if st.button("🩺 Análise por Atestados →", key="kpi_abs_goto_atest",
-                         use_container_width=True, help="Abre Atestados → aba Absenteísmo (por CID/Mês/Tipo)"):
+                         width="stretch", help="Abre Atestados → aba Absenteísmo (por CID/Mês/Tipo)"):
                 st.session_state["_navegar_para_aba"] = "Atestados"
                 st.rerun()
         with col_l3:
             if st.button("🤖 Diagnóstico com IA →", key="kpi_abs_goto_ia",
-                         use_container_width=True, help="Abre IA Avançada → Absenteísmo por CID"):
+                         width="stretch", help="Abre IA Avançada → Absenteísmo por CID"):
                 st.session_state["_navegar_para_aba"] = "IA Avançada"
                 st.rerun()
 
@@ -194,7 +194,7 @@ def _kpi_absenteismo(df_f: pd.DataFrame, df_r: pd.DataFrame) -> None:
                     barmode="stack",
                 )
                 fig = _plotly_layout(fig, height=280)
-                _plotly_chart(fig, use_container_width=True)
+                _plotly_chart(fig, width="stretch")
 
     except Exception as e:
         logger.warning("_kpi_absenteismo: %s", e)
@@ -259,13 +259,13 @@ def _kpi_turnover(df_todos: pd.DataFrame) -> None:
         col_l1, col_l2 = st.columns(2)
         with col_l1:
             if st.button("📊 Histórico completo de desligamentos →", key="kpi_tv_goto_hist",
-                         use_container_width=True,
+                         width="stretch",
                          help="Abre IA Avançada → Turnover → Histórico de Desligamentos"):
                 st.session_state["_navegar_para_aba"] = "IA Avançada"
                 st.rerun()
         with col_l2:
             if st.button("🔮 Prever quem pode sair →", key="kpi_tv_goto_risk",
-                         use_container_width=True,
+                         width="stretch",
                          help="Abre IA Avançada → Risco de Turnover (score preditivo por funcionário)"):
                 st.session_state["_navegar_para_aba"] = "IA Avançada"
                 st.rerun()
@@ -295,7 +295,7 @@ def _kpi_turnover(df_todos: pd.DataFrame) -> None:
                 color_discrete_map={"admissoes": _VERDE, "demissoes": _VERMELHO},
             )
             fig = _plotly_layout(fig, height=260)
-            _plotly_chart(fig, use_container_width=True)
+            _plotly_chart(fig, width="stretch")
 
     except Exception as e:
         logger.warning("_kpi_turnover: %s", e)
@@ -370,7 +370,7 @@ def _kpi_custo_extras_pct(df_f: pd.DataFrame, df_r: pd.DataFrame) -> None:
             fig.add_hline(y=meta_pct, line_dash="dash", line_color=_VERMELHO,
                           annotation_text=f"Meta {meta_pct}%")
             fig = _plotly_layout(fig, "Custo de extras como % da folha — por mês", height=280)
-            _plotly_chart(fig, use_container_width=True)
+            _plotly_chart(fig, width="stretch")
 
     except Exception as e:
         logger.warning("_kpi_custo_extras_pct: %s", e)
@@ -444,7 +444,7 @@ def _kpi_ranking_horas_extras(df_r: pd.DataFrame, df_f: pd.DataFrame, top_n: int
         ))
         fig = _plotly_layout(fig, f"Top {top_n} em horas extras — 🔴 acima de {limite_diario}h/dia", height=max(300, top_n * 32))
         fig.update_layout(yaxis={"categoryorder": "total ascending"})
-        _plotly_chart(fig, use_container_width=True)
+        _plotly_chart(fig, width="stretch")
 
         # Tabela detalhada
         cols_show = ["nome", "extra_total", "extra_50", "extra_100", "media_diaria", "custo_extras"]
@@ -459,7 +459,7 @@ def _kpi_ranking_horas_extras(df_r: pd.DataFrame, df_f: pd.DataFrame, top_n: int
         ]
         if "Custo (R$)" in df_tab.columns:
             df_tab["Custo (R$)"] = df_tab["Custo (R$)"].apply(lambda v: formatar_moeda(v))
-        st.dataframe(df_tab, use_container_width=True, hide_index=True)
+        st.dataframe(df_tab, width="stretch", hide_index=True)
 
         # Alerta se houver funcionários acima do limite legal
         acima = df_agg[df_agg["alerta"]]

@@ -308,7 +308,7 @@ def _form_ativar(periodo_destino: str, periodo_atual: Optional[str]) -> None:
         enviado = st.form_submit_button(
             f"{cfg['icone']} Ativar {periodo_destino}",
             type="primary",
-            use_container_width=True,
+            width="stretch",
         )
         if enviado:
             if not resp or not resp.strip():
@@ -350,7 +350,7 @@ def _secao_historico() -> None:
         )
 
         df.columns = ["Período", "Início", "Fim", "Duração", "Observação", "Registrado por"]
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -393,7 +393,7 @@ def aba_periodo_operacional() -> None:
             if st.button(
                 f"{cfg['icone']} {nome}{ativo_label}",
                 key=f"btn_per_{nome}",
-                use_container_width=True,
+                width="stretch",
                 type="primary" if nome == periodo_escolhido else "secondary",
             ):
                 st.session_state["periodo_sel"] = nome

@@ -207,7 +207,7 @@ def aba_sazonalidade_ia() -> None:
         xaxis_tickangle=-45, yaxis_title="Horas",
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
     )
-    _plotly_chart(fig, use_container_width=True)
+    _plotly_chart(fig, width="stretch")
 
     col_h1, col_h2 = st.columns(2)
     with col_h1:
@@ -228,7 +228,7 @@ def aba_sazonalidade_ia() -> None:
         st.markdown("#### 🗓️ Períodos Operacionais Cadastrados")
         st.dataframe(df_per.rename(columns={
             "periodo": "Período", "data_inicio": "Início", "data_fim": "Fim",
-        }), use_container_width=True, hide_index=True)
+        }), width="stretch", hide_index=True)
 
     divisor_secao()
     st.markdown("### 🤖 Projeção e Recomendações com IA")
@@ -236,7 +236,7 @@ def aba_sazonalidade_ia() -> None:
     col_btn, col_info = st.columns([1, 2])
     with col_btn:
         gerar_saz = st.button("🤖 Gerar Análise de Sazonalidade",
-                               type="primary", use_container_width=True, key="btn_saz_ia")
+                               type="primary", width="stretch", key="btn_saz_ia")
     with col_info:
         st.caption(f"Histórico de **{len(df_mensal)} meses** | Total: **{df_mensal['h_total'].sum():.0f}h**")
 

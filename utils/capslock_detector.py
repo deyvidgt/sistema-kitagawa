@@ -55,8 +55,7 @@ def _html_inject(html: str, height: int = 1, scrolling: bool = False) -> None:
     """
     # Tentativa 1: st.components.v1.html (srcdoc = same-origin → window.parent funciona)
     try:
-        import streamlit.components.v1 as _stc
-        _stc.html(html, height=max(height, 1), scrolling=scrolling)
+        st.iframe(html, height=max(height, 1), alt="kit-script")
         return
     except Exception:
         pass

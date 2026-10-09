@@ -111,12 +111,12 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
                     st.session_state[_url_key] = _url
             if _url:
                 st.link_button("📂 Abrir no Drive", url=_url,
-                               use_container_width=True)
+                               width="stretch")
             else:
                 st.caption("☁️ aguardando Drive…")
         else:
             if st.button("📂 Abrir pasta", key=f"abrir_pasta_{nome}",
-                         use_container_width=True, help="Abrir no Explorer"):
+                         width="stretch", help="Abrir no Explorer"):
                 abrir_pasta_funcionario(nome)
 
     # ── Dados do banco agrupados por origem ───────────────────────────────────
@@ -237,7 +237,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
         if not df_ate.empty:
             st.markdown("**📋 Atestados registrados no banco:**")
             df_ate.columns = ["Tipo", "Início", "Fim", "Dias", "CID", "Médico", "Obs."]
-            st.dataframe(df_ate, use_container_width=True, hide_index=True)
+            st.dataframe(df_ate, width="stretch", hide_index=True)
             total_dias = df_ate["Dias"].sum() if "Dias" in df_ate else 0
             st.caption(f"Total de dias de afastamento: **{total_dias}**")
 
@@ -286,7 +286,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
                 except Exception:
                     return "⬜"
             df_epi["Val."] = df_epi["Validade"].apply(_cor_val)
-            st.dataframe(df_epi, use_container_width=True, hide_index=True)
+            st.dataframe(df_epi, width="stretch", hide_index=True)
         else:
             st.info("Nenhuma entrega de EPI registrada.")
 
@@ -320,7 +320,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
             df_cur["Status"] = df_cur.apply(_status, axis=1)
             df_cur.columns = ["Código", "Curso", "Tipo", "Realização",
                                "Vencimento", "CH (h)", "Instrutor", "Local", "Status"]
-            st.dataframe(df_cur, use_container_width=True, hide_index=True)
+            st.dataframe(df_cur, width="stretch", hide_index=True)
         else:
             st.info("Nenhum curso/treinamento registrado.")
 
@@ -344,7 +344,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
             df_oco["Grav."] = df_oco["gravidade"].map(lambda g: _grav_cor.get(g, "⬜"))
             df_oco.columns = ["Data", "Tipo", "Gravidade", "Descrição",
                                "Providência", "Status", "Dias Susp.", "Artigo", "Grav."]
-            st.dataframe(df_oco, use_container_width=True, hide_index=True)
+            st.dataframe(df_oco, width="stretch", hide_index=True)
             if df_oco["Dias Susp."].sum() > 0:
                 st.caption(f"Total de dias de suspensão: **{df_oco['Dias Susp.'].sum()}**")
         else:
@@ -378,7 +378,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
             df_doc["Val."] = df_doc["validade"].apply(_val_status)
             df_doc = df_doc.drop(columns=["id"])
             df_doc.columns = ["Tipo", "Descrição", "Arquivo", "Upload", "Validade", "KB", "Val."]
-            st.dataframe(df_doc, use_container_width=True, hide_index=True)
+            st.dataframe(df_doc, width="stretch", hide_index=True)
         else:
             st.info("Nenhum documento pessoal cadastrado.")
 
@@ -1061,7 +1061,7 @@ def widget_painel_360(nome: str) -> None:
                 paper_bgcolor="rgba(0,0,0,0)",
                 showlegend=False,
             )
-            st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
         except Exception:
             sal_fmt_v = " → ".join(
                 f"R$ {float(s['salario_novo']):,.0f}".replace(",",".") for s in sal_hist
@@ -1082,7 +1082,7 @@ def widget_painel_360(nome: str) -> None:
     ]
     for col, (label, key, aba) in zip(btn_cols, acoes):
         with col:
-            if st.button(label, key=f"p360_acao_{aba}_{nome}", use_container_width=True):
+            if st.button(label, key=f"p360_acao_{aba}_{nome}", width="stretch"):
                 st.session_state["kitagawa_func_ativo"] = nome
                 st.session_state[key] = aba
                 st.rerun()

@@ -206,7 +206,7 @@ def aba_validacao_cadastro() -> None:
             "qtd_faltando": "Qtd",
             "obrigacoes_afetadas": "Obrigações afetadas",
         }),
-        use_container_width=True, hide_index=True,
+        width="stretch", hide_index=True,
     )
 
     st.download_button(

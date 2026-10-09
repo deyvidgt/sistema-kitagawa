@@ -90,11 +90,11 @@ def render(df_func: pd.DataFrame) -> None:
                     df_exib[col] = df_exib[col].apply(lambda v: formatar_moeda(v) if v > 0 else "—")
                 df_exib = df_exib.rename(columns={"nome_funcionario": "Funcionário"})
                 st.markdown("##### Descontos por colaborador")
-                st.dataframe(df_exib, use_container_width=True, hide_index=True)
+                st.dataframe(df_exib, width="stretch", hide_index=True)
             except Exception:
                 st.dataframe(df_desc.rename(columns={
                     "nome_funcionario": "Funcionário", "descricao": "Tipo", "valor": "Valor (R$)",
-                }), use_container_width=True, hide_index=True)
+                }), width="stretch", hide_index=True)
 
             if n_funcs > 0:
                 st.markdown("##### Distribuição por tipo de desconto")
@@ -109,7 +109,7 @@ def render(df_func: pd.DataFrame) -> None:
                                     xaxis=dict(tickangle=-30),
                                     yaxis=dict(tickprefix="R$ ", tickformat=",.2f"),
                                     plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
-                _plotly_chart(fig_d, use_container_width=True)
+                _plotly_chart(fig_d, width="stretch")
 
             st.divider()
             if st.button("📥 Exportar Excel", key="tab5_export"):
@@ -176,11 +176,11 @@ def render(df_func: pd.DataFrame) -> None:
 
         col_add, col_save, col_tot = st.columns(3)
         with col_add:
-            if st.button("➕ Adicionar linha", key=f"tab5_add_{chave_ed}", use_container_width=True):
+            if st.button("➕ Adicionar linha", key=f"tab5_add_{chave_ed}", width="stretch"):
                 st.session_state[chave_ed].append({"descricao": "", "valor": 0.0})
                 st.rerun()
         with col_save:
-            if st.button("💾 Salvar", key=f"tab5_save_{chave_ed}", use_container_width=True, type="primary"):
+            if st.button("💾 Salvar", key=f"tab5_save_{chave_ed}", width="stretch", type="primary"):
                 if salvar_descontos(nome_ed, mes_desc, ano_desc, st.session_state[chave_ed]):
                     st.success(f"✅ Descontos de {nome_ed} salvos para {MESES_PT[mes_desc - 1]}/{ano_desc}!")
                 else:

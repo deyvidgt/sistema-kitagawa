@@ -551,7 +551,7 @@ def aba_registros_app() -> None:
         col_sync, _ = st.columns([1, 3])
         with col_sync:
             if st.button("🔄 Sincronizar com Ponto Oficial", key="rap_sync",
-                         type="primary", use_container_width=True):
+                         type="primary", width="stretch"):
                 with st.spinner("Sincronizando..."):
                     ins, errs = sincronizar_para_ponto_oficial(str(d_ini), str(d_fim))
                 if ins == 0 and errs == 0:
@@ -576,7 +576,7 @@ def aba_registros_app() -> None:
                     "frente": "Frente", "horimetro": "Horímetro",
                     "propriedade": "Propriedade", "servico": "Serviço",
                 }),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
             try:
                 import io
@@ -609,7 +609,7 @@ def aba_registros_app() -> None:
                     "maquina": "Máquina", "hor_entrada": "Horímetro Entrada",
                     "hor_saida": "Horímetro Saída",
                 }),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
 
     # ── Google Sheets ─────────────────────────────────────────────────────────
@@ -646,7 +646,7 @@ def aba_registros_app() -> None:
                     st.warning("Planilha vazia ou inacessível.")
                 else:
                     st.caption(f"{len(df_s)} linhas na planilha")
-                    st.dataframe(df_s, use_container_width=True, hide_index=True)
+                    st.dataframe(df_s, width="stretch", hide_index=True)
 
         with col_i:
             if st.button("⬇️ Importar agora", key="rap_importar", type="primary"):

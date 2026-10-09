@@ -66,7 +66,7 @@ def pagina():
                          labels={"mes": "", "consumo": unidade, "classe": "Classe"})
             fig.update_layout(separators=",.", height=380, margin=dict(t=10, b=10), legend=dict(orientation="h", y=-0.2),
                               xaxis_tickformat="%b/%y")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
 
     with dir_:
         st.subheader("Mais usados (90 dias)")
@@ -78,7 +78,7 @@ def pagina():
                    .sort_values("consumo", ascending=False).head(10))
             top["Quantidade"] = [fmt_qtd(q, u) for q, u in zip(top["consumo"], top["unidade"])]
             st.dataframe(top[["produto", "Quantidade"]].rename(columns={"produto": "Produto"}),
-                         hide_index=True, use_container_width=True)
+                         hide_index=True, width="stretch")
 
     st.divider()
     a, b = st.columns(2)
@@ -91,7 +91,7 @@ def pagina():
                 Saldo=[fmt_qtd(s, u) for s, u in zip(abaixo["saldo"], abaixo["unidade"])],
                 Mínimo=[fmt_qtd(s, u) for s, u in zip(abaixo["estoque_minimo"], abaixo["unidade"])],
             )
-            st.dataframe(t[["produto", "classe", "Saldo", "Mínimo"]], hide_index=True, use_container_width=True)
+            st.dataframe(t[["produto", "classe", "Saldo", "Mínimo"]], hide_index=True, width="stretch")
     with b:
         st.subheader("⏰ Validades críticas")
         crit = pd.concat([vencidos, a_vencer]).drop_duplicates("id")
@@ -100,7 +100,7 @@ def pagina():
         else:
             crit = crit.assign(Situação=[ui.status_validade(v, o) for v, o in zip(crit["validade"], crit["validade_obs"])])
             crit = crit.sort_values("validade", na_position="first")
-            st.dataframe(crit[["produto", "local", "validade", "Situação"]], hide_index=True, use_container_width=True,
+            st.dataframe(crit[["produto", "local", "validade", "Situação"]], hide_index=True, width="stretch",
                          column_config={"validade": st.column_config.DateColumn("Validade", format="DD/MM/YYYY")})
 
     st.subheader("Últimas movimentações")

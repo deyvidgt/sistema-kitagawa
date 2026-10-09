@@ -75,7 +75,7 @@ def render(df_func: pd.DataFrame) -> None:
              "Qtd.": "—", "Base": "—", "1/3 Constitucional": "—",
              "Total": formatar_moeda(fer["total_ferias"])},
         ]
-        st.dataframe(pd.DataFrame(dados_fer), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(dados_fer), width="stretch", hide_index=True)
 
         if fer["periodos_completos"] > 0:
             st.warning(

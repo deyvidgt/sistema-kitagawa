@@ -132,7 +132,7 @@ def _secao_cnh(hoje: date) -> pd.DataFrame:
             pendentes[["funcionario","funcao","equipe","categoria","Validade","Status"]].rename(
                 columns={"funcionario":"Funcionário","funcao":"Cargo","equipe":"Equipe","categoria":"Cat."}
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
     with st.expander("Ver todos os registros CNH"):
@@ -140,7 +140,7 @@ def _secao_cnh(hoje: date) -> pd.DataFrame:
             df[["funcionario","funcao","categoria","Validade","Status"]].rename(
                 columns={"funcionario":"Funcionário","funcao":"Cargo","categoria":"Cat."}
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
     return df
@@ -195,7 +195,7 @@ def _secao_nr(hoje: date) -> pd.DataFrame:
                 columns={"funcionario":"Funcionário","funcao":"Cargo","nr":"NR","curso":"Treinamento",
                          "Realizado":"Realizado em"}
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
     with st.expander("Ver todos os treinamentos NR"):
@@ -203,7 +203,7 @@ def _secao_nr(hoje: date) -> pd.DataFrame:
             df[["funcionario","nr","curso","Realizado","Validade","Status"]].rename(
                 columns={"funcionario":"Funcionário","nr":"NR","curso":"Treinamento","Realizado":"Realizado em"}
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
     return df
@@ -250,7 +250,7 @@ def _secao_epi(hoje: date) -> pd.DataFrame:
                 columns={"nome":"EPI","tipo":"Tipo","ca_numero":"Nº CA",
                          "Validade CA":"Validade","estoque":"Estoque"}
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
     with st.expander("Ver todos os EPIs"):
@@ -258,7 +258,7 @@ def _secao_epi(hoje: date) -> pd.DataFrame:
             df[["nome","tipo","ca_numero","Validade CA","Status CA"]].rename(
                 columns={"nome":"EPI","tipo":"Tipo","ca_numero":"Nº CA","Validade CA":"Validade"}
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
     return df
@@ -341,7 +341,7 @@ def _secao_ferias(hoje: date) -> pd.DataFrame:
                 columns={"funcionario":"Funcionário","funcao":"Cargo","equipe":"Equipe",
                          "admissao":"Admissão","periodos":"Períodos Vencidos"}
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
     return df_r
@@ -405,10 +405,10 @@ def _secao_consolidada(hoje: date) -> None:
     if df_criticos.empty:
         st.success("✅ Nenhuma pendência crítica de compliance.")
     else:
-        st.dataframe(df_criticos, use_container_width=True, hide_index=True)
+        st.dataframe(df_criticos, width="stretch", hide_index=True)
 
     with st.expander("Ver todos os funcionários"):
-        st.dataframe(df_consol, use_container_width=True, hide_index=True)
+        st.dataframe(df_consol, width="stretch", hide_index=True)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

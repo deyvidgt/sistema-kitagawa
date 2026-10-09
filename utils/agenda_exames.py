@@ -228,7 +228,7 @@ def aba_agenda_exames() -> None:
                 "data_prevista": "Data Prevista", "data_realizado": "Realizado em",
                 "alerta_dias": "Alerta", "medico": "Médico", "status": "Status",
             })
-            st.dataframe(_df_exames, use_container_width=True, hide_index=True)
+            st.dataframe(_df_exames, width="stretch", hide_index=True)
             if _exportar:
                 _exportar(_df_exames, nome="agenda_exames", key_prefix="aso_tbl",
                           titulo_pdf="Agenda de Exames Ocupacionais")

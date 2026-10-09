@@ -53,5 +53,5 @@ def aba_changelog() -> None:
         data=conteudo.encode("utf-8"),
         file_name="CHANGELOG.md",
         mime="text/markdown",
-        use_container_width=True,
+        width="stretch",
     )

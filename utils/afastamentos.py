@@ -327,7 +327,7 @@ def _tab_novo() -> None:
             st.caption(est.get("obs", ""))
 
     st.markdown("---")
-    if st.button("💾 Registrar Afastamento", type="primary", use_container_width=True, key="af_salvar"):
+    if st.button("💾 Registrar Afastamento", type="primary", width="stretch", key="af_salvar"):
         dados = {
             "funcionario": func, "cargo": cargo, "setor": setor,
             "tipo": tipo, "cid": cid,
@@ -364,7 +364,7 @@ def _tab_historico() -> None:
 
     df_ex = df.copy()
     df_ex["status"] = df_ex["status"].map(STATUS_AFASTAMENTO).fillna(df_ex["status"])
-    st.dataframe(df_ex, use_container_width=True, hide_index=True)
+    st.dataframe(df_ex, width="stretch", hide_index=True)
     st.caption(f"{len(df)} registro(s)")
 
     st.markdown("---")
@@ -397,14 +397,14 @@ def _tab_painel() -> None:
 
     por_tipo = df.groupby("tipo").size().reset_index(name="qtd").sort_values("qtd", ascending=False)
     st.markdown("**Afastamentos por Tipo**")
-    st.dataframe(por_tipo, use_container_width=True, hide_index=True)
+    st.dataframe(por_tipo, width="stretch", hide_index=True)
 
     # Em andamento
     ativos = df[df["status"] == "em_andamento"]
     if not ativos.empty:
         st.markdown("**Em Andamento**")
         st.dataframe(ativos[["funcionario","tipo","data_inicio","data_fim","dias_afastamento"]],
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
 
 
 def aba_afastamentos() -> None:

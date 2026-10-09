@@ -363,7 +363,7 @@ def _tela_setup_inicial() -> None:
         senha   = st.text_input("Senha", type="password", placeholder="Mínimo 6 caracteres")
         senha2  = st.text_input("Confirmar senha", type="password")
 
-        if st.form_submit_button("✅ Criar e Entrar", type="primary", use_container_width=True):
+        if st.form_submit_button("✅ Criar e Entrar", type="primary", width="stretch"):
             if not usuario.strip():
                 st.error("Informe um nome de usuário.")
             elif senha != senha2:
@@ -405,7 +405,7 @@ def _tela_login() -> None:
         usuario = st.text_input("Usuário", placeholder="Digite seu usuário")
         senha   = st.text_input("Senha", type="password", placeholder="Digite sua senha")
 
-        if st.form_submit_button("🔑 Entrar", type="primary", use_container_width=True):
+        if st.form_submit_button("🔑 Entrar", type="primary", width="stretch"):
             u = _buscar_usuario(usuario.strip())
             if u and _verificar_senha(senha, u["hash"], u["salt"]):
                 # Migração silenciosa SHA-256 → PBKDF2 no primeiro login bem-sucedido
@@ -509,7 +509,7 @@ def _renderizar_form_alterar_senha_proprio(form_key: str = "cfg_alt_senha_propri
         senha_atual = st.text_input("Senha atual", type="password")
         senha_nova  = st.text_input("Nova senha", type="password")
         senha_nova2 = st.text_input("Confirmar nova senha", type="password")
-        if st.form_submit_button("💾 Alterar Senha", type="primary", use_container_width=True):
+        if st.form_submit_button("💾 Alterar Senha", type="primary", width="stretch"):
             if senha_nova != senha_nova2:
                 st.error("As senhas não coincidem.")
             elif len(senha_nova) < 6:
@@ -630,7 +630,7 @@ def renderizar_painel_usuarios() -> None:
                             _np2 = st.text_input("Confirmar", type="password",
                                                   key=f"mgmt_np2_{u['id']}")
                             if st.button("💾 Salvar", key=f"mgmt_sv_s_{u['id']}",
-                                         type="primary", use_container_width=True):
+                                         type="primary", width="stretch"):
                                 if _np != _np2:
                                     st.error("As senhas não coincidem.")
                                 else:
@@ -653,7 +653,7 @@ def renderizar_painel_usuarios() -> None:
                                 st.warning(f"Desativar **{u['usuario']}**?")
                                 st.caption("O usuário perderá acesso ao sistema.")
                                 if st.button("Confirmar", key=f"mgmt_desat_{u['id']}",
-                                             type="secondary", use_container_width=True):
+                                             type="secondary", width="stretch"):
                                     ok, msg = desativar_usuario(u["id"])
                                     if ok:
                                         st.success("✅ Desativado.")
@@ -664,7 +664,7 @@ def renderizar_painel_usuarios() -> None:
                             with st.popover("🔔", help="Reativar usuário"):
                                 st.info(f"Reativar **{u['usuario']}**?")
                                 if st.button("Confirmar", key=f"mgmt_reat_{u['id']}",
-                                             type="primary", use_container_width=True):
+                                             type="primary", width="stretch"):
                                     ok, msg = reativar_usuario(u["id"])
                                     if ok:
                                         st.success("✅ Reativado.")
@@ -687,7 +687,7 @@ def renderizar_painel_usuarios() -> None:
                                 if st.button("Confirmar exclusão",
                                              key=f"mgmt_del_{u['id']}",
                                              type="primary",
-                                             use_container_width=True):
+                                             width="stretch"):
                                     ok, msg = excluir_usuario(u["id"])
                                     if ok:
                                         st.success("✅ Excluído.")
@@ -712,7 +712,7 @@ def renderizar_painel_usuarios() -> None:
             nova_senha2 = st.text_input("Confirmar senha", type="password")
 
             if st.form_submit_button("➕ Criar Usuário", type="primary",
-                                      use_container_width=True):
+                                      width="stretch"):
                 if nova_senha != nova_senha2:
                     st.error("As senhas não coincidem.")
                 else:
@@ -741,7 +741,7 @@ def renderizar_painel_usuarios() -> None:
                 senha_nova2 = st.text_input("Confirmar nova senha", type="password")
 
                 if st.form_submit_button("💾 Redefinir Senha", type="primary",
-                                          use_container_width=True):
+                                          width="stretch"):
                     if senha_nova != senha_nova2:
                         st.error("As senhas não coincidem.")
                     elif len(senha_nova) < 6:

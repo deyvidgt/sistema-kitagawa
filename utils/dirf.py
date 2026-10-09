@@ -294,7 +294,7 @@ def aba_dirf() -> None:
         "nome": "Nome", "cpf": "CPF", "bruto": "Bruto",
         "inss": "INSS", "irrf": "IRRF", "fgts": "FGTS",
     })
-    st.dataframe(_df_dirf, use_container_width=True, hide_index=True)
+    st.dataframe(_df_dirf, width="stretch", hide_index=True)
     _exportar(_df_dirf, nome=f"dirf_{ano}", key_prefix="dirf_tbl",
               titulo_pdf=f"DIRF — Rendimentos {ano}")
 

@@ -178,7 +178,7 @@ def aba_provisoes() -> None:
         ]:
             fig.add_trace(go.Bar(x=grp["setor"], y=grp[col], name=label, marker_color=cor))
         fig.update_layout(barmode="stack", title="Provisões por Setor", height=380)
-        _plotly_chart(fig, file_name="provisoes_setor.png", use_container_width=True)
+        _plotly_chart(fig, file_name="provisoes_setor.png", width="stretch")
     except Exception:
         pass
 
@@ -198,7 +198,7 @@ def aba_provisoes() -> None:
             "fgts_acumulado": "FGTS", "multa_fgts_40pct": "Multa 40%",
             "aviso_previo": "Aviso", "total_provisao": "Total",
         }),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 

@@ -34,7 +34,6 @@ from datetime import datetime, date, timezone, timedelta
 from typing import Optional
 
 import streamlit as st
-import streamlit.components.v1 as _stcv1
 
 logger = logging.getLogger(__name__)
 
@@ -587,7 +586,7 @@ def processar_qr_se_presente() -> bool:
         ip_local = _ip_local()
         url_hist = f"http://{ip_local}:{PORTA_STREAMLIT}/?historico={nome_b64}"
 
-        _stcv1.html(f"""
+        st.iframe(f"""
         <!DOCTYPE html>
         <html>
         <head>
@@ -621,7 +620,7 @@ def processar_qr_se_presente() -> bool:
           <p class="footer">Sistema Kitagawa — pode fechar esta página</p>
         </body>
         </html>
-        """, height=520, scrolling=False)
+        """, height="content")
     else:
         st.markdown(f"""
         <div style='text-align:center;padding:3rem 1rem;font-family:sans-serif'>
@@ -696,7 +695,7 @@ def _pagina_historico_publico(nome_func: str) -> None:
         })[["Data", "Entrada", "Almoço", "Retorno", "Saída", "Total (h)"]]
         df_exib["Data"] = pd.to_datetime(df_exib["Data"]).dt.strftime("%d/%m")
 
-        st.dataframe(df_exib, use_container_width=True, hide_index=True)
+        st.dataframe(df_exib, width="stretch", hide_index=True)
         st.caption("Dados de leitura exclusiva — gerado automaticamente pelo Sistema Kitagawa.")
 
     except Exception as e:

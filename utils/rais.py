@@ -314,12 +314,12 @@ def aba_rais() -> None:
     # Preview
     with st.expander(f"👁️ Prévia dos vínculos ({len(df)} registros)", expanded=False):
         st.dataframe(df[["nome", "data_admissao", "data_demissao", "salario_base", "status"]],
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
 
     col_xl, col_txt = st.columns(2)
 
     with col_xl:
-        if st.button("📊 Gerar Excel de Revisão", use_container_width=True, key="rais_btn_xl"):
+        if st.button("📊 Gerar Excel de Revisão", width="stretch", key="rais_btn_xl"):
             try:
                 xls = gerar_rais_excel(df, cnpj_emp, ano_base, municipio, grau, raca, vinculo)
                 _dl("⬇️ Baixar RAIS Excel",
@@ -331,7 +331,7 @@ def aba_rais() -> None:
                 _exibir_erro(e, ctx="gerar Excel RAIS")
 
     with col_txt:
-        if st.button("📄 Gerar Arquivo GDRAIS (.txt)", use_container_width=True, key="rais_btn_txt"):
+        if st.button("📄 Gerar Arquivo GDRAIS (.txt)", width="stretch", key="rais_btn_txt"):
             try:
                 txt = gerar_rais_txt(df, cnpj_emp, razao, ano_base, municipio, grau, raca, vinculo)
                 _dl("⬇️ Baixar GDRAIS.txt",

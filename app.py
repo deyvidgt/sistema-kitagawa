@@ -132,15 +132,6 @@ for _nome_lg in (
 for _h in logging.getLogger().handlers:
     _h.addFilter(_supp_ctx)
 
-import streamlit.components.v1 as _stcv1
-
-# Suprimir deprecation warning de st.components.v1.html
-warnings.filterwarnings(
-    "ignore",
-    message=".*st.components.v1.html.*will be removed.*",
-    category=DeprecationWarning,
-)
-
 # Logger do módulo
 logger = logging.getLogger(__name__)
 
@@ -711,8 +702,8 @@ def main():
         display: none !important;
     }
 
-    /* ── Colapsa iframes invisíveis de components.v1.html(height=0) ── */
-    .stApp [data-testid="stElementContainer"]:has(iframe[height="0"]) {
+    /* ── Colapsa iframes invisíveis de script: st.iframe(..., alt="kit-script") ── */
+    .stApp [data-testid="stElementContainer"]:has(iframe[title="kit-script"]) {
         position: absolute !important;
         height: 0 !important;
         width: 0 !important;
@@ -721,7 +712,7 @@ def main():
         overflow: hidden !important;
         pointer-events: none !important;
     }
-    .stApp iframe[height="0"] {
+    .stApp iframe[title="kit-script"] {
         height: 0 !important;
         min-height: 0 !important;
         border: 0 !important;
@@ -761,7 +752,7 @@ def main():
     """, unsafe_allow_html=True)
 
     # ── JS: resize handle + preenche tela quando sidebar colapsa ──────────
-    _stcv1.html("""
+    st.iframe("""
     <script>
     (function() {
         var MIN_W = 180, MAX_W = 480, STORE_KEY = 'kit_sidebar_w';
@@ -905,7 +896,7 @@ def main():
         }, 200);
     })();
     </script>
-    """, height=0)
+    """, height=1, alt="kit-script")
 
     # ── Estilos CSS globais — aplicados em TODAS as abas ─────────────────
     try:
@@ -990,7 +981,7 @@ def main():
         label_visibility="collapsed",
     )
     # ── Ctrl+B: foca o campo de busca da sidebar ─────────────────────────
-    _stcv1.html("""
+    st.iframe("""
     <script>
     (function() {
         function _focarBusca(e) {
@@ -1027,10 +1018,10 @@ def main():
         window.parent.document.removeEventListener('keydown', _limparBusca, true);
         window.parent.document.addEventListener('keydown', _limparBusca, true);
     })();
-    """, height=0)
+    """, height=1, alt="kit-script")
 
     # ── Tour guiado (primeira vez) + atalhos Alt+H/F/D/R ─────────────────
-    _stcv1.html("""
+    st.iframe("""
     <script>
     (function() {
         var _doc = window.parent.document;
@@ -1129,10 +1120,10 @@ def main():
         }, 600);
     })();
     </script>
-    """, height=0)
+    """, height=1, alt="kit-script")
 
     # ── Balão chatbot flutuante ───────────────────────────────────────────────
-    _stcv1.html("""
+    st.iframe("""
     <style>
     #kit-chat-fab {
         position: fixed; bottom: 24px; right: 24px;
@@ -1168,7 +1159,7 @@ def main():
             }
             window.parent.location.search = '?chatbot=1';
          })()">💬</div>
-    """, height=0)
+    """, height=1, alt="kit-script")
 
     if _termo_busca and len(_termo_busca.strip()) >= 2:
         import unicodedata as _ud
@@ -1326,7 +1317,7 @@ def main():
                         )
                         if st.button(
                             _aba, key=f"_bs_aba_{_aba}",
-                            use_container_width=True,
+                            width="stretch",
                             help=f"Ir para {_aba}",
                         ):
                             st.session_state["_navegar_para_aba"] = _aba
@@ -1352,7 +1343,7 @@ def main():
                         )
                         if st.button(
                             _fn, key=f"_bs_func_{_fn}",
-                            use_container_width=True,
+                            width="stretch",
                             help=f"Ver ficha de {_fn}",
                         ):
                             st.session_state["func_selecionado_busca"] = _fn
@@ -1508,7 +1499,7 @@ def main():
         # ── Usuário logado + logout ────────────────────────────────────────
         _nivel_label = "🔐 Gestor" if nivel_acesso() == "gestor" else "👤 Operador"
         st.caption(f"{_nivel_label} · **{usuario_logado()}**")
-        if st.button("🚪 Sair", key="btn_logout_sidebar", use_container_width=True,
+        if st.button("🚪 Sair", key="btn_logout_sidebar", width="stretch",
                      help="Encerrar sessão"):
             logout()
 
@@ -1548,7 +1539,7 @@ def main():
                     unsafe_allow_html=True,
                 )
                 if st.button("→ Ver Aprovações", key="_btn_aprov_badge",
-                             use_container_width=True):
+                             width="stretch"):
                     st.session_state["_navegar_para_aba"] = "Aprovações"
                     st.rerun()
         except Exception:
@@ -1567,7 +1558,7 @@ def main():
                 for _r_nome in _recentes[:5]:
                     if st.button(
                         f"👤 {_r_nome}", key=f"_rec_{_r_nome}",
-                        use_container_width=True,
+                        width="stretch",
                         help=f"Abrir ficha: {_r_nome}",
                     ):
                         st.session_state["busca_funcionario"] = _r_nome
@@ -1590,7 +1581,7 @@ def main():
                 for _fav_nome in _favs:
                     if st.button(
                         _fav_nome, key=f"_fav_{_fav_nome}",
-                        use_container_width=True, help=f"Favorito: {_fav_nome}",
+                        width="stretch", help=f"Favorito: {_fav_nome}",
                     ):
                         st.session_state["_navegar_para_aba"] = _fav_nome
                         st.rerun()
@@ -1603,7 +1594,7 @@ def main():
         if st.button(
             "🏠  Início",
             key="_nav_inicio",
-            use_container_width=True,
+            width="stretch",
             type="primary" if _inicio_ativo else "secondary",
         ):
             st.session_state["_menu_escolha"] = "Início"
@@ -1633,7 +1624,7 @@ def main():
                 if st.button(
                     f"{_cat_emoji} {_cat_nome}   :blue[{_seta_txt}]",
                     key=f"_cat_{_cat_nome}",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     # Acordeão: abre esta, fecha todas as outras
                     _novo = not _is_open
@@ -1651,7 +1642,7 @@ def main():
                         if st.button(
                             _item,
                             key=f"_nav_{_item}",
-                            use_container_width=True,
+                            width="stretch",
                             type="primary" if _ativo else "secondary",
                         ):
                             st.session_state["_menu_escolha"] = _item
@@ -1682,7 +1673,7 @@ def main():
             else:
                 st.caption("🕐 Sync automática: a cada 1 hora")
 
-            if st.button("📱 Sincronizar App de Ponto", use_container_width=True,
+            if st.button("📱 Sincronizar App de Ponto", width="stretch",
                          key="btn_sync_app_ponto",
                          help="Importa planilha do app e sincroniza ponto oficial"):
                 with st.spinner("Sincronizando app de ponto..."):

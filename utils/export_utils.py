@@ -219,11 +219,11 @@ def botoes_exportar(
                 data=xlsx,
                 file_name=f"{nome}_{ts}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                use_container_width=True,
+                width="stretch",
                 key=f"{key_prefix}_xlsx_{ts}",
             )
         except Exception as e:
-            st.button("📊 Excel (indisponível)", disabled=True, use_container_width=True,
+            st.button("📊 Excel (indisponível)", disabled=True, width="stretch",
                       key=f"{key_prefix}_xlsx_err")
             logger.warning("export_utils: Excel falhou — %s", e)
 
@@ -235,7 +235,7 @@ def botoes_exportar(
             data=csv_bytes,
             file_name=f"{nome}_{ts}.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
             key=f"{key_prefix}_csv_{ts}",
         )
 
@@ -252,13 +252,13 @@ def botoes_exportar(
                         data=pdf_bytes,
                         file_name=f"{nome}_{ts}.pdf",
                         mime="application/pdf",
-                        use_container_width=True,
+                        width="stretch",
                         key=f"{key_prefix}_pdf_{ts}",
                     )
                 else:
                     st.button("🖨️ PDF (fpdf2 não instalado)", disabled=True,
-                              use_container_width=True, key=f"{key_prefix}_pdf_na")
+                              width="stretch", key=f"{key_prefix}_pdf_na")
             except Exception as e:
-                st.button("🖨️ PDF (erro)", disabled=True, use_container_width=True,
+                st.button("🖨️ PDF (erro)", disabled=True, width="stretch",
                           key=f"{key_prefix}_pdf_err")
                 logger.warning("export_utils: PDF falhou — %s", e)

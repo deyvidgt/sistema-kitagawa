@@ -78,7 +78,7 @@ def _secao_catalogo() -> None:
                                              value=ESTOQUE_MINIMO_PADRAO, step=1, key="epi_est_min",
                                              help="Será emitido alerta quando o estoque cair abaixo deste valor.")
 
-            if st.form_submit_button("💾 Cadastrar EPI", type="primary", use_container_width=True):
+            if st.form_submit_button("💾 Cadastrar EPI", type="primary", width="stretch"):
                 if not nome_epi.strip():
                     st.error("❌ O nome do EPI é obrigatório.")
                 else:
@@ -203,7 +203,7 @@ def _secao_catalogo() -> None:
         df_show[["nome", "tipo", "ca_numero", "CA / Validade", "Estoque", "Status"]].rename(
             columns={"nome": "EPI", "tipo": "Tipo", "ca_numero": "Num. CA"}
         ),
-        use_container_width=True, hide_index=True,
+        width="stretch", hide_index=True,
     )
 
     # ── Edição rápida de estoque ──────────────────────────────────────────────
@@ -270,7 +270,7 @@ def _secao_entrega() -> None:
         _col_ficha, _ = st.columns([1, 4])
         with _col_ficha:
             if st.button(f"📁 Ver ficha de {_kfa_btn}", key="ficha_btn_epi",
-                         type="secondary", use_container_width=True):
+                         type="secondary", width="stretch"):
                 st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
                 st.rerun()
 
@@ -298,7 +298,7 @@ def _secao_entrega() -> None:
             observacao  = st.text_area("💬 Observações", max_chars=300, key="ent_obs",
                                        height=68, placeholder="Motivo de substituição, condições do EPI...")
 
-        sub = st.form_submit_button("💾 Registrar Entrega", type="primary", use_container_width=True)
+        sub = st.form_submit_button("💾 Registrar Entrega", type="primary", width="stretch")
 
     if sub:
         epi_id = epi_opts[epi_sel_key]
@@ -481,7 +481,7 @@ def _secao_ficha() -> None:
                     "devolvido": "Status", "data_devolucao": "Dt. Devolução",
                 }
             ),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
         )
 
         # Métricas
@@ -614,13 +614,13 @@ def _secao_alertas() -> None:
             st.error("**⛔ CAs VENCIDOS — regularização imediata necessária:**")
             st.dataframe(vencidos[["nome","tipo","ca_numero","ca_validade_br","estoque"]].rename(
                 columns={"nome":"EPI","tipo":"Tipo","ca_numero":"CA","ca_validade_br":"Validade","estoque":"Estoque"}
-            ), use_container_width=True, hide_index=True)
+            ), width="stretch", hide_index=True)
 
         if not proximos.empty:
             st.warning("**⚠️ CAs próximos do vencimento:**")
             st.dataframe(proximos[["nome","tipo","ca_numero","ca_validade_br","Status CA","estoque"]].rename(
                 columns={"nome":"EPI","tipo":"Tipo","ca_numero":"CA","ca_validade_br":"Validade","Status CA":"Status","estoque":"Estoque"}
-            ), use_container_width=True, hide_index=True)
+            ), width="stretch", hide_index=True)
 
     # ── Estoque crítico ───────────────────────────────────────────────────────
     st.divider()
@@ -641,13 +641,13 @@ def _secao_alertas() -> None:
             st.error("**🔴 EPIs SEM ESTOQUE:**")
             st.dataframe(df_zerado[["nome","tipo","estoque","estoque_minimo"]].rename(
                 columns={"nome":"EPI","tipo":"Tipo","estoque":"Estoque","estoque_minimo":"Mínimo"}
-            ), use_container_width=True, hide_index=True)
+            ), width="stretch", hide_index=True)
 
         if not df_baixo.empty:
             st.warning("**🟡 Estoque abaixo do mínimo:**")
             st.dataframe(df_baixo[["nome","tipo","estoque","estoque_minimo"]].rename(
                 columns={"nome":"EPI","tipo":"Tipo","estoque":"Estoque","estoque_minimo":"Mínimo"}
-            ), use_container_width=True, hide_index=True)
+            ), width="stretch", hide_index=True)
 
         if df_critico.empty:
             st.success("✅ Todos os EPIs estão com estoque acima do mínimo configurado.")
@@ -682,7 +682,7 @@ def _secao_alertas() -> None:
                 df_crit_itens[["funcionario","nome_epi","tamanho","Validade","Status"]].rename(
                     columns={"funcionario":"Funcionário","nome_epi":"EPI","tamanho":"Tam."}
                 ),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
 
 

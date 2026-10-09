@@ -84,7 +84,7 @@ def _secao_visao_geral() -> None:
             )
         with c_btn:
             st.write("")
-            if st.button("🚀 Fechar mês para todos", type="primary", use_container_width=True, key="btn_bh_auto"):
+            if st.button("🚀 Fechar mês para todos", type="primary", width="stretch", key="btn_bh_auto"):
                 with st.spinner("Importando horas extras do ponto..."):
                     resultado = importar_extras_todos_funcionarios(
                         int(mes_auto), int(ano_auto)
@@ -196,7 +196,7 @@ def _secao_visao_geral() -> None:
         _map_fn = getattr(df_exib.style, "map", None) or getattr(df_exib.style, "applymap", None)
         _styled = _map_fn(_colorir_saldo, subset=["Saldo (h)"])
 
-    st.dataframe(_styled, use_container_width=True, hide_index=True)
+    st.dataframe(_styled, width="stretch", hide_index=True)
 
     # Exportar
     from openpyxl import Workbook
@@ -490,7 +490,7 @@ def _secao_visao_geral() -> None:
             "📊 Exportar Excel",
             data=_excel_bh,
             file_name=f"banco_horas_{date.today()}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
         )
     with col_exp2:
         csv_saldos = df_exib.to_csv(index=False).encode("utf-8")
@@ -498,14 +498,14 @@ def _secao_visao_geral() -> None:
             "📄 Exportar CSV",
             data=csv_saldos,
             file_name=f"banco_horas_{date.today()}.csv",
-            mime="text/csv", use_container_width=True,
+            mime="text/csv", width="stretch",
         )
     with col_exp3:
         st.download_button(
             "🖨️ Exportar PDF",
             data=_pdf_bh,
             file_name=f"banco_horas_{date.today()}.pdf",
-            mime="application/pdf", use_container_width=True,
+            mime="application/pdf", width="stretch",
         )
 
 
@@ -533,7 +533,7 @@ def _secao_extrato() -> None:
         st.info("Nenhum lançamento para este funcionário.")
     else:
         df["tipo"] = df["tipo"].map({"CREDITO": "✅ Crédito", "DEBITO": "🔴 Débito"})
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
 
         buf_ext = io.BytesIO()
         with pd.ExcelWriter(buf_ext, engine="openpyxl") as _w:
@@ -545,7 +545,7 @@ def _secao_extrato() -> None:
                 "📊 Exportar Extrato Excel",
                 data=buf_ext.read(),
                 file_name=f"extrato_{func_sel}_{date.today()}.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
             )
         with col_ext2:
             csv_ext = df.to_csv(index=False).encode("utf-8")
@@ -553,7 +553,7 @@ def _secao_extrato() -> None:
                 "📄 Exportar Extrato CSV",
                 data=csv_ext,
                 file_name=f"extrato_{func_sel}_{date.today()}.csv",
-                mime="text/csv", use_container_width=True,
+                mime="text/csv", width="stretch",
             )
 
     st.divider()
@@ -568,7 +568,7 @@ def _secao_extrato() -> None:
     with ci3:
         st.write("")
         st.write("")
-        if st.button("⬇️ Importar", use_container_width=True, key="btn_bh_imp"):
+        if st.button("⬇️ Importar", width="stretch", key="btn_bh_imp"):
             n = importar_extras_do_ponto(func_sel, int(mes_imp), int(ano_imp))
             if n > 0:
                 st.success(f"✅ {n} lançamento(s) importado(s) do ponto.")
@@ -621,7 +621,7 @@ def _secao_lancamento() -> None:
                 help="Nome do gestor que autorizou. Fica registrado na auditoria.",
             )
 
-        if st.form_submit_button("💾 Salvar Lançamento", type="primary", use_container_width=True):
+        if st.form_submit_button("💾 Salvar Lançamento", type="primary", width="stretch"):
             ok = registrar_lancamento(
                 nome=func_sel,
                 tipo=tipo_str,

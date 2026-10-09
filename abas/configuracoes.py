@@ -128,7 +128,7 @@ def _tab_banco() -> None:
     with col_desc:
         st.write("Cria uma cópia do banco na pasta `backups/` com carimbo de data e hora.")
     with col_btn:
-        if st.button("💾 Gerar Backup Agora", use_container_width=True, type="primary",
+        if st.button("💾 Gerar Backup Agora", width="stretch", type="primary",
                      key="btn_backup_agora"):
             with st.spinner("Criando cópia..."):
                 try:
@@ -162,7 +162,7 @@ def _tab_banco() -> None:
                         data=db_bytes,
                         file_name=nome,
                         mime="application/x-sqlite3",
-                        use_container_width=True,
+                        width="stretch",
                         key="dl_banco_db",
                     )
                 else:
@@ -182,7 +182,7 @@ def _tab_banco() -> None:
             )
             if arq_db:
                 if st.button("⚠️ Restaurar Agora", type="primary",
-                             use_container_width=True, key="btn_restaurar_db"):
+                             width="stretch", key="btn_restaurar_db"):
                     try:
                         import gc; gc.collect()
                         with get_connection() as c:
@@ -233,7 +233,7 @@ def _tab_banco() -> None:
             st.warning("⚠️ Dados de ponto existentes serão **substituídos**.")
 
         if st.button("🚀 Processar Planilha Completa", type="primary",
-                     use_container_width=True, key="btn_imp_completa"):
+                     width="stretch", key="btn_imp_completa"):
             with st.spinner("Processando todas as abas..."):
                 try:
                     resultado = ExcelImporter().importar_planilha_completa(
@@ -271,7 +271,7 @@ def _tab_banco() -> None:
         col_t1, col_t2 = st.columns(2)
         with col_t1:
             if st.button("📄 Gerar Template — Funcionários",
-                         use_container_width=True, key="btn_tmpl_func"):
+                         width="stretch", key="btn_tmpl_func"):
                 buf = BytesIO()
                 gerar_template_excel("funcionarios").to_excel(buf, index=False)
                 buf.seek(0)
@@ -282,12 +282,12 @@ def _tab_banco() -> None:
                     data=st.session_state["_tmpl_func"],
                     file_name="TEMPLATE_FUNCIONARIOS.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    use_container_width=True,
+                    width="stretch",
                     key="dl_tmpl_func",
                 )
         with col_t2:
             if st.button("📅 Gerar Template — Calendário",
-                         use_container_width=True, key="btn_tmpl_cal"):
+                         width="stretch", key="btn_tmpl_cal"):
                 buf = BytesIO()
                 gerar_template_excel("calendario").to_excel(buf, index=False)
                 buf.seek(0)
@@ -298,7 +298,7 @@ def _tab_banco() -> None:
                     data=st.session_state["_tmpl_cal"],
                     file_name="TEMPLATE_CALENDARIO.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    use_container_width=True,
+                    width="stretch",
                     key="dl_tmpl_cal",
                 )
     except Exception as e:
@@ -332,13 +332,13 @@ def _tab_manutencao() -> None:
                 st.metric("Cadastrados", int(total))
                 if not st.session_state.get("conf_limpar_f", False):
                     if st.button("🗑️ Apagar Tudo", key="btn_f_limpar",
-                                 use_container_width=True):
+                                 width="stretch"):
                         st.session_state.conf_limpar_f = True
                         st.rerun()
                 else:
                     st.warning("⚠️ Confirmar exclusão de todos os funcionários?")
                     c1, c2 = st.columns(2)
-                    if c1.button("✅ Confirmar", key="conf_f_sim", use_container_width=True):
+                    if c1.button("✅ Confirmar", key="conf_f_sim", width="stretch"):
                         try:
                             from utils.backup import BackupManager
                             BackupManager().realizar_backup("pre_limpeza_funcionarios")
@@ -350,7 +350,7 @@ def _tab_manutencao() -> None:
                         invalidar("funcionarios"); invalidar("todos")
                         st.session_state.conf_limpar_f = False
                         st.rerun()
-                    if c2.button("❌ Cancelar", key="conf_f_nao", use_container_width=True):
+                    if c2.button("❌ Cancelar", key="conf_f_nao", width="stretch"):
                         st.session_state.conf_limpar_f = False
                         st.rerun()
             except Exception:
@@ -365,13 +365,13 @@ def _tab_manutencao() -> None:
                 st.metric("Registros", int(total))
                 if not st.session_state.get("conf_limpar_p", False):
                     if st.button("🔥 Limpar Histórico", key="btn_p_limpar",
-                                 use_container_width=True):
+                                 width="stretch"):
                         st.session_state.conf_limpar_p = True
                         st.rerun()
                 else:
                     st.warning("⚠️ Confirmar limpeza de todo o histórico?")
                     c3, c4 = st.columns(2)
-                    if c3.button("✅ Confirmar", key="conf_p_sim", use_container_width=True):
+                    if c3.button("✅ Confirmar", key="conf_p_sim", width="stretch"):
                         try:
                             from utils.backup import BackupManager
                             BackupManager().realizar_backup("pre_limpeza_registros")
@@ -384,7 +384,7 @@ def _tab_manutencao() -> None:
                         invalidar("registros"); invalidar("todos")
                         st.session_state.conf_limpar_p = False
                         st.rerun()
-                    if c4.button("❌ Cancelar", key="conf_p_nao", use_container_width=True):
+                    if c4.button("❌ Cancelar", key="conf_p_nao", width="stretch"):
                         st.session_state.conf_limpar_p = False
                         st.rerun()
             except Exception:
@@ -403,7 +403,7 @@ def _tab_manutencao() -> None:
             key="check_reset_global",
         )
         if st.button("💥 EXECUTAR RESET DE FÁBRICA", type="primary",
-                     use_container_width=True, key="btn_reset_fabrica"):
+                     width="stretch", key="btn_reset_fabrica"):
             if not confirmar:
                 st.warning("⚠️ Marque a caixa de confirmação acima.")
             else:
@@ -503,7 +503,7 @@ atendendo ~35 colaboradores com cobertura de SST, folha, FGTS, ponto e CAGED.
         descricao = st.text_area("Descrição", height=120,
                                  placeholder="Descreva o que aconteceu ou o que gostaria de ver...",
                                  key="fb_desc")
-        enviado = st.form_submit_button("📨 Registrar feedback", use_container_width=True,
+        enviado = st.form_submit_button("📨 Registrar feedback", width="stretch",
                                         type="primary")
         if enviado:
             if descricao.strip():
@@ -557,7 +557,7 @@ atendendo ~35 colaboradores com cobertura de SST, folha, FGTS, ponto e CAGED.
             df_fb = pd.DataFrame(feedbacks,
                                  columns=["ID","Tipo","Módulo","Descrição","Data","Resolvido"])
             df_fb["Resolvido"] = df_fb["Resolvido"].map({0:"❌ Pendente", 1:"✅ Resolvido"})
-            st.dataframe(df_fb, use_container_width=True, hide_index=True)
+            st.dataframe(df_fb, width="stretch", hide_index=True)
     except Exception:
         pass  # Tabela ainda não existe — ok
 
@@ -625,7 +625,7 @@ def _tab_ia() -> None:
 
     # ── Teste de conexão ──────────────────────────────────────────────────────
     _card("Testar conexão Groq", "🔌")
-    if st.button("▶️ Testar Groq agora", key="btn_testar_groq", use_container_width=False):
+    if st.button("▶️ Testar Groq agora", key="btn_testar_groq", width="content"):
         with st.spinner("Enviando mensagem de teste..."):
             try:
                 from utils.llm_local import chamar_groq, verificar_groq

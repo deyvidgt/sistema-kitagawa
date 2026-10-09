@@ -179,7 +179,7 @@ def aba_gfip() -> None:
         "fgts": "FGTS (8%)", "inss_patronal": "INSS Pat.",
         "rat": "RAT", "total_guia": "Total",
     })
-    st.dataframe(_df_gfip, use_container_width=True, hide_index=True)
+    st.dataframe(_df_gfip, width="stretch", hide_index=True)
     _exportar(_df_gfip, nome=f"gfip_{mes:02d}{ano}", key_prefix="gfip_tbl",
               titulo_pdf=f"GFIP/SEFIP - {mes:02d}/{ano}",
               colunas_moeda=["Salário", "FGTS (8%)", "INSS Pat.", "RAT", "Total"])

@@ -304,7 +304,7 @@ def tela_login(logo=None):
             lembrar = st.checkbox(f"Manter conectado neste aparelho ({DIAS_LEMBRAR} dias)", value=True,
                                   help="Desmarque em computador compartilhado: a sessão dura "
                                        f"{HORAS_SESSAO} horas.")
-            entrar = st.form_submit_button("Entrar", type="primary", use_container_width=True)
+            entrar = st.form_submit_button("Entrar", type="primary", width="stretch")
         if entrar:
             try:
                 u = autenticar(usuario, senha)
@@ -329,7 +329,7 @@ def primeiro_acesso():
         usuario = st.text_input("Usuário (para entrar)", placeholder="ex.: deyvid")
         senha = st.text_input("Senha", type="password")
         confirmar = st.text_input("Confirme a senha", type="password")
-        if st.form_submit_button("Criar administrador", type="primary", use_container_width=True):
+        if st.form_submit_button("Criar administrador", type="primary", width="stretch"):
             try:
                 validar_senha(senha, confirmar)
                 criar(usuario, nome, senha, "admin")
@@ -415,10 +415,10 @@ def barra_lateral():
     with st.sidebar:
         st.markdown(f"👤 **{u['nome']}**  \n<span style='opacity:.7;font-size:0.85rem'>"
                     f"{PERFIS.get(u['perfil'], u['perfil'])} · {u['usuario']}</span>", unsafe_allow_html=True)
-        if st.button("🚪 Sair", use_container_width=True, key="sair"):
+        if st.button("🚪 Sair", width="stretch", key="sair"):
             sair()
         escuro = st.context.theme.type == "dark"
-        if st.button("☀️ Modo claro" if escuro else "🌙 Modo escuro", use_container_width=True, key="tema_rapido",
+        if st.button("☀️ Modo claro" if escuro else "🌙 Modo escuro", width="stretch", key="tema_rapido",
                      help="Troca o tema e lembra a escolha para o seu usuário. Mais opções em ⚙️ Configurações."):
             trocar_tema("claro" if escuro else "escuro")
         st.caption(f"Versão {VERSAO} · {DATA}")

@@ -97,7 +97,7 @@ def render(df_func: pd.DataFrame) -> None:
             {"Verba": "2ª Parcela Líquida", "Valor": formatar_moeda(dec["segunda_parcela_liquida"])},
             {"Verba": "✅ TOTAL LÍQUIDO",   "Valor": formatar_moeda(dec["liquido_total"])},
         ]
-        st.dataframe(pd.DataFrame(dados_tabela), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(dados_tabela), width="stretch", hide_index=True)
 
         if dec["proporcional"]:
             st.info(
@@ -115,7 +115,7 @@ def render(df_func: pd.DataFrame) -> None:
         col_btn13, col_dl13 = st.columns([1, 1])
         with col_btn13:
             if st.button("📄 Gerar PDF do 13º", key="btn_pdf_13",
-                         use_container_width=True):
+                         width="stretch"):
                 with st.spinner("Gerando PDF…"):
                     try:
                         st.session_state[_chave_pdf13] = _gerar_pdf_decimo(
@@ -134,5 +134,5 @@ def render(df_func: pd.DataFrame) -> None:
                     file_name=f"13_salario_{nome_13.replace(' ', '_')}_{int(ano_13)}.pdf",
                     mime="application/pdf",
                     key="dl_pdf_13",
-                    use_container_width=True,
+                    width="stretch",
                 )

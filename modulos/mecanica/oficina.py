@@ -84,18 +84,18 @@ def pagina_dashboard_manutencao():
     mensal_counts = df_manut.groupby("Mes").size().reset_index(name="Total_OS").sort_values("Mes")
 
     col1, col2 = st.columns(2)
-    col1.plotly_chart(px.pie(status_counts, names="Status", values="Quantidade", title="Status das Ordens de Serviço"), use_container_width=True)
+    col1.plotly_chart(px.pie(status_counts, names="Status", values="Quantidade", title="Status das Ordens de Serviço"), width="stretch")
     col2.plotly_chart(
         px.bar(tipo_counts, x="Tipo", y="Quantidade", title="Tipos de Serviço Realizados", color="Tipo"),
-        use_container_width=True,
+        width="stretch",
     )
     st.plotly_chart(
         px.bar(maquinas_counts, x="Maquina", y="Total_OS", title="Ordens de Serviço por Máquina", color="Maquina"),
-        use_container_width=True,
+        width="stretch",
     )
     fig_mensal = px.line(mensal_counts, x="Mes", y="Total_OS", title="Ordens de Serviço por Mês", markers=True)
     fig_mensal.update_layout(xaxis_title="Mês", yaxis_title="Total de O.S.")
-    st.plotly_chart(fig_mensal, use_container_width=True)
+    st.plotly_chart(fig_mensal, width="stretch")
 
     if not df_pecas.empty:
         top_pecas = (
@@ -106,7 +106,7 @@ def pagina_dashboard_manutencao():
         fig_pecas = px.bar(top_pecas, x="Nome_Peca", y="Quantidade", title="Top 10 Peças Mais Utilizadas em O.S.",
                            labels={"Nome_Peca": "Peça", "Quantidade": "Quantidade Usada"})
         fig_pecas.update_layout(xaxis_tickangle=-45)
-        st.plotly_chart(fig_pecas, use_container_width=True)
+        st.plotly_chart(fig_pecas, width="stretch")
 
 
 # ---------------------------------------------------------------------------
@@ -217,14 +217,14 @@ def pagina_ordens_servico():
         if st.session_state.pecas_temp:
             df_t = pd.DataFrame(st.session_state.pecas_temp)
             st.write("**Peças lançadas nesta O.S.:**")
-            st.dataframe(df_t[["Codigo_Peca", "Nome_Peca", "Marca", "Modelo_Medidas", "Quantidade"]], use_container_width=True, hide_index=True)
+            st.dataframe(df_t[["Codigo_Peca", "Nome_Peca", "Marca", "Modelo_Medidas", "Quantidade"]], width="stretch", hide_index=True)
             if st.button("Limpar Lista de Peças 🗑️"):
                 st.session_state.pecas_temp = []
                 st.rerun()
 
     st.divider()
     almox_os = campo_almoxarifado("os_almox", "De qual almoxarifado saíram as peças?")
-    if st.button("Gravar Ordem de Serviço 💾", type="primary", use_container_width=True):
+    if st.button("Gravar Ordem de Serviço 💾", type="primary", width="stretch"):
         if not maquina_sel or not mecanico_sel:
             st.error("Escolha a máquina e o mecânico (cadastre em **Máquinas e Pessoas** se a lista estiver vazia).")
             return
@@ -332,7 +332,7 @@ def pagina_pneus():
                 return "background-color: #fff2cc; color: #713f12"
             return ""
 
-        st.dataframe(df_pneus.style.map(destacar_horas, subset=["Horas_Rodadas"]), use_container_width=True, hide_index=True)
+        st.dataframe(df_pneus.style.map(destacar_horas, subset=["Horas_Rodadas"]), width="stretch", hide_index=True)
 
 
 # ---------------------------------------------------------------------------
@@ -352,7 +352,7 @@ def _lista_editavel(titulo, tabela, coluna, icone, prefixo):
                 novo = st.text_input("Nome", value=valor, key=f"{prefixo}_nome_{idx}")
                 c1, c2 = st.columns(2)
                 st.caption("O nome novo vale também nas O.S. e lançamentos antigos.")
-                if c1.button("💾 Salvar", key=f"{prefixo}_save_{idx}", use_container_width=True):
+                if c1.button("💾 Salvar", key=f"{prefixo}_save_{idx}", width="stretch"):
                     try:
                         if novo.strip():
                             novo = db.renomear_item_lista(tabela, valor, novo)
@@ -363,13 +363,13 @@ def _lista_editavel(titulo, tabela, coluna, icone, prefixo):
                             avisar("success", f"'{valor}' renomeado para '{novo}' em todo o sistema.")
                         st.session_state[edit_key] = False
                         st.rerun()
-                if c2.button("✖️ Cancelar", key=f"{prefixo}_cancel_{idx}", use_container_width=True):
+                if c2.button("✖️ Cancelar", key=f"{prefixo}_cancel_{idx}", width="stretch"):
                     st.session_state[edit_key] = False
                     st.rerun()
             elif st.session_state.get(confirm_key, False):
                 st.markdown(f"⚠️ Excluir **{valor}**?")
                 c1, c2 = st.columns(2)
-                if c1.button("✅ Confirmar", key=f"{prefixo}_delyes_{idx}", use_container_width=True):
+                if c1.button("✅ Confirmar", key=f"{prefixo}_delyes_{idx}", width="stretch"):
                     conn = get_db_connection()
                     try:
                         conn.execute(f"DELETE FROM {tabela} WHERE {coluna} = ?", (valor,))
@@ -383,16 +383,16 @@ def _lista_editavel(titulo, tabela, coluna, icone, prefixo):
                         conn.close()
                     st.session_state[confirm_key] = False
                     st.rerun()
-                if c2.button("❌ Cancelar", key=f"{prefixo}_delno_{idx}", use_container_width=True):
+                if c2.button("❌ Cancelar", key=f"{prefixo}_delno_{idx}", width="stretch"):
                     st.session_state[confirm_key] = False
                     st.rerun()
             else:
                 a, b, c = st.columns([3, 1, 1])
                 a.markdown(f"{icone} {valor}")
-                if b.button("✏️", key=f"{prefixo}_edit_{idx}", use_container_width=True, help="Editar"):
+                if b.button("✏️", key=f"{prefixo}_edit_{idx}", width="stretch", help="Editar"):
                     st.session_state[edit_key] = True
                     st.rerun()
-                if c.button("🗑️", key=f"{prefixo}_del_{idx}", use_container_width=True, help="Excluir"):
+                if c.button("🗑️", key=f"{prefixo}_del_{idx}", width="stretch", help="Excluir"):
                     st.session_state[confirm_key] = True
                     st.rerun()
 
@@ -434,7 +434,7 @@ def pagina_exportar():
             data=gerar_excel_completo(get_cached_connection()),
             file_name=f"cct_relatorio_{agora_brasilia().strftime('%Y%m%d')}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
+            width="stretch",
         )
     with col2:
         st.write("### Relatório PDF das últimas O.S.")
@@ -447,7 +447,7 @@ def pagina_exportar():
                 data=gerar_pdf_completo(df_os),
                 file_name=f"cct_relatorio_{agora_brasilia().strftime('%Y%m%d')}.pdf",
                 mime="application/pdf",
-                use_container_width=True,
+                width="stretch",
             )
         else:
             st.warning("Biblioteca FPDF não instalada para gerar PDF.")

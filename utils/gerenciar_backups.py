@@ -507,7 +507,7 @@ def _historico_db() -> None:
     })
     _st.dataframe(
         df[["criado_em", "arquivo", "tipo", "tamanho", "status", "usuario"]],
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -536,7 +536,7 @@ def _secao_backup_nuvem(bt) -> None:
     enviar = _st.checkbox("Enviar também ao Google Drive", value=tem_drive,
                           disabled=not tem_drive, key="bkp_turso_drive")
     if _st.button("💾 Gerar backup completo agora", type="primary",
-                  use_container_width=True, key="bkp_turso_gerar"):
+                  width="stretch", key="bkp_turso_gerar"):
         try:
             with _st.spinner("Copiando o banco da nuvem... (pode levar até 1 minuto)"):
                 dados, nome, info, enviado = bt.gerar_backup_manual(enviar)
@@ -555,7 +555,7 @@ def _secao_backup_nuvem(bt) -> None:
     arq = _st.session_state.get("_bkp_turso_arquivo")
     if arq:
         _st.download_button("📥 Baixar backup (.zip)", arq[0], arq[1],
-                            mime="application/zip", use_container_width=True,
+                            mime="application/zip", width="stretch",
                             key="bkp_turso_dl")
 
     if tem_drive:
@@ -568,7 +568,7 @@ def _secao_backup_nuvem(bt) -> None:
                     {"arquivo": b["nome"], "tamanho": f"{b['tamanho']/1024/1024:.1f} MB"}
                     for b in itens
                 ]),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
         else:
             _st.info("Nenhum backup no Drive ainda — o primeiro é feito em até 1 hora.")
@@ -662,7 +662,7 @@ def _secao_restaurar_nuvem(bt, tem_drive: bool) -> None:
             f"O estado anterior foi salvo em `{pre_nome}`."
         )
     _st.download_button("📥 Baixar o estado anterior (antes da restauração)", pre, pre_nome,
-                        mime="application/zip", use_container_width=True,
+                        mime="application/zip", width="stretch",
                         key="bkp_rest_dl_pre")
     _st.session_state.pop("_bkp_rest_drive_dados", None)
 
@@ -705,7 +705,7 @@ def aba_gerenciar_backups() -> None:
             _st.caption(_aviso_local)
         c1, c2, c3 = _st.columns(3)
         with c1:
-            if _st.button("💾 Criar Backup Agora", use_container_width=True, key="bkp_criar"):
+            if _st.button("💾 Criar Backup Agora", width="stretch", key="bkp_criar"):
                 with _st.spinner("Criando backup..."):
                     resultado = realizar_backup()
                 if resultado:
@@ -713,12 +713,12 @@ def aba_gerenciar_backups() -> None:
                 else:
                     _st.error("❌ Falha ao criar backup.")
         with c2:
-            if _st.button("🧹 Limpar Antigos", use_container_width=True, key="bkp_limpar"):
+            if _st.button("🧹 Limpar Antigos", width="stretch", key="bkp_limpar"):
                 with _st.spinner("Limpando backups antigos..."):
                     limpar_backups_antigos()
                 _st.success("✅ Limpeza concluída.")
         with c3:
-            if _st.button("📊 Estatísticas", use_container_width=True, key="bkp_stats"):
+            if _st.button("📊 Estatísticas", width="stretch", key="bkp_stats"):
                 _st.session_state["_bkp_stats"] = True
 
         if _st.session_state.get("_bkp_stats"):
@@ -732,7 +732,7 @@ def aba_gerenciar_backups() -> None:
         backups = listar_backups()
         if backups:
             import pandas as _pd
-            _st.dataframe(_pd.DataFrame(backups), use_container_width=True, hide_index=True)
+            _st.dataframe(_pd.DataFrame(backups), width="stretch", hide_index=True)
         else:
             _st.info("Nenhum arquivo de backup encontrado.")
 

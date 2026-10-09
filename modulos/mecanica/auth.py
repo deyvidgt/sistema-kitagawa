@@ -85,9 +85,9 @@ def processar_cookies():
         st.session_state.pop("_cookie_definir", None)  # o navegador já tem este código
     elif definir:
         token, dias = definir
-        components.html(_script_cookie(token, int(dias) * 86400), height=0)
+        st.iframe(_script_cookie(token, int(dias) * 86400), height=1, alt="kit-script")
     if st.session_state.pop("_cookie_apagar", False):
-        components.html(_script_cookie("", 0), height=0)
+        st.iframe(_script_cookie("", 0), height=1, alt="kit-script")
 
 
 def _dias_restantes(token):
@@ -226,7 +226,7 @@ _SCRIPT_CAPSLOCK = """
 
 def ativar_aviso_capslock():
     """Mostra um aviso amarelo embaixo dos campos de senha quando o Caps Lock está ligado."""
-    components.html(_SCRIPT_CAPSLOCK, height=0)
+    st.iframe(_SCRIPT_CAPSLOCK, height=1, alt="kit-script")
 
 
 # ---------------------------------------------------------------------------
@@ -303,7 +303,7 @@ def pagina_login():
             dias = int(cfg["lembrar_dias"])
             lembrar = st.checkbox(f"Manter conectado neste aparelho por {dias} dias", value=True, key="login_lembrar",
                                   disabled=dias <= 0, help="Não marque em computador compartilhado.")
-            entrar = st.form_submit_button("Entrar", type="primary", use_container_width=True)
+            entrar = st.form_submit_button("Entrar", type="primary", width="stretch")
         ativar_aviso_capslock()
 
     if entrar:
@@ -331,7 +331,7 @@ def pagina_trocar_senha_obrigatoria():
         atual = st.text_input("Senha atual (provisória)", type="password", key="troca_atual")
         nova = st.text_input(f"Nova senha (mínimo {db.TAMANHO_MINIMO_SENHA} caracteres)", type="password", key="troca_nova")
         confirmar = st.text_input("Repita a nova senha", type="password", key="troca_confirmar")
-        ok = st.form_submit_button("Salvar e entrar", type="primary", use_container_width=True)
+        ok = st.form_submit_button("Salvar e entrar", type="primary", width="stretch")
     ativar_aviso_capslock()
     if ok:
         try:
@@ -342,7 +342,7 @@ def pagina_trocar_senha_obrigatoria():
             st.session_state["usuario"] = db.obter_usuario(usuario["ID"])
             avisar("success", "Senha criada! Bem-vindo(a) ao sistema.")
             st.rerun()
-    if st.button("Sair", use_container_width=True):
+    if st.button("Sair", width="stretch"):
         sair()
         st.rerun()
 
@@ -395,7 +395,7 @@ def pagina_minha_conta():
                 "Último uso": [formatar_data(d) for d in sessoes["Ultimo_Uso"]],
                 "Vale até": [formatar_data(d, com_hora=False) for d in sessoes["Expira_Em"]],
             }),
-            hide_index=True, use_container_width=True,
+            hide_index=True, width="stretch",
         )
         outros = int((sessoes["Token_Hash"] != meu_hash).sum())
         if st.button(f"🚪 Desconectar os outros aparelhos ({outros})", disabled=outros == 0, key="conta_desconectar"):
@@ -437,7 +437,7 @@ def pagina_usuarios():
             "Último acesso": [formatar_data(d) for d in usuarios["Ultimo_Acesso"]],
             "Criado em": [formatar_data(d, com_hora=False) for d in usuarios["Criado_Em"]],
         })
-        evento = st.dataframe(tabela, hide_index=True, use_container_width=True, on_select="rerun",
+        evento = st.dataframe(tabela, hide_index=True, width="stretch", on_select="rerun",
                               selection_mode="single-row", key="usuarios_tabela")
         linhas = evento.selection.rows if evento is not None else []
         if not linhas or linhas[0] >= len(usuarios):
@@ -456,7 +456,7 @@ def pagina_usuarios():
         for perfil, rotulo in db.PERFIS.items():
             permitidas = PAGINAS_POR_PERFIL[perfil]
             matriz[rotulo] = ["✅" if permitidas is None or chave in permitidas else "—" for chave in nomes_paginas]
-        st.dataframe(pd.DataFrame(matriz, index=list(nomes_paginas.values())), use_container_width=True)
+        st.dataframe(pd.DataFrame(matriz, index=list(nomes_paginas.values())), width="stretch")
         for perfil, rotulo in db.PERFIS.items():
             st.markdown(f"**{rotulo}:** {DESCRICAO_PERFIS[perfil]}")
         st.caption("Mecânico registra apenas **saídas**; entradas, ajustes, estornos e edição de peças ficam com Almoxarifado e Administrador.")
@@ -469,7 +469,7 @@ def pagina_usuarios():
             st.dataframe(
                 pd.DataFrame({"Data": [formatar_data(d) for d in log["Data_Hora"]], "Usuário": log["Usuario"],
                               "Evento": log["Evento"], "Detalhe": log["Detalhe"]}),
-                hide_index=True, use_container_width=True,
+                hide_index=True, width="stretch",
             )
 
 
@@ -478,16 +478,16 @@ def _acoes_usuario(linha):
     with st.container(border=True):
         st.markdown(f"**{linha['Nome']}** · `{linha['Usuario']}` · {db.PERFIS.get(linha['Perfil'], linha['Perfil'])} · {_situacao_usuario(linha)}")
         c1, c2, c3, c4 = st.columns(4)
-        if c1.button("✏️ Editar", use_container_width=True, key=f"usr_edit_{linha['ID']}"):
+        if c1.button("✏️ Editar", width="stretch", key=f"usr_edit_{linha['ID']}"):
             dialogo_editar_usuario(linha["ID"])
-        if c2.button("🔑 Nova senha", use_container_width=True, key=f"usr_senha_{linha['ID']}"):
+        if c2.button("🔑 Nova senha", width="stretch", key=f"usr_senha_{linha['ID']}"):
             dialogo_redefinir_senha(linha["ID"])
         bloqueado = linha["Bloqueado_Ate"] and linha["Bloqueado_Ate"] > db.agora_iso()
-        if c3.button("🔓 Desbloquear", use_container_width=True, disabled=not bloqueado, key=f"usr_desb_{linha['ID']}"):
+        if c3.button("🔓 Desbloquear", width="stretch", disabled=not bloqueado, key=f"usr_desb_{linha['ID']}"):
             db.desbloquear_usuario(linha["ID"])
             avisar("success", f"Usuário {linha['Usuario']} desbloqueado.")
             st.rerun()
-        with c4.popover("🗑️ Excluir", use_container_width=True, disabled=linha["ID"] == eu.get("ID")):
+        with c4.popover("🗑️ Excluir", width="stretch", disabled=linha["ID"] == eu.get("ID")):
             st.write(f"Excluir **{linha['Usuario']}**? O histórico continua mostrando o nome nos lançamentos antigos.")
             st.caption("Dica: para só impedir o acesso, use **Editar → desativar**.")
             if st.button("Sim, excluir", type="primary", key=f"usr_del_ok_{linha['ID']}"):
@@ -518,7 +518,7 @@ def dialogo_novo_usuario():
         senha = st.text_input(f"Senha provisória * (mín. {db.TAMANHO_MINIMO_SENHA})", type="password")
         confirmar = st.text_input("Repita a senha *", type="password")
         trocar = st.toggle("Pedir para a pessoa criar a própria senha no primeiro acesso", value=True)
-        ok = st.form_submit_button("💾 Criar usuário", type="primary", use_container_width=True)
+        ok = st.form_submit_button("💾 Criar usuário", type="primary", width="stretch")
     ativar_aviso_capslock()
     if ok:
         try:
@@ -544,7 +544,7 @@ def dialogo_editar_usuario(id_usuario):
         perfil = _seletor_perfil(dados["Perfil"])
         ativo = st.toggle("Usuário ativo (pode entrar no sistema)", value=bool(dados["Ativo"]),
                           disabled=id_usuario == eu.get("ID"))
-        ok = st.form_submit_button("💾 Salvar", type="primary", use_container_width=True)
+        ok = st.form_submit_button("💾 Salvar", type="primary", width="stretch")
     if ok:
         try:
             db.atualizar_usuario(id_usuario, nome, perfil, ativo if id_usuario != eu.get("ID") else True)
@@ -569,7 +569,7 @@ def dialogo_redefinir_senha(id_usuario):
         senha = st.text_input(f"Nova senha (mín. {db.TAMANHO_MINIMO_SENHA})", type="password")
         confirmar = st.text_input("Repita a senha", type="password")
         trocar = st.toggle("Pedir para a pessoa trocar no próximo acesso", value=True)
-        ok = st.form_submit_button("💾 Salvar senha", type="primary", use_container_width=True)
+        ok = st.form_submit_button("💾 Salvar senha", type="primary", width="stretch")
     ativar_aviso_capslock()
     if ok:
         try:

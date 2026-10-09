@@ -129,13 +129,13 @@ def botao_excel(abas: dict[str, pd.DataFrame], nome_arquivo: str, label: str = "
          "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
     ):
         chave_bytes = f"{k}_{fmt}_bytes"
-        if col.button(f"{rotulo} — gerar", key=f"{k}_{fmt}_gerar", use_container_width=True):
+        if col.button(f"{rotulo} — gerar", key=f"{k}_{fmt}_gerar", width="stretch"):
             with st.spinner(f"Gerando {fmt.upper()}..."):
                 st.session_state[chave_bytes] = gerar(abas, titulo, usuario)
         if chave_bytes in st.session_state:
             col.download_button(f"⬇️ Baixar {fmt.upper()}", st.session_state.pop(chave_bytes),
                                 file_name=f"{arquivo}.{fmt}", mime=mime, key=f"{k}_{fmt}_baixar",
-                                use_container_width=True, type="primary")
+                                width="stretch", type="primary")
 
 
 def cartao(coluna, titulo: str, valor, ajuda: str | None = None):
@@ -157,7 +157,7 @@ def ok_e_recarregar(msg: str):
 
 def tabela_selecionavel(df: pd.DataFrame, key: str, colunas: list, config: dict, altura: int = 460):
     """Tabela em que o usuário clica numa linha; devolve a linha escolhida (ou None)."""
-    ev = st.dataframe(df[colunas], hide_index=True, use_container_width=True, height=altura, column_config=config,
+    ev = st.dataframe(df[colunas], hide_index=True, width="stretch", height=altura, column_config=config,
                       on_select="rerun", selection_mode="single-row", key=key)
     linhas = ev.selection.rows if ev and ev.selection else []
     return df.iloc[linhas[0]] if linhas and linhas[0] < len(df) else None
@@ -168,12 +168,12 @@ def barra_acoes(prefixo: str, selecionado, rotulo_novo: str | None = None):
     cols = st.columns([1.3, 1, 1, 3] if rotulo_novo else [1, 1, 3])
     novo = False
     if rotulo_novo:
-        novo = cols[0].button(f"➕ {rotulo_novo}", key=f"{prefixo}_novo", type="primary", use_container_width=True)
+        novo = cols[0].button(f"➕ {rotulo_novo}", key=f"{prefixo}_novo", type="primary", width="stretch")
         cols = cols[1:]
     editar = cols[0].button("✏️ Editar", key=f"{prefixo}_editar", disabled=selecionado is None,
-                            use_container_width=True)
+                            width="stretch")
     excluir = cols[1].button("🗑️ Excluir", key=f"{prefixo}_excluir", disabled=selecionado is None,
-                             use_container_width=True)
+                             width="stretch")
     cols[2].caption("👆 Clique numa linha da tabela para editar ou excluir." if selecionado is None
                     else f"Selecionado: **{selecionado}**")
     return novo, editar, excluir

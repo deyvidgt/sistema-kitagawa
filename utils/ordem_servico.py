@@ -302,7 +302,7 @@ def aba_ordem_servico() -> None:
                 "data_emissao":     "Emissão",
                 "numero_os":        "Nº OS",
             })
-            st.dataframe(exibir, use_container_width=True, hide_index=True)
+            st.dataframe(exibir, width="stretch", hide_index=True)
 
     # ── REGISTRAR ─────────────────────────────────────────────────────────────
     with tab_nova:
@@ -343,7 +343,7 @@ def aba_ordem_servico() -> None:
                     type=["pdf", "jpg", "jpeg", "png"], key="os_arq"
                 )
 
-                if st.form_submit_button("💾 Salvar OS", type="primary", use_container_width=True):
+                if st.form_submit_button("💾 Salvar OS", type="primary", width="stretch"):
                     if not funcao.strip():
                         st.error("❌ Informe a função do funcionário.")
                     else:

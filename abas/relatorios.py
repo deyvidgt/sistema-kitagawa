@@ -539,7 +539,7 @@ def aba_relatorios():
                         "valor_extras": "Valor Extras (R$)",
                         "valor_dsr": "DSR (R$)",
                     })
-                    st.dataframe(df_dsr, use_container_width=True, hide_index=True)
+                    st.dataframe(df_dsr, width="stretch", hide_index=True)
                     st.info(f"**Total DSR do mês: {formatar_monetario(valor_dsr)}**")
 
             # ── Painel de Descontos ──────────────────────────────────────────
@@ -614,7 +614,7 @@ def aba_relatorios():
                         _novos_descontos.append({"descricao": _desc_livre.strip(), "valor": _val_livre})
 
                     if st.button("💾 Salvar Descontos", key=f"btn_salvar_desc_{nome_sel}_{mes_ref_num}_{ano_ref}",
-                                 type="primary", use_container_width=True):
+                                 type="primary", width="stretch"):
                         if salvar_descontos(nome_sel, mes_ref_num, int(ano_ref), _novos_descontos):
                             st.success("✅ Descontos salvos com sucesso!")
                             st.rerun()

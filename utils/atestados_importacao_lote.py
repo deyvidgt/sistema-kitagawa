@@ -115,7 +115,7 @@ def secao_importacao_lote_atestados() -> None:
                 data=_modelo_xlsx(),
                 file_name="modelo_atestados_lote.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                use_container_width=True,
+                width="stretch",
             )
         st.caption("Colunas obrigatórias: `funcionario`, `tipo`, `data_inicio`")
 
@@ -184,7 +184,7 @@ def secao_importacao_lote_atestados() -> None:
             f"💾 Importar {len(registros)} registro(s)",
             key="at_lote_salvar",
             type="primary",
-            use_container_width=True,
+            width="stretch",
         ):
             with st.spinner("Importando..."):
                 n_ok, n_err = _salvar_lote(registros)
@@ -246,7 +246,7 @@ def secao_importacao_lote_atestados() -> None:
 
                 if st.button("💾 Salvar este atestado",
                              key=f"at_la_sv_{arq_file.name}",
-                             use_container_width=True, type="primary"):
+                             width="stretch", type="primary"):
                     arq_bytes = arq_file.read()
                     n_ok, n_err = _salvar_lote([{
                         "funcionario":   func,

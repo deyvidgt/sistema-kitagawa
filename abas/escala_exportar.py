@@ -53,7 +53,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
             st.caption("Baixe o mural completo em planilha.")
             st.write("")
             _chave_mural_xl = f"_mural_xl_{ano_f}_{mes_f}"
-            if st.button("📅 Gerar Mural (Excel)", use_container_width=True, key="btn_mural_excel"):
+            if st.button("📅 Gerar Mural (Excel)", width="stretch", key="btn_mural_excel"):
                 output_ex = io.BytesIO()
                 # ✅ FIX BUG 2: engine corrigido de "xlsxwriter" para "openpyxl"
                 with pd.ExcelWriter(output_ex, engine="openpyxl") as writer:
@@ -64,7 +64,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                     "⬇️ Baixar Excel",
                     st.session_state[_chave_mural_xl],
                     f"Mural_{ano_f}_{mes_f:02d}.xlsx",
-                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
                     key="dl_mural_excel",
                 )
 
@@ -77,7 +77,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                 ["Apenas Inicial (T)", "Texto Completo (Trabalho)", "Espaço em Branco"],
                 key="opcoes_pdf_trabalho",
             )
-            if FPDF and st.button("📕 Gerar Mural (PDF)", use_container_width=True, key="btn_mural_pdf"):
+            if FPDF and st.button("📕 Gerar Mural (PDF)", width="stretch", key="btn_mural_pdf"):
                 try:
                     pdf = FPDF(orientation="L", unit="mm", format="A4")
                     pdf.add_page()
@@ -145,7 +145,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                         "⬇️ Baixar PDF",
                         pdf_bytes,
                         f"Mural_{ano_f}_{mes_f:02d}.pdf",
-                        "application/pdf", use_container_width=True,
+                        "application/pdf", width="stretch",
                         key="dl_mural_pdf",
                     )
                 except Exception as e:
@@ -169,7 +169,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                 else f"📥 Gerar PDF de {opcao_ind.split()[0]}"
             )
 
-            if FPDF and st.button(btn_label, use_container_width=True,
+            if FPDF and st.button(btn_label, width="stretch",
                                   type="primary", key="btn_pdf_individual"):
                 from utils.escala_pdf import _gerar_pdf_individual
                 if opcao_ind == "Todos os Funcionários":
@@ -199,7 +199,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                             f"⬇️ Baixar ZIP ({total_func} PDFs)",
                             zip_buffer.getvalue(),
                             f"Escalas_Individuais_{ano_f}_{mes_f:02d}.zip",
-                            mime="application/zip", use_container_width=True,
+                            mime="application/zip", width="stretch",
                             key="dl_zip_pdfs",
                         )
                     except Exception as e:
@@ -218,7 +218,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                             f"⬇️ Baixar PDF",
                             pdf_bytes,
                             nome_arq,
-                            mime="application/pdf", use_container_width=True,
+                            mime="application/pdf", width="stretch",
                             key="dl_pdf_individual_unico",
                         )
                     except Exception as e:
@@ -231,7 +231,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
             "Gera uma folha A4 paisagem com a escala de **todos os funcionários × todos os dias** "
             "do mês — ideal para colar na parede ou enviar ao gestor."
         )
-        if FPDF and st.button("🖨️ Gerar PDF Consolidado", type="primary", use_container_width=True, key="btn_pdf_consolidado"):
+        if FPDF and st.button("🖨️ Gerar PDF Consolidado", type="primary", width="stretch", key="btn_pdf_consolidado"):
             try:
                 from utils.escala_pdf import _gerar_pdf_consolidado_escala
                 pdf_cons = _gerar_pdf_consolidado_escala(
@@ -242,7 +242,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                     "⬇️ Baixar PDF Consolidado",
                     pdf_cons,
                     f"Escala_Consolidada_{ano_f}_{mes_f:02d}.pdf",
-                    mime="application/pdf", use_container_width=True,
+                    mime="application/pdf", width="stretch",
                     key="dl_pdf_consolidado",
                 )
             except Exception as e:
@@ -264,7 +264,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
             st.info("A imagem inclui todos os funcionários ativos, com legenda de cores por status.")
 
         _chave_mural_png = f"_mural_png_{ano_f}_{mes_f}"
-        if st.button("🖼️ Gerar PNG do Mural", type="primary", use_container_width=True, key="btn_mural_png"):
+        if st.button("🖼️ Gerar PNG do Mural", type="primary", width="stretch", key="btn_mural_png"):
             try:
                 feriados_set: set = set()
                 for d in [date(ano_f, mes_f, dia) for dia in range(1, calendar.monthrange(ano_f, mes_f)[1]+1)]:
@@ -280,7 +280,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                 except Exception:
                     _nm = str(mes_f)
                 st.success("✅ Imagem gerada!")
-                st.image(png_bytes, caption=f"Escala {_nm}/{ano_f}", use_container_width=True)
+                st.image(png_bytes, caption=f"Escala {_nm}/{ano_f}", width="stretch")
                 st.session_state[_chave_mural_png] = png_bytes
             except Exception as e:
                 st.error(f"❌ Erro ao gerar imagem: {e}")
@@ -289,7 +289,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
                 "⬇️ Baixar PNG",
                 data=st.session_state[_chave_mural_png],
                 file_name=f"Escala_Mural_{ano_f}_{mes_f:02d}.png",
-                mime="image/png", use_container_width=True,
+                mime="image/png", width="stretch",
                 key="dl_mural_png",
             )
 
@@ -305,7 +305,7 @@ def secao_exportar_mural(df_funcs, df_escalas, df_mapa, escala_por_func,
             "A sugestão é orientativa — o gestor decide a escala final.",
             icon="ℹ️",
         )
-        if st.button("🤖 Gerar Sugestão de Escala com IA", type="primary", use_container_width=True, key="btn_ia_escala"):
+        if st.button("🤖 Gerar Sugestão de Escala com IA", type="primary", width="stretch", key="btn_ia_escala"):
             with st.spinner("Analisando equipe e gerando sugestão..."):
                 sugestao = _sugerir_escala_ia(df_funcs, df_escalas, ano_f, mes_f)
             st.session_state["_ia_escala_sugestao"] = sugestao
@@ -400,7 +400,7 @@ def secao_editar_via_excel(df_mapa, ano_f: int, mes_f: int) -> None:
                     "📥 Baixar Modelo Excel (editável)",
                     _modelo_excel_escala(df_editavel),
                     f"Editar_Escala_{ano_f}_{mes_f:02d}.xlsx",
-                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
                     key="dl_modelo_escala",
                 )
             except Exception as e:
@@ -415,7 +415,7 @@ def secao_editar_via_excel(df_mapa, ano_f: int, mes_f: int) -> None:
             )
 
             if arquivo_escala:
-                if st.button("💾 Importar Alterações", use_container_width=True,
+                if st.button("💾 Importar Alterações", width="stretch",
                              type="primary", key="btn_importar_escala"):
                     try:
                         df_import = pd.read_excel(arquivo_escala)

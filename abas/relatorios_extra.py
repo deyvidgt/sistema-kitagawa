@@ -137,7 +137,7 @@ def pagina_dashboard_pessoal(nome_func: str) -> None:
                 "total_horas": "Total (h)"
             })[["Data", "Entrada", "Saída", "Total (h)"]].copy()
             _df_exib["Data"] = _pd.to_datetime(_df_exib["Data"]).dt.strftime("%d/%m")
-            st.dataframe(_df_exib, use_container_width=True, hide_index=True,
+            st.dataframe(_df_exib, width="stretch", hide_index=True,
                          column_config={"Total (h)": st.column_config.NumberColumn(format="%.1f h")})
         else:
             st.info("Nenhum registro este mês.")
@@ -257,7 +257,7 @@ def secao_produtividade_equipe() -> None:
                 "faltas": "Faltas", "atestados": "Atestados",
                 "funcionarios": "Funcionários",
             }),
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
             column_config={
                 "Horas Trab.": st.column_config.NumberColumn(format="%.1f h"),
                 "H. Extras":   st.column_config.NumberColumn(format="%.1f h"),
@@ -279,7 +279,7 @@ def secao_produtividade_equipe() -> None:
                 font=dict(family="sans-serif", size=12),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02),
             )
-            _plotly_chart(fig, use_container_width=True)
+            _plotly_chart(fig, width="stretch")
 
             # Gráfico de extras
             fig2 = px.bar(
@@ -290,7 +290,7 @@ def secao_produtividade_equipe() -> None:
                 color_discrete_sequence=px.colors.qualitative.Pastel,
             )
             fig2.update_layout(plot_bgcolor="white", paper_bgcolor="white")
-            _plotly_chart(fig2, use_container_width=True)
+            _plotly_chart(fig2, width="stretch")
 
         except Exception as _ep:
             st.caption(f"Gráfico indisponível: {_ep}")
@@ -310,7 +310,7 @@ def secao_produtividade_equipe() -> None:
         })
         st.dataframe(
             df_rank_exib,
-            use_container_width=True, hide_index=True,
+            width="stretch", hide_index=True,
             column_config={
                 "Total Horas": st.column_config.ProgressColumn(
                     format="%.1f h", min_value=0,
@@ -390,7 +390,7 @@ def secao_custo_por_setor() -> None:
             plot_bgcolor="white", paper_bgcolor="white",
             showlegend=False, font=dict(family="sans-serif", size=12),
         )
-        _plotly_chart(fig, use_container_width=True)
+        _plotly_chart(fig, width="stretch")
     except Exception:
         pass
 
@@ -402,7 +402,7 @@ def secao_custo_por_setor() -> None:
         df_exib.rename(columns={
             "setor": "Setor", "funcionarios": "Funcionários", "custo_folha": "Custo Folha",
         }),
-        use_container_width=True, hide_index=True,
+        width="stretch", hide_index=True,
     )
 
     try:
@@ -430,7 +430,6 @@ def secao_custo_por_setor() -> None:
 def secao_qr_dashboard_pessoal() -> None:
     """Gera QR Code para o funcionário acessar seu histórico de ponto pelo celular."""
     import base64
-    import streamlit.components.v1 as _stcv1
 
     st.subheader("📱 QR Code — Acesso Pessoal")
     st.caption(
@@ -459,7 +458,7 @@ def secao_qr_dashboard_pessoal() -> None:
 
     col1, col2 = st.columns([1, 1])
     with col1:
-        _stcv1.html(_qr_html(url, cor="#1F4E79", tamanho=220), height=320)
+        st.iframe(_qr_html(url, cor="#1F4E79", tamanho=220), height="content")
     with col2:
         st.markdown(f"**Funcionário:** {nome_sel.title()}")
         st.markdown(f"**Link:** `{url}`")

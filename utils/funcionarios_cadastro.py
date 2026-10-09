@@ -268,7 +268,7 @@ def secao_cadastro() -> None:
             submitted = st.form_submit_button(
                 "✅ Salvar Ficha de Admissão",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             )
 
             if submitted:
@@ -398,7 +398,7 @@ def secao_cadastro() -> None:
                                         mime="application/pdf",
                                         key=f"os_adm_{nome_cad}",
                                         type="primary",
-                                        use_container_width=True,
+                                        width="stretch",
                                     )
                                 except Exception as _e_os_adm:
                                     pass  # PDF opcional — não bloqueia o cadastro

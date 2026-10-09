@@ -46,7 +46,7 @@ def secao_wizard_importar(arquivo, key_prefix: str = "wiz") -> None:
             f"**{info['total_linhas']} linha(s)** encontradas. "
             f"Exibindo as primeiras {min(10, info['total_linhas'])}:"
         )
-        st.dataframe(info["preview"], use_container_width=True, hide_index=True)
+        st.dataframe(info["preview"], width="stretch", hide_index=True)
 
         # Resumo de mapeamento de colunas
         col_a, col_b = st.columns(2)
@@ -67,7 +67,7 @@ def secao_wizard_importar(arquivo, key_prefix: str = "wiz") -> None:
                 )
 
         if st.button("✅ Confirmar e Importar", type="primary",
-                     use_container_width=True, key=f"{key_prefix}_confirm"):
+                     width="stretch", key=f"{key_prefix}_confirm"):
             st.session_state[step_key] = 1
             st.rerun()
 
