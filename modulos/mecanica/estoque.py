@@ -65,7 +65,7 @@ def pagina_inicio():
         partes += [f"📝 {len(nao_enviados)} pedido(s) criado(s) e ainda não enviado(s) ao fornecedor"] if len(nao_enviados) else []
         a, b = st.columns([4, 1], vertical_alignment="center")
         a.warning("  \n".join(partes))
-        if b.button("📋 Ver pedidos", use_container_width=True, key="inicio_pedidos"):
+        if b.button("📋 Ver pedidos", width="stretch", key="inicio_pedidos"):
             ir_para("pedidos")
 
     st.markdown("#### O que você quer fazer agora?")
@@ -86,7 +86,7 @@ def pagina_inicio():
     for linha in linhas:
         colunas = st.columns(3)
         for coluna, (rotulo, destino, estado) in zip(colunas, linha):
-            if coluna.button(rotulo, key=f"inicio_{rotulo}", use_container_width=True, type="primary" if destino == "movimentar" else "secondary"):
+            if coluna.button(rotulo, key=f"inicio_{rotulo}", width="stretch", type="primary" if destino == "movimentar" else "secondary"):
                 ir_para(destino, **estado)
 
     st.write("")
@@ -106,11 +106,11 @@ def pagina_inicio():
                         f"mínimo {fmt_qtd(peca['Quantidade_Minima'])}"
                         + (f" · 📍 {peca['Localizacao']}" if peca["Localizacao"] else "")
                     )
-                    if pode("entrada") and b.button("Repor", key=f"inicio_repor_{peca['Codigo']}", use_container_width=True):
+                    if pode("entrada") and b.button("Repor", key=f"inicio_repor_{peca['Codigo']}", width="stretch"):
                         ir_para("movimentar", mov_tipo=db.ENTRADA, mov_codigo=peca["Codigo"])
             if len(atencao) > 8:
                 st.caption(f"…e mais {len(atencao) - 8} peça(s).")
-            if pode_abrir("reposicao") and st.button("🛒 Abrir lista de compras completa", use_container_width=True):
+            if pode_abrir("reposicao") and st.button("🛒 Abrir lista de compras completa", width="stretch"):
                 ir_para("reposicao")
 
     with col_movs:
@@ -126,7 +126,7 @@ def pagina_inicio():
                     f"{' · ' + mov['Maquina'] if mov['Maquina'] else ''}</small>",
                     unsafe_allow_html=True,
                 )
-            if pode_abrir("historico") and st.button("🧾 Ver histórico completo", use_container_width=True):
+            if pode_abrir("historico") and st.button("🧾 Ver histórico completo", width="stretch"):
                 ir_para("historico")
 
     with st.expander("❓ Primeira vez aqui? Veja como usar em 4 passos"):
@@ -346,7 +346,7 @@ def pagina_movimentar():
     if bloqueio:
         st.info(bloqueio)
 
-    if st.button(f"✅ Confirmar {rotulo_tipo}", type="primary", use_container_width=True, disabled=bool(bloqueio), key=f"mov_ok_{n}"):
+    if st.button(f"✅ Confirmar {rotulo_tipo}", type="primary", width="stretch", disabled=bool(bloqueio), key=f"mov_ok_{n}"):
         try:
             if tipo == db.TRANSFERENCIA:
                 db.transferir_entre_almoxarifados(codigo, almox_mov, almox_destino, quantidade, **kwargs)
@@ -373,7 +373,7 @@ def pagina_movimentar():
     historico = db.obter_movimentacoes(codigo=codigo, limite=5)
     if not historico.empty:
         with st.expander("🕒 Últimos lançamentos desta peça"):
-            st.dataframe(tabela_movimentacoes(historico), hide_index=True, use_container_width=True)
+            st.dataframe(tabela_movimentacoes(historico), hide_index=True, width="stretch")
 
 
 # As telas que foram para outros módulos continuam acessíveis por aqui (app.py e testes).

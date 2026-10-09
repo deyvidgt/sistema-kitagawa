@@ -288,7 +288,7 @@ def _tab_nova() -> None:
     obs = st.text_area("Observações internas", height=68, key="adv_obs")
 
     st.markdown("---")
-    if st.button("💾 Registrar e Gerar PDF", type="primary", use_container_width=True, key="adv_salvar"):
+    if st.button("💾 Registrar e Gerar PDF", type="primary", width="stretch", key="adv_salvar"):
         if not descricao.strip():
             st.error("Descrição obrigatória."); return
         if not motivo.strip():
@@ -328,7 +328,7 @@ def _tab_historico() -> None:
 
     df_ex = df.copy()
     df_ex["status"] = df_ex["status"].map(STATUS_LABELS).fillna(df_ex["status"])
-    st.dataframe(df_ex, use_container_width=True, hide_index=True)
+    st.dataframe(df_ex, width="stretch", hide_index=True)
     st.caption(f"{len(df)} registro(s)")
 
     st.markdown("---")
@@ -339,7 +339,7 @@ def _tab_historico() -> None:
 
     col_pdf, col_status = st.columns(2)
     with col_pdf:
-        if st.button("📄 Reemitir PDF", key="adv_repdf", use_container_width=True):
+        if st.button("📄 Reemitir PDF", key="adv_repdf", width="stretch"):
             try:
                 pdf_b = _gerar_pdf(dados)
                 fname = f"Advertencia_{dados['funcionario'].replace(' ','_')}_{dados['data_ocorrencia']}.pdf"
@@ -371,7 +371,7 @@ def _tab_dashboard() -> None:
 
     por_func = df.groupby("funcionario").size().reset_index(name="total").sort_values("total", ascending=False)
     st.markdown("**Ocorrências por Funcionário**")
-    st.dataframe(por_func.head(10), use_container_width=True, hide_index=True)
+    st.dataframe(por_func.head(10), width="stretch", hide_index=True)
 
 
 def aba_advertencias() -> None:

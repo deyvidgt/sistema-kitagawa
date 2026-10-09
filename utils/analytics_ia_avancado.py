@@ -89,17 +89,17 @@ def aba_cid_ia() -> None:
     # ── Navegação cruzada ────────────────────────────────────────────────────
     _cc1, _cc2, _cc3 = st.columns(3)
     with _cc1:
-        if st.button("📉 Relatório de Absenteísmo →", key="cid_goto_abs", use_container_width=True,
+        if st.button("📉 Relatório de Absenteísmo →", key="cid_goto_abs", width="stretch",
                      help="Abre 📉 Absenteísmo com filtros por período e funcionário"):
             st.session_state["_navegar_para_aba"] = "Absenteísmo"
             st.rerun()
     with _cc2:
-        if st.button("🩺 Registrar Atestados →", key="cid_goto_atest", use_container_width=True,
+        if st.button("🩺 Registrar Atestados →", key="cid_goto_atest", width="stretch",
                      help="Abre Atestados para registrar novos atestados com CID"):
             st.session_state["_navegar_para_aba"] = "Atestados"
             st.rerun()
     with _cc3:
-        if st.button("📊 KPI no Dashboard →", key="cid_goto_dash", use_container_width=True,
+        if st.button("📊 KPI no Dashboard →", key="cid_goto_dash", width="stretch",
                      help="Dashboard → Taxa de Absenteísmo (últimos 30 dias)"):
             st.session_state["_navegar_para_aba"] = "Dashboard"
             st.rerun()
@@ -148,7 +148,7 @@ def aba_cid_ia() -> None:
             color_discrete_sequence=px.colors.qualitative.Set3,
         )
         fig_pie.update_layout(height=320, margin=dict(t=50,b=10,l=10,r=10))
-        _plotly_chart(fig_pie, use_container_width=True)
+        _plotly_chart(fig_pie, width="stretch")
 
     with col_g2:
         _dias_pt = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"]
@@ -184,7 +184,7 @@ def aba_cid_ia() -> None:
             margin=dict(t=50,b=10,l=10,r=10),
             yaxis_title="Atestados",
         )
-        _plotly_chart(fig_dia, use_container_width=True)
+        _plotly_chart(fig_dia, width="stretch")
 
     # ── Top CIDs ─────────────────────────────────────────────────────────────
     st.markdown("#### 🔝 Top CIDs por dias de afastamento")
@@ -197,7 +197,7 @@ def aba_cid_ia() -> None:
         .head(10)
     )
     por_cid.columns = ["CID", "Descrição", "Grupo", "Atestados", "Dias", "Funcionários"]
-    st.dataframe(por_cid, use_container_width=True, hide_index=True)
+    st.dataframe(por_cid, width="stretch", hide_index=True)
 
     # ── Funcionários recorrentes ──────────────────────────────────────────────
     recorrentes = (
@@ -212,7 +212,7 @@ def aba_cid_ia() -> None:
     if not recorrentes.empty:
         st.markdown("#### ⚠️ Funcionários com atestados recorrentes (≥2 no período)")
         recorrentes.columns = ["Nome","Atestados","Dias Totais","CIDs","Equipe"]
-        st.dataframe(recorrentes, use_container_width=True, hide_index=True)
+        st.dataframe(recorrentes, width="stretch", hide_index=True)
 
     divisor_secao()
 
@@ -227,7 +227,7 @@ def aba_cid_ia() -> None:
     with col_btn:
         gerar_cid = st.button(
             "🤖 Gerar Análise de Saúde Ocupacional",
-            type="primary", use_container_width=True,
+            type="primary", width="stretch",
             key="btn_cid_ia",
         )
     with col_info:
@@ -387,7 +387,7 @@ def _aba_faltas_atrasos() -> None:
                     margin=dict(t=40,b=10,l=10,r=10),
                     template="plotly_white", coloraxis_showscale=False,
                 )
-                _plotly_chart(fig_dia, use_container_width=True)
+                _plotly_chart(fig_dia, width="stretch")
 
             with col_g2:
                 if not padroes["por_turno"].empty:
@@ -397,7 +397,7 @@ def _aba_faltas_atrasos() -> None:
                         color_discrete_sequence=px.colors.qualitative.Set2,
                     )
                     fig_turno.update_layout(height=280, margin=dict(t=40,b=10,l=10,r=10))
-                    _plotly_chart(fig_turno, use_container_width=True)
+                    _plotly_chart(fig_turno, width="stretch")
 
             if padroes["criticos"]:
                 st.markdown(f"### 🚨 Padrão confirmado — {len(padroes['criticos'])} colaborador(es)")
@@ -420,7 +420,7 @@ def _aba_faltas_atrasos() -> None:
                         "nome":"Funcionário","total_atrasos":"Total Atrasos",
                         "dias_afetados":"Dias afetados","pior_dia":"Dia mais frequente",
                     }),
-                    hide_index=True, use_container_width=True,
+                    hide_index=True, width="stretch",
                 )
 
     st.divider()
@@ -453,14 +453,14 @@ def _aba_faltas_atrasos() -> None:
                 xaxis_title="Taxa de falta (%)",
                 yaxis=dict(autorange="reversed"),
             )
-            _plotly_chart(fig_prev, use_container_width=True)
+            _plotly_chart(fig_prev, width="stretch")
             st.caption("🔴 ≥20% alto risco · 🟠 ≥10% médio risco · 🟢 <10% baixo risco")
 
         col_btn, col_info2 = st.columns([2, 3])
         with col_info2:
             st.caption(f"Análise: **{len(resumos)} colaboradores** · **{meses} meses**.")
         with col_btn:
-            if st.button("🤖 Gerar Previsão com IA", type="primary", use_container_width=True, key="btn_prever_faltas_unif"):
+            if st.button("🤖 Gerar Previsão com IA", type="primary", width="stretch", key="btn_prever_faltas_unif"):
                 with st.spinner("Analisando padrões e gerando previsão..."):
                     resultado = _prever_faltas_ia(resumos, meses)
                 st.session_state["_ia_previsao_faltas_unif"] = resultado

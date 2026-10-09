@@ -355,7 +355,7 @@ def aba_dashboard() -> None:
                 if st.button(
                     f"{_icone_b} {len(_tots)} alerta(s) pendente(s) — ver Central de Alertas",
                     key="dash_btn_ir_alertas",
-                    use_container_width=True,
+                    width="stretch",
                     help="Clique para abrir a aba de Alertas",
                 ):
                     st.session_state["_navegar_para_aba"] = "Alertas"
@@ -503,7 +503,7 @@ def aba_dashboard() -> None:
                     str(_atual["atestados"]),
                 ],
             })
-            st.dataframe(_df_cmp, use_container_width=True, hide_index=True)
+            st.dataframe(_df_cmp, width="stretch", hide_index=True)
     except Exception as _e_cmp:
         logger.debug("dashboard comparativo mês a mês: %s", _e_cmp)
 
@@ -556,7 +556,7 @@ def aba_dashboard() -> None:
         if not df_r.empty:
             fig_gauge = _fig("_gauge_extras", df_r)
             if fig_gauge:
-                _plotly_chart(fig_gauge, use_container_width=True)
+                _plotly_chart(fig_gauge, width="stretch")
             else:
                 st.info("Sem dados de extras no mês atual.")
         else:
@@ -565,7 +565,7 @@ def aba_dashboard() -> None:
     with col_p:
         fig_pizza = _fig("_pizza_status", df_esc)
         if fig_pizza:
-            _plotly_chart(fig_pizza, use_container_width=True)
+            _plotly_chart(fig_pizza, width="stretch")
         else:
             st.info("Sem dados de escala no mês atual.")
 
@@ -575,7 +575,7 @@ def aba_dashboard() -> None:
     if not df_r.empty:
         fig_tend = _fig("_linha_tendencia", df_r)
         if fig_tend:
-            _plotly_chart(fig_tend, use_container_width=True)
+            _plotly_chart(fig_tend, width="stretch")
     divisor_secao()
 
     # ── Linha 3: Sunburst + Treemap ──────────────────────────────────────────
@@ -584,12 +584,12 @@ def aba_dashboard() -> None:
         if not df_r.empty:
             fig_sun = _fig("_sunburst_horas", df_r, df_f_fil)
             if fig_sun:
-                _plotly_chart(fig_sun, use_container_width=True)
+                _plotly_chart(fig_sun, width="stretch")
     with col_tree:
         if not df_r.empty:
             fig_tree = _fig("_treemap_custo", df_r, df_f_fil)
             if fig_tree:
-                _plotly_chart(fig_tree, use_container_width=True)
+                _plotly_chart(fig_tree, width="stretch")
 
     divisor_secao()
 
@@ -599,12 +599,12 @@ def aba_dashboard() -> None:
         if not df_r.empty:
             fig_rank = _fig("_ranking_extras", df_r, cfg["top_n"])
             if fig_rank:
-                _plotly_chart(fig_rank, use_container_width=True)
+                _plotly_chart(fig_rank, width="stretch")
     with col_heat:
         if not df_r.empty:
             fig_heat = _fig("_heatmap_presenca", df_r)
             if fig_heat:
-                _plotly_chart(fig_heat, use_container_width=True)
+                _plotly_chart(fig_heat, width="stretch")
 
     divisor_secao()
 
@@ -614,12 +614,12 @@ def aba_dashboard() -> None:
         if not df_r.empty:
             fig_sc = _fig("_scatter_produtividade", df_r, df_f_fil)
             if fig_sc:
-                _plotly_chart(fig_sc, use_container_width=True)
+                _plotly_chart(fig_sc, width="stretch")
     with col_bh_gr:
         df_bh_fil = df_bh[df_bh["nome"].isin(df_f_fil["nome"])] if not df_bh.empty else df_bh
         fig_bh = _fig("_grafico_banco_horas", df_bh_fil)
         if fig_bh:
-            _plotly_chart(fig_bh, use_container_width=True)
+            _plotly_chart(fig_bh, width="stretch")
         else:
             st.info("Sem saldos no banco de horas para os filtros selecionados.")
 
@@ -628,7 +628,7 @@ def aba_dashboard() -> None:
     # ── Waterfall folha ──────────────────────────────────────────────────────
     fig_wf = _fig("_waterfall_folha", df_f_fil, df_r)
     if fig_wf:
-        _plotly_chart(fig_wf, use_container_width=True)
+        _plotly_chart(fig_wf, width="stretch")
 
     divisor_secao()
 
@@ -721,7 +721,7 @@ def _grafico_comparativo_12m() -> None:
     )
     fig.update_yaxes(rangemode="tozero")
 
-    _plotly_chart(fig, use_container_width=True)
+    _plotly_chart(fig, width="stretch")
 
     # Tabela resumo embaixo — não pode usar expander (já estamos dentro de um expander)
     if st.toggle("🗂️ Ver dados tabulares", key="_dash_cmp12_tabela"):
@@ -729,4 +729,4 @@ def _grafico_comparativo_12m() -> None:
         df_show.columns = ["Mês","Faltas","H.Extras","Custo Extras (R$)","Est. Folha (R$)"]
         df_show["Custo Extras (R$)"] = df_show["Custo Extras (R$)"].map("R$ {:,.2f}".format)
         df_show["Est. Folha (R$)"]   = df_show["Est. Folha (R$)"].map("R$ {:,.2f}".format)
-        st.dataframe(df_show, hide_index=True, use_container_width=True)
+        st.dataframe(df_show, hide_index=True, width="stretch")

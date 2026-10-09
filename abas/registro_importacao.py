@@ -130,7 +130,7 @@ def _secao_ocr_foto() -> None:
         return
 
     if not st.button("🔎 Ler foto(s) e importar", type="primary",
-                     use_container_width=True, key="ocr_foto_btn"):
+                     width="stretch", key="ocr_foto_btn"):
         return
 
     try:
@@ -198,7 +198,7 @@ def _secao_importacao_massa() -> None:
             data=_gerar_planilha_modelo(),
             file_name="modelo_importacao_ponto.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
+            width="stretch",
         )
     with col_info:
         with st.expander("📋 Formato da planilha"):
@@ -293,11 +293,11 @@ def _secao_importacao_massa() -> None:
     if n_err:
         with st.expander(f"⚠️ {n_err} linha(s) com erro — clique para ver", expanded=True):
             df_erros = df_preview[df_preview["Erros"] != "✅ OK"]
-            st.dataframe(df_erros, use_container_width=True, hide_index=False)
+            st.dataframe(df_erros, width="stretch", hide_index=False)
 
     st.dataframe(
         df_preview[df_preview["Erros"] == "✅ OK"],
-        use_container_width=True,
+        width="stretch",
         hide_index=False,
     )
 
@@ -311,7 +311,7 @@ def _secao_importacao_massa() -> None:
         f"💾 Importar {n_ok} registro(s) válido(s)",
         key="reg_imp_confirmar",
         type="primary",
-        use_container_width=True,
+        width="stretch",
     ):
         try:
             from db_registros import inserir_registro

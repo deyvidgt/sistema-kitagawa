@@ -76,7 +76,7 @@ def secao_listagem() -> None:
             st.warning(f"🚪 **{_alerta_resc}** marcado como Demitido. Calcule a rescisão trabalhista.")
         with _col_btn_resc:
             if st.button("🧮 Calcular Rescisão", key="_auto_rescisao_btn",
-                         type="primary", use_container_width=True):
+                         type="primary", width="stretch"):
                 st.session_state["_navegar_para_aba"] = "Calculadora de Rescisão"
                 st.rerun()
 
@@ -380,7 +380,7 @@ def secao_listagem() -> None:
                         _chave_pdf_card = f"_ficha_pdf_{row['nome']}"
                         if _chave_pdf_card not in st.session_state:
                             with st.popover("📄", help=f"Gerar PDF da ficha de {row['nome']}",
-                                            use_container_width=True):
+                                            width="stretch"):
                                 st.markdown(f"**📄 Ficha de {row['nome'].split()[0]}**")
                                 _cidade_key = f"_pdf_cidade_{index}"
                                 _cidade_inp = st.text_input(
@@ -390,7 +390,7 @@ def secao_listagem() -> None:
                                     key=f"inp_cidade_{index}",
                                 )
                                 if st.button("🖨️ Gerar PDF", key=f"btn_pdf_{index}",
-                                             type="primary", use_container_width=True):
+                                             type="primary", width="stretch"):
                                     st.session_state[_cidade_key] = _cidade_inp
                                     with st.spinner("Gerando..."):
                                         try:
@@ -410,14 +410,14 @@ def secao_listagem() -> None:
                                 file_name=f"Ficha_{_nome_sf}.pdf",
                                 mime="application/pdf",
                                 key=f"dl_ficha_{index}",
-                                use_container_width=True,
+                                width="stretch",
                                 help="Baixar ficha PDF",
                             )
                             if st.button(
                                 "🔄",
                                 key=f"btn_pdf_reset_{index}",
                                 help="Regerar PDF com nova cidade",
-                                use_container_width=True,
+                                width="stretch",
                             ):
                                 del st.session_state[_chave_pdf_card]
                                 st.rerun()
@@ -536,7 +536,7 @@ def secao_listagem() -> None:
                             st.error(f"⚠️ Excluir **{_nome_alvo}**?")
                             _cc1, _cc2 = st.columns(2)
                             if _cc1.button("✅ Sim, excluir", key=f"btn_conf_del_{index}",
-                                           type="primary", use_container_width=True):
+                                           type="primary", width="stretch"):
                                 try:
                                     with get_connection() as conn_del:
                                         conn_del.execute(
@@ -552,7 +552,7 @@ def secao_listagem() -> None:
                                 except Exception as _e_del:
                                     _exibir_erro(_e_del, "Funcionários")
                             if _cc2.button("❌ Cancelar", key=f"btn_canc_del_{index}",
-                                           use_container_width=True):
+                                           width="stretch"):
                                 st.session_state.pop(_chave_pede_conf, None)
                                 st.session_state.pop(_chave_nome_conf, None)
                                 st.rerun()

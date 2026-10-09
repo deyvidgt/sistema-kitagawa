@@ -375,7 +375,7 @@ def aba_ppp() -> None:
         st.caption("⚠️ Nenhum ASO encontrado. Registre no PCMSO antes de gerar o PPP.")
 
     st.markdown("---")
-    if st.button("📄 Gerar PPP (PDF)", type="primary", use_container_width=True, key="ppp_gerar"):
+    if st.button("📄 Gerar PPP (PDF)", type="primary", width="stretch", key="ppp_gerar"):
         if not empresa.strip():
             st.error("Razão Social obrigatória."); return
         if not resp.strip():

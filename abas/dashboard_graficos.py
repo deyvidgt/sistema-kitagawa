@@ -181,7 +181,7 @@ def _kpis_dia(df_f: pd.DataFrame, df_esc: pd.DataFrame) -> None:
     ]
     for _col, _aba, _key in _NAV:
         with _col:
-            if st.button(f"→ {_aba}", key=_key, use_container_width=True,
+            if st.button(f"→ {_aba}", key=_key, width="stretch",
                          help=f"Abrir {_aba}"):
                 st.session_state["_navegar_para_aba"] = _aba
                 st.rerun()
@@ -713,10 +713,10 @@ def _alertas_compliance(df: pd.DataFrame, df_f: pd.DataFrame) -> None:
         hovertemplate="%{x}: %{y} alerta(s)<extra></extra>",
     ))
     _plotly_layout(fig, "⚠️ Alertas de compliance por nível", height=260)
-    _plotly_chart(fig, use_container_width=True)
+    _plotly_chart(fig, width="stretch")
 
     with st.expander(f"📋 Ver todos os {len(df_alert)} alertas"):
-        st.dataframe(df_alert, use_container_width=True, hide_index=True)
+        st.dataframe(df_alert, width="stretch", hide_index=True)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -288,7 +288,7 @@ def aba_cnh() -> None:
 
             st.dataframe(
                 df[["Funcionário","Categoria","Validade","Status","Nº Registro","1ª Habilitação"]],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -304,11 +304,11 @@ def aba_cnh() -> None:
                     key="cnh_lista_sel", label_visibility="collapsed"
                 )
             with col_btn1:
-                if st.button("✏️ Editar CNH", key="cnh_lista_editar", use_container_width=True):
+                if st.button("✏️ Editar CNH", key="cnh_lista_editar", width="stretch"):
                     st.session_state["kitagawa_func_ativo"] = _func_escolhido
                     st.rerun()  # vai para aba Cadastrar com funcionário pré-selecionado
             with col_btn2:
-                if st.button("📁 Ver Ficha", key="cnh_lista_ficha", use_container_width=True):
+                if st.button("📁 Ver Ficha", key="cnh_lista_ficha", width="stretch"):
                     st.session_state["kitagawa_func_ativo"] = _func_escolhido
                     st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
                     st.rerun()
@@ -406,7 +406,7 @@ def aba_cnh() -> None:
                     key="cnh_arquivo",
                 )
 
-                if st.form_submit_button("💾 Salvar CNH", type="primary", use_container_width=True):
+                if st.form_submit_button("💾 Salvar CNH", type="primary", width="stretch"):
                     arq_bytes = arquivo.read() if arquivo else None
                     arq_nome  = arquivo.name   if arquivo else existente.get("arquivo_nome", "")
                     arq_tipo  = arquivo.type   if arquivo else existente.get("arquivo_tipo", "application/pdf")
@@ -458,13 +458,13 @@ def aba_cnh() -> None:
         col_ok1, col_ok2 = st.columns(2)
         with col_ok1:
             if st.button("📁 Ver Ficha do Funcionário", key="cnh_pos_salvar_ficha",
-                         use_container_width=True):
+                         width="stretch"):
                 st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
                 st.session_state.pop("cnh_salva_recente", None)
                 st.rerun()
         with col_ok2:
             if st.button("🔄 Nova CNH", key="cnh_pos_salvar_novo",
-                         use_container_width=True):
+                         width="stretch"):
                 st.session_state.pop("cnh_salva_recente", None)
                 st.rerun()
 
@@ -544,7 +544,7 @@ def aba_cnh() -> None:
                         f"💾 Salvar {len(arquivos_lote)} CNH(s)",
                         key="cnh_lote_salvar",
                         type="primary",
-                        use_container_width=True,
+                        width="stretch",
                     ):
                         _ok_count = _err_count = 0
                         with st.spinner(f"💾 Salvando {len(arquivos_lote)} CNH(s)..."):

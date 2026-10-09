@@ -163,7 +163,7 @@ def render(df_func: pd.DataFrame) -> None:
         df_verbas = pd.DataFrame(res["detalhes"])
         df_verbas["valor"] = df_verbas["valor"].apply(formatar_moeda)
         df_verbas.columns = ["Descrição", "Valor"]
-        st.dataframe(df_verbas, use_container_width=True, hide_index=True)
+        st.dataframe(df_verbas, width="stretch", hide_index=True)
 
         col_inss, col_irrf, col_tot = st.columns([2, 2, 1])
         with col_inss:
@@ -194,7 +194,7 @@ def render(df_func: pd.DataFrame) -> None:
         col_btn_res, col_dl_res = st.columns([1, 1])
         with col_btn_res:
             if st.button("📄 Gerar Termo de Rescisão PDF", key="btn_pdf_res",
-                         use_container_width=True):
+                         width="stretch"):
                 with st.spinner("Gerando PDF…"):
                     try:
                         st.session_state[_chave_pdf_res] = _gerar_pdf_rescisao(
@@ -211,7 +211,7 @@ def render(df_func: pd.DataFrame) -> None:
                     file_name=f"rescisao_{nome_res.replace(' ', '_')}_{demissao_res}.pdf",
                     mime="application/pdf",
                     key="dl_pdf_res",
-                    use_container_width=True,
+                    width="stretch",
                 )
 
     elif admissao_res and demissao_res < admissao_res:

@@ -82,7 +82,7 @@ def pagina_consultar():
     evento = st.dataframe(
         tabela_pecas_para_exibir(filtrado),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         on_select="rerun",
         selection_mode="single-row",
         column_config=CONFIG_TABELA_PECAS,
@@ -108,7 +108,7 @@ def pagina_consultar():
         data=baixar_excel({"Estoque": tabela_pecas_para_exibir(filtrado)}),
         file_name=f"estoque_{agora_brasilia().strftime('%Y%m%d_%H%M')}.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        use_container_width=True,
+        width="stretch",
     )
     filtros_txt = [f"busca: {busca.strip()}"] if busca.strip() else []
     filtros_txt += [f"categoria: {categoria}"] if categoria != "Todas" else []
@@ -120,8 +120,8 @@ def pagina_consultar():
     if st.session_state.get("_pdf_consulta"):
         b_pdf.download_button("⬇️ Baixar PDF", data=st.session_state["_pdf_consulta"], mime="application/pdf",
                               file_name=f"estoque_{agora_brasilia().strftime('%Y%m%d_%H%M')}.pdf",
-                              use_container_width=True, type="primary", key="consulta_pdf_baixar")
-    elif b_pdf.button("📄 PDF desta lista", use_container_width=True, key="consulta_pdf"):
+                              width="stretch", type="primary", key="consulta_pdf_baixar")
+    elif b_pdf.button("📄 PDF desta lista", width="stretch", key="consulta_pdf"):
         st.session_state["_pdf_consulta"] = gerar_pdf_estoque(
             filtrado, ["resumo", "posicao"],
             filtro_descricao=("Filtro: " + "; ".join(filtros_txt)) if filtros_txt else "Todas as peças",
@@ -196,7 +196,7 @@ def ficha_peca(codigo, maquinas_por_peca=None):
             botoes.append(("🗄️ Arquivar", "arq", lambda: dialogo_arquivar_peca(codigo)))
         if botoes:
             for coluna, (rotulo, sufixo, acao) in zip(st.columns(len(botoes)), botoes):
-                if coluna.button(rotulo, key=f"ficha_{sufixo}_{codigo}", use_container_width=True):
+                if coluna.button(rotulo, key=f"ficha_{sufixo}_{codigo}", width="stretch"):
                     acao()
 
         with st.expander("💲 Histórico de preços (quanto foi pago em cada compra)"):
@@ -216,10 +216,10 @@ def ficha_peca(codigo, maquinas_por_peca=None):
             if minimo > 0:
                 fig.add_hline(y=minimo, line_dash="dash", line_color="#d97706", annotation_text="mínimo")
             fig.update_layout(title="Evolução do saldo", height=280, margin=dict(l=10, r=10, t=40, b=10), showlegend=False)
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             resumo_uso_peca(movs, unidade)
             st.markdown("**Últimos lançamentos**")
-            st.dataframe(tabela_movimentacoes(movs.head(15)), hide_index=True, use_container_width=True)
+            st.dataframe(tabela_movimentacoes(movs.head(15)), hide_index=True, width="stretch")
 
 
 def resumo_uso_peca(movs, unidade):
@@ -250,7 +250,7 @@ def resumo_uso_peca(movs, unidade):
                                                                ("Responsavel", "Quem retirou", "Não informado")]):
                 tabela = agrupar(coluna, titulo, vazio)
                 if tabela is not None:
-                    alvo.dataframe(tabela, hide_index=True, use_container_width=True)
+                    alvo.dataframe(tabela, hide_index=True, width="stretch")
         if not entradas.empty:
             st.markdown("**📥 Quando chegou** (entradas)")
             chegadas = pd.DataFrame({
@@ -263,7 +263,7 @@ def resumo_uso_peca(movs, unidade):
             })
             if "Almoxarifado" in entradas.columns and entradas["Almoxarifado"].fillna("").astype(str).str.strip().any():
                 chegadas.insert(1, "Almoxarifado", entradas["Almoxarifado"].fillna("").values)
-            st.dataframe(chegadas.head(20), hide_index=True, use_container_width=True)
+            st.dataframe(chegadas.head(20), hide_index=True, width="stretch")
 
 
 @st.dialog("✏️ Editar peça", width="large")
@@ -321,7 +321,7 @@ def dialogo_editar_peca(codigo):
         fornecedor = c2.selectbox("Fornecedor", fornecedores, index=fornecedores.index(peca["Fornecedor"]) if peca["Fornecedor"] in fornecedores else 0, format_func=lambda x: x or "— nenhum —")
         maquinas = st.multiselect("Máquinas que usam esta peça", opcoes_maquinas, default=atuais)
         obs = st.text_area("Observações", value=peca["Observacoes"])
-        salvar = st.form_submit_button("💾 Salvar alterações", type="primary", use_container_width=True)
+        salvar = st.form_submit_button("💾 Salvar alterações", type="primary", width="stretch")
 
     if salvar:
         if maximo and maximo < minimo:
@@ -365,13 +365,13 @@ def dialogo_arquivar_peca(codigo):
     if float(peca["Quantidade_Atual"] or 0) > 0:
         st.warning(f"Atenção: ela ainda tem saldo de {fmt_qtd(peca['Quantidade_Atual'], peca['Unidade'])}.")
     c1, c2 = st.columns(2)
-    if c1.button("🗄️ Sim, arquivar", type="primary", use_container_width=True):
+    if c1.button("🗄️ Sim, arquivar", type="primary", width="stretch"):
         db.definir_ativo(codigo, False)
         st.session_state.pop("consulta_codigo_aberto", None)
         st.session_state.pop("consulta_tabela", None)
         avisar("success", f"Peça {codigo} arquivada.")
         st.rerun()
-    if not tem_historico and c2.button("🗑️ Excluir de vez", use_container_width=True):
+    if not tem_historico and c2.button("🗑️ Excluir de vez", width="stretch"):
         try:
             db.excluir_peca_definitivo(codigo)
         except ValueError as erro:
@@ -464,7 +464,7 @@ def pagina_historico():
     evento = st.dataframe(
         tabela_movimentacoes(movs),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         on_select="rerun",
         selection_mode="single-row",
         key="hist_tabela",
@@ -548,10 +548,10 @@ def pagina_relatorios():
             por_categoria = pecas.groupby("Categoria", as_index=False)["Valor_Total"].sum().sort_values("Valor_Total", ascending=True)
             fig = px.bar(por_categoria, x="Valor_Total", y="Categoria", orientation="h", title="Valor parado em estoque por categoria",
                          labels={"Valor_Total": "Valor (R$)", "Categoria": ""})
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             top = pecas.sort_values("Valor_Total", ascending=False).head(10)
             st.markdown("**10 peças com mais dinheiro parado**")
-            st.dataframe(tabela_pecas_para_exibir(top), hide_index=True, use_container_width=True, column_config=CONFIG_TABELA_PECAS)
+            st.dataframe(tabela_pecas_para_exibir(top), hide_index=True, width="stretch", column_config=CONFIG_TABELA_PECAS)
 
     with aba_consumo:
         if saidas.empty:
@@ -562,27 +562,27 @@ def pagina_relatorios():
             st.plotly_chart(
                 px.bar(semanal, x="Semana", y="Valor_Total", title="Consumo de peças por semana (R$)",
                        labels={"Valor_Total": "R$", "Semana": ""}),
-                use_container_width=True,
+                width="stretch",
             )
             c1, c2 = st.columns(2)
             por_maquina = saidas.assign(Maquina=saidas["Maquina"].replace("", "Uso geral")).groupby("Maquina", as_index=False)["Valor_Total"].sum()
             c1.plotly_chart(px.pie(por_maquina, names="Maquina", values="Valor_Total", title="Gasto com peças por máquina", hole=0.45),
-                            use_container_width=True)
+                            width="stretch")
             top_qtd = saidas.assign(Q=-saidas["Quantidade"]).groupby("Nome_Peca", as_index=False)["Q"].sum().sort_values("Q").tail(10)
             c2.plotly_chart(px.bar(top_qtd, x="Q", y="Nome_Peca", orientation="h", title="Peças mais retiradas (unidades)",
                                    labels={"Q": "Unidades", "Nome_Peca": ""}),
-                            use_container_width=True)
+                            width="stretch")
             por_pessoa = saidas.assign(Responsavel=saidas["Responsavel"].replace("", "Não informado")).groupby("Responsavel", as_index=False).agg(
                 Retiradas=("ID", "count"), Valor=("Valor_Total", "sum"))
             st.markdown("**Retiradas por responsável**")
-            st.dataframe(por_pessoa.sort_values("Valor", ascending=False), hide_index=True, use_container_width=True,
+            st.dataframe(por_pessoa.sort_values("Valor", ascending=False), hide_index=True, width="stretch",
                          column_config={"Valor": st.column_config.NumberColumn(format="R$ %.2f")})
             if "Destino" in saidas.columns and saidas["Destino"].fillna("").astype(str).str.strip().any():
                 por_destino = saidas.assign(Destino=saidas["Destino"].fillna("").replace("", "Não informado")).groupby(
                     "Destino", as_index=False).agg(Retiradas=("ID", "count"), Valor=("Valor_Total", "sum"))
                 st.markdown("**Retiradas por fazenda / setor**")
                 st.dataframe(por_destino.sort_values(["Retiradas", "Valor"], ascending=False), hide_index=True,
-                             use_container_width=True, column_config={"Valor": st.column_config.NumberColumn(format="R$ %.2f")})
+                             width="stretch", column_config={"Valor": st.column_config.NumberColumn(format="R$ %.2f")})
 
     with aba_abc:
         st.caption("**A** = poucas peças que concentram ~80% do gasto (controle rigoroso) · **B** = próximos 15% · **C** = o restante.")
@@ -599,8 +599,8 @@ def pagina_relatorios():
             fig.add_scatter(x=abc["Nome_Peca"], y=abc["Acumulado"], name="% acumulado", yaxis="y2", mode="lines+markers")
             fig.update_layout(title="Curva ABC (Pareto)", yaxis=dict(title="R$"), yaxis2=dict(title="%", overlaying="y", side="right", range=[0, 105]),
                               xaxis=dict(showticklabels=False), height=380, legend=dict(orientation="h"))
-            st.plotly_chart(fig, use_container_width=True)
-            st.dataframe(abc, hide_index=True, use_container_width=True, column_config={
+            st.plotly_chart(fig, width="stretch")
+            st.dataframe(abc, hide_index=True, width="stretch", column_config={
                 "Valor": st.column_config.NumberColumn(format="R$ %.2f"),
                 "Percentual": st.column_config.NumberColumn(format="%.1f%%"),
                 "Acumulado": st.column_config.NumberColumn(format="%.1f%%"),
@@ -624,7 +624,7 @@ def pagina_relatorios():
                     "Valor": parados["Valor_Total"], "Última saída": [formatar_data(d, com_hora=False) if pd.notna(d) else "nunca" for d in parados["Ultima_Saida_dt"]],
                     "Local": parados["Localizacao"],
                 }).sort_values("Valor", ascending=False),
-                hide_index=True, use_container_width=True,
+                hide_index=True, width="stretch",
                 column_config={"Valor": st.column_config.NumberColumn(format="R$ %.2f")},
             )
 

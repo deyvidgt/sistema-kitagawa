@@ -422,7 +422,7 @@ def renderizar_painel_saude() -> None:
 
     col_btn, col_ts = st.columns([1, 3])
     with col_btn:
-        if st.button("🔄 Verificar agora", use_container_width=True,
+        if st.button("🔄 Verificar agora", width="stretch",
                      key="health_verificar"):
             st.session_state["_health_resultado"] = verificar_saude_sistema()
 

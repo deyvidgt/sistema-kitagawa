@@ -125,7 +125,7 @@ def _modo_todos(df_func: pd.DataFrame, mes_label: str, mes_num: int, ano: int,
 
     if chave_zip not in st.session_state:
         if st.button(f"🗂️ Gerar ZIP — Holerites {mes_label}/{ano}",
-                     type="primary", use_container_width=True, key="tab6_gerar_todos"):
+                     type="primary", width="stretch", key="tab6_gerar_todos"):
             criar_tabela_descontos()
             logo = str(Config.paths.LOGO_PATH)
             prog = st.progress(0, text="Preparando...")
@@ -168,12 +168,12 @@ def _modo_todos(df_func: pd.DataFrame, mes_label: str, mes_num: int, ano: int,
             data=st.session_state[chave_zip],
             file_name=f"Holerites_{mes_label}-{ano}.zip",
             mime="application/zip",
-            use_container_width=True,
+            width="stretch",
             type="primary",
             key=f"tab6_dl_zip_{mes_num}_{ano}",
         )
         if st.button("🔄 Regenerar ZIP", key="tab6_reset_zip",
-                     use_container_width=True, help="Regenerar com dados atualizados"):
+                     width="stretch", help="Regenerar com dados atualizados"):
             del st.session_state[chave_zip]
             st.rerun()
 
@@ -201,7 +201,7 @@ def _modo_individual(nome: str, mes_label: str, mes_num: int, ano: int,
         st.info(f"Nenhum registro de ponto para {nome} em {mes_label}/{ano}.")
 
     if st.button("🧾 Gerar Holerite PDF", type="primary",
-                 use_container_width=True, key="tab6_gerar"):
+                 width="stretch", key="tab6_gerar"):
         try:
             criar_tabela_descontos()
             desc  = obter_descontos(nome, mes_num, ano)
@@ -226,7 +226,7 @@ def _modo_individual(nome: str, mes_label: str, mes_num: int, ano: int,
             data=st.session_state[chave_pdf],
             file_name=f"{nome_arquivo}.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
             key=f"tab6_dl_{nome}_{mes_num}_{ano}",
         )
 
@@ -263,7 +263,7 @@ def _modo_individual(nome: str, mes_label: str, mes_num: int, ano: int,
                         if st.button(
                             "📤 Enviar via API",
                             key=f"tab6_wpp_api_{nome}_{mes_num}_{ano}",
-                            use_container_width=True,
+                            width="stretch",
                             type="primary",
                             help="Envia automaticamente via Meta WhatsApp Business API",
                         ):
@@ -287,7 +287,7 @@ def _modo_individual(nome: str, mes_label: str, mes_num: int, ano: int,
                         st.link_button(
                             "💬 Abrir WhatsApp Web",
                             url=_link,
-                            use_container_width=True,
+                            width="stretch",
                             help="Abre o WhatsApp Web com a mensagem pré-preenchida",
                         )
                         st.caption("💡 Configure a API Business em ⚙️ Configurações para envio automático.")

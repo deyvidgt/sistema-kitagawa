@@ -414,7 +414,7 @@ def _tab_nova_cat() -> None:
     if obito:
         st.error("⚠️ Acidente com ÓBITO — comunicação imediata ao INSS obrigatória.")
 
-    if st.button("💾 Registrar CAT", type="primary", use_container_width=True, key="cat_salvar"):
+    if st.button("💾 Registrar CAT", type="primary", width="stretch", key="cat_salvar"):
         if not descricao.strip():
             st.error("A descrição do acidente é obrigatória.")
             return
@@ -481,7 +481,7 @@ def _tab_historico() -> None:
     df_exib.columns = ["ID", "Tipo CAT", "Funcionário", "Cargo", "Setor", "Tipo Acidente",
                        "Data Acidente", "Parte Corpo", "Afastamento", "Dias Afas.",
                        "Óbito", "Status", "N° CAT INSS", "Registrado Em"]
-    st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    st.dataframe(df_exib, width="stretch", hide_index=True)
     st.caption(f"{len(df)} registro(s)")
 
     st.markdown("---")
@@ -496,7 +496,7 @@ def _tab_historico() -> None:
 
     col_pdf, col_esocial, col_status = st.columns(3)
     with col_pdf:
-        if st.button("📄 Gerar PDF", key="cat_h_pdf", use_container_width=True):
+        if st.button("📄 Gerar PDF", key="cat_h_pdf", width="stretch"):
             try:
                 pdf_bytes = _gerar_pdf_cat(dados_cat)
                 fname = f"CAT_{dados_cat['funcionario'].replace(' ','_')}_{dados_cat['data_acidente']}.pdf"
@@ -506,7 +506,7 @@ def _tab_historico() -> None:
                 _exibir_erro(e, ctx="gerar PDF da CAT")
 
     with col_esocial:
-        if st.button("🏛️ XML S-2210 (e-Social)", key="cat_h_esocial", use_container_width=True,
+        if st.button("🏛️ XML S-2210 (e-Social)", key="cat_h_esocial", width="stretch",
                      help="Abre o módulo e-Social na aba S-2210 para gerar o XML desta CAT"):
             st.session_state["_navegar_para_aba"] = "e-Social XML"
             st.rerun()
@@ -554,12 +554,12 @@ def _tab_dashboard() -> None:
     contagem = df["tipo_acidente"].value_counts().reset_index()
     contagem.columns = ["Tipo", "Quantidade"]
     st.markdown("**Acidentes por Tipo**")
-    st.dataframe(contagem, use_container_width=True, hide_index=True)
+    st.dataframe(contagem, width="stretch", hide_index=True)
 
     st.markdown("**Últimas 5 ocorrências**")
     df_rec = df.head(5)[["funcionario", "tipo_acidente", "data_acidente", "status"]].copy()
     df_rec["status"] = df_rec["status"].map(STATUS_LABELS).fillna(df_rec["status"])
-    st.dataframe(df_rec, use_container_width=True, hide_index=True)
+    st.dataframe(df_rec, width="stretch", hide_index=True)
 
 
 def aba_cat() -> None:

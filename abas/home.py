@@ -330,7 +330,7 @@ def _painel_aniversarios() -> None:
         if not d.startswith("55"):
             d = "55" + d
         url = f"https://wa.me/{d}?text={urllib.parse.quote(msg)}"
-        st.link_button("💬 Parabéns", url, use_container_width=True)
+        st.link_button("💬 Parabéns", url, width="stretch")
 
     # ── HOJE ─────────────────────────────────────────────────────────────────
     if hoje_list:
@@ -582,7 +582,7 @@ def _grade_atalhos(abas_visiveis: set) -> None:
             with col:
                 if st.button(
                     f"{ico}  {nome}",
-                    key=f"home_atalho_{destino}", use_container_width=True,
+                    key=f"home_atalho_{destino}", width="stretch",
                 ):
                     st.session_state["_navegar_para_aba"] = destino
                     st.rerun()
@@ -754,7 +754,7 @@ def aba_home() -> None:
                             "data": "Data", "entrada": "Entrada", "saida": "Saída",
                             "normal": "H. Normais", "extra_50": "Extra 50%",
                             "extra_100": "Extra 100%", "total_horas": "Total",
-                        }), use_container_width=True, hide_index=True,
+                        }), width="stretch", hide_index=True,
                     )
 
             with _tab_bh:
@@ -775,7 +775,7 @@ def aba_home() -> None:
                         _df_bh_op.rename(columns={
                             "tipo": "Tipo", "horas": "Horas",
                             "observacao": "Observação", "data_lancamento": "Data",
-                        }), use_container_width=True, hide_index=True,
+                        }), width="stretch", hide_index=True,
                     )
 
             with _tab_fer:

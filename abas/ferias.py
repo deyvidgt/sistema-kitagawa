@@ -135,7 +135,7 @@ def aba_ferias():
                         for v in x
                     ],
                     axis=1,
-                ), use_container_width=True,
+                ), width="stretch",
                 hide_index=True,
             )
 
@@ -151,7 +151,7 @@ def aba_ferias():
                 )
                 with col_btn:
                     st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-                    _enviar_wa = st.button("📤 Enviar", key="ferias_wa_btn", use_container_width=True, type="primary")
+                    _enviar_wa = st.button("📤 Enviar", key="ferias_wa_btn", width="stretch", type="primary")
 
                 if _enviar_wa and tel_gestor:
                     import re as _re_wa, urllib.parse as _up

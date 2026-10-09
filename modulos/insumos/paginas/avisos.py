@@ -55,7 +55,7 @@ def acabando():
     st.dataframe(
         df[["situacao", "produto", "classe", "unidade", "saldo", "estoque_minimo", "minimo_origem", "consumo_dia", "dias_restantes",
             "acaba_em", "ultima_saida", "sugestao_compra"]],
-        hide_index=True, use_container_width=True, height=520,
+        hide_index=True, width="stretch", height=520,
         column_config={
             "situacao": "Situação", "produto": "Produto", "classe": "Classe", "unidade": "Un.",
             "saldo": st.column_config.NumberColumn("Saldo total"),
@@ -82,7 +82,7 @@ def negativos():
     st.caption("Saldo negativo quase sempre é entrada que não foi lançada, ou saída lançada no local errado. "
                "Corrija com uma Entrada, Transferência ou Ajuste em 🔄 Movimentar.")
     df = df.assign(Saldo=[fmt_qtd(s, u) for s, u in zip(df["saldo"], df["unidade"])])
-    st.dataframe(df[["produto", "local", "Saldo"]], hide_index=True, use_container_width=True,
+    st.dataframe(df[["produto", "local", "Saldo"]], hide_index=True, width="stretch",
                  column_config={"produto": "Produto", "local": "Local"})
 
 
@@ -100,7 +100,7 @@ def validade():
                             "🔵 Vence em até 90 dias"]):
         col.metric(sit, int(resumo.get(sit, 0)))
     st.dataframe(df[["Situação", "produto", "local", "validade", "lote", "saldo", "unidade"]], hide_index=True,
-                 use_container_width=True,
+                 width="stretch",
                  column_config={"produto": "Produto", "local": "Local", "unidade": "Un.", "lote": "Lote",
                                 "validade": st.column_config.DateColumn("Validade", format="DD/MM/YYYY"),
                                 "saldo": st.column_config.NumberColumn("Saldo")})
@@ -118,7 +118,7 @@ def aplicacoes():
         return
     st.dataframe(df[["alerta", "data", "hora_aplicacao", "produto", "quantidade", "unidade", "fazenda", "cultura",
                      "talhao", "area_ha", "data_colheita", "carencia_dias", "reentrada_horas"]],
-                 hide_index=True, use_container_width=True,
+                 hide_index=True, width="stretch",
                  column_config={"alerta": "Alerta", "data": st.column_config.DateColumn("Aplicação", format="DD/MM/YYYY"),
                                 "hora_aplicacao": "Hora", "produto": "Produto",
                                 "quantidade": st.column_config.NumberColumn("Qtd"), "unidade": "Un.",

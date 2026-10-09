@@ -252,7 +252,7 @@ def _secao_espelho_ponto(
                 file_name=nome_arquivo,
                 mime="application/pdf",
                 key=f"dl_espelho_{nome_sel}_{mes_ref_num}_{ano_ref}",
-                use_container_width=True,
+                width="stretch",
                 type="primary",
             )
         except Exception as _e_pdf:
@@ -287,7 +287,7 @@ def _secao_espelho_ponto(
         logger.warning("espelho: tabela: %s", _e_tab)
         df_exib = df_ponto
 
-    st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    st.dataframe(df_exib, width="stretch", hide_index=True)
 
     # Totais
     t_norm  = pd.to_numeric(df_ponto["normal"]  if "normal"   in df_ponto.columns else pd.Series([0]), errors="coerce").fillna(0).sum()

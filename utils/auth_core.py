@@ -174,8 +174,7 @@ def _injetar_leitor_cookie() -> None:
     Nota: st.html() corre no contexto da página principal (não dentro de iframe),
     portanto usa window.location em vez de window.parent.location.
     """
-    import streamlit.components.v1 as _stc
-    _stc.html(f"""
+    st.iframe(f"""
     <script>
     (function() {{
         var tok = localStorage.getItem('{_STORAGE_KEY}');
@@ -191,7 +190,7 @@ def _injetar_leitor_cookie() -> None:
         }}
     }})();
     </script>
-    """, height=0)
+    """, height=1, alt="kit-script")
 
 
 def _injetar_gravador_cookie(token: str) -> None:
@@ -204,9 +203,8 @@ def _injetar_gravador_cookie(token: str) -> None:
     """
     _key_js   = json.dumps(_STORAGE_KEY)
     _token_js = json.dumps(token)
-    import streamlit.components.v1 as _stc
     _max_age = _TOKEN_TTL_HORAS * 3600
-    _stc.html(f"""
+    st.iframe(f"""
     <script>
     (function() {{
         localStorage.setItem({_key_js}, {_token_js});
@@ -220,19 +218,18 @@ def _injetar_gravador_cookie(token: str) -> None:
         window.parent.history.replaceState(null, '', url.toString());
     }})();
     </script>
-    """, height=0)
+    """, height=1, alt="kit-script")
 
 
 def _apagar_cookie() -> None:
     """Remove o token do localStorage (chamado no logout)."""
     _key_js = json.dumps(_STORAGE_KEY)
-    import streamlit.components.v1 as _stc
-    _stc.html(f"""
+    st.iframe(f"""
     <script>
     localStorage.removeItem({_key_js});
     window.parent.document.cookie = {_key_js} + '=; path=/; max-age=0; SameSite=Lax';
     </script>
-    """, height=0)
+    """, height=1, alt="kit-script")
 
 
 def _restaurar_sessao_do_token() -> bool:

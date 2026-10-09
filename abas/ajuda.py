@@ -590,7 +590,7 @@ def _exibir_resultados_busca(termo: str) -> None:
                 f"seção(ões) para \"{termo}\""
             )
     with col_r2:
-        if st.button("✕ Nova busca", key="ajuda_nova_busca", use_container_width=True):
+        if st.button("✕ Nova busca", key="ajuda_nova_busca", width="stretch"):
             st.session_state["_ajuda_gen"] = st.session_state.get("_ajuda_gen", 0) + 1
             st.rerun()
 
@@ -628,7 +628,7 @@ def _exibir_resultados_busca(termo: str) -> None:
             if st.button(
                 f"📖 Abrir seção completa",
                 key=f"busca_ir_{secao}",
-                use_container_width=True,
+                width="stretch",
             ):
                 st.session_state["ajuda_secao_sel"] = secao
                 st.session_state["_ajuda_gen"] = st.session_state.get("_ajuda_gen", 0) + 1
@@ -670,7 +670,7 @@ def aba_ajuda() -> None:
         tem_termo = bool(st.session_state.get(_widget_key, "").strip())
         st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
         if tem_termo:
-            if st.button("✕ Limpar", key="ajuda_limpar", use_container_width=True):
+            if st.button("✕ Limpar", key="ajuda_limpar", width="stretch"):
                 st.session_state["_ajuda_gen"] = _gen + 1
                 st.rerun()
 
@@ -696,7 +696,7 @@ def aba_ajuda() -> None:
                     unsafe_allow_html=True,
                 )
                 for s in secoes:
-                    if st.button(s, key=f"nav_{s}", use_container_width=True):
+                    if st.button(s, key=f"nav_{s}", width="stretch"):
                         st.session_state["ajuda_secao_sel"] = s
                         st.rerun()
 
@@ -709,7 +709,7 @@ def aba_ajuda() -> None:
             if st.button(
                 f"➡️ Ir para: {hint or aba_real}",
                 key="btn_ir_aba",
-                use_container_width=True,
+                width="stretch",
                 type="primary",
                 help=f"Abre '{aba_real}' no menu lateral",
             ):
@@ -727,7 +727,7 @@ def aba_ajuda() -> None:
                 data=_guia.read_bytes(),
                 file_name=f"Manual_Kitagawa_{date.today().strftime('%Y%m%d')}.md",
                 mime="text/markdown",
-                use_container_width=True,
+                width="stretch",
             )
 
     with col_conteudo:

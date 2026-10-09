@@ -244,11 +244,11 @@ def aba_avaliacao_desempenho() -> None:
                                  color="Nota Média", color_continuous_scale="RdYlGn",
                                  range_color=[1, 5], height=380)
                     fig.add_hline(y=3, line_dash="dash", line_color="gray")
-                    _plotly_chart(fig, file_name="avaliacao_resultado.png", use_container_width=True)
+                    _plotly_chart(fig, file_name="avaliacao_resultado.png", width="stretch")
                 except Exception:
                     pass
 
-                st.dataframe(df_media, use_container_width=True, hide_index=True)
+                st.dataframe(df_media, width="stretch", hide_index=True)
                 if _exportar:
                     _exportar(df_media, nome="avaliacao_resultado", key_prefix="av_res",
                               titulo_pdf=f"Avaliação de Desempenho — {ciclo_sel2}")
@@ -262,7 +262,7 @@ def aba_avaliacao_desempenho() -> None:
                             "avaliador": "Avaliador", "tipo": "Tipo",
                             "nota_geral": "Nota", "comentarios": "Comentários",
                         })
-                        st.dataframe(_df_det, use_container_width=True, hide_index=True)
+                        st.dataframe(_df_det, width="stretch", hide_index=True)
                         if _exportar:
                             _exportar(_df_det, nome=f"avaliacao_detalhe_{func_sel}",
                                       key_prefix="av_det_tbl", titulo_pdf=f"Avaliação — {func_sel}",

@@ -287,7 +287,7 @@ def aba_arquivo_digital() -> None:
             st.session_state["kitagawa_func_ativo"] = nome_sel
     with col_btn_top:
         if st.button("← Funcionários", key="ficha_volta_func",
-                     type="secondary", use_container_width=True,
+                     type="secondary", width="stretch",
                      help="Voltar para lista de Funcionários"):
             st.session_state["_navegar_para_aba"] = "Funcionários"
             st.rerun()
@@ -304,7 +304,7 @@ def aba_arquivo_digital() -> None:
         _c_criar, _ = st.columns([1, 5])
         with _c_criar:
             if st.button("📁 Criar pasta", key="criar_pasta_func",
-                         use_container_width=True,
+                         width="stretch",
                          help="Cria a pasta do funcionário no Google Drive ou em disco"):
                 if _UPLOADS_MGR and nome_sel:
                     _garantir_func(nome_sel)  # garante localmente sempre
@@ -348,7 +348,7 @@ def aba_arquivo_digital() -> None:
                 if df_docs.empty:
                     st.info("Nenhum documento cadastrado.")
                 else:
-                    st.dataframe(df_docs, use_container_width=True, hide_index=True)
+                    st.dataframe(df_docs, width="stretch", hide_index=True)
 
     # ── ABA UPLOAD ─────────────────────────────────────────────────────────
     with tab_upload:
@@ -420,7 +420,7 @@ def aba_arquivo_digital() -> None:
                     key="arq_upload_file",
                 )
             enviado = st.form_submit_button(
-                "📤 Salvar Documento", type="primary", use_container_width=True
+                "📤 Salvar Documento", type="primary", width="stretch"
             )
 
         if enviado and arquivo:
@@ -625,12 +625,12 @@ def aba_arquivo_digital() -> None:
                     import pandas as pd
                     _df_g = pd.DataFrame(_arqs_g)[["funcionario","nome","tamanho_kb","data_mod"]]
                     _df_g.columns = ["Funcionário","Arquivo","Tamanho (KB)","Modificado"]
-                    st.dataframe(_df_g, use_container_width=True, hide_index=True)
+                    st.dataframe(_df_g, width="stretch", hide_index=True)
 
                     st.link_button(
                         f"📂 Abrir no Drive",
                         url=_DRIVE_URL_GLOBAL,
-                        use_container_width=True,
+                        width="stretch",
                     )
         except Exception as _e_list:
             st.warning(f"Não foi possível listar a pasta: {_e_list}")

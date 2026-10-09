@@ -350,7 +350,7 @@ def aba_ferramentas() -> None:
                     "numero":"Nº","tipo":"Tipo","marca":"Marca","status":"Status",
                     "condicao":"Condição","funcionario_atual":"Com funcionário","data_compra":"Compra",
                 }),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
             st.caption(f"{len(df_inv)} ferramenta(s)")
 
@@ -377,6 +377,6 @@ def aba_ferramentas() -> None:
                     "condicao_saida":"Cond. Saída","condicao_retorno":"Cond. Retorno",
                     "registrado_por":"Registrado por",
                 }),
-                use_container_width=True, hide_index=True,
+                width="stretch", hide_index=True,
             )
             st.caption(f"{len(df_h)} movimentação(ões)")

@@ -277,11 +277,11 @@ def aba_previsao_turnover() -> None:
 
     _tc1, _tc2 = st.columns(2)
     with _tc1:
-        if st.button("📊 KPI de Turnover no Dashboard →", key="tv_goto_dash", use_container_width=True):
+        if st.button("📊 KPI de Turnover no Dashboard →", key="tv_goto_dash", width="stretch"):
             st.session_state["_navegar_para_aba"] = "Dashboard"
             st.rerun()
     with _tc2:
-        if st.button("📉 Ver Absenteísmo relacionado →", key="tv_goto_abs", use_container_width=True):
+        if st.button("📉 Ver Absenteísmo relacionado →", key="tv_goto_abs", width="stretch"):
             st.session_state["_navegar_para_aba"] = "Absenteísmo"
             st.rerun()
     divisor_secao()
@@ -352,7 +352,7 @@ def aba_previsao_turnover() -> None:
                 xaxis=dict(title="Score de Risco (0–100)", range=[0, 115]),
                 yaxis=dict(autorange="reversed"),
             )
-            _plotly_chart(fig, use_container_width=True)
+            _plotly_chart(fig, width="stretch")
 
             with st.expander("📋 Tabela completa — todos os colaboradores"):
                 df_exib = df[[
@@ -365,7 +365,7 @@ def aba_previsao_turnover() -> None:
                     "Falta %", "Atestados", "Banco Horas (h)",
                     "Meses s/ Férias", "Ocorrências", "% Extras",
                 ]
-                st.dataframe(df_exib, use_container_width=True, hide_index=True)
+                st.dataframe(df_exib, width="stretch", hide_index=True)
 
             st.divider()
             st.markdown("### 🤖 Análise de Risco com IA")
@@ -373,7 +373,7 @@ def aba_previsao_turnover() -> None:
             with col_btn:
                 gerar = st.button(
                     "🤖 Gerar Análise de Turnover",
-                    type="primary", use_container_width=True,
+                    type="primary", width="stretch",
                     key="btn_turnover_ia",
                 )
             with col_aviso:
@@ -426,7 +426,7 @@ def aba_previsao_turnover() -> None:
             _eq = st.selectbox("Equipe", _equipes, key="hist_tv_eq")
         with col_btn:
             st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-            _gerar = st.button("🔍 Gerar", type="primary", use_container_width=True, key="hist_tv_gerar")
+            _gerar = st.button("🔍 Gerar", type="primary", width="stretch", key="hist_tv_gerar")
 
         _chave = f"hist_tv_{_ano}_{_eq}"
         if _gerar or _chave not in st.session_state:
@@ -483,7 +483,7 @@ def aba_previsao_turnover() -> None:
                            "desligados","taxa_turnover"]].rename(
                     columns={"mes_label":"Mês","ativos_inicio":"Ativos (início)",
                              "admitidos":"Admitidos","desligados":"Desligados",
-                             "taxa_turnover":"Taxa Turnover"}), use_container_width=True, hide_index=True,
+                             "taxa_turnover":"Taxa Turnover"}), width="stretch", hide_index=True,
             )
 
         with _t2:
@@ -500,12 +500,12 @@ def aba_previsao_turnover() -> None:
                     )
                     _df_eq_e["custo_estimado"] = _df_eq_e["custo_estimado"].apply(_fmt_brl)
                     _df_eq_e.columns = ["Equipe","Desligamentos","Tempo Médio","Custo Est."]
-                    st.dataframe(_df_eq_e, use_container_width=True, hide_index=True)
+                    st.dataframe(_df_eq_e, width="stretch", hide_index=True)
                 st.markdown("##### Por função")
                 if not _df_fnc.empty:
                     st.dataframe(
                         _df_fnc.rename(columns={"funcao":"Função","desligamentos":"Desligamentos"}),
-                        use_container_width=True, hide_index=True,
+                        width="stretch", hide_index=True,
                     )
             _painel_editar_motivo(_df_dem)
 
@@ -522,7 +522,7 @@ def aba_previsao_turnover() -> None:
                                          xaxis_title="Meses na empresa", yaxis_title="Quantidade",
                                          height=280, template="plotly_white",
                                          margin=dict(l=8, r=8, t=44, b=8))
-                    _plotly_chart(_fig_h, use_container_width=True)
+                    _plotly_chart(_fig_h, width="stretch")
                 except Exception:
                     pass
                 _t1m, _t2m, _t3m, _t4m = st.columns(4)
@@ -542,7 +542,7 @@ def aba_previsao_turnover() -> None:
                 st.dataframe(_df_lst[["nome","equipe","funcao",
                                        "data_admissao","data_demissao",
                                        "meses_empresa","motivo_saida","salario_base"]],
-                             use_container_width=True, hide_index=True)
+                             width="stretch", hide_index=True)
 
         st.divider()
         _cx, _cp = st.columns(2)
@@ -553,7 +553,7 @@ def aba_previsao_turnover() -> None:
                 _dlb("📥 Exportar Excel", data=_xlsx,
                      file_name=f"turnover_{_ano}" + (f"_{_eq}" if _eq != "Todas" else "") + ".xlsx",
                      mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                     key="hist_dl_xlsx", use_container_width=True)
+                     key="hist_dl_xlsx", width="stretch")
             except Exception as _e:
                 st.warning(f"Excel indisponível: {_e}")
         with _cp:
@@ -563,6 +563,6 @@ def aba_previsao_turnover() -> None:
                 _dlb("📄 Exportar PDF", data=_pdf,
                      file_name=f"turnover_{_ano}" + (f"_{_eq}" if _eq != "Todas" else "") + ".pdf",
                      mime="application/pdf",
-                     key="hist_dl_pdf", use_container_width=True)
+                     key="hist_dl_pdf", width="stretch")
             except Exception as _e:
                 st.warning(f"PDF indisponível: {_e}")

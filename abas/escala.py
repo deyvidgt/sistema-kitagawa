@@ -278,7 +278,7 @@ def aba_escala():
                     "⚡ Gerar Agora",
                     type="primary",
                     key="btn_escala_auto",
-                    use_container_width=True,
+                    width="stretch",
                 )
 
             if gerar_auto:
@@ -481,7 +481,7 @@ def aba_escala():
 
             st.write("")
             st.dataframe(
-                df_mapa_filtrado.style.apply(aplicar_estilo_escala, axis=0), use_container_width=True,
+                df_mapa_filtrado.style.apply(aplicar_estilo_escala, axis=0), width="stretch",
                 hide_index=True,
                 height=800,
             )
@@ -550,7 +550,7 @@ def aba_escala():
                 nova_data_ref = st.date_input(
                     "Início do Ciclo", hoje, key="nova_data_inicio_final", format="DD/MM/YYYY")
 
-            if st.button("✅ Confirmar Nova Escala", use_container_width=True,
+            if st.button("✅ Confirmar Nova Escala", width="stretch",
                          type="primary", key="btn_confirmar_ciclo"):
                 try:
                     with get_connection() as conn:
@@ -707,7 +707,7 @@ def aba_escala():
                     # Simplifica cabeçalhos para dias (1, 2, ...)
                     _df_auto.columns = [int(c.split("-")[2]) for c in _df_auto.columns]
                     _df_auto.index.name = "Funcionário"
-                    st.dataframe(_df_auto, use_container_width=True)
+                    st.dataframe(_df_auto, width="stretch")
 
                     st.warning(
                         "⚠️ Esta é uma **sugestão automática**. "

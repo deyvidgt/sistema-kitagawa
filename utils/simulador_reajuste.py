@@ -180,7 +180,7 @@ def aba_simulador_reajuste() -> None:
                                  name="Novo", marker_color="#2e7d32"))
             fig.update_layout(barmode="group", title=f"Impacto do reajuste de {pct}% por setor",
                               height=350)
-            _plotly_chart(fig, file_name="simulador_reajuste.png", use_container_width=True)
+            _plotly_chart(fig, file_name="simulador_reajuste.png", width="stretch")
         except Exception:
             pass
 
@@ -191,7 +191,7 @@ def aba_simulador_reajuste() -> None:
     df_exib["salario_novo"]  = df_exib["salario_novo"].apply(formatar_moeda)
     df_exib["diferenca"]     = df_exib["diferenca"].apply(lambda v: f"+{formatar_moeda(v)}")
     df_exib.columns = ["Nome", "Setor", "Cargo", "Salário Atual", "Novo Salário", "Diferença"]
-    st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    st.dataframe(df_exib, width="stretch", hide_index=True)
     if _exportar:
         _exportar(df_exib, nome="simulador_reajuste", key_prefix="sim_tbl",
                   titulo_pdf="Simulação de Reajuste Salarial")

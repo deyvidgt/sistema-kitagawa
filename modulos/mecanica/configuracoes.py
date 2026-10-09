@@ -129,7 +129,7 @@ def _aba_aparencia(cfg):
         grandes = st.toggle(
             "👆 Botões e campos grandes (bom para tablet, celular ou uso com luva)", value=bool(cfg["botoes_grandes"])
         )
-        salvar = st.form_submit_button("💾 Salvar aparência", type="primary", use_container_width=True)
+        salvar = st.form_submit_button("💾 Salvar aparência", type="primary", width="stretch")
 
     st.markdown(
         "**Cores disponíveis:** " + " &nbsp; ".join(_amostra_cor(n, cfg["tema"]) for n in CORES_DESTAQUE),
@@ -153,7 +153,7 @@ def _aba_empresa(cfg):
             "Nome da empresa / oficina", value=cfg["nome_empresa"],
             help="Aparece na tela inicial e no texto dos pedidos enviados aos fornecedores.",
         )
-        salvar = st.form_submit_button("💾 Salvar", type="primary", use_container_width=True)
+        salvar = st.form_submit_button("💾 Salvar", type="primary", width="stretch")
     st.caption(f"Prévia do pedido: *“Olá, Fornecedor! Aqui é da {cfg['nome_empresa']}…”*")
     if salvar:
         if not nome.strip():
@@ -188,7 +188,7 @@ def _aba_estoque(cfg):
             value=int(cfg["alerta_custo_percentual"]), step=5, help="0 desliga o aviso.",
         )
         exigir = st.toggle("Exigir 'quem retirou' em toda saída de peça", value=bool(cfg["exigir_responsavel_saida"]))
-        salvar = st.form_submit_button("💾 Salvar regras", type="primary", use_container_width=True)
+        salvar = st.form_submit_button("💾 Salvar regras", type="primary", width="stretch")
 
     if salvar:
         db.salvar_configuracoes({
@@ -221,7 +221,7 @@ def _secao_almoxarifados():
         with st.container(border=True):
             a, b, c = st.columns([3, 2, 1], vertical_alignment="bottom")
             novo = a.text_input("Nome", value=nome, key=f"almox_nome_{indice}")
-            if b.button("💾 Renomear", key=f"almox_ren_{indice}", use_container_width=True, disabled=novo.strip() == nome):
+            if b.button("💾 Renomear", key=f"almox_ren_{indice}", width="stretch", disabled=novo.strip() == nome):
                 try:
                     novo = db.renomear_almoxarifado(nome, novo)
                 except ValueError as erro:
@@ -231,7 +231,7 @@ def _secao_almoxarifados():
                     st.session_state[CHAVE_ALMOX_RENOMEADO] = (nome, novo)
                     avisar("success", f"Almoxarifado renomeado para {novo}.")
                     st.rerun()
-            if c.button("🗑️", key=f"almox_del_{indice}", use_container_width=True, help="Excluir (só sem saldo)"):
+            if c.button("🗑️", key=f"almox_del_{indice}", width="stretch", help="Excluir (só sem saldo)"):
                 try:
                     db.excluir_almoxarifado(nome)
                 except ValueError as erro:
@@ -269,7 +269,7 @@ def _aba_seguranca(cfg):
         minutos = c2.number_input(
             "Tempo de bloqueio (minutos)", min_value=1, max_value=1440, value=int(cfg["minutos_bloqueio"]), step=1,
         )
-        salvar = st.form_submit_button("💾 Salvar segurança", type="primary", use_container_width=True)
+        salvar = st.form_submit_button("💾 Salvar segurança", type="primary", width="stretch")
     st.caption(
         "🔐 As senhas são guardadas com hash (ninguém consegue lê-las). O “manter conectado” guarda no navegador "
         "um código aleatório que vale só para aquele aparelho; trocar a senha ou desativar o usuário desconecta todos os aparelhos."
@@ -286,12 +286,12 @@ def _aba_seguranca(cfg):
 def _aba_backup():
     st.markdown("Guarde uma cópia dos dados de vez em quando (por exemplo, toda sexta-feira).")
     carimbo = agora_brasilia().strftime("%Y%m%d_%H%M")
-    if st.button("📦 Preparar planilha de backup (Excel)", use_container_width=True):
+    if st.button("📦 Preparar planilha de backup (Excel)", width="stretch"):
         st.session_state["_backup_excel"] = gerar_excel_completo(db.get_cached_connection())
     if st.session_state.get("_backup_excel"):
         st.download_button(
             "⬇️ Baixar backup em Excel", data=st.session_state["_backup_excel"], file_name=f"backup_kitagawa_{carimbo}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True,
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", width="stretch",
         )
 
     modo, destino = db.configuracao_banco()
@@ -307,7 +307,7 @@ def _aba_backup():
             with open(destino, "rb") as arquivo:
                 st.download_button("⬇️ Baixar arquivo do banco (.db)", data=arquivo.read(),
                                    file_name=f"estoque_kitagawa_{carimbo}.db", mime="application/octet-stream",
-                                   use_container_width=True)
+                                   width="stretch")
     else:
         st.info("☁️ Os dados estão no Turso (nuvem), que já mantém cópias automáticas. A planilha acima é uma cópia extra.")
 

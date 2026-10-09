@@ -377,7 +377,7 @@ def _secao_envio_individual(funcionarios_df: pd.DataFrame):
     with col_btn:
         enviar = st.button(
             "📨 Enviar Agora" if usar_api else "🌐 Abrir WhatsApp Web",
-            type="primary", use_container_width=True,
+            type="primary", width="stretch",
             key="wa_btn_enviar_ind",
         )
 

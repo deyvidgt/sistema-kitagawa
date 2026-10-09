@@ -21,8 +21,8 @@
 # projeto para reprodutibilidade — alinhada com a política "Versões FIXADAS".
 # Confirme a versão validada na sua máquina com:  pip show streamlit
 # e ajuste o número abaixo se for diferente, rodando `pytest` em seguida.
-streamlit==1.40.0
-streamlit-option-menu==0.3.13
+streamlit==1.65.0
+streamlit-option-menu==0.4.0
 
 # ── Visualização ─────────────────────────────────────────────────────────────
 plotly==5.24.1

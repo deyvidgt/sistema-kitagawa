@@ -173,7 +173,7 @@ def aba_custo_por_equipe() -> None:
             return ""
 
         st.dataframe(
-            df_tab, use_container_width=True,
+            df_tab, width="stretch",
             hide_index=True,
             column_config={
                 "Δ vs Média":        st.column_config.TextColumn(help="Custo por colaborador vs média da empresa"),
@@ -226,7 +226,7 @@ def aba_custo_por_equipe() -> None:
                 margin=dict(t=40, b=20, l=8, r=8),
                 yaxis=dict(tickformat=",.0f"),
             )
-            _plotly_chart(fig1, use_container_width=True)
+            _plotly_chart(fig1, width="stretch")
 
         with col_g2:
             st.markdown("##### 💸 Custo por colaborador")
@@ -249,7 +249,7 @@ def aba_custo_por_equipe() -> None:
                 margin=dict(t=40, b=20, l=8, r=8),
                 yaxis=dict(tickformat=",.0f"),
             )
-            _plotly_chart(fig2, use_container_width=True)
+            _plotly_chart(fig2, width="stretch")
 
         st.divider()
         col_g3, col_g4 = st.columns(2)
@@ -267,7 +267,7 @@ def aba_custo_por_equipe() -> None:
                 legend=dict(orientation="h", y=1.08),
                 margin=dict(t=40, b=20, l=8, r=8),
             )
-            _plotly_chart(fig3, use_container_width=True)
+            _plotly_chart(fig3, width="stretch")
 
         with col_g4:
             st.markdown("##### 📉 Absenteísmo por equipe")
@@ -296,7 +296,7 @@ def aba_custo_por_equipe() -> None:
                     title="Taxa (%)", tickformat=".1f",
                 ),
             )
-            _plotly_chart(fig4, use_container_width=True)
+            _plotly_chart(fig4, width="stretch")
 
     # ─── TAB 3: RADAR ────────────────────────────────────────────────────────
     with tab_radar:
@@ -338,7 +338,7 @@ def aba_custo_por_equipe() -> None:
                 legend=dict(orientation="h", y=-0.15),
                 margin=dict(t=30, b=80, l=40, r=40),
             )
-            _plotly_chart(fig_r, use_container_width=True)
+            _plotly_chart(fig_r, width="stretch")
             st.caption("Dimensões normalizadas pelo máximo da empresa. Valores próximos a 1 = maior uso de recursos.")
 
     # ─── TAB 4: SCATTER CUSTO vs ABSENTEÍSMO ─────────────────────────────────
@@ -403,7 +403,7 @@ def aba_custo_por_equipe() -> None:
             margin=dict(t=30, b=60, l=60, r=20),
         )
         fig_s.update_xaxes(tickformat=",.0f")
-        _plotly_chart(fig_s, use_container_width=True)
+        _plotly_chart(fig_s, width="stretch")
         st.caption("Tamanho do círculo proporcional ao headcount da equipe.")
 
     # ─── TAB 5: EVOLUÇÃO MENSAL ───────────────────────────────────────────────
@@ -447,7 +447,7 @@ def aba_custo_por_equipe() -> None:
                         margin=dict(t=30, b=20, l=8, r=8),
                         yaxis=dict(tickformat=",.0f"),
                     )
-                    _plotly_chart(fig_e1, use_container_width=True)
+                    _plotly_chart(fig_e1, width="stretch")
 
                 with col_ev2:
                     st.markdown("##### Ausências por mês")
@@ -467,7 +467,7 @@ def aba_custo_por_equipe() -> None:
                         legend=dict(orientation="h", y=1.1),
                         margin=dict(t=30, b=20, l=8, r=8),
                     )
-                    _plotly_chart(fig_e2, use_container_width=True)
+                    _plotly_chart(fig_e2, width="stretch")
 
     # ── Exportação ────────────────────────────────────────────────────────────
     divisor_secao()
@@ -476,7 +476,7 @@ def aba_custo_por_equipe() -> None:
 
     with col_xl:
         _chave_xl = "_ce_excel_cache"
-        if st.button("📊 Gerar Excel", key="ce_export", use_container_width=True):
+        if st.button("📊 Gerar Excel", key="ce_export", width="stretch"):
             with st.spinner("Gerando Excel…"):
                 df_ev_all = _coletar_evolucao_equipe(equipes, 6)
                 st.session_state[_chave_xl] = _exportar_excel(df, df_ev_all)
@@ -487,12 +487,12 @@ def aba_custo_por_equipe() -> None:
                 file_name=f"custo_equipe_{date.today().strftime('%m%Y')}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 key="ce_dl",
-                use_container_width=True,
+                width="stretch",
             )
 
     with col_pdf:
         _chave_pdf = "_ce_pdf_cache"
-        if st.button("📄 Gerar PDF executivo", key="ce_pdf_btn", use_container_width=True):
+        if st.button("📄 Gerar PDF executivo", key="ce_pdf_btn", width="stretch"):
             with st.spinner("Gerando PDF…"):
                 pdf_bytes = _exportar_pdf(df, meses=meses)
             if pdf_bytes:
@@ -506,5 +506,5 @@ def aba_custo_por_equipe() -> None:
                 file_name=f"custo_equipe_{date.today().strftime('%m%Y')}.pdf",
                 mime="application/pdf",
                 key="ce_pdf_dl",
-                use_container_width=True,
+                width="stretch",
             )

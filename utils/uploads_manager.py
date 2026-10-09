@@ -956,7 +956,7 @@ def widget_explorador_uploads() -> None:
                 st.link_button(
                     "📂 Abrir no Drive",
                     url=DRIVE_URLS.get(sub, DRIVE_URL_GLOBAL),
-                    use_container_width=True,
+                    width="stretch",
                 )
 
     # Listagem expandida
@@ -968,7 +968,7 @@ def widget_explorador_uploads() -> None:
             import pandas as pd
             df = pd.DataFrame(todos)[["pasta", "nome", "tamanho_kb", "extensao"]]
             df.columns = ["Pasta", "Arquivo", "Tamanho (KB)", "Ext."]
-            st.dataframe(df, use_container_width=True, hide_index=True)
+            st.dataframe(df, width="stretch", hide_index=True)
             st.caption(f"Total: {len(todos)} arquivo(s)")
 
 

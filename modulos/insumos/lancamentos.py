@@ -125,8 +125,8 @@ def dialogo_editar(m: dict):
                 format="DD/MM/YYYY")
         obs = st.text_input("Observação", m.get("observacao") or "")
         c1, c2 = st.columns(2)
-        salvar = c1.form_submit_button("💾 Salvar correção", type="primary", use_container_width=True)
-        cancelar = c2.form_submit_button("Cancelar", use_container_width=True)
+        salvar = c1.form_submit_button("💾 Salvar correção", type="primary", width="stretch")
+        cancelar = c2.form_submit_button("Cancelar", width="stretch")
     if cancelar:
         st.rerun()
     if salvar:
@@ -152,8 +152,8 @@ def dialogo_excluir(m: dict):
     if m["afeta_estoque"]:
         st.warning("O saldo será recalculado como se este lançamento nunca tivesse existido.")
     c1, c2 = st.columns(2)
-    if c1.button("Sim, excluir", type="primary", use_container_width=True):
+    if c1.button("Sim, excluir", type="primary", width="stretch"):
         db.excluir_movimento(mid)
         ui.ok_e_recarregar(f"Lançamento nº {mid} excluído.")
-    if c2.button("Cancelar", use_container_width=True):
+    if c2.button("Cancelar", width="stretch"):
         st.rerun()

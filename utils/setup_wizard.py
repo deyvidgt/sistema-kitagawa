@@ -71,7 +71,7 @@ def _passo_empresa() -> None:
     col_prox, _ = st.columns([1, 3])
     with col_prox:
         if st.button("Próximo →", type="primary", key="wiz_btn_emp",
-                     use_container_width=True, disabled=not nome.strip()):
+                     width="stretch", disabled=not nome.strip()):
             _salvar_empresa(nome, cnpj, endereco)
             st.session_state[_SK_PASSO] = 1
             st.rerun()
@@ -104,12 +104,12 @@ def _passo_jornada() -> None:
 
     col_ant, col_prox, _ = st.columns([1, 1, 2])
     with col_ant:
-        if st.button("← Voltar", key="wiz_btn_jorn_v", use_container_width=True):
+        if st.button("← Voltar", key="wiz_btn_jorn_v", width="stretch"):
             st.session_state[_SK_PASSO] = 0
             st.rerun()
     with col_prox:
         if st.button("Próximo →", type="primary", key="wiz_btn_jorn",
-                     use_container_width=True):
+                     width="stretch"):
             _salvar_jornada(horas, inicio, fim, intervalo)
             st.session_state[_SK_PASSO] = 2
             st.rerun()
@@ -141,12 +141,12 @@ def _passo_confirmacao() -> None:
 
     col_ant, col_ok, _ = st.columns([1, 1, 2])
     with col_ant:
-        if st.button("← Voltar", key="wiz_btn_conf_v", use_container_width=True):
+        if st.button("← Voltar", key="wiz_btn_conf_v", width="stretch"):
             st.session_state[_SK_PASSO] = 1
             st.rerun()
     with col_ok:
         if st.button("✅ Concluir", type="primary", key="wiz_btn_ok",
-                     use_container_width=True):
+                     width="stretch"):
             set_configuracao(_CHAVE_CONCLUIDO, "1")
             st.session_state[_SK_PASSO] = 0
             st.balloons()

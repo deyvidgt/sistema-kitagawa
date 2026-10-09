@@ -59,7 +59,7 @@ def secao_exportacao() -> None:
                 data=dados_xlsx,
                 file_name=f"funcionarios_ativos_{date.today().strftime('%Y%m%d')}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                use_container_width=True,
+                width="stretch",
                 type="primary",
             )
         except Exception as e_xls:
@@ -88,7 +88,7 @@ def secao_exportacao() -> None:
                 data=dados_dem,
                 file_name=f"funcionarios_demitidos_{date.today().strftime('%Y%m%d')}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                use_container_width=True,
+                width="stretch",
             )
         except Exception as e_dem:
             st.error(f"❌ Erro ao preparar Excel: {e_dem}")
@@ -112,7 +112,7 @@ def secao_exportacao() -> None:
         if "_zip_fichas_todos" not in st.session_state:
             if st.button(
                 "🗂️ Gerar ZIP — Todas as Fichas",
-                use_container_width=True,
+                width="stretch",
                 key="btn_gerar_zip_fichas",
                 help="Gera um arquivo ZIP com a ficha PDF de todos os colaboradores ativos",
             ):
@@ -129,14 +129,14 @@ def secao_exportacao() -> None:
                 data=st.session_state["_zip_fichas_todos"],
                 file_name=f"fichas_colaboradores_{date.today().strftime('%Y%m%d')}.zip",
                 mime="application/zip",
-                use_container_width=True,
+                width="stretch",
                 type="primary",
                 key="dl_zip_fichas",
             )
             if st.button(
                 "🔄 Reger ZIP",
                 key="btn_reset_zip_fichas",
-                use_container_width=True,
+                width="stretch",
                 help="Reger o ZIP com os dados mais recentes",
             ):
                 del st.session_state["_zip_fichas_todos"]
@@ -193,7 +193,7 @@ def secao_exportacao() -> None:
                     data=_modelo_bytes,
                     file_name="modelo_importacao_funcionarios.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    use_container_width=True,
+                    width="stretch",
                 )
             except Exception as _em:
                 st.caption(f"Erro ao gerar modelo: {_em}")

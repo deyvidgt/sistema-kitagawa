@@ -243,7 +243,7 @@ def _tab_novo() -> None:
     st.info(f"Serão criadas **{sum(len(t) for t in TEMPLATES.values())}** tarefas padrão "
             f"em {len(TEMPLATES)} categorias.")
 
-    if st.button("🚀 Criar Checklist", type="primary", use_container_width=True, key="ob_criar"):
+    if st.button("🚀 Criar Checklist", type="primary", width="stretch", key="ob_criar"):
         n = criar_checklist(func, int(prazo_dias))
         if n:
             st.success(f"✅ {n} tarefas criadas para {func}!")
@@ -277,14 +277,14 @@ def _tab_painel() -> None:
         })
 
     painel = pd.DataFrame(rows)
-    st.dataframe(painel, use_container_width=True, hide_index=True)
+    st.dataframe(painel, width="stretch", hide_index=True)
 
     st.markdown("---")
     st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
     conf = st.checkbox("Confirmar exclusão do checklist", key="ob_del_conf")
     del_func = st.selectbox("Excluir checklist de:", funcionarios, key="ob_del_sel")
     if st.button("🗑️ Excluir Checklist", disabled=not conf, type="secondary",
-                 key="ob_del_btn", use_container_width=True):
+                 key="ob_del_btn", width="stretch"):
         if deletar_tarefas_funcionario(del_func):
             st.success(f"Checklist de {del_func} removido."); st.rerun()
 

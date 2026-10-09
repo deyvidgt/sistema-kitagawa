@@ -48,7 +48,7 @@ def secao_importacao_lote_epi() -> None:
             st.download_button("⬇️ Modelo Excel", _modelo_xlsx(),
                                file_name="modelo_epi_lote.xlsx",
                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                               use_container_width=True)
+                               width="stretch")
 
         arq = st.file_uploader("📎 Upload da planilha", type=["xlsx","xls","csv"],
                                key="epi_lote_plan")
@@ -70,10 +70,10 @@ def secao_importacao_lote_epi() -> None:
 
         df = df.fillna("").copy()
         st.info(f"📋 **{len(df)} linha(s)** carregadas.")
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
 
         if st.button("💾 Importar todos", key="epi_lote_salvar", type="primary",
-                     use_container_width=True):
+                     width="stretch"):
             try:
                 from utils.db import get_connection
             except ImportError:
@@ -150,7 +150,7 @@ def secao_importacao_lote_epi() -> None:
                                           key=f"epi_lq_{arq.name}")
 
                 if st.button("💾 Salvar este EPI", key=f"epi_lsv_{arq.name}",
-                             use_container_width=True):
+                             width="stretch"):
                     try:
                         from utils.epi_db import salvar_entrega
                     except ImportError:

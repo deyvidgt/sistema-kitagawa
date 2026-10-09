@@ -293,7 +293,7 @@ def renderizar_cadastro_manual():
         help="Selecione o tipo de feriado"
     )
     
-    if st.button("💾 Salvar Feriado", type="primary", use_container_width=True):
+    if st.button("💾 Salvar Feriado", type="primary", width="stretch"):
         valido, resultado = validar_descricao(descricao_feriado)
         
         if not valido:
@@ -355,7 +355,7 @@ def renderizar_importacao_automatica():
         if st.button(
             f"📥 Importar Feriados de {ano_busca}",
             type="primary",
-            use_container_width=True
+            width="stretch"
         ):
             with st.spinner("Buscando feriados na BrasilAPI..."):
                 sucesso, mensagem, quantidade = importar_feriados_api(ano_busca)
@@ -397,7 +397,7 @@ def renderizar_preview_calendario(ano: int):
         
         st.dataframe(
             df_preview,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
     else:
@@ -521,7 +521,7 @@ def renderizar_tabela_feriados():
         data=csv,
         file_name=f"feriados_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
         mime="text/csv",
-        use_container_width=True,
+        width="stretch",
     )
 
 
@@ -646,7 +646,7 @@ def renderizar_importacao_municipal():
 
     if st.button(
         f"🔍 Buscar Feriados — {mun_nome}/{ano_mun}",
-        type="primary", use_container_width=True, key="btn_ibge_buscar",
+        type="primary", width="stretch", key="btn_ibge_buscar",
     ):
         with st.spinner("Consultando APIs..."):
             sucesso, feriados, mensagem = _buscar_feriados_municipais_ibge(
@@ -661,7 +661,7 @@ def renderizar_importacao_municipal():
                 "Feriado":  f["descricao"],
                 "Tipo":     f["tipo"],
             } for f in feriados])
-            st.dataframe(df_prev, hide_index=True, use_container_width=True)
+            st.dataframe(df_prev, hide_index=True, width="stretch")
 
             # Importar todos
             if st.button(

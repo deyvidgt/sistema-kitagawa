@@ -174,7 +174,7 @@ def _tab_nova_acao(df_criticos: pd.DataFrame) -> None:
         st.caption(f"Score atual do funcionário: **{score_antes:.0f}/100**")
 
         submitted = st.form_submit_button("💾 Registrar Ação", type="primary",
-                                          use_container_width=True)
+                                          width="stretch")
         if submitted:
             if not tipo:
                 st.error("Selecione o tipo de ação.")
@@ -220,7 +220,7 @@ def _tab_acompanhamento() -> None:
         "ID", "Funcionário", "Ação", "Descrição", "Prazo", "Status",
         "Criado por", "Criado em", "Resolvido em", "Score Antes", "Score Depois", "Δ Score",
     ]
-    st.dataframe(df_exib, use_container_width=True, hide_index=True)
+    st.dataframe(df_exib, width="stretch", hide_index=True)
     st.caption(f"{len(df)} ação(ões)")
     try:
         from utils.export_utils import botoes_exportar as _bex
@@ -302,7 +302,7 @@ def _tab_efetividade() -> None:
         )
         fig.add_shape(type="line", x0=0, y0=0, x1=100, y1=100,
                       line=dict(dash="dash", color="gray"), name="Sem mudança")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     except Exception:
         pass
 
@@ -310,7 +310,7 @@ def _tab_efetividade() -> None:
     top_tipo.index = top_tipo.index.map(lambda k: TIPOS_ACAO.get(k, k))
     st.markdown("**Efetividade média por tipo de ação** (negativo = score caiu = bom)")
     st.dataframe(top_tipo.reset_index().rename(columns={"tipo_acao": "Tipo", "delta": "Δ Score Médio"}),
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
 
 
 def secao_retencao_proativa(df_criticos: pd.DataFrame) -> None:

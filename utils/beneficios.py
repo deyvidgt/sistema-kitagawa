@@ -270,7 +270,7 @@ def aba_beneficios() -> None:
                 "tipo": "Tipo", "valor_total": "Valor Total (R$)",
                 "desconto_func": "Desconto Func. (R$)", "custo_empresa": "Custo Empresa (R$)",
             })
-            st.dataframe(_df_benef, use_container_width=True, hide_index=True)
+            st.dataframe(_df_benef, width="stretch", hide_index=True)
             if _exportar:
                 _exportar(_df_benef, nome="beneficios_folha", key_prefix="benef_fold",
                           titulo_pdf="Benefícios — Resumo por Funcionário",
@@ -296,7 +296,7 @@ def aba_beneficios() -> None:
                 "nome": "Nome", "tipo": "Tipo", "valor_dia": "Valor/Dia (R$)",
                 "operadora": "Operadora", "ativo": "Ativo",
             })
-            st.dataframe(_df_tipos, use_container_width=True, hide_index=True)
+            st.dataframe(_df_tipos, width="stretch", hide_index=True)
             if _exportar:
                 _exportar(_df_tipos, nome="tipos_beneficio", key_prefix="benef_tipos",
                           titulo_pdf="Tipos de Benefício Cadastrados")

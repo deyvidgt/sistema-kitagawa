@@ -621,7 +621,7 @@ def testar_conexao_google_forms() -> bool:
     # Preview das primeiras linhas
     if not df.empty:
         _st.markdown("**Preview (primeiras 3 linhas):**")
-        _st.dataframe(df.head(3), use_container_width=True)
+        _st.dataframe(df.head(3), width="stretch")
 
     # Verifica nomes da planilha vs banco
     if col_nome and not df.empty:

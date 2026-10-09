@@ -110,7 +110,7 @@ def _secao_tabelas_legais() -> None:
                        "Confirme com a Portaria MPS/MF oficial antes de salvar.")
 
             if st.button(f"🔍 Buscar INPC de {ano_tabela} via IBGE",
-                         key="btn_buscar_inpc", type="primary", use_container_width=True):
+                         key="btn_buscar_inpc", type="primary", width="stretch"):
                 with st.spinner("Consultando API do IBGE..."):
                     inpc    = buscar_inpc_anual(ano_tabela)
                     sal_min = buscar_salario_minimo_vigente()
@@ -159,7 +159,7 @@ def _secao_tabelas_legais() -> None:
                 )
 
                 if st.button(f"💾 Salvar tabelas {ano_atual}", type="primary",
-                             use_container_width=True, key="btn_salvar_est"):
+                             width="stretch", key="btn_salvar_est"):
                     est["inss"]["faixas"] = faixas_edit
                     est["inss"]["teto_contribuicao"] = faixas_edit[-1]["teto"]
                     if "outros" in est:
@@ -197,7 +197,7 @@ def _secao_tabelas_legais() -> None:
                 min_value=0.0, step=0.01, format="%.2f", key="man_sal_min",
             )
 
-            if st.button(f"💾 Salvar tabelas {ano_atual} (manual)", use_container_width=True,
+            if st.button(f"💾 Salvar tabelas {ano_atual} (manual)", width="stretch",
                          type="primary", key="btn_salvar_manual"):
                 novo = deepcopy(tabelas)
                 chave_hist = f"historico_inss_{ano_tabela}"
@@ -261,7 +261,7 @@ def _secao_recalcular_lote() -> None:
         col_btn, col_info = st.columns([1, 2])
         with col_btn:
             if st.button("🔄 Recalcular Agora", type="primary",
-                         use_container_width=True, key="cfg_rc_btn"):
+                         width="stretch", key="cfg_rc_btn"):
                 nome_filtro = None if func_rc == "Todos os funcionários" else func_rc
                 with st.spinner(f"Recalculando {func_rc} — {meses_pt[mes_rc - 1]}/{ano_rc}..."):
                     try:
@@ -317,7 +317,7 @@ def _secao_log_erros() -> None:
         with col_btn:
             st.write("")
             st.write("")
-            st.button("🔄 Atualizar", key="cfg_log_refresh", use_container_width=True)
+            st.button("🔄 Atualizar", key="cfg_log_refresh", width="stretch")
 
         log_path = Config.paths.LOG_FILE
         if not log_path.exists():

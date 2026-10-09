@@ -252,7 +252,7 @@ def aba_convocacao_urgencia() -> None:
         _chave_links = "_cv_links_gerados"
 
         if st.button("📲 Gerar Links de WhatsApp", type="primary",
-                     use_container_width=True, key="cv_gerar"):
+                     width="stretch", key="cv_gerar"):
             if not corpo.strip():
                 st.warning("⚠️ Digite a mensagem antes de gerar os links.")
             else:
@@ -316,4 +316,4 @@ def aba_convocacao_urgencia() -> None:
         else:
             df_hist.columns = ["Data/Hora", "Equipe", "Destinatários",
                                 "Mensagem (resumo)", "Usuário"]
-            st.dataframe(df_hist, use_container_width=True, hide_index=True)
+            st.dataframe(df_hist, width="stretch", hide_index=True)

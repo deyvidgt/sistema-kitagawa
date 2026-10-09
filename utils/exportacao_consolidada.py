@@ -89,7 +89,7 @@ def secao_exportacao_consolidada():
         if st.button(
             "📊 Gerar Excel Consolidado",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             key="btn_exp_cons_xlsx",
         ):
             barra = st.progress(0, text="Iniciando geração...")
@@ -114,7 +114,7 @@ def secao_exportacao_consolidada():
                     data=xlsx_bytes,
                     file_name=f"{nome_arquivo_base}_consolidado.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    use_container_width=True,
+                    width="stretch",
                     key="dl_exp_cons_xlsx",
                 )
             except Exception as e:
@@ -125,7 +125,7 @@ def secao_exportacao_consolidada():
     with col_pdf:
         if st.button(
             "📕 Gerar PDF Consolidado",
-            use_container_width=True,
+            width="stretch",
             key="btn_exp_cons_pdf",
         ):
             try:
@@ -140,7 +140,7 @@ def secao_exportacao_consolidada():
                     data=pdf_bytes,
                     file_name=f"{nome_arquivo_base}_consolidado.pdf",
                     mime="application/pdf",
-                    use_container_width=True,
+                    width="stretch",
                     key="dl_exp_cons_pdf",
                 )
             except Exception as e:

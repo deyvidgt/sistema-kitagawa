@@ -378,7 +378,7 @@ def aba_analytics_ia() -> None:
                     height=280, showlegend=False, margin=dict(t=40,b=10,l=10,r=10),
                     template="plotly_white", coloraxis_showscale=False,
                 )
-                _plotly_chart(fig_dia, use_container_width=True)
+                _plotly_chart(fig_dia, width="stretch")
 
             with col_g2:
                 if not padroes["por_turno"].empty:
@@ -388,7 +388,7 @@ def aba_analytics_ia() -> None:
                         color_discrete_sequence=px.colors.qualitative.Set2,
                     )
                     fig_turno.update_layout(height=280, margin=dict(t=40,b=10,l=10,r=10))
-                    _plotly_chart(fig_turno, use_container_width=True)
+                    _plotly_chart(fig_turno, width="stretch")
 
             # Colaboradores com padrão confirmado
             if padroes["criticos"]:
@@ -419,7 +419,7 @@ def aba_analytics_ia() -> None:
                         "pior_dia": "Dia mais frequente",
                     }),
                     hide_index=True,
-                    use_container_width=True,
+                    width="stretch",
                 )
 
     divisor_secao()
@@ -458,7 +458,7 @@ def aba_analytics_ia() -> None:
                 xaxis_title="Taxa de falta (%)",
                 yaxis=dict(autorange="reversed"),
             )
-            _plotly_chart(fig_prev, use_container_width=True)
+            _plotly_chart(fig_prev, width="stretch")
             st.caption("🔴 ≥20% alto risco · 🟠 ≥10% médio risco · 🟢 <10% baixo risco")
 
         col_btn, col_info = st.columns([2, 3])
@@ -471,7 +471,7 @@ def aba_analytics_ia() -> None:
             gerar = st.button(
                 "🤖 Gerar Previsão com IA",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
                 key="btn_prever_faltas",
             )
 

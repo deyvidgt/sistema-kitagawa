@@ -194,7 +194,7 @@ def aba_dds() -> None:
             st.warning("Selecione ao menos um participante.")
 
         if st.button("💾 Registrar DDS", type="primary",
-                     use_container_width=True, key="dds_btn_salvar",
+                     width="stretch", key="dds_btn_salvar",
                      disabled=(not condutor_sel or not tema_final or n_part == 0)):
             try:
                 _id = registrar_dds(
@@ -259,7 +259,7 @@ def aba_dds() -> None:
             "data":"Data","turno":"Turno","frente":"Frente",
             "condutor":"Condutor","tema":"Tema","_qtd_part":"Participantes",
         })
-        st.dataframe(df_ex, use_container_width=True, hide_index=True)
+        st.dataframe(df_ex, width="stretch", hide_index=True)
 
         # Detalhe de participantes
         if not df.empty:

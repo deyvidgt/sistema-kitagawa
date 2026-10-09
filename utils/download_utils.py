@@ -270,7 +270,7 @@ def download_button(
     key: str = None,
     help: str = None,
     type: str = "secondary",
-    width: str = None,   # legado: 'stretch'|'content' — traduzido para use_container_width
+    width: str = None,   # 'stretch'|'content' — tem prioridade sobre use_container_width (legado)
 ) -> None:
     """
     Botão de download compatível com executável e navegador.
@@ -283,15 +283,15 @@ def download_button(
     No navegador:
       • Usa st.download_button normalmente
     """
-    # Traduz width='stretch' → use_container_width=True (compatibilidade com callers legados)
-    if width is not None:
-        use_container_width = (width == "stretch")
+    # Traduz use_container_width (legado, obsoleto no Streamlit 1.65) → width
+    if width is None:
+        width = "stretch" if use_container_width else "content"
 
     if _is_exe():
         # ── Modo executável ───────────────────────────────────────────────────
         if st.button(
             label,
-            use_container_width=use_container_width,
+            width=width,
             key=key,
             help=help or "Escolha onde salvar o arquivo",
             type=type,
@@ -328,7 +328,7 @@ def download_button(
             data=data,
             file_name=file_name,
             mime=mime,
-            use_container_width=use_container_width,
+            width=width,
             key=key,
             help=help,
             type=type,

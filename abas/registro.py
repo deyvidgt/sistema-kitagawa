@@ -124,7 +124,7 @@ def _aba_registro_manual() -> None:
 
                 # Botão de submissão
                 submit = st.form_submit_button(
-                    "💾 Salvar Registro", use_container_width=True
+                    "💾 Salvar Registro", width="stretch"
                 )
 
             # ======================================================
@@ -364,7 +364,7 @@ def _aba_registro_manual() -> None:
                     )
 
                 if st.button(
-                    "🚀 Gerar e Salvar Registros do Mês", use_container_width=True
+                    "🚀 Gerar e Salvar Registros do Mês", width="stretch"
                 ):
                     try:
                         # ✅ FIX BUG 1b: spinner manual substituído por with st.spinner()

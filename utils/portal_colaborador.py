@@ -358,7 +358,7 @@ def _painel_colaborador(nome: str) -> None:
         st.subheader(f"👋 Olá, {nome.split()[0] if nome.split() else nome}")
         st.caption("Portal do Colaborador — Sistema Kitagawa")
     with c_top2:
-        if st.button("Sair", key="portal_sair", use_container_width=True):
+        if st.button("Sair", key="portal_sair", width="stretch"):
             st.session_state.pop("_portal_nome", None)
             st.query_params.clear()
             st.rerun()
@@ -487,7 +487,7 @@ def _tab_espelho(nome: str, hoje: date) -> None:
         df["data"] = df["data"].map(_fmt_data)
     cols = [c for c in ["data", "entrada", "almoco_ida", "almoco_retorno",
                         "saida", "total_horas"] if c in df.columns]
-    st.dataframe(df[cols] if cols else df, use_container_width=True, hide_index=True)
+    st.dataframe(df[cols] if cols else df, width="stretch", hide_index=True)
 
 
 def _tab_saldos(nome: str) -> None:
@@ -546,7 +546,7 @@ def _tab_saldos(nome: str) -> None:
         cols = [c for c in ["data_inicio", "data_fim", "periodo_numero", "observacao"]
                 if c in fer.columns]
         st.dataframe(fer[cols] if cols else fer,
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
 
 
 # Cores por status da escala (fundo, texto)
@@ -686,7 +686,7 @@ def _tab_beneficios(nome: str) -> None:
     for c in ("Valor total", "Seu desconto", "Custeado p/ empresa"):
         if c in vis.columns:
             vis[c] = vis[c].map(_brl)
-    st.dataframe(vis, use_container_width=True, hide_index=True)
+    st.dataframe(vis, width="stretch", hide_index=True)
 
 
 def _tab_comunicados() -> None:
@@ -799,7 +799,7 @@ def _historico_solicitacoes(nome: str) -> None:
             vis["criado_em"] = vis["criado_em"].map(_fmt_data)
         cols = [c for c in ["tipo", "status", "criado_em", "observacao"] if c in vis.columns]
         st.dataframe(vis[cols] if cols else vis,
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
 
 
 def _tab_solicitar(nome: str) -> None:

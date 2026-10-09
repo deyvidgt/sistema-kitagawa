@@ -484,7 +484,7 @@ def aba_caged() -> None:
                 df_adm[["nome","data_admissao","salario_base","funcao"]].rename(
                     columns={"nome":"Nome","data_admissao":"Admissão",
                              "salario_base":"Salário","funcao":"Função"}
-                ), use_container_width=True, hide_index=True
+                ), width="stretch", hide_index=True
             )
         if not df_dem.empty:
             st.markdown("**Desligamentos:**")
@@ -492,7 +492,7 @@ def aba_caged() -> None:
                 df_dem[["nome","data_demissao","salario_base","funcao"]].rename(
                     columns={"nome":"Nome","data_demissao":"Demissão",
                              "salario_base":"Salário","funcao":"Função"}
-                ), use_container_width=True, hide_index=True
+                ), width="stretch", hide_index=True
             )
 
     divisor_secao()
@@ -501,7 +501,7 @@ def aba_caged() -> None:
 
     with col_txt:
         if st.button("📄 Gerar CAGED TXT", type="primary",
-                     use_container_width=True, key="caged_gerar_txt"):
+                     width="stretch", key="caged_gerar_txt"):
             with st.spinner("Gerando TXT…"):
                 txt_bytes, resumo = gerar_txt_caged(int(mes), int(ano), str(cnpj))
             st.session_state["_caged_txt"] = txt_bytes
@@ -517,12 +517,12 @@ def aba_caged() -> None:
                 file_name=f"CAGED_{mes:02d}{ano}.txt",
                 mime="text/plain",
                 key="caged_dl_txt",
-                use_container_width=True,
+                width="stretch",
             )
 
     with col_xls:
         if st.button("📊 Gerar Excel de Conferência",
-                     use_container_width=True, key="caged_gerar_xls"):
+                     width="stretch", key="caged_gerar_xls"):
             with st.spinner("Gerando Excel…"):
                 xls_bytes = gerar_excel_conferencia(int(mes), int(ano))
             st.session_state["_caged_xls"] = xls_bytes
@@ -534,7 +534,7 @@ def aba_caged() -> None:
                 file_name=f"CAGED_Conferencia_{mes:02d}{ano}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 key="caged_dl_xls",
-                use_container_width=True,
+                width="stretch",
             )
 
     with st.expander("ℹ️ Informações sobre o CAGED"):

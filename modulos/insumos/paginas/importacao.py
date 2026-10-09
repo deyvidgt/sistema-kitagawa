@@ -71,7 +71,7 @@ def conferir_e_importar(imp):
             st.success("Os saldos da planilha batem com o sistema.")
         else:
             st.dataframe(difs.drop(columns=["chave"]).sort_values(["local", "produto"]), hide_index=True,
-                         use_container_width=True, height=380,
+                         width="stretch", height=380,
                          column_config={"local": "Local", "produto": "Produto",
                                         "planilha": st.column_config.NumberColumn("Planilha"),
                                         "sistema": st.column_config.NumberColumn("Sistema"),
@@ -81,7 +81,7 @@ def conferir_e_importar(imp):
         if len(comp):
             res = comp.groupby("local").agg(produtos=("produto", "count"),
                                             diferentes=("diferenca", lambda d: int((d.abs() > 0).sum())))
-            st.dataframe(res.reset_index(), hide_index=True, use_container_width=True,
+            st.dataframe(res.reset_index(), hide_index=True, width="stretch",
                          column_config={"local": "Local", "produtos": "Produtos com saldo na planilha",
                                         "diferentes": "Diferentes do sistema"})
     with abas[3]:
@@ -91,7 +91,7 @@ def conferir_e_importar(imp):
             df = pd.DataFrame(an["saidas_novas"])
             df["produto"] = df["chave"].map(lambda k: dados["catalogo"][k]["nome"].strip().upper())
             st.dataframe(df[["data", "tipo", "produto", "qtd", "unidade", "fazenda", "funcionario"]]
-                         .sort_values("data", ascending=False), hide_index=True, use_container_width=True, height=320,
+                         .sort_values("data", ascending=False), hide_index=True, width="stretch", height=320,
                          column_config={"data": st.column_config.DateColumn("Data", format="DD/MM/YYYY"),
                                         "qtd": st.column_config.NumberColumn("Qtd")})
         else:
@@ -167,7 +167,7 @@ def conferir_nomes(an) -> dict:
         "_chave": n["chave"],
     } for n in an["nao_reconhecidos"]])
     editada = st.data_editor(
-        tabela, hide_index=True, use_container_width=True, height=min(420, 38 + 35 * len(tabela)), key="imp_mapa",
+        tabela, hide_index=True, width="stretch", height=min(420, 38 + 35 * len(tabela)), key="imp_mapa",
         disabled=["Nome na planilha", "Semelhança"], column_order=["Nome na planilha", "Usar o produto", "Semelhança"],
         column_config={"Usar o produto": st.column_config.SelectboxColumn(options=opcoes, required=True,
                                                                           width="large")},

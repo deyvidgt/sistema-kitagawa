@@ -128,7 +128,7 @@ def _alerta(paginas):
     else:
         rotulo, fundo = "✅ Estoque em dia", "rgba(22,163,74,.13)"
     if "reposicao" in paginas:
-        link_pagina(paginas["reposicao"], label=rotulo, icon="🛒", use_container_width=True, help="Abrir a lista de compras")
+        link_pagina(paginas["reposicao"], label=rotulo, icon="🛒", width="stretch", help="Abrir a lista de compras")
     else:
         st.markdown(f"<div style='text-align:center;font-weight:600;font-size:.86rem'>{rotulo}</div>", unsafe_allow_html=True)
     return fundo
@@ -177,7 +177,7 @@ def renderizar_cabecalho(secoes, pagina_atual, paginas, cfg, versao):
         with c_alerta:
             fundo_alerta = _alerta(paginas)
         primeiro_nome = (usuario.get("Nome") or "").split(" ")[0] or "Conta"
-        with c_usuario.popover(f"👤 {primeiro_nome}", use_container_width=True):
+        with c_usuario.popover(f"👤 {primeiro_nome}", width="stretch"):
             st.markdown(f"**{usuario.get('Nome', '')}**  \n`{usuario.get('Usuario', '')}` · {db.PERFIS.get(usuario.get('Perfil'), '')}")
             modo, _ = db.configuracao_banco()
             st.caption(("☁️ Banco na nuvem (Turso)" if modo == "turso" else "💾 Banco local") + f" · versão {versao}")

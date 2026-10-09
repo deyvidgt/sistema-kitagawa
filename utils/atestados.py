@@ -149,7 +149,7 @@ def _secao_novo_atestado() -> None:
         _col_ficha, _ = st.columns([1, 4])
         with _col_ficha:
             if st.button(f"📁 Ver ficha de {_kfa_btn}", key="ficha_btn_at",
-                         type="secondary", use_container_width=True):
+                         type="secondary", width="stretch"):
                 st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
                 st.rerun()
 
@@ -197,7 +197,7 @@ def _secao_novo_atestado() -> None:
             ) if tipo_e_aso else None,
         )
 
-        if st.form_submit_button("💾 Salvar Atestado", type="primary", use_container_width=True):
+        if st.form_submit_button("💾 Salvar Atestado", type="primary", width="stretch"):
             if data_fim < data_ini:
                 st.error("❌ Data de fim não pode ser anterior à data de início.")
             else:
@@ -358,7 +358,7 @@ def _secao_consultar_atestados() -> None:
     colunas_exibir = ["id", "nome_funcionario", "data_inicio", "data_fim",
                       "dias", "cid", "descricao_cid", "tipo", "medico", "arquivo_nome"]
     st.dataframe(
-        df[[c for c in colunas_exibir if c in df.columns]], use_container_width=True,
+        df[[c for c in colunas_exibir if c in df.columns]], width="stretch",
         hide_index=True
     )
 
@@ -372,7 +372,7 @@ def _secao_consultar_atestados() -> None:
             "📊 Exportar Excel",
             data=excel_buf,
             file_name=f"atestados_{ano_filtro}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch"
         )
 
     # Visualizar/baixar documento anexado
@@ -507,7 +507,7 @@ def _secao_absenteismo() -> None:
         )
         resumo.columns = ["Tipo", "Atestados", "Dias de Afastamento"]
 
-    st.dataframe(resumo, use_container_width=True, hide_index=True)
+    st.dataframe(resumo, width="stretch", hide_index=True)
 
     total_geral_dias = int(df["dias"].sum())
     total_geral_at   = len(df)
@@ -619,17 +619,17 @@ def aba_atestados() -> None:
         # ── Navegação cruzada ─────────────────────────────────────────────
         _nc1, _nc2, _nc3 = st.columns(3)
         with _nc1:
-            if st.button("📊 KPI no Dashboard →", key="atest_abs_goto_dash", use_container_width=True,
+            if st.button("📊 KPI no Dashboard →", key="atest_abs_goto_dash", width="stretch",
                          help="Dashboard → Absenteísmo (últimos 30 dias)"):
                 st.session_state["_navegar_para_aba"] = "Dashboard"
                 st.rerun()
         with _nc2:
-            if st.button("📉 Relatório completo →", key="atest_abs_goto_rel", use_container_width=True,
+            if st.button("📉 Relatório completo →", key="atest_abs_goto_rel", width="stretch",
                          help="Abre 📉 Absenteísmo com filtros por período e equipe"):
                 st.session_state["_navegar_para_aba"] = "Absenteísmo"
                 st.rerun()
         with _nc3:
-            if st.button("🤖 Diagnóstico IA →", key="atest_abs_goto_ia", use_container_width=True,
+            if st.button("🤖 Diagnóstico IA →", key="atest_abs_goto_ia", width="stretch",
                          help="IA Avançada → Absenteísmo por CID (padrões e prevenção)"):
                 st.session_state["_navegar_para_aba"] = "IA Avançada"
                 st.rerun()
@@ -683,7 +683,7 @@ def aba_atestados() -> None:
                 c3.metric("❌ Sem ASO",   int((df_venc["status"]=="SEM_ASO").sum()))
                 c4.metric("✅ Em dia",    int((df_venc["status"]=="OK").sum()))
                 cols_show = ["Status","Funcionário","Função","Último ASO","Próximo ASO","Dias","Prazo (m)"]
-                st.dataframe(df_venc[cols_show], use_container_width=True, hide_index=True)
+                st.dataframe(df_venc[cols_show], width="stretch", hide_index=True)
         except Exception as _e_venc:
             _exibir_erro(_e_venc, "Vencimentos ASO")
 

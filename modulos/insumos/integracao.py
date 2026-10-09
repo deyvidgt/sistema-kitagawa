@@ -141,7 +141,7 @@ def aba_insumos():
         c_aviso, c_botao = st.columns([4, 1], vertical_alignment="center")
         c_aviso.warning(f"🔔 **{resumo['total']}** produto(s) acabando ou abaixo do mínimo"
                         + (f" · **{resumo['validade']}** vencidos/vencendo" if resumo["validade"] else "") + ".")
-        if c_botao.button("🔔 Ver alertas importantes", use_container_width=True, key="abrir_popup"):
+        if c_botao.button("🔔 Ver alertas importantes", width="stretch", key="abrir_popup"):
             st.session_state["_abrir_popup"] = True
             st.rerun()
 

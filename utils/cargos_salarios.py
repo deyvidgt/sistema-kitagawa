@@ -171,7 +171,7 @@ def aba_cargos_salarios() -> None:
                 "faixa_min": "Mínimo", "faixa_mid": "Médio",
                 "faixa_max": "Máximo", "cbo": "CBO",
             }).drop(columns=["id", "descricao", "criado_em"], errors="ignore")
-            st.dataframe(_df_plano, use_container_width=True, hide_index=True)
+            st.dataframe(_df_plano, width="stretch", hide_index=True)
             if _exportar:
                 _exportar(_df_plano, nome="plano_cargos_salarios", key_prefix="cs_plano",
                           titulo_pdf="Plano de Cargos e Salários")
@@ -198,7 +198,7 @@ def aba_cargos_salarios() -> None:
                     height=400,
                 )
                 fig.add_hline(y=100, line_dash="dash", line_color="gray")
-                _plotly_chart(fig, file_name="compa_ratio.png", use_container_width=True)
+                _plotly_chart(fig, file_name="compa_ratio.png", width="stretch")
             except Exception:
                 pass
 
@@ -208,7 +208,7 @@ def aba_cargos_salarios() -> None:
                 "faixa_min": "Mín", "faixa_max": "Máx",
                 "posicao": "Posição", "compa_ratio": "Compa-ratio (%)",
             })
-            st.dataframe(_df_analise, use_container_width=True, hide_index=True)
+            st.dataframe(_df_analise, width="stretch", hide_index=True)
             if _exportar:
                 _exportar(_df_analise, nome="analise_compa_ratio", key_prefix="cs_analise",
                           titulo_pdf="Análise Compa-ratio")

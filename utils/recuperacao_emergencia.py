@@ -330,7 +330,7 @@ def aba_recuperacao_emergencia() -> None:
 
     with tab_diag:
         if st.button("🔍 Executar Diagnóstico Completo", type="primary",
-                     use_container_width=True, key="rec_diag"):
+                     width="stretch", key="rec_diag"):
             with st.spinner("Analisando banco de dados e backups..."):
                 diag = diagnostico_completo()
             st.session_state["_rec_diag"] = diag
@@ -381,7 +381,7 @@ def aba_recuperacao_emergencia() -> None:
             key="rec_conf_auto",
         )
         if st.button("🚑 Restaurar Automaticamente", type="primary",
-                     use_container_width=True, key="rec_auto"):
+                     width="stretch", key="rec_auto"):
             if not confirmar:
                 st.warning("Marque a caixa de confirmação acima.")
             else:
@@ -422,7 +422,7 @@ def aba_recuperacao_emergencia() -> None:
                 key="rec_conf_manual",
             )
             if st.button("🗃️ Restaurar Este Backup", type="primary",
-                         use_container_width=True, key="rec_manual"):
+                         width="stretch", key="rec_manual"):
                 if not conf2:
                     st.warning("Marque a caixa de confirmação.")
                 else:

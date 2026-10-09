@@ -37,7 +37,7 @@ def pagina():
 
     exibir = ["Situação", "produto", "classe", "local", "validade", "validade_obs", "lote", "saldo", "saldo_local", "unidade"]
     df = df.assign(**{c: df[c].fillna("") for c in ("classe", "validade_obs", "lote")})  # vazio, não "None"
-    st.dataframe(df[exibir], hide_index=True, use_container_width=True, height=520, column_config={
+    st.dataframe(df[exibir], hide_index=True, width="stretch", height=520, column_config={
         "produto": "Produto", "classe": "Classe", "local": "Local",
         "validade": st.column_config.DateColumn("Validade", format="DD/MM/YYYY"),
         "validade_obs": "Anotação", "lote": "Lote",

@@ -89,7 +89,7 @@ def pagina():
                              fill_value=0)
         piv["TOTAL"] = piv.sum(axis=1)
         piv = piv.sort_values("TOTAL", ascending=False).reset_index()
-        st.dataframe(piv, hide_index=True, use_container_width=True, height=500,
+        st.dataframe(piv, hide_index=True, width="stretch", height=500,
                      column_config={c: st.column_config.NumberColumn() for c in piv.columns[2:]})
         ui.botao_excel({"Fazenda x produto": piv}, "consumo_fazenda_produto", key="xl3")
 
@@ -99,7 +99,7 @@ def pagina():
         fig = px.pie(so_saidas.groupby("classe", as_index=False)["id"].count(), names="classe", values="id", hole=0.45,
                      color="classe", color_discrete_map=ui.COR_CLASSE, title="Nº de saídas por classe")
         fig.update_layout(separators=",.", height=380)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         tabela(g, {"classe": "Classe"})
         ui.botao_excel({"Por classe": g}, "consumo_por_classe", key="xl4")
 
@@ -110,7 +110,7 @@ def pagina():
         fig = px.bar(g, x="mes", y="consumo", color="classe", color_discrete_map=ui.COR_CLASSE,
                      labels={"mes": "", "consumo": un, "classe": "Classe"})
         fig.update_layout(separators=",.", height=420, xaxis_tickformat="%b/%y", legend=dict(orientation="h", y=-0.2))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         g2 = por_unidade(df.assign(mes=df["mes"].dt.strftime("%Y-%m")), "mes").sort_values("mes")
         tabela(g2, {"mes": "Mês"})
         ui.botao_excel({"Por mês": g2}, "consumo_por_mes", key="xl5")
@@ -131,11 +131,11 @@ def perdas_ajustes(inicio, fim):
         aj["motivo"] = aj["motivo"].fillna("Não informado")
         g = (aj.groupby(["motivo", "unidade"], as_index=False)
              .agg(quantidade=("quantidade", "sum"), lancamentos=("id", "count")))
-        st.dataframe(g, hide_index=True, use_container_width=True,
+        st.dataframe(g, hide_index=True, width="stretch",
                      column_config={"motivo": "Motivo", "unidade": "Un.", "lancamentos": "Lançamentos",
                                     "quantidade": st.column_config.NumberColumn("Quantidade (− perda / + sobra)")})
         det = aj[["data", "motivo", "produto", "quantidade", "unidade", "local", "observacao", "usuario"]]
-        st.dataframe(det, hide_index=True, use_container_width=True,
+        st.dataframe(det, hide_index=True, width="stretch",
                      column_config={"data": st.column_config.DateColumn("Data", format="DD/MM/YYYY"),
                                     "motivo": "Motivo", "produto": "Produto", "unidade": "Un.", "local": "Local",
                                     "observacao": "Observação", "usuario": "Lançado por"})
@@ -166,7 +166,7 @@ def grafico_barras(g: pd.DataFrame, campo: str, titulo: str):
                  hover_data=["unidade"] if "unidade" in g.columns else None,
                  labels={"consumo": "Quantidade", campo: ""})
     fig.update_layout(separators=",.", height=max(320, 26 * g[campo].nunique() + 120), yaxis={"categoryorder": "total ascending"})
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def tabela(g: pd.DataFrame, nomes: dict):
@@ -176,4 +176,4 @@ def tabela(g: pd.DataFrame, nomes: dict):
     cfg.update(nomes)
     if "consumo" in g.columns:
         cfg["consumo"] = st.column_config.NumberColumn("Consumo")
-    st.dataframe(g, hide_index=True, use_container_width=True, column_config=cfg)
+    st.dataframe(g, hide_index=True, width="stretch", column_config=cfg)

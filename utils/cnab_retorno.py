@@ -229,7 +229,7 @@ def aba_cnab_retorno() -> None:
                          for _ in row] if "_ok" in row.index else [""] * len(row),
             axis=1,
         ) if "_ok" in df.columns else df.drop(columns=["_ok"], errors="ignore"),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 

@@ -205,16 +205,16 @@ def aba_jornada_12x36() -> None:
         return "background-color: #ffcdd2; color: #b71c1c"
 
     try:
-        st.dataframe(pivot.style.applymap(_colorir), use_container_width=True)
+        st.dataframe(pivot.style.applymap(_colorir), width="stretch")
     except Exception:
-        st.dataframe(pivot, use_container_width=True)
+        st.dataframe(pivot, width="stretch")
 
     # ── Resumo por funcionário ────────────────────────────────────────────────
     st.markdown("### 📊 Resumo por Funcionário")
     _df_resumo_j = resumo.rename(columns={
         "funcionario": "Nome", "plantoes": "Plantões", "horas": "Horas/Mês"
     })
-    st.dataframe(_df_resumo_j, use_container_width=True, hide_index=True)
+    st.dataframe(_df_resumo_j, width="stretch", hide_index=True)
     if _exportar:
         _exportar(_df_resumo_j, nome="jornada_12x36", key_prefix="j12_res",
                   titulo_pdf="Jornada 12x36 — Resumo por Funcionário")

@@ -287,7 +287,7 @@ def aba_guia_fgts() -> None:
                 "valor_total":        "Total (R$)",
                 "vencimento":         "Vencimento",
             })
-            st.dataframe(exibir, use_container_width=True, hide_index=True)
+            st.dataframe(exibir, width="stretch", hide_index=True)
 
             # Marcar como pago
             st.divider()
@@ -342,7 +342,7 @@ def aba_guia_fgts() -> None:
             if total_calc > 0:
                 st.info(f"💰 Total calculado: **R$ {total_calc:,.2f}**")
 
-            if st.form_submit_button("💾 Salvar Guia", type="primary", use_container_width=True):
+            if st.form_submit_button("💾 Salvar Guia", type="primary", width="stretch"):
                 if val_men <= 0:
                     st.error("❌ Informe o valor do FGTS Mensal.")
                 else:
@@ -411,11 +411,11 @@ def aba_guia_fgts() -> None:
                     yaxis_title="R$",
                     showlegend=True,
                 )
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
             except Exception:
                 st.dataframe(
                     df_all[["competencia_fmt","valor_total","Status"]],
-                    use_container_width=True, hide_index=True,
+                    width="stretch", hide_index=True,
                 )
 
             # Resumo anual
@@ -427,4 +427,4 @@ def aba_guia_fgts() -> None:
                 media_trabalhadores=("num_trabalhadores","mean"),
             ).reset_index()
             resumo.columns = ["Ano","Guias","Total Recolhido (R$)","Média Trabalhadores"]
-            st.dataframe(resumo, use_container_width=True, hide_index=True)
+            st.dataframe(resumo, width="stretch", hide_index=True)

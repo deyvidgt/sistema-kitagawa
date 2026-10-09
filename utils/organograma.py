@@ -200,7 +200,7 @@ def _tabela_resumo(df: pd.DataFrame) -> None:
         )
         resumo["% do total"] = (resumo["Funcionários"] / resumo["Funcionários"].sum() * 100).round(1)
         resumo["% do total"] = resumo["% do total"].astype(str) + "%"
-        st.dataframe(resumo, use_container_width=True, hide_index=True)
+        st.dataframe(resumo, width="stretch", hide_index=True)
         if _exportar:
             _exportar(resumo, nome="organograma_resumo", key_prefix="org_res",
                       titulo_pdf="Organograma — Resumo por Setor")
@@ -248,7 +248,7 @@ def aba_organograma() -> None:
                 _fig = _grafico_gestor(df)
 
         if _fig is not None:
-            st.plotly_chart(_fig, use_container_width=True)
+            st.plotly_chart(_fig, width="stretch")
             try:
                 _png = _fig.to_image(format="png", width=1400, height=700, scale=2)
                 st.download_button(
@@ -257,7 +257,7 @@ def aba_organograma() -> None:
                     file_name=f"organograma_{tipo_viz[:3].strip()}.png",
                     mime="image/png",
                     key="org_dl_png",
-                    use_container_width=True,
+                    width="stretch",
                 )
             except Exception as _e_png:
                 st.caption(f"PNG indisponível: {_e_png}")
@@ -268,7 +268,7 @@ def aba_organograma() -> None:
     with st.expander("📄 Lista completa", expanded=False):
         colunas = {c: c.capitalize() for c in df.columns if c != "status"}
         _df_lista = df.drop(columns=["status"]).rename(columns=colunas)
-        st.dataframe(_df_lista, use_container_width=True, hide_index=True)
+        st.dataframe(_df_lista, width="stretch", hide_index=True)
         if _exportar:
             _exportar(_df_lista, nome="organograma_lista", key_prefix="org_lst",
                       titulo_pdf="Organograma — Lista Completa")

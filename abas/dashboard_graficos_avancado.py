@@ -244,7 +244,7 @@ def _adv_tabela_analitica(df: pd.DataFrame) -> None:
             fmt = "%.2f" if c != "pct_extra" else "%.1f%%"
             col_cfg[c] = st.column_config.NumberColumn(lbl, format=fmt)
 
-    st.dataframe(df_exib, use_container_width=True, hide_index=True,
+    st.dataframe(df_exib, width="stretch", hide_index=True,
                  column_config=col_cfg)
 
     # Download CSV
@@ -254,7 +254,7 @@ def _adv_tabela_analitica(df: pd.DataFrame) -> None:
         data=csv,
         file_name=f"analise_ponto_{date.today()}.csv",
         mime="text/csv",
-        use_container_width=False,
+        width="content",
     )
 
 
@@ -300,20 +300,20 @@ def _secao_analise_avancada(df_r: pd.DataFrame, df_f: pd.DataFrame) -> None:
         df_tempo = _adv_agrupar_temporal(df_r, agrupamento)
         fig_temp = _adv_fig_temporal(df_tempo, agrupamento)
         if fig_temp:
-            _plotly_chart(fig_temp, use_container_width=True)
+            _plotly_chart(fig_temp, width="stretch")
 
         # ── Linha 2: Heatmap dia-semana | Donut composição ─────────────────
         col_heat, col_donut = st.columns(2)
         with col_heat:
             fig_heat = _adv_fig_heatmap_dia_semana(df_r)
             if fig_heat:
-                _plotly_chart(fig_heat, use_container_width=True)
+                _plotly_chart(fig_heat, width="stretch")
             else:
                 st.info("Heatmap indisponível.")
         with col_donut:
             fig_donut = _adv_fig_extras_pizza(df_r)
             if fig_donut:
-                _plotly_chart(fig_donut, use_container_width=True)
+                _plotly_chart(fig_donut, width="stretch")
             else:
                 st.info("Composição indisponível.")
 
@@ -322,13 +322,13 @@ def _secao_analise_avancada(df_r: pd.DataFrame, df_f: pd.DataFrame) -> None:
         with col_rank:
             fig_rank = _adv_fig_ranking_enriquecido(df_r)
             if fig_rank:
-                _plotly_chart(fig_rank, use_container_width=True)
+                _plotly_chart(fig_rank, width="stretch")
             else:
                 st.info("Ranking indisponível.")
         with col_turno:
             fig_turno = _adv_fig_turno_custo(df_f)
             if fig_turno:
-                _plotly_chart(fig_turno, use_container_width=True)
+                _plotly_chart(fig_turno, width="stretch")
             else:
                 st.info("Dados de turno indisponíveis.")
 

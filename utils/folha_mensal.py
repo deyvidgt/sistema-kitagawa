@@ -350,7 +350,7 @@ def _tab_processar() -> None:
         he50_h = c3.number_input("HE 50% (horas médias por func.)", 0.0, 100.0, 0.0, key="fm_he50")
         he100_h = c4.number_input("HE 100% (horas)", 0.0, 100.0, 0.0, key="fm_he100")
 
-    if st.button("⚙️ Calcular Folha", type="primary", use_container_width=True, key="fm_calc"):
+    if st.button("⚙️ Calcular Folha", type="primary", width="stretch", key="fm_calc"):
         resultados = []
         for _, func in funcs_df.iterrows():
             cal = calcular_folha_funcionario(
@@ -399,7 +399,7 @@ def _tab_visualizar() -> None:
 
     df_ex = df.copy()
     df_ex["status"] = df_ex["status"].map(STATUS_FOLHA).fillna(df_ex["status"])
-    st.dataframe(df_ex, use_container_width=True, hide_index=True)
+    st.dataframe(df_ex, width="stretch", hide_index=True)
 
     m1, m2, m3 = st.columns(3)
     m1.metric("Total Bruto", f"R$ {df['salario_base'].sum():,.2f}")
@@ -407,7 +407,7 @@ def _tab_visualizar() -> None:
     m3.metric("Total FGTS", f"R$ {df['fgts'].sum():,.2f}")
 
     # PDF
-    if st.button("📄 Gerar Resumo PDF", use_container_width=True, key="fm_pdf"):
+    if st.button("📄 Gerar Resumo PDF", width="stretch", key="fm_pdf"):
         try:
             # Busca detalhes completos
             df_full = pd.read_sql(
@@ -429,12 +429,12 @@ def _tab_visualizar() -> None:
     with col_fech:
         status_atual = df["status"].iloc[0] if not df.empty else ""
         if status_atual == "rascunho":
-            if st.button("🔒 Fechar Folha", use_container_width=True, key="fm_fechar"):
+            if st.button("🔒 Fechar Folha", width="stretch", key="fm_fechar"):
                 n = fechar_folha(int(mes), int(ano))
                 st.success(f"{n} registro(s) fechado(s)."); st.rerun()
     with col_paga:
         if status_atual == "fechada":
-            if st.button("✅ Marcar como Paga", use_container_width=True, key="fm_paga"):
+            if st.button("✅ Marcar como Paga", width="stretch", key="fm_paga"):
                 n = marcar_paga(int(mes), int(ano))
                 st.success(f"{n} registro(s) marcado(s) como pago(s)."); st.rerun()
 
@@ -464,7 +464,7 @@ def _tab_historico() -> None:
     df_ex["mes_nome"] = df_ex["mes"].apply(lambda m: MESES[int(m)-1] if 1<=int(m)<=12 else str(m))
     df_ex["status"] = df_ex["status"].map(STATUS_FOLHA).fillna(df_ex["status"])
     st.dataframe(df_ex[["funcionario","mes_nome","ano","salario_base","liquido","fgts","status"]],
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
     st.caption(f"{len(df)} registro(s)")
 
 

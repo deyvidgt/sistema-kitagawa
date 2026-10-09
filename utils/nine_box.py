@@ -188,7 +188,7 @@ def aba_nine_box() -> None:
                                title="Potencial"),
                     title="9-Box Matrix — Potencial × Desempenho",
                 )
-                _plotly_chart(fig, file_name="nine_box.png", use_container_width=True)
+                _plotly_chart(fig, file_name="nine_box.png", width="stretch")
             except Exception as e:
                 st.warning(f"Gráfico indisponível: {e}")
 
@@ -199,7 +199,7 @@ def aba_nine_box() -> None:
                 "potencial": "Potencial (0-5)",
                 "quadrante": "Quadrante",
             }).sort_values("quadrante")
-            st.dataframe(_df_9box, use_container_width=True, hide_index=True)
+            st.dataframe(_df_9box, width="stretch", hide_index=True)
             if _exportar:
                 _exportar(_df_9box, nome="nine_box", key_prefix="nb_tbl",
                           titulo_pdf="9-Box Matrix — Potencial × Desempenho")

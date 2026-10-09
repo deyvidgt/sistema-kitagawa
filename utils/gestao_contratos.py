@@ -189,7 +189,7 @@ def aba_gestao_contratos() -> None:
                 "dias_vencer": "Dias p/ Vencer", "alerta": "Status",
                 "renovacao_auto": "Renovação Auto",
             })
-            st.dataframe(_df_contratos, use_container_width=True, hide_index=True)
+            st.dataframe(_df_contratos, width="stretch", hide_index=True)
             if _exportar:
                 _exportar(_df_contratos, nome="gestao_contratos", key_prefix="ctrt_tbl",
                           titulo_pdf="Gestão de Contratos")

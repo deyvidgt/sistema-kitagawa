@@ -414,7 +414,7 @@ def _acesso_rapido(pode_acessar_fn) -> None:
                         if st.button(
                             f"{ico}  {nome}",
                             key=f"hv2_{nome}",
-                            use_container_width=True,
+                            width="stretch",
                         ):
                             st.session_state["_navegar_para_aba"] = dest
                             st.rerun()
@@ -664,7 +664,7 @@ def _painel_colaborador(usuario: str) -> None:
                 "data": "Data", "entrada": "Entrada", "saida": "Saída",
                 "normal": "H. Normais", "extra_50": "Extra 50%",
                 "extra_100": "Extra 100%", "total_horas": "Total",
-            }), use_container_width=True, hide_index=True)
+            }), width="stretch", hide_index=True)
 
     with _tab_bh:
         if df_bh.empty:
@@ -683,7 +683,7 @@ def _painel_colaborador(usuario: str) -> None:
             st.dataframe(df_bh.rename(columns={
                 "tipo": "Tipo", "horas": "Horas",
                 "observacao": "Observação", "data_lancamento": "Data",
-            }), use_container_width=True, hide_index=True)
+            }), width="stretch", hide_index=True)
 
     with _tab_fer:
         if df_fer.empty:

@@ -124,7 +124,7 @@ def _lista_pedidos(todos):
             "A receber": lista["Valor_Pendente"],
         })
         evento = st.dataframe(
-            tabela, hide_index=True, use_container_width=True, on_select="rerun", selection_mode="single-row",
+            tabela, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
             key="ped_tabela",
             column_config={
                 "Recebido": st.column_config.ProgressColumn("Recebido", min_value=0, max_value=100, format="%d%%"),
@@ -163,7 +163,7 @@ def detalhe_pedido(id_pedido):
         a, b = st.columns([3, 1])
         a.markdown(f"### {numero} · {pedido['Fornecedor']}")
         a.caption(_situacao(pedido))
-        if b.button("✖ Fechar", key=f"ped_fechar_{id_pedido}", use_container_width=True):
+        if b.button("✖ Fechar", key=f"ped_fechar_{id_pedido}", width="stretch"):
             st.session_state.pop("ped_aberto", None)
             st.session_state.pop("ped_tabela", None)
             st.rerun()
@@ -195,7 +195,7 @@ def detalhe_pedido(id_pedido):
                 "Pedido": itens["Qtd_Pedida"], "Recebido": itens["Qtd_Recebida"], "Falta": itens["Pendente"],
                 "Un.": itens["Unidade"], "Custo unit.": itens["Custo_Unitario"], "Total": itens["Total"],
             }),
-            hide_index=True, use_container_width=True,
+            hide_index=True, width="stretch",
             column_config={"Pedido": st.column_config.NumberColumn(format="%g"),
                            "Recebido": st.column_config.NumberColumn(format="%g"),
                            "Falta": st.column_config.NumberColumn(format="%g"),
@@ -226,16 +226,16 @@ def _acoes_pedido(pedido, itens):
     c_pdf, c_excel, c_previsao, c_cancelar = st.columns(4)
     c_pdf.download_button(
         "📄 PDF do pedido", data=_pdf_pedido(pedido, itens, info, cfg), mime="application/pdf",
-        file_name=f"{pedido['Numero_Formatado']}_{pedido['Fornecedor'][:20]}.pdf", use_container_width=True,
+        file_name=f"{pedido['Numero_Formatado']}_{pedido['Fornecedor'][:20]}.pdf", width="stretch",
         key=f"ped_pdf_{id_pedido}",
     )
     c_excel.download_button(
         "⬇️ Excel", data=baixar_excel({pedido["Numero_Formatado"]: itens.drop(columns=["ID"])}),
-        file_name=f"{pedido['Numero_Formatado']}.xlsx", use_container_width=True, key=f"ped_xlsx_{id_pedido}",
+        file_name=f"{pedido['Numero_Formatado']}.xlsx", width="stretch", key=f"ped_xlsx_{id_pedido}",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     if status in db.STATUS_PENDENTES:
-        with c_previsao.popover("📅 Previsão", use_container_width=True):
+        with c_previsao.popover("📅 Previsão", width="stretch"):
             nova = st.date_input("Nova previsão de entrega", value=_para_data(pedido["Previsao_Entrega"]) or agora_brasilia().date(),
                                  format="DD/MM/YYYY", key=f"ped_prev_{id_pedido}")
             if st.button("Salvar previsão", key=f"ped_prev_ok_{id_pedido}"):
@@ -246,7 +246,7 @@ def _acoes_pedido(pedido, itens):
                 else:
                     avisar("success", f"Previsão de {pedido['Numero_Formatado']} alterada.")
                     st.rerun()
-        with c_cancelar.popover("❌ Cancelar", use_container_width=True):
+        with c_cancelar.popover("❌ Cancelar", width="stretch"):
             texto = "Cancela o que ainda falta chegar (o que já foi recebido continua no estoque)." if status == db.PED_PARCIAL \
                 else "O pedido deixa de contar como 'já pedido' na lista de compras."
             st.write(texto)
@@ -272,12 +272,12 @@ def _acoes_pedido(pedido, itens):
         c1, c2 = st.columns(2)
         link = link_whatsapp(info.get("Telefone"), mensagem)
         if link:
-            c1.link_button("💬 Abrir no WhatsApp", link, use_container_width=True)
+            c1.link_button("💬 Abrir no WhatsApp", link, width="stretch")
         prazo = int(info.get("Prazo_Entrega_Dias") or cfg["prazo_padrao_dias"])
         previsao = c2.date_input("Previsão de entrega", value=agora_brasilia().date() + timedelta(days=prazo),
                                  format="DD/MM/YYYY", key=f"ped_envio_prev_{id_pedido}",
                                  help=f"Sugerida pelo prazo do fornecedor ({prazo} dias)")
-        if st.button("✅ Marcar como enviado", type="primary", key=f"ped_enviar_{id_pedido}", use_container_width=True):
+        if st.button("✅ Marcar como enviado", type="primary", key=f"ped_enviar_{id_pedido}", width="stretch"):
             try:
                 db.marcar_pedido_enviado(id_pedido, _data_iso(previsao))
             except ValueError as erro:
@@ -344,7 +344,7 @@ def _receber(pedido, itens):
         "Custo unit.": [float(custo_planilha.get(str(c).upper(), cu)) for c, cu in zip(pendentes["Codigo"], pendentes["Custo_Unitario"])],
     })
     editado = st.data_editor(
-        base, hide_index=True, use_container_width=True, key=f"ped_editor_{id_pedido}_{n}",
+        base, hide_index=True, width="stretch", key=f"ped_editor_{id_pedido}_{n}",
         disabled=["Código", "Peça", "Falta", "Un."],
         column_config={
             "Falta": st.column_config.NumberColumn(format="%g"),
@@ -378,7 +378,7 @@ def _receber(pedido, itens):
         st.info(bloqueio)
     valor = float((chegou["Chegou agora"] * chegou["Custo unit."]).sum()) if not chegou.empty else 0.0
     if st.button(f"✅ Confirmar recebimento · {len(chegou)} item(ns) · {brl(valor)}",
-                 type="primary", use_container_width=True, disabled=bool(bloqueio), key=f"ped_receber_{id_pedido}_{n}"):
+                 type="primary", width="stretch", disabled=bool(bloqueio), key=f"ped_receber_{id_pedido}_{n}"):
         try:
             resultado = db.receber_pedido(
                 id_pedido,
@@ -445,7 +445,7 @@ def _novo_pedido():
         "Preço": [round(float(c) * f, 2) for c, f in zip(sel["Custo_Unitario"], fatores)],
     })
     editado = st.data_editor(
-        base, hide_index=True, use_container_width=True, key=f"ped_novo_editor_{n}_{fornecedor}_{len(escolhidas)}",
+        base, hide_index=True, width="stretch", key=f"ped_novo_editor_{n}_{fornecedor}_{len(escolhidas)}",
         disabled=["Código", "Peça", "Saldo", "Já pedido", "Compra em"],
         column_config={"Quantidade": st.column_config.NumberColumn(min_value=0, format="%g",
                                                                    help="Na unidade de compra (coluna 'Compra em')"),
@@ -458,7 +458,7 @@ def _novo_pedido():
     c1, c2 = st.columns(2)
     obs = c1.text_input("Observação (opcional)", key=f"ped_novo_obs_{n}")
     c2.metric("Total do pedido", brl(total))
-    if st.button("💾 Criar pedido", type="primary", use_container_width=True, key=f"ped_novo_ok_{n}"):
+    if st.button("💾 Criar pedido", type="primary", width="stretch", key=f"ped_novo_ok_{n}"):
         try:
             novo = db.criar_pedido(fornecedor, [
                 {"codigo": l["Código"], "quantidade": numero_qtd(float(l["Quantidade"] or 0) * f),
@@ -489,7 +489,7 @@ def _desempenho():
         st.dataframe(
             desempenho.rename(columns={"Prazo_Medio_Dias": "Prazo real (dias)", "No_Prazo_Percentual": "Entregas no prazo",
                                        "Valor_Comprado": "Valor comprado"}),
-            hide_index=True, use_container_width=True,
+            hide_index=True, width="stretch",
             column_config={"Entregas no prazo": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d%%"),
                            "Valor comprado": st.column_config.NumberColumn(format="R$ %.2f")},
         )
@@ -517,11 +517,11 @@ def mostrar_historico_precos(codigo):
     for fornecedor, parte in hist.assign(Fornecedor=hist["Fornecedor"].replace("", "Sem fornecedor")).groupby("Fornecedor"):
         fig.add_trace(go.Scatter(x=parte["Data_Hora_dt"], y=parte["Custo_Unitario"], mode="lines+markers", name=fornecedor))
     fig.update_layout(height=280, margin=dict(l=10, r=10, t=30, b=10), yaxis_title="R$ por unidade", legend=dict(orientation="h"))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.dataframe(
         pd.DataFrame({"Data": [formatar_data(d) for d in hist["Data_Hora"]], "Fornecedor": hist["Fornecedor"],
                       "Preço unit.": hist["Custo_Unitario"], "Qtd": hist["Quantidade"], "Documento": hist["Documento"]}
                      ).iloc[::-1],
-        hide_index=True, use_container_width=True,
+        hide_index=True, width="stretch",
         column_config={"Preço unit.": st.column_config.NumberColumn(format="R$ %.2f")},
     )

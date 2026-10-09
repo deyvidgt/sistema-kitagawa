@@ -62,7 +62,7 @@ def _painel_cid_analise() -> None:
 
         with col_btn:
             st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-            analisar = st.button("🔍 Analisar", key="cid_analisar_btn", use_container_width=True)
+            analisar = st.button("🔍 Analisar", key="cid_analisar_btn", width="stretch")
 
         meses_map = {"Últimos 3 meses": 3, "Últimos 6 meses": 6, "Últimos 12 meses": 12}
         meses = meses_map[periodo_sel]
@@ -101,7 +101,7 @@ def _painel_cid_analise() -> None:
                 df_cid_exib.columns = [
                     "CID", "Descrição", "Ocorrências", "Dias totais", "% do total"
                 ]
-                st.dataframe(df_cid_exib, use_container_width=True, hide_index=True)
+                st.dataframe(df_cid_exib, width="stretch", hide_index=True)
 
                 # Barra horizontal simples via markdown
                 st.caption("Distribuição relativa:")
@@ -129,7 +129,7 @@ def _painel_cid_analise() -> None:
                     "func_afetados": "Func. afetados",
                     "media_dias": "Média dias/atestado",
                 })
-                st.dataframe(df_eq_exib, use_container_width=True, hide_index=True)
+                st.dataframe(df_eq_exib, width="stretch", hide_index=True)
             else:
                 st.info("Sem dados de equipe para o período.")
 
@@ -162,19 +162,19 @@ def _painel_cid_analise() -> None:
                         legend=dict(orientation="h", y=1.02),
                         barmode="overlay",
                     )
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width="stretch")
                 except ImportError:
                     df_mes_exib = df_mes.rename(columns={
                         "mes": "Mês", "atestados": "Atestados", "dias": "Dias"
                     })
-                    st.dataframe(df_mes_exib, use_container_width=True, hide_index=True)
+                    st.dataframe(df_mes_exib, width="stretch", hide_index=True)
             else:
                 st.info("Sem dados de tendência para o período.")
 
         # Botão de inserir contexto no chat
         if st.button(
             "💬 Perguntar ao assistente sobre esses dados",
-            key="cid_para_chat", use_container_width=True,
+            key="cid_para_chat", width="stretch",
         ):
             cid_top_nome = dados["top_cids"][0]["cid"] if dados["top_cids"] else "CID"
             pergunta_auto = (
@@ -369,7 +369,7 @@ def aba_chatbot_rh() -> None:
         ]
         sugestoes = sugestoes_base + (sugestoes_gestor if nivel in ("gestor", "admin") else [])
         for s in sugestoes:
-            if st.button(s, key=f"sug_{s[:20]}", use_container_width=True):
+            if st.button(s, key=f"sug_{s[:20]}", width="stretch"):
                 st.session_state.chatbot_msgs.append({"role": "user", "content": s})
                 intencao = _detectar_intencao(s)
                 resp = _resposta_regra(intencao, nome_func, nivel)

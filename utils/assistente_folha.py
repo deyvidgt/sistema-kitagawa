@@ -237,7 +237,7 @@ def aba_assistente_folha() -> None:
         with c3:
             st.markdown("<br>", unsafe_allow_html=True)
             apurar = st.form_submit_button(
-                "📊 Apurar Ponto", type="primary", use_container_width=True
+                "📊 Apurar Ponto", type="primary", width="stretch"
             )
 
     if apurar or "af_df_ponto" in st.session_state:
@@ -277,7 +277,7 @@ def aba_assistente_folha() -> None:
                         "faltas": "Faltas",
                     }
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -357,7 +357,7 @@ def aba_assistente_folha() -> None:
             df_exibir[col] = df_exibir[col].apply(formatar_moeda)
         df_exibir.rename(columns=col_labels, inplace=True)
 
-        st.dataframe(df_exibir, use_container_width=True, hide_index=True)
+        st.dataframe(df_exibir, width="stretch", hide_index=True)
 
         # Totais
         total_liq = df_previa["liquido"].sum()
@@ -382,7 +382,7 @@ def aba_assistente_folha() -> None:
             type="primary",
             disabled=not confirmar,
             key="af_lancar",
-            use_container_width=False,
+            width="content",
         ):
             try:
                 usuario = st.session_state.get("usuario_logado", "")

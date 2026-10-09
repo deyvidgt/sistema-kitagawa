@@ -144,7 +144,7 @@ def _secao_reset_emergencia() -> None:
                 )
             with col_btn:
                 if st.button("🔑 Redefinir", key="btn_reset_senha",
-                             use_container_width=True, type="primary"):
+                             width="stretch", type="primary"):
                     if not nova_senha:
                         st.warning("⚠️ Digite a nova senha.")
                     else:
@@ -186,7 +186,7 @@ def _secao_reset_emergencia() -> None:
                 novo_pass = st.text_input("Senha", type="password", placeholder="Mínimo 6 caracteres", key="emerg_novo_pass")
             with col_n:
                 novo_nivel = st.selectbox("Nível", ["gestor", "operador"], key="emerg_novo_nivel")
-            if st.button("➕ Criar Usuário", key="btn_emerg_criar", use_container_width=True):
+            if st.button("➕ Criar Usuário", key="btn_emerg_criar", width="stretch"):
                 if not novo_user or not novo_pass:
                     st.warning("⚠️ Preencha usuário e senha.")
                 else:
@@ -236,7 +236,7 @@ def _secao_sessao_ttl() -> None:
         )
     with col_b:
         st.write("")
-        if st.button("💾 Salvar", key="btn_salvar_ttl", use_container_width=True):
+        if st.button("💾 Salvar", key="btn_salvar_ttl", width="stretch"):
             if set_configuracao("session_ttl_horas", int(novo)):
                 st.success(f"✅ Sessão: {novo} h — reinicie para aplicar.")
             else:

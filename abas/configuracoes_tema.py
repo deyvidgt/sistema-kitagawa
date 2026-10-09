@@ -551,7 +551,7 @@ def _secao_aparencia() -> None:
                         </div>
                     </div>
                     """, unsafe_allow_html=True)
-                    if st.button("Selecionar", key=f"btn_tema_{_idx}", use_container_width=True):
+                    if st.button("Selecionar", key=f"btn_tema_{_idx}", width="stretch"):
                         st.session_state["_tema_kitagawa"] = tema
                         st.session_state["_tema_auto"] = False
                         st.rerun()
@@ -576,7 +576,7 @@ def _secao_aparencia() -> None:
                    "Para tornar permanente, salve no arquivo de configuração.")
         col_save, col_info = st.columns([1, 2])
         with col_save:
-            if st.button("💾 Salvar tema como padrão", use_container_width=True):
+            if st.button("💾 Salvar tema como padrão", width="stretch"):
                 _salvar_tema_em_config(st.session_state.get("_tema_kitagawa", "🌞 Claro"))
         with col_info:
             st.info("Ao salvar, o `.streamlit/config.toml` é atualizado. "
@@ -634,7 +634,7 @@ def _secao_resolucao_janela() -> None:
             largura_sel, altura_sel = dims_sel
             st.info(f"📐 **{largura_sel} × {altura_sel} px**", icon=None)
 
-        if st.button("💾 Salvar e aplicar agora", use_container_width=True,
+        if st.button("💾 Salvar e aplicar agora", width="stretch",
                      key="btn_salvar_resolucao", type="primary"):
             ok1 = set_configuracao("janela_largura", str(largura_sel))
             ok2 = set_configuracao("janela_altura",  str(altura_sel))
@@ -653,8 +653,7 @@ def _secao_resolucao_janela() -> None:
                 #   • O iframe do Streamlit está dentro da webview do pywebview,
                 #     então parent == o window do pywebview onde pywebview.api existe
                 # ─────────────────────────────────────────────────────────────
-                import streamlit.components.v1 as _stc
-                _stc.html(
+                st.iframe(
                     f"""
                     <script>
                     (function() {{
@@ -674,7 +673,7 @@ def _secao_resolucao_janela() -> None:
                     }})();
                     </script>
                     """,
-                    height=0,
+                    height=1, alt="kit-script",
                 )
 
                 # Fallback direto: escreve no launcher.cfg via Python
@@ -827,7 +826,7 @@ def _secao_ordem_menu() -> None:
                             st.markdown(_row_html(str(i + 1), nome), unsafe_allow_html=True)
                         with col_up:
                             if st.button("↑", key=f"_menu_up_{nome}", disabled=(i == 0),
-                                         use_container_width=True, help="Mover para cima"):
+                                         width="stretch", help="Mover para cima"):
                                 ia, ib = ordem.index(nome), ordem.index(moveis[i - 1])
                                 ordem[ia], ordem[ib] = ordem[ib], ordem[ia]
                                 st.session_state.menu_ordem_edicao = ordem
@@ -835,7 +834,7 @@ def _secao_ordem_menu() -> None:
                         with col_dn:
                             if st.button("↓", key=f"_menu_dn_{nome}",
                                          disabled=(i == len(moveis) - 1),
-                                         use_container_width=True, help="Mover para baixo"):
+                                         width="stretch", help="Mover para baixo"):
                                 ia, ib = ordem.index(nome), ordem.index(moveis[i + 1])
                                 ordem[ia], ordem[ib] = ordem[ib], ordem[ia]
                                 st.session_state.menu_ordem_edicao = ordem
@@ -848,10 +847,10 @@ def _secao_ordem_menu() -> None:
                         st.markdown(_row_html(btn_label, nome, fixo=True), unsafe_allow_html=True)
                     with col_up:
                         st.button("↑", key=f"_menu_up_{nome}", disabled=True,
-                                  use_container_width=True, help="Posição fixa")
+                                  width="stretch", help="Posição fixa")
                     with col_dn:
                         st.button("↓", key=f"_menu_dn_{nome}", disabled=True,
-                                  use_container_width=True, help="Posição fixa")
+                                  width="stretch", help="Posição fixa")
 
         st.markdown("<div class='mord-action-bar'>💡 Use ↑ ↓ para reordenar. "
                     "Alterações entram em vigor na próxima recarga.</div>",
@@ -860,14 +859,14 @@ def _secao_ordem_menu() -> None:
 
         col_salvar, col_reset = st.columns([3, 1])
         with col_salvar:
-            if st.button("💾 Salvar Ordem", type="primary", use_container_width=True,
+            if st.button("💾 Salvar Ordem", type="primary", width="stretch",
                          key="btn_menu_salvar"):
                 if salvar_ordem_menu(st.session_state.menu_ordem_edicao):
                     st.success("✅ Ordem salva! Recarregue o app para ver no menu lateral.")
                 else:
                     st.error("❌ Não foi possível salvar. Verifique permissões da pasta config/.")
         with col_reset:
-            if st.button("↩️ Padrão", use_container_width=True, key="btn_menu_reset",
+            if st.button("↩️ Padrão", width="stretch", key="btn_menu_reset",
                          help="Restaurar ordem original"):
                 resetar_ordem_menu()
                 st.session_state.pop("menu_ordem_edicao", None)

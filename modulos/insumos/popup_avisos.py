@@ -79,9 +79,9 @@ def mostrar(dados: dict[str, pd.DataFrame]):
 
     st.divider()
     c1, c2 = st.columns(2)
-    if c1.button("Ver todos os avisos", type="primary", use_container_width=True, key="popup_ver"):
+    if c1.button("Ver todos os avisos", type="primary", width="stretch", key="popup_ver"):
         st.session_state["_ir_para_avisos"] = True
         st.rerun()
-    if c2.button("Fechar", use_container_width=True, key="popup_fechar"):
+    if c2.button("Fechar", width="stretch", key="popup_fechar"):
         st.rerun()
     st.caption("Esta janela aparece ao entrar no sistema (uma vez por dia). Para abrir de novo, use 🔔 no menu.")

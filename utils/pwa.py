@@ -51,14 +51,14 @@ def _injetar_manifest_web() -> None:
     try:
         import base64
         import json
-        import streamlit.components.v1 as _stc
+        import streamlit as st
 
         manifest_path = _app_root() / "pwa" / "manifest.json"
         if not manifest_path.exists():
             return
 
         manifest_b64 = base64.b64encode(manifest_path.read_bytes()).decode()
-        _stc.html(
+        st.iframe(
             f"""<script>
 (function(){{
   try {{
@@ -84,7 +84,7 @@ def _injetar_manifest_web() -> None:
   }} catch(e) {{ /* cross-origin ou sem contexto — ignorado */ }}
 }})();
 </script>""",
-            height=0,
+            height=1, alt="kit-script",
         )
     except Exception:
         pass

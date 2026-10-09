@@ -486,7 +486,7 @@ def _painel_periodo() -> None:
         with c3:
             st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
             gerar = st.button(
-                "🔍 Gerar Relatório", type="primary", use_container_width=True, key="abs_gerar",
+                "🔍 Gerar Relatório", type="primary", width="stretch", key="abs_gerar",
             )
 
     if not gerar and "abs_df" not in st.session_state:
@@ -548,7 +548,7 @@ def _painel_periodo() -> None:
         return [""] * len(row)
 
     st.dataframe(
-        df_view.style.apply(_colorir, axis=1), use_container_width=True, hide_index=True,
+        df_view.style.apply(_colorir, axis=1), width="stretch", hide_index=True,
     )
     st.caption("🔴 ≥15% — urgente  |  🟡 6–14%  |  🟢 ≤5% — dentro do esperado")
 
@@ -561,7 +561,7 @@ def _painel_periodo() -> None:
                 f"_{data_fim.strftime('%Y%m%d')}.xlsx"
             ),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            type="primary", key="abs_dl_periodo", use_container_width=True,
+            type="primary", key="abs_dl_periodo", width="stretch",
         )
     except Exception as e:
         st.warning(f"Exportação Excel indisponível: {e}")
@@ -656,7 +656,7 @@ def _painel_atestados() -> None:
         )
         resumo.columns = ["Tipo","Atestados","Dias de Afastamento"]
 
-    st.dataframe(resumo, use_container_width=True, hide_index=True)
+    st.dataframe(resumo, width="stretch", hide_index=True)
 
     st.info(
         f"📌 **Resumo {ano_abs}:** "
@@ -670,7 +670,7 @@ def _painel_atestados() -> None:
             data=xlsx,
             file_name=f"atestados_{agrupar_por.lower()}_{ano_abs}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key="abs2_dl", use_container_width=True,
+            key="abs2_dl", width="stretch",
         )
     except Exception as e:
         st.warning(f"Exportação indisponível: {e}")
@@ -700,17 +700,17 @@ def aba_absenteismo() -> None:
     with st.container():
         _c1, _c2, _c3 = st.columns(3)
         with _c1:
-            if st.button("📊 Ver KPI no Dashboard →", key="abs_goto_dash", use_container_width=True,
+            if st.button("📊 Ver KPI no Dashboard →", key="abs_goto_dash", width="stretch",
                          help="Volta ao Dashboard — KPI de Absenteísmo (últimos 30 dias)"):
                 st.session_state["_navegar_para_aba"] = "Dashboard"
                 st.rerun()
         with _c2:
-            if st.button("🩺 Ver por Atestados / CID →", key="abs_goto_atest", use_container_width=True,
+            if st.button("🩺 Ver por Atestados / CID →", key="abs_goto_atest", width="stretch",
                          help="Abre Atestados → aba Absenteísmo (por Funcionário/CID/Mês/Tipo)"):
                 st.session_state["_navegar_para_aba"] = "Atestados"
                 st.rerun()
         with _c3:
-            if st.button("🤖 Análise preditiva com IA →", key="abs_goto_ia", use_container_width=True,
+            if st.button("🤖 Análise preditiva com IA →", key="abs_goto_ia", width="stretch",
                          help="Abre IA Avançada → Absenteísmo por CID (diagnóstico e prevenção)"):
                 st.session_state["_navegar_para_aba"] = "IA Avançada"
                 st.rerun()

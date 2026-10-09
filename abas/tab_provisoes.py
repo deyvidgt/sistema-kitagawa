@@ -69,7 +69,7 @@ def _graficos_provisoes(resumos: list[dict]) -> None:
             yaxis=dict(tickprefix="R$ ", tickformat=",.0f"),
             plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
         )
-        _plotly_chart(fig, use_container_width=True)
+        _plotly_chart(fig, width="stretch")
 
     with col_donut:
         st.markdown("##### Composição dos encargos")
@@ -92,7 +92,7 @@ def _graficos_provisoes(resumos: list[dict]) -> None:
         fig2.update_layout(height=340, margin=dict(t=10, b=10, l=0, r=0),
                            legend=dict(orientation="v", font=dict(size=11)),
                            plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
-        _plotly_chart(fig2, use_container_width=True)
+        _plotly_chart(fig2, width="stretch")
 
     if "equipe" in df.columns and df["equipe"].nunique() > 1:
         st.markdown("##### Custo total por equipe")
@@ -110,7 +110,7 @@ def _graficos_provisoes(resumos: list[dict]) -> None:
                            xaxis=dict(tickprefix="R$ ", tickformat=",.0f"),
                            legend=dict(orientation="h", yanchor="bottom", y=-0.22, xanchor="center", x=0.5),
                            plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
-        _plotly_chart(fig3, use_container_width=True)
+        _plotly_chart(fig3, width="stretch")
 
     media_pct = df["percentual_encargos"].mean() if not df.empty else 0
     acima = df[df["percentual_encargos"] > media_pct + 10]
@@ -173,7 +173,7 @@ def render(df_func: pd.DataFrame) -> None:
         "Custo Total": formatar_moeda(r["custo_total_mensal"]),
         "% Encargos": f"{r['percentual_encargos']}%",
     } for r in resumos])
-    st.dataframe(df_prov, use_container_width=True, hide_index=True)
+    st.dataframe(df_prov, width="stretch", hide_index=True)
 
     st.divider()
     st.markdown("#### 📥 Exportação Contábil")
@@ -189,7 +189,7 @@ def render(df_func: pd.DataFrame) -> None:
         empresa_exp = st.text_input("Nome da empresa", value="KITAGAWA", key="prov_exp_empresa")
 
     if st.button("📊 Gerar Excel Contábil (DRE)", type="primary",
-                 use_container_width=True, key="btn_exp_prov_dre"):
+                 width="stretch", key="btn_exp_prov_dre"):
         with st.spinner("Gerando planilha contábil..."):
             try:
                 xlsx = gerar_excel_dre_provisoes(
@@ -210,7 +210,7 @@ def render(df_func: pd.DataFrame) -> None:
             data=st.session_state["_dre_xlsx"],
             file_name=st.session_state.get("_dre_nome", "provisoes_dre.xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key="dl_prov_dre", use_container_width=True,
+            key="dl_prov_dre", width="stretch",
         )
 
     with st.expander("📋 Exportação simplificada (CSV/Excel básico)"):

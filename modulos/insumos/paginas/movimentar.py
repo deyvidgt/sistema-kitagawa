@@ -68,7 +68,7 @@ def saida():
     minimos = db.saldo_total_por_produto().set_index("produto_id")["estoque_minimo"].to_dict()
     itens = st.data_editor(
         pd.DataFrame({"Produto": pd.Series([None] * 3, dtype="object"), "Quantidade": pd.Series([None] * 3, dtype="float")}),
-        num_rows="dynamic", use_container_width=True, key=f"s_itens{v}",
+        num_rows="dynamic", width="stretch", key=f"s_itens{v}",
         column_config={
             "Produto": st.column_config.SelectboxColumn("Produto", options=list(mapa.values()), width="large"),
             "Quantidade": st.column_config.NumberColumn("Quantidade (na unidade do produto)", min_value=0.0,
@@ -113,7 +113,7 @@ def saida():
             prev.append({"Produto": r["Produto"], "Saldo atual": fmt_qtd(atual, un),
                          "Sai": fmt_qtd(r["Quantidade"], un), "Fica": fmt_qtd(depois, un),
                          "Alertas": " · ".join(alertas)})
-        st.dataframe(pd.DataFrame(prev), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(prev), hide_index=True, width="stretch")
     permitir = False
     if falta:
         permitir = st.checkbox("Registrar mesmo assim (o saldo ficará negativo)", key=f"s_neg{v}")
@@ -330,7 +330,7 @@ def ajuste():
     st.caption("Digite a quantidade contada de cada produto. Para incluir um produto que não aparece aqui, "
                "use o modo **Um produto**.")
     editado = st.data_editor(
-        s, hide_index=True, use_container_width=True, height=450, key=f"a_tab{v}_{local}",
+        s, hide_index=True, width="stretch", height=450, key=f"a_tab{v}_{local}",
         disabled=["produto", "unidade", "saldo"], column_order=["produto", "unidade", "saldo", "contado"],
         column_config={"produto": "Produto", "unidade": "Un.",
                        "saldo": st.column_config.NumberColumn("No sistema"),
@@ -341,7 +341,7 @@ def ajuste():
     mudou = editado[editado["contado"].notna() & (editado["dif"] != 0)]
     st.markdown(f"**{len(mudou)}** produto(s) com diferença.")
     if len(mudou):
-        st.dataframe(mudou[["produto", "saldo", "contado", "dif"]], hide_index=True, use_container_width=True)
+        st.dataframe(mudou[["produto", "saldo", "contado", "dif"]], hide_index=True, width="stretch")
     if st.button("Registrar contagem", type="primary", key=f"a_btn_lote{v}", disabled=mudou.empty):
         with db.transacao() as con:
             for _, r in mudou.iterrows():

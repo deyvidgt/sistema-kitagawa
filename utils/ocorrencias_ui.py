@@ -144,7 +144,7 @@ def _secao_boletinho() -> None:
 
         sub = st.form_submit_button(
             "💾 Salvar e Gerar PDF do Boletinho",
-            type="primary", use_container_width=True,
+            type="primary", width="stretch",
         )
 
     # ── Processamento fora do form ─────────────────────────────────────────────
@@ -207,7 +207,7 @@ def _secao_boletinho() -> None:
                     data=pdf_bytes,
                     file_name=fname,
                     mime="application/pdf",
-                    type="primary", use_container_width=True,
+                    type="primary", width="stretch",
                 )
                 st.info("💡 O PDF já está disponível acima. Após o download, o formulário pode ser limpo.")
 
@@ -245,7 +245,7 @@ def _secao_boletinho() -> None:
                     "equipamento": "Equipamento", "frota": "Frota",
                     "chefia": "Chefia",
                 }
-            ), use_container_width=True, hide_index=True,
+            ), width="stretch", hide_index=True,
         )
 
         # Re-gerar PDF de boletinho já salvo
@@ -320,7 +320,7 @@ def _secao_nova_ocorrencia() -> None:
         _col_ficha, _ = st.columns([1, 4])
         with _col_ficha:
             if st.button(f"📁 Ver ficha de {_kfa_btn}", key="ficha_btn_oc",
-                         type="secondary", use_container_width=True):
+                         type="secondary", width="stretch"):
                 st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
                 st.rerun()
 
@@ -397,7 +397,7 @@ def _secao_nova_ocorrencia() -> None:
         )
 
         submitted = st.form_submit_button(
-            "💾 Salvar Ocorrência", type="primary", use_container_width=True
+            "💾 Salvar Ocorrência", type="primary", width="stretch"
         )
 
     if submitted:
@@ -656,7 +656,7 @@ def _secao_consultar() -> None:
         "arquivo_nome":     "Documento",
     }
     st.dataframe(
-        df_exib[[c for c in colunas_tabela if c in df_exib.columns]].rename(columns=colunas_tabela), use_container_width=True,
+        df_exib[[c for c in colunas_tabela if c in df_exib.columns]].rename(columns=colunas_tabela), width="stretch",
         hide_index=True,
     )
 
@@ -845,7 +845,7 @@ def _secao_consultar() -> None:
             "📊 Exportar Excel",
             data=_df_to_excel(df_exp),
             file_name=f"ocorrencias_{filtro_ano}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
         )
     with col_exp2:
         csv = df_exp.to_csv(index=False).encode("utf-8")
@@ -853,7 +853,7 @@ def _secao_consultar() -> None:
             "📄 Exportar CSV",
             data=csv,
             file_name=f"ocorrencias_{filtro_ano}.csv",
-            mime="text/csv", use_container_width=True,
+            mime="text/csv", width="stretch",
         )
 
 
@@ -1044,7 +1044,7 @@ def _secao_relatorio() -> None:
         )
         resumo.columns = ["Equipe", "Total Ocorrências", "Dias Suspenso"]
 
-    st.dataframe(resumo, use_container_width=True, hide_index=True)
+    st.dataframe(resumo, width="stretch", hide_index=True)
 
     # Métricas gerais do ano
     st.info(
@@ -1076,7 +1076,7 @@ def _secao_relatorio() -> None:
             "📊 Exportar Relatório Excel",
             data=_df_to_excel(resumo, sheet="Relatório"),
             file_name=f"relatorio_ocorrencias_{ano_rel}_{agrupar.lower()}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True,
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
         )
     with col_rel2:
         csv_rel = resumo.to_csv(index=False).encode("utf-8")
@@ -1084,7 +1084,7 @@ def _secao_relatorio() -> None:
             "📄 Exportar Relatório CSV",
             data=csv_rel,
             file_name=f"relatorio_ocorrencias_{ano_rel}_{agrupar.lower()}.csv",
-            mime="text/csv", use_container_width=True,
+            mime="text/csv", width="stretch",
         )
 
 

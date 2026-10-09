@@ -20,7 +20,7 @@ def pagina():
 
     c1, c2 = st.columns([3, 1])
     with c2:
-        if st.button("🔍 Verificar integridade", use_container_width=True):
+        if st.button("🔍 Verificar integridade", width="stretch"):
             ok, linha = db.verificar_auditoria()
             if ok:
                 st.success("Íntegra: nenhuma linha foi alterada.")
@@ -64,7 +64,7 @@ def pagina():
         if campos:
             st.dataframe(pd.DataFrame({"Campo": campos, "Antes": [_fmt(antes.get(c)) for c in campos],
                                        "Depois": [_fmt(depois.get(c)) for c in campos]}),
-                         hide_index=True, use_container_width=True)
+                         hide_index=True, width="stretch")
         else:
             st.caption("Evento sem dados alterados.")
         st.caption(f"Assinatura: `{sel['hash'][:24]}…`")

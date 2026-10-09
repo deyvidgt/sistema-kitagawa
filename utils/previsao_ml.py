@@ -448,7 +448,7 @@ def aba_previsao_ml() -> None:
                 {"Feature": _labels_pt.get(k, k), "Importância": round(v * 100, 1)}
                 for k, v in sorted(importancias.items(), key=lambda x: -x[1])
             ])
-            st.dataframe(df_imp, use_container_width=True, hide_index=True)
+            st.dataframe(df_imp, width="stretch", hide_index=True)
 
         if not resultado:
             st.info("Sem previsões disponíveis.")
@@ -475,7 +475,7 @@ def aba_previsao_ml() -> None:
             .sort_values("_prob", ascending=False)
             .drop(columns=["_prob"])
         )
-        st.dataframe(df_tab, use_container_width=True, hide_index=True)
+        st.dataframe(df_tab, width="stretch", hide_index=True)
 
         # Detalhe por funcionário (expander)
         st.markdown("### 🔎 Detalhamento por funcionário")
@@ -498,6 +498,6 @@ def aba_previsao_ml() -> None:
                 df_p = df_p.rename(columns={"data": "Data", "risco_emoji": "Nível"})
                 st.dataframe(
                     df_p[["Data", "Probabilidade", "Nível"]],
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                 )

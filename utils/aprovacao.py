@@ -233,7 +233,7 @@ def _secao_nova_solicitacao(usuario: str) -> None:
         if observacao:
             dados["observacao_solicitante"] = observacao
 
-        if st.button("📤 Enviar Solicitação", type="primary", use_container_width=True,
+        if st.button("📤 Enviar Solicitação", type="primary", width="stretch",
                      key="aprov_btn_enviar"):
             try:
                 novo_id = criar_solicitacao(tipo_key, func, dados)
@@ -287,13 +287,13 @@ def _secao_pendentes(is_gestor: bool) -> None:
                     c_ap, c_rej = st.columns(2)
                     with c_ap:
                         if st.button("✅ Aprovar", key=f"aprov_ok_{row['id']}",
-                                     type="primary", use_container_width=True):
+                                     type="primary", width="stretch"):
                             if resolver_solicitacao(int(row["id"]), "aprovado", obs):
                                 st.success("Aprovado.")
                                 st.rerun()
                     with c_rej:
                         if st.button("❌ Rejeitar", key=f"aprov_rej_{row['id']}",
-                                     use_container_width=True):
+                                     width="stretch"):
                             if resolver_solicitacao(int(row["id"]), "rejeitado", obs):
                                 st.warning("Rejeitado.")
                                 st.rerun()
@@ -344,7 +344,7 @@ def _secao_historico(usuario: str, is_gestor: bool) -> None:
         df_exib = df[[c for c in colunas if c in df.columns]].rename(columns=colunas)
         df_exib["Tipo"] = df_exib["Tipo"].map(lambda k: _TIPOS.get(k, k))
         df_exib["Status"] = df_exib["Status"].map(lambda s: _STATUS_LABEL.get(s, s))
-        st.dataframe(df_exib, use_container_width=True, hide_index=True)
+        st.dataframe(df_exib, width="stretch", hide_index=True)
 
         # Exportar
         try:
