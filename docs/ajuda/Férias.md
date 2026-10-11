@@ -1,66 +1,70 @@
-## Controle de Férias
+# 🏖️ Férias
 
-Agendamento, visualização e controle do período aquisitivo e de gozo de férias.
+> **📌 Em resumo:** agenda as férias de cada funcionário — **integrais** (30 dias) ou **fracionadas** em até 3 períodos, conforme a CLT — e mostra quem está **sem férias marcadas no período aquisitivo atual**, separando 🟡 *a vencer* de 🔴 *vencida (risco de pagar em dobro)*. Também manda o resumo dos alertas para o gestor pelo **WhatsApp**.
+>
+> **Quem usa:** RH. **Onde fica:** menu **🏖️ Férias**.
 
----
-
-### Conceitos Importantes
-
-| Conceito | Definição |
-|----------|-----------|
-| **Período Aquisitivo** | 12 meses trabalhados que geram direito a férias |
-| **Período de Gozo** | Até 12 meses após o aquisitivo para tirar as férias |
-| **Vencimento** | Após o gozo, férias "vencem" — risco de pagamento em dobro |
-
-> ⚠️ O sistema alerta automaticamente quando um colaborador está há 11+ meses sem férias.
+<!-- print -->
 
 ---
 
-### Agendar Férias
+## Conceitos rápidos
 
-```
-🏖️ Férias → "➕ Agendar Férias"
-  1. Selecione o colaborador
-  2. Informe a data de início e data de fim
-  3. Confirme as datas → "💾 Salvar"
-```
-
-Ao salvar:
-- Os dias ficam marcados como "Férias" na **📋 Escala**
-- O período aparece nos **📄 Relatórios de Ponto**
-- O 1/3 constitucional é calculado automaticamente
+| Termo | O que é |
+|---|---|
+| **Período aquisitivo** | Cada 12 meses de trabalho, contados da admissão, dão direito a 30 dias de férias |
+| **Período concessivo** | Os 12 meses seguintes, em que a empresa precisa dar essas férias |
+| **Férias vencidas** | Não concedidas no prazo — a CLT (art. 137) manda pagar **em dobro** |
 
 ---
 
-### Visualizar Férias Agendadas
+## ⚠️ Alertas de Período Aquisitivo
 
-```
-🏖️ Férias
-  → Lista de todos os períodos agendados por colaborador
-  → Filtros por nome, mês e status
-  → Alertas de vencimento destacados em vermelho
-```
+No topo, a tabela lista quem **ainda não tem férias marcadas a partir do início do período aquisitivo atual**: admissão, meses de casa, início do período e status:
 
----
+- 🟡 **A VENCER** — ainda dentro do prazo, mas sem férias marcadas;
+- 🔴 **VENCIDA (Risco de Dobra)** — já tem **10 meses ou mais** no período sem férias marcadas (limite configurável).
 
-### Cancelar ou Alterar Férias
+Se todos já têm férias marcadas, aparece *"✅ Todos os funcionários com direito a férias já possuem agendamentos"*.
 
-```
-🏖️ Férias → localize o período → "✏️ Editar" ou "🗑️ Cancelar"
-```
-
-> Ao cancelar, os dias voltam ao status original na escala.
+**📲 Notificar Gestor via WhatsApp**: informe o telefone do gestor e clique em **📤 Enviar** — abre o WhatsApp com a lista de vencidas e a vencer já escrita.
 
 ---
 
-### Férias Proporcionais na Rescisão
+## Agendar férias (passo a passo)
 
-O cálculo de férias proporcionais é feito automaticamente ao processar a rescisão em **💰 Pagamentos e Trabalhistas**. O valor inclui o 1/3 constitucional.
+1. Abra **➕ Agendar Novas Férias**.
+2. Escolha o **Funcionário** e o **Tipo de férias**: *Integrais (padrão)* ou *Fracionadas — 1º, 2º ou 3º período*.
+3. Confira o **Início do ciclo aquisitivo** (já vem calculado pela admissão).
+4. Informe **Início das férias** e **Fim das férias** e, se quiser, uma observação.
+5. Clique em **Gravar Férias**.
+
+### Regras que o sistema confere (CLT art. 134 §1º)
+- Início não pode ser depois do fim.
+- Cada período fracionado precisa ter **pelo menos 5 dias corridos**.
+- No máximo **3 períodos** por ciclo.
+- Um dos períodos precisa ter **14 dias ou mais** — se nenhum vai chegar a isso, aparece um aviso.
+- Não deixa gravar férias que **se sobrepõem** a outras já registradas.
 
 ---
 
-### Exportar Relatório de Férias
+## 📅 Férias Registradas
 
-```
-🏖️ Férias → "📊 Exportar Excel" — lista completa por colaborador
-```
+Filtre por **👤 Funcionário** e por **Período**: *Todos, Futuras, Em andamento* ou *Passadas*. Cada linha tem **🗑️ Excluir** para remover um agendamento errado.
+
+---
+
+## O que o sistema faz sozinho
+
+- 🚫 **Bloqueia batida de ponto** em dia de férias (manual, QR e gerador do mês).
+- 📋 Marca os dias de férias na **Escala** e nos **Relatórios de Ponto**.
+- 🔔 Alimenta os alertas do Início e o Portal do Colaborador (saldos).
+- O cálculo do valor (com 1/3) está em *💰 Pagamentos e Trabalhistas*; férias proporcionais na rescisão, em *📋 Calculadora de Rescisão*.
+
+---
+
+## Perguntas comuns
+
+**O funcionário aparece como vencido, mas já tirou férias.** O alerta olha só férias **lançadas no sistema** dentro do período aquisitivo atual. Registre as férias que ele tirou.
+
+**Errei as datas.** Exclua em *📅 Férias Registradas* e grave de novo.

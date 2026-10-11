@@ -1,6 +1,10 @@
 # 🔥 Alerta de Risco de Burnout
 
-Detecta sinais objetivos de sobrecarga e esgotamento nos colaboradores — baseado 100% nos dados do próprio sistema.
+> **📌 Em resumo:** dá a cada funcionário uma **nota de risco de esgotamento de 0 a 100**, calculada só com dados do próprio sistema — horas extras, dias seguidos sem folga, atestados, ocorrências, faltas, banco de horas e queda de produtividade — e diz o que fazer em cada nível (🟢 normal, 🟡 atenção, 🟠 risco, 🔴 crítico). É um **alerta para conversar** com a pessoa, não um diagnóstico.
+>
+> **Quem usa:** RH e gestores. **Onde fica:** menu **🔥 Burnout**.
+
+<!-- print -->
 
 ## Como Funciona
 

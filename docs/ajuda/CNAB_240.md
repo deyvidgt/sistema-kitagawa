@@ -1,31 +1,32 @@
-# 💳 CNAB 240 — Arquivo Bancário de Pagamento
+# 💳 CNAB 240 — Remessa de Pagamento de Salários
 
-## O que é
-Geração do arquivo CNAB 240 para pagamento de salários via débito em conta, compatível com os 4 principais bancos.
+> **📌 Em resumo:** gera o **arquivo de remessa bancária CNAB 240** (padrão FEBRABAN) para pagar os salários de todos os funcionários ativos de uma vez, por crédito em conta, no **Banco do Brasil, Caixa, Bradesco ou Itaú**. Você envia o arquivo pelo internet banking da empresa; depois, confere o resultado no *🔁 CNAB Retorno*.
+>
+> **Quem usa:** financeiro / RH. **Onde fica:** menu **💳 CNAB 240** (também em *📅 Fechamento de Mês › 🏦 CNAB 240*).
 
-## Bancos suportados
-| Banco | Código FEBRABAN |
-|-------|----------------|
-| Banco do Brasil | 001 |
-| Caixa Econômica Federal | 104 |
-| Bradesco | 237 |
-| Itaú | 341 |
+<!-- print -->
 
-## Como gerar
-1. Acesse **CNAB 240**
-2. Selecione a **competência** (mês/ano)
-3. Escolha o **banco** da empresa
-4. Revise a lista de funcionários (apenas os com agência/conta preenchidos)
-5. Clique em **Gerar CNAB**
-6. Baixe o arquivo `.txt` e envie ao banco via internet banking ou DDA
+---
 
-## Pré-requisito
-Preencha **agência**, **conta** e **código do banco** no cadastro de cada funcionário (**Funcionários → Editar → Dados Bancários**).
+## Passo a passo
 
-## Formato técnico
-- 240 caracteres por linha (exato)
-- Estrutura: Header banco → Header lote → Segmentos A+B → Trailer lote → Trailer banco
-- Codificação: EBCDIC / ASCII conforme banco
+1. Escolha o **Banco da empresa**: 001 Banco do Brasil · 104 Caixa · 237 Bradesco · 341 Itaú.
+2. **Competência — Mês** e **Ano**.
+3. Dados da conta **da empresa**: **Agência**, **Conta corrente**, **CNPJ** e **Nome**.
+4. Confira a lista de funcionários e valores.
+5. **⚙️ Gerar Arquivo CNAB 240** → baixe o arquivo.
+6. No internet banking empresarial, use a opção de **pagamento de salários por arquivo / remessa CNAB** e envie.
 
-## Atenção
-Sempre valide o arquivo no sistema do banco antes de autorizar o pagamento.
+---
+
+## Pré-requisito: conta bancária de cada funcionário
+
+O arquivo usa **banco, agência e conta** de cada funcionário.
+
+> ⚠️ Hoje **não há campo na tela de cadastro** para esses dados bancários (eles existem no banco de dados, mas nenhuma tela os preenche). Sem eles, a remessa sai **sem a conta dos funcionários** e o banco rejeita. Até essa tela existir, peça ao suporte para carregar as contas, ou use outra forma de pagamento.
+
+---
+
+## Depois de enviar
+
+O banco devolve um **arquivo de retorno** (.ret/.txt) com o resultado de cada crédito — confira em **🔁 CNAB Retorno**.

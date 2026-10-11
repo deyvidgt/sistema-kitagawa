@@ -1,8 +1,14 @@
 # 📋 Ordem de Serviço — Segurança e Medicina do Trabalho
 
+> **📌 Em resumo:** controla a **Ordem de Serviço de segurança (OS)** de cada funcionário — o documento obrigatório (NR-01) que informa os riscos da função, os EPIs, as proibições e as punições, e que o funcionário assina. Registra a OS com o PDF assinado, mostra **quem está sem OS** e quais têm **mais de 1 ano** (revisar). A OS do novo funcionário é oferecida já no cadastro.
+>
+> **Quem usa:** técnico de segurança e RH. **Onde fica:** menu **📋 Ordem de Serviço** (ou o botão 📋 no cartão do funcionário).
+
+<!-- print -->
+
 ## O que é
 
-A Ordem de Serviço (OS) de SST é **obrigatória por lei** para todos os funcionários — NR-01, item 1.7, letra "b", Portaria MTE 3.214/78. Deve ser elaborada pelo empregador, assinada pelo funcionário e arquivada.
+A Ordem de Serviço (OS) de SST é **obrigatória** para todos os funcionários — NR-01 (item 1.4.1, alínea "c") e CLT art. 157. Deve ser elaborada pelo empregador, assinada pelo funcionário e arquivada.
 
 > _"Constitui ato faltoso a recusa injustificada do empregado ao cumprimento desta Ordem de Serviço, sujeito a medidas disciplinares."_
 
@@ -30,7 +36,11 @@ A Ordem de Serviço (OS) de SST é **obrigatória por lei** para todos os funcio
 **Cadastro:**
 - Vinculada a funcionário, função e obra/setor
 - Upload do PDF assinado
-- Salvo em `exports/ORDEM DE SERVIÇO/{Nome}/` e `exports/funcionarios/{Nome}/Ordem de Serviço/`
+- O PDF vai para a pasta **Ordem de Serviço** do funcionário e para a pasta global *ORDEM DE SERVIÇO*
+
+**Passo a passo do registro** (aba **➕ Registrar OS**): funcionário → função → obra/setor → nº da OS (opcional) → data de emissão → data de assinatura → marque **✅ Funcionário assinou** → responsável → anexe o **📎 PDF da OS assinada** → **💾 Salvar OS**.
+
+**Gerar a OS para imprimir:** ao cadastrar um funcionário em *👥 Funcionários*, o sistema oferece **📄 Baixar OS para impressão e assinatura** já preenchida.
 
 **Aba Pendentes:**
 - Lista funcionários ativos **sem nenhuma OS registrada** — situação de risco legal
@@ -47,17 +57,8 @@ A Ordem de Serviço (OS) de SST é **obrigatória por lei** para todos os funcio
 
 ---
 
-## Importação em lote
-
-```
-python utils/importar_os_lote.py           # dry-run
-python utils/importar_os_lote.py --commit  # grava
-```
-
----
-
 ## Base legal
 
-- NR-01, item 1.7, letra "b" — Portaria MTE 3.214/1978
+- NR-01 (Disposições Gerais e Gerenciamento de Riscos Ocupacionais), item 1.4.1, alínea "c"
 - CLT, Art. 157 — obrigações do empregador em segurança do trabalho
 - CLT, Art. 462 — descontos por danos causados pelo funcionário

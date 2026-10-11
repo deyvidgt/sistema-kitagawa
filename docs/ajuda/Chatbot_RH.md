@@ -1,32 +1,52 @@
 # 💬 Chatbot RH
 
-## O que é
-Assistente de RH com IA que responde perguntas sobre dados do sistema usando linguagem natural. Suporta até 7 ferramentas de consulta simultâneas.
+> **📌 Em resumo:** um **assistente que responde perguntas em português** sobre os dados do sistema — banco de horas, férias, escala, ponto, holerite, benefícios, vencimentos de CNH/NR/EPI, ocorrências… Escolha de qual funcionário quer falar e pergunte como perguntaria a uma pessoa. Também traz a **análise de atestados por CID** (sem identificar ninguém).
+>
+> **Quem usa:** RH e gestores. **Onde fica:** menu **💬 Chatbot RH**.
 
-## Ferramentas disponíveis
-| Ferramenta | O que consulta |
-|------------|----------------|
-| `query_funcionarios` | Cadastro e salário |
-| `query_ponto` | Registros de ponto por mês |
-| `query_banco_horas` | Saldo de banco de horas |
-| `query_ferias` | Férias agendadas e período aquisitivo |
-| `query_alertas` | CNH/NR/EPI/férias vencidos |
-| `query_holerite` | Folha mensal ou estimativa INSS/IRRF |
-| `query_beneficios` | VT/VA/VR cadastrados |
+<!-- print -->
 
-## Como usar
-1. Acesse **Chatbot RH** no menu
-2. Digite sua pergunta em linguagem natural
-3. O sistema consulta os dados e responde
+---
 
-## Exemplos de perguntas
-- "Quem tem CNH vencendo nos próximos 30 dias?"
-- "Qual o saldo de banco de horas do João?"
-- "Mostre os funcionários com férias atrasadas"
-- "Qual a folha estimada deste mês?"
+## Passo a passo
 
-## Tiers de IA
-O chatbot tenta na ordem: **Claude API** → **Groq** → **resposta simples offline**. Configure `ANTHROPIC_API_KEY` em `.streamlit/secrets.toml` para respostas mais precisas.
+1. Em **Consultar funcionário**, escolha a pessoa (aparece *"Consultando dados de: …"*).
+2. Digite a pergunta na caixa de conversa (ex.: *"Qual o saldo de banco de horas?"*) e tecle Enter.
+3. Continue a conversa — o assistente lembra das perguntas anteriores.
+4. **🗑️ Limpar conversa** começa do zero.
 
-## Acesso por perfil
-`query_funcionarios` com salário requer nível de acesso **Administrador** ou **RH**.
+Veja ideias em **💡 Exemplos de perguntas**:
+- "Qual meu saldo de banco de horas?" · "Tenho férias agendadas?"
+- "Como está minha escala esta semana?" · "Quantas horas registrei esse mês?"
+- "Quais CIDs são mais frequentes nos atestados?" · "Qual equipe tem mais dias de afastamento?"
+
+---
+
+## O que ele consegue consultar
+
+| Assunto | Exemplos |
+|---|---|
+| Cadastro | função, admissão, salário (só para gestor) |
+| Ponto | horas do mês, extras |
+| Banco de horas | saldo e lançamentos |
+| Férias | agendadas e período aquisitivo |
+| Holerite | folha do mês ou estimativa de INSS/IRRF |
+| Benefícios | VT, VA, VR |
+| Alertas | CNH, NR, EPI, férias vencidos |
+| Ocorrências e EPI | registros do funcionário |
+
+## 📊 Análise de CID por setor e período
+
+Abra a caixa, escolha **Equipe** e **Período** e clique em **🔍 Analisar**: abas **🏆 Ranking de CIDs**, **📍 Por equipe** e **📈 Tendência mensal**. Os dados são **agregados**, sem nome de funcionário. **💬 Perguntar ao assistente sobre esses dados** leva a análise para a conversa.
+
+---
+
+## Como ele responde
+
+1. **Groq** (gratuito, rápido) — aparece *"Respondido via Groq"*;
+2. se não houver Groq: **Claude** (Anthropic), com consulta direta às tabelas;
+3. sem nenhuma chave de IA: **respostas por regras**, mais simples.
+
+As chaves (`GROQ_API_KEY` e/ou `ANTHROPIC_API_KEY`) ficam nos *Secrets* do sistema (feito pelo suporte); o status aparece em **⚙️ Configurações › aba 🤖 IA**.
+
+> 🔒 **Salário** só aparece para usuários **gestor/administrador**. As respostas usam apenas os dados deste sistema; confira números importantes na tela de origem antes de decidir.

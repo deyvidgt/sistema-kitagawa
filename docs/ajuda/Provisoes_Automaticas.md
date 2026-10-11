@@ -1,25 +1,35 @@
 # 🛡️ Provisões Automáticas
 
-## O que é
-Cálculo e acompanhamento de provisões trabalhistas mensais: 13º salário, férias proporcionais, FGTS, multa 40% e aviso prévio.
+> **📌 Em resumo:** calcula, para cada funcionário ativo e no total, **quanto a empresa já deve** em 13º proporcional, férias proporcionais (com 1/3), FGTS acumulado, multa de 40% do FGTS e aviso prévio — ou seja, o **"passivo trabalhista" a provisionar** numa data de referência. Filtra por setor e exporta.
+>
+> **Quem usa:** financeiro, contabilidade e direção. **Onde fica:** menu **🛡️ Provisões Automáticas**.
 
-## Verbas provisionadas
-| Verba | Base de cálculo |
-|-------|----------------|
-| 13º proporcional | salário_base × (meses/12) |
-| Férias proporcionais | salário_base × (meses/12) × 1,3333 (+ 1/3) |
-| FGTS | salário_base × 8% × meses_trabalhados |
-| Multa 40% FGTS | FGTS acumulado × 40% |
-| Aviso prévio | salário_base + 3 dias/ano (Lei 12.506/11) |
+<!-- print -->
 
-## Como usar
-1. Acesse **Provisões Automáticas**
-2. Sistema calcula automaticamente para todos os funcionários ativos
-3. Visualize o total provisionado por verba e por funcionário
-4. Exporte para Excel ou PDF
+---
 
-## Periodicidade recomendada
-Verificar mensalmente no fechamento, após o registro de admissões e demissões.
+## Passo a passo
 
-## Aviso prévio proporcional (Lei 12.506/2011)
-30 dias + 3 dias por ano completo trabalhado, máximo 90 dias.
+1. Escolha a **Data de referência** (normalmente o último dia do mês) e, se quiser, **Filtrar setor**.
+2. Leia os quadros: **👥 Funcionários**, **🎄 13º Provisionado**, **🌴 Férias Provisionadas**, **🏦 FGTS Acumulado** e **⚠️ Total Provisão**.
+3. Veja a tabela por funcionário e os gráficos; exporte pelos botões de exportação.
+
+---
+
+## Como cada valor é calculado
+
+| Verba | Cálculo usado |
+|---|---|
+| 13º proporcional | Salário × meses do ano ÷ 12 |
+| Férias proporcionais | Salário × meses do período aquisitivo ÷ 12 × (1 + 1/3) |
+| FGTS acumulado | 8% × salário × meses trabalhados |
+| Multa do FGTS | 40% do FGTS acumulado |
+| Aviso prévio | 1 salário |
+
+> É uma **estimativa** pelo salário base atual. O FGTS real (com extras e reajustes) está no extrato da Caixa; o aviso prévio real cresce 3 dias por ano de casa (até 90 dias).
+
+---
+
+## Diferença para "Provisões da Equipe"
+
+*💰 Pagamentos e Trabalhistas › 📊 Provisões da Equipe* mostra a **reserva mensal** (o que separar todo mês, com encargos patronais e Excel contábil). Aqui é o **saldo acumulado** até a data escolhida.

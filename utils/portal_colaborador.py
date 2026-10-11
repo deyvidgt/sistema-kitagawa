@@ -105,6 +105,21 @@ def _base_url() -> str:
     return ""
 
 
+def _qr_png(texto: str) -> bytes:
+    """QR code (PNG) do link pessoal — vazio se a biblioteca qrcode não estiver instalada."""
+    try:
+        import io
+        import qrcode
+        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=8, border=2)
+        qr.add_data(texto)
+        qr.make(fit=True)
+        buf = io.BytesIO()
+        qr.make_image(fill_color="black", back_color="white").save(buf, format="PNG")
+        return buf.getvalue()
+    except Exception:
+        return b""
+
+
 def url_portal(nome: str) -> str:
     tok = gerar_token_portal(nome)
     base = _base_url()
@@ -904,11 +919,23 @@ def aba_portal_colaborador() -> None:
         nome = st.selectbox("Funcionário", nomes, key="portal_admin_func")
         link = url_portal(nome)
         base = _base_url()
+        if not base:  # sem APP_BASE_URL: completa com o endereço que o navegador está usando
+            link = f"{(st.context.url or '').rstrip('/')}/{link}"
 
-        st.text_input("Link pessoal", value=link, key="portal_admin_link")
-        if not base:
-            st.caption("💡 O link é relativo. Configure `APP_BASE_URL` em `st.secrets` "
-                       "para gerar a URL completa, ou prefixe com o endereço do sistema.")
+        col_link, col_qr = st.columns([3, 1])
+        with col_link:
+            st.text_input("Link pessoal", value=link, key="portal_admin_link")
+            if any(h in link for h in ("://localhost", "://127.0.0.1")):
+                st.warning("📱 Este endereço só abre neste computador. Para o QR funcionar no celular, abra o "
+                           "sistema pelo endereço da rede (ex.: `http://192.168.x.x:8501`) ou configure "
+                           "`APP_BASE_URL` em `st.secrets`.")
+            png = _qr_png(link)
+            if png:
+                st.download_button("⬇️ Baixar QR code (PNG)", data=png, file_name=f"portal_{nome}.png",
+                                   mime="image/png", key="portal_admin_qr_dl")
+        with col_qr:
+            if png:
+                st.image(png, caption="Aponte a câmera do celular", width=200)
 
     st.divider()
     _admin_comunicados()

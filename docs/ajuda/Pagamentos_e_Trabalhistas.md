@@ -1,140 +1,79 @@
-## Pagamentos e Cálculos Trabalhistas
+# 💰 Pagamentos e Trabalhistas
 
-Cálculo de holerite, 13º salário, férias proporcionais, rescisão e provisões mensais.
+> **📌 Em resumo:** a "calculadora trabalhista" do sistema: **13º salário**, **férias proporcionais**, **rescisão** completa, **provisões** mensais da equipe (quanto reservar para 13º, férias e encargos), **descontos do holerite** de todos num lugar só, **holerite em PDF** (individual ou de todos em ZIP, com envio por WhatsApp) e o **comparativo de folha**. Tudo segue CLT, Lei 4.090/62, Lei 12.506/2011 e as tabelas INSS/IRRF vigentes.
+>
+> **Quem usa:** RH / departamento pessoal. **Onde fica:** menu **💰 Pagamentos e Trabalhistas**.
 
----
-
-### Holerite (Contracheque)
-
-```
-💰 Pagamentos e Trabalhistas → aba "🧾 Gerar Holerite PDF"
-  1. Selecione o colaborador
-  2. Selecione o mês de referência
-  3. Revise os descontos:
-     - INSS (calculado automaticamente por faixas progressivas)
-     - IRRF (com redutor Lei 15.270/2025 — isenção até R$ 5.000)
-     - Vale Transporte, Adiantamento, outros descontos
-  4. Clique em "📄 Gerar Holerite PDF"
-```
-
-O PDF inclui: dados do colaborador, período, proventos, descontos, líquido a receber e espaço para assinatura.
+<!-- print -->
 
 ---
 
-### 13º Salário
+## As 7 abas
 
-```
-💰 Pagamentos → aba "💰 13º Salário"
-  1. Selecione o colaborador
-  2. Informe o mês de referência
-  3. O sistema calcula:
-     - Fração de meses trabalhados no ano (meses com ≥ 15 dias = mês cheio)
-     - Valor bruto proporcional
-     - 1ª parcela: 50% do bruto (adiantamento — até 30/novembro)
-     - 2ª parcela: bruto − 1ª parcela, com desconto de INSS e IRRF
-     - Líquido total
-  4. "📄 Gerar PDF" — extrato completo
-```
-
-> **Atenção:** o cálculo usa o último dia do mês de referência para determinar a fração — correto mesmo quando a referência é "01/12".
+| Aba | Para que serve |
+|---|---|
+| 💰 **13º Salário** | 13º proporcional, 1ª e 2ª parcela, PDF |
+| 🏖️ **Férias Proporcionais** | Dias de direito e valor com 1/3 |
+| 📋 **Rescisão Contratual** | Todas as verbas rescisórias e o termo em PDF |
+| 📊 **Provisões da Equipe** | Reserva mensal de 13º, férias, FGTS e encargos; Excel contábil (DRE) |
+| 💸 **Descontos do Holerite** | Descontos do mês de todos os funcionários |
+| 🧾 **Gerar Holerite PDF** | Holerite de um ou de todos; envio por WhatsApp |
+| 📊 **Comparativo de Folha** | Mês a mês e por equipe (veja as seções próprias) |
 
 ---
 
-### Férias Proporcionais
+## 💰 13º Salário
+1. Escolha **👤 Funcionário** e **Ano**. O salário vem do cadastro (pode ajustar em **Salário Base**).
+2. Escolha a **Data de Referência** (ex.: 30/11 para a 1ª parcela, 20/12 para a 2ª).
+3. Confira: meses computados (mês com **15 dias ou mais** conta inteiro), valor bruto, **1ª parcela** (50%, sem descontos), **2ª parcela** (com INSS e IRRF) e líquido.
+4. **📄 Gerar PDF do 13º**.
 
-```
-💰 Pagamentos → aba "🏖️ Férias Proporcionais"
-  1. Selecione o colaborador e a data de referência
-  2. O sistema calcula:
-     - Período aquisitivo completado
-     - Meses proporcionais (se aplicável)
-     - Valor das férias + 1/3 constitucional
-     - INSS e IRRF sobre férias
-  3. "📄 Gerar PDF" do recibo de férias
-```
+## 🏖️ Férias Proporcionais
+Escolha funcionário e **Data de Referência**. O sistema conta **2,5 dias por mês** do período aquisitivo (máx. 30), calcula férias + **1/3** e os descontos. Se a pessoa já tem **períodos aquisitivos completos** sem férias, aparece um aviso.
 
----
+## 📋 Rescisão Contratual
+1. Escolha o **👤 Funcionário** e o **Tipo de Desligamento**:
 
-### Rescisão Contratual
+| Tipo | Principais diferenças |
+|---|---|
+| Sem Justa Causa | Aviso prévio (Lei 12.506/2011), 13º e férias proporcionais, **multa de 40%** do FGTS |
+| Justa Causa | Só saldo de salário e férias vencidas |
+| Pedido de Demissão | Sem multa do FGTS e sem aviso indenizado |
+| Acordo Mútuo (art. 484-A) | Metade do aviso, **multa de 20%** |
+| Culpa Recíproca (art. 484) | Verbas pela metade, **multa de 20%** |
 
-```
-💰 Pagamentos → aba "📋 Rescisão"
-  1. Selecione o colaborador e o tipo de desligamento:
-     • Sem justa causa (empresa demite) → multa FGTS 40%
-     • Justa causa                       → sem extras
-     • Pedido de demissão               → sem multa FGTS
-     • Acordo mútuo (Lei 13.467/2017)   → multa FGTS 20%
-     • Culpa recíproca (CLT art. 484)   → multa FGTS 20%
-  2. Informe a data de admissão e demissão
-  3. Informe o saldo FGTS acumulado (extrato da CAIXA)
-     ⚠️ Campo pré-preenchido com estimativa — confirme o valor real
-  4. Clique em "🧮 Calcular" e depois "📄 Gerar Termo de Rescisão PDF"
-```
+2. Informe **Data de Demissão**, **Salário Base**, **Saldo Banco de Horas (h)**, **FGTS Acumulado (R$)** (confira no extrato da Caixa) e **🏖️ Períodos de férias já gozados**.
+3. Confira as verbas, o INSS, o IRRF e o **Líquido**.
+4. **📄 Gerar Termo de Rescisão PDF**.
 
-**Verbas calculadas automaticamente:**
-- Saldo de salário (dias trabalhados no mês)
-- 13º proporcional (exceto justa causa)
-- Férias proporcionais + 1/3 (exceto justa causa)
-- Férias vencidas + 1/3 (se houver)
-- Aviso prévio indenizado (Lei 12.506/2011)
-- Multa FGTS (conforme tipo de desligamento)
-- INSS e IRRF sobre verbas tributáveis
+> Para simular sem escolher um funcionário cadastrado, use *📋 Calculadora de Rescisão*.
 
----
+## 📊 Provisões da Equipe
+Mostra, por funcionário e no total, quanto a empresa precisa **reservar todo mês**: 1/12 de 13º, 1/12 de férias + 1/3, FGTS, multa do FGTS provisionada, INSS patronal e RAT/terceiros — e avisa quem tem encargos acima da média. Escolha **Mês de competência**, **Ano**, nome da empresa e **📊 Gerar Excel Contábil (DRE)** (3 abas contábeis). Há também uma **exportação simplificada**.
 
-### Provisões Mensais
+## 💸 Descontos do Holerite
+- **📊 Resumo da equipe**: todos os descontos lançados no mês, total e **📥 Exportar Excel**.
+- **✏️ Editar por funcionário**: escolha a pessoa e adicione linhas com **Tipo** (*Unimed/Plano de Saúde, Vale-Transporte, Adiantamento de Salário, Pensão Alimentícia, Empréstimo/Desconto Especial, Outro*), descrição e **Valor R$**; **➕ Adicionar linha**, **✕** remove, **💾 Salvar**.
 
-```
-💰 Pagamentos → aba "📊 Provisões"
-  → Exibe o custo completo de cada colaborador:
-    - Salário base
-    - Provisão 13º mensal (1/12 do salário)
-    - Provisão férias + 1/3 (1/12 × 4/3)
-    - Provisão FGTS (8%)
-    - Provisão multa FGTS (40% do FGTS provisório)
-    - INSS patronal (20%)
-    - RAT + terceiros (~3%)
-    - Custo total mensal e % de encargos
-  → "📊 Exportar Excel DRE" — planilha contábil por equipe
-```
+São os mesmos descontos de *Relatórios de Ponto › Descontos do Mês* e entram no holerite.
+
+## 🧾 Gerar Holerite PDF
+1. Escolha **👤 Funcionário** (ou **Todos**), **📅 Mês** e **Ano**.
+2. Um funcionário: **🧾 Gerar Holerite PDF** e baixe. Se faltar dado no cadastro (CPF, PIS, função…), aparece *"Cadastro incompleto"*.
+3. Todos: **🗂️ Gerar ZIP — Holerites (mês/ano)** (erros, se houver, ficam listados; **🔄 Regenerar ZIP** refaz).
+4. WhatsApp: escreva a mensagem e use **📤 Enviar via API** (com a API configurada) ou **💬 Abrir WhatsApp Web**.
 
 ---
 
-### INSS e IRRF 2026
-
-| Tabela | Vigência | Base legal |
-|--------|---------|-----------|
-| INSS progressivo (7,5% a 14%) | 01/01/2026 | Portaria MPS/MF nº 13/2026 |
-| IRRF tabela tradicional | Desde mai/2025 | Lei 9.250/95 |
-| Isenção IRRF até R$ 5.000 bruto | 01/01/2026 | Lei 15.270/2025 |
-| Redutor parcial até R$ 7.350 bruto | 01/01/2026 | Lei 15.270/2025 |
-
-> Consulte detalhes em **📋 Tabelas INSS e IRRF** na Central de Ajuda.
+## Tabelas usadas
+INSS progressivo e IRRF vigentes (com a isenção até R$ 5.000 da Lei 15.270/2025) — veja *📋 Tabelas Legais* e *📋 Tabelas INSS e IRRF*.
 
 ---
 
-### Exportação em Lote
+## Perguntas comuns
 
-```
-📅 Fechamento de Mês
-  → Gera todos os holerites do mês de uma vez
-  → Envia recibos via WhatsApp automaticamente
-  → Exporta DRE de provisões em Excel
-```
+**O 13º deu zero.** O salário base está vazio no cadastro.
 
----
+**Holerite sem horas extras.** O holerite usa o ponto do mês; confira em *Relatórios de Ponto* se há registros.
 
-### Comparativo de Folha
-
-```
-💰 Pagamentos e Trabalhistas → aba "📊 Comparativo de Folha"
-```
-
-Duas sub-abas:
-
-| Sub-aba | O que mostra |
-|---------|-------------|
-| **📅 Mês a Mês** | Evolução da folha total com causas de variação (admissões, demissões, extras) |
-| **🏭 Por Equipe** | Comparativo de custo, extras e absenteísmo entre equipes |
-
-> Para detalhes completos, consulte **🏭 Custo por Equipe** na Central de Ajuda.
+**FGTS acumulado vem preenchido?** Vem uma estimativa; troque pelo valor real do extrato antes de gerar o termo.

@@ -1,5 +1,11 @@
 # 🌿 Gestão Ambiental
 
+> **📌 Em resumo:** guarda os **comprovantes de devolução de embalagens vazias** de agrotóxicos (logística reversa obrigatória) e as **fotos do Kit de Mitigação Ambiental** (contenção de derramamento), organizados na pasta *AMBIENTAL* — prontos para mostrar em fiscalização. A **Visão Geral** resume o que já foi arquivado e baixa as fotos em ZIP.
+>
+> **Quem usa:** responsável pelos insumos, técnico de segurança. **Onde fica:** menu **🌿 Ambiental** (abas *📦 Devolução de Embalagens*, *📸 Kit Mitigação Ambiental*, *🌿 Visão Geral*).
+
+<!-- print -->
+
 ## O que é
 
 Módulo de gestão de documentos e registros ambientais da fazenda — focado em duas obrigações legais principais:

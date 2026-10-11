@@ -1,101 +1,68 @@
-## Primeiros Passos — Sistema Kitagawa v2026.10.2
+# 🚀 Primeiros Passos
 
-Bem-vindo! Este guia cobre o essencial para começar a usar o sistema em poucos minutos.
-
----
-
-### O que o Sistema faz
-
-| Área | Funcionalidades |
-|------|----------------|
-| **Ponto** | Registro manual, QR Code, relatórios, espelho de ponto |
-| **Colaboradores** | Cadastro completo, escala, férias, feriados, EPI |
-| **RH** | Atestados, ocorrências disciplinares, histórico salarial |
-| **Financeiro** | Holerite, 13º, férias, rescisão, banco de horas, fechamento mensal |
-| **Análise** | Dashboard, alertas, produtividade, absenteísmo |
-| **IA** | Previsão de turnover, sazonalidade, análise de CID |
-| **Sistema** | Backup automático, auditoria, WhatsApp, configurações |
+> **📌 Em resumo:** o essencial para começar: como entrar, o que configurar uma vez só, a rotina do dia, da semana e do mês, e onde achar as coisas. Para treinar sem medo de estragar nada, use o **🧪 Modo Demonstração**.
+>
+> **Quem usa:** quem está começando a usar o sistema. **Onde fica:** aqui na Ajuda; o sistema abre no **🏠 Início**.
 
 ---
 
-### Primeiro Acesso
+## O que o sistema faz
 
-```
-1. Abra o sistema → tela de login
-2. Usuário padrão: admin
-   Senha padrão:   admin123
-3. ⚠️ Troque a senha imediatamente:
-   ⚙️ Configurações → Segurança → Alterar Senha
-```
-
-> ⇪ **Dica:** se a senha não funcionar, verifique se o **CapsLock** está ativo — o sistema exibe um aviso amarão na tela de login quando isso acontece.
-
----
-
-### Configuração Inicial (faça uma vez)
-
-**1. Cadastre os feriados do ano**
-```
-📅 Feriados → "Carregar Feriados Nacionais" → selecione o ano → Salvar
-```
-
-**2. Configure o período operacional**
-```
-🌾 Período Operacional → cadastre Safra, Entressafra e Manutenção
-(usado na análise de sazonalidade da IA)
-```
-
-**3. Cadastre os funcionários**
-```
-👥 Funcionários → "➕ Adicionar" (um a um)
-— ou —
-👥 Funcionários → "📥 Importar via Excel" (todos de uma vez)
-```
-
-**4. Defina as escalas**
-```
-📋 Escala → selecione o funcionário → configure tipo de escala e data de início
-```
-
-**5. Faça backup da configuração**
-```
-⚙️ Configurações → Backup → "💾 Criar Backup Agora"
-```
+| Área | Exemplos |
+|---|---|
+| 👥 **Colaboradores** | Cadastro, ficha digital, documentos, crachá, uniformes, admissão |
+| 🕐 **Ponto e jornada** | Registro manual, QR Code no celular, app de ponto, escala, banco de horas, feriados |
+| 💰 **Folha** | Holerite, 13º, férias, rescisão, fechamento do mês, benefícios, FGTS |
+| 🦺 **Segurança do trabalho** | EPI, ASO, cursos NR, CAT, PGRTR/PCMSO, NR-31 rural |
+| 🏛️ **Obrigações legais** | e-Social, DIRF, GFIP, CNAB, RAIS, CAGED |
+| 📊 **Análises** | Dashboard, alertas, absenteísmo, KPIs, IA |
+| 📦 **Estoque** | Peças da oficina e insumos agrícolas |
+| ⚙️ **Sistema** | Usuários, backup, auditoria, configurações |
 
 ---
 
-### Fluxo Diário Recomendado
+## Primeiro acesso
 
-```
-08h — Colaboradores registram o ponto (manual ou QR Code)
-      ↓
-17h — Conferência dos registros do dia
-      ✏️ Registrar Ponto → ajuste pendências
-      ↓
-Semanal — Revisar banco de horas e alertas
-           📊 Dashboard → 🚨 Alertas
-      ↓
-Mensal — Fechamento e geração dos holerites
-          📅 Fechamento de Mês → 💰 Pagamentos
-```
+- **Sistema novo, sem usuários:** a tela de login mostra *"Primeiro acesso — configure o administrador"*. Escolha usuário e senha (mínimo 6 caracteres) e clique em **✅ Criar e Entrar**.
+- **Sistema já em uso:** peça ao administrador para criar seu login em **🔐 Usuários & Permissões**. O que aparece no seu menu depende do seu **perfil**.
+
+> ⇪ Se a senha não funcionar, veja se o **Caps Lock** está ligado — a tela de login avisa.
 
 ---
 
-### Atalhos Úteis
+## Configuração inicial (uma vez só)
 
-| O que fazer | Caminho |
-|-------------|---------|
-| Ver registros de hoje | ✏️ Registrar Ponto → selecione colaborador e data atual |
-| Consultar holerite | 💰 Pagamentos → Gerar Holerite PDF |
-| Ver quem faltou | 📊 Dashboard → 🚨 Alertas → "Ponto Pendente" |
-| Exportar espelho de ponto | 📄 Relatórios de Ponto → Baixar PDF |
-| Trocar senha | Menu lateral → 🔑 Alterar Senha |
+1. **Dados da empresa e jornada** — o **🏠 Início** mostra *"⚙️ Sistema não configurado"* até você concluir a **🚀 Configuração Inicial** (nome, CNPJ, endereço, horário padrão).
+2. **Feriados** — em **📅 Feriados**, importe os nacionais do ano e busque os do município.
+3. **Funcionários** — em **👥 Funcionários → ➕ Adicionar Novo Funcionário manualmente**, ou todos de uma vez em **📥 Importar Funcionários**.
+4. **Escalas** — em **📋 Escala → ⚙️ Configurar Ciclo de Escala / Data de Início**, defina o tipo de escala e o **início do ciclo** de cada um. Isso decide folgas e o cálculo das horas extras.
+5. **Usuários** — crie os logins da equipe e defina os perfis em **🔐 Usuários & Permissões**.
+6. **Backup** — confira em **💾 Gerenciar Backups** se o backup automático está ativo.
 
 ---
 
-### Suporte
+## Rotina recomendada
 
-📞 Deyvid Gustavo — **(34) 99774-8166**  
-Atendimento via WhatsApp em horário comercial.
+| Quando | O quê | Onde |
+|---|---|---|
+| **Todo dia** | Conferir o ponto e corrigir pendências | **✏️ Registrar Ponto**, **📄 Relatórios de Ponto** |
+| **Todo dia** | Ver os avisos (ASO, CNH, EPI, férias, experiência vencendo) | **🏠 Início**, **🔔 Alertas** |
+| **Toda semana** | Banco de horas e atestados | **🏦 Banco de Horas**, **🩺 Atestados** |
+| **Todo mês** | Fechar o mês e gerar holerites | **📅 Fechamento de Mês**, **💰 Pagamentos e Trabalhistas** |
+| **Todo mês** | Baixar um backup e guardar fora do sistema | **💾 Gerenciar Backups** |
 
-Para bugs ou sugestões, acesse `⚙️ Configurações → Sobre o Sistema`.
+---
+
+## Dicas
+
+- **Buscar uma tela:** use a busca no topo do menu lateral — aceita palavras como "férias", "holerite", "backup".
+- **⭐ Favoritos:** fixe até 5 telas no topo do menu em **⚙️ Configurações → ⭐ Favoritos**.
+- **🔎 Modo Fácil:** letras e botões maiores — liga no menu lateral, abaixo do seu nome.
+- **Ajuda de cada tela:** nesta Ajuda, cada página tem o botão **➡️ Ir para** que abre a tela correspondente.
+
+---
+
+## Suporte
+
+📞 **Deyvid Gustavo — (34) 99774-8166** (WhatsApp, horário comercial).
+Bugs e sugestões: **⚙️ Configurações → ℹ️ Sobre o Sistema → 🐛 Bugs e sugestões**.

@@ -5,6 +5,7 @@ import streamlit as st
 
 from .. import avisos
 from .. import db
+from .. import sincronia_rh
 from .. import ui
 from ..utils import fmt_moeda, fmt_qtd
 
@@ -60,6 +61,12 @@ def saida():
         faz_id, faz_novo = ui.escolher_com_cadastro("Fazenda", "fazendas", key=f"s_faz{v}", obrigatorio=True)
     with c4:
         fun_id, fun_novo = ui.escolher_com_cadastro("Funcionário", "funcionarios", key=f"s_fun{v}")
+    if fun_id is not None or fun_novo:
+        _funcs = db.funcionarios()
+        _nome_apl = fun_novo or dict(zip(_funcs["id"].astype(int), _funcs["nome"])).get(fun_id)
+        _aviso_nr31 = sincronia_rh.aviso_nr31(_nome_apl)
+        if _aviso_nr31:
+            st.warning(_aviso_nr31)
 
     mapa = ui.mapa_produtos()
     por_rotulo = {r: i for i, r in mapa.items()}

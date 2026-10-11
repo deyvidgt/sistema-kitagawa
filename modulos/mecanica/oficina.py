@@ -5,6 +5,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from . import banco_pedidos
 from . import database as db
 from .database import (
     atualizar_estoque,
@@ -412,6 +413,9 @@ def pagina_cadastros():
     st.caption("Essas listas aparecem nas telas de saída de peças, O.S. e pneus.")
     col1, col2, col3 = st.columns(3)
     with col1:
+        if banco_pedidos.fonte_pessoas_rh is not None:
+            st.info("👥 Os funcionários **ativos do RH** já aparecem nas listas automaticamente "
+                    "(e os demitidos saem). Cadastre aqui só **terceiros** — prestadores, mecânico de concessionária etc.")
         _lista_editavel("Mecânicos e Responsáveis", "lista_mecanicos", "Nome", "👤", "mec")
     with col2:
         _lista_editavel("Frota de Máquinas", "lista_maquinas", "Maquina", "🚜", "maq")

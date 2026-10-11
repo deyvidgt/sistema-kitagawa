@@ -1,85 +1,53 @@
-## Absenteísmo — Relatório de Faltas e Afastamentos
+# 📉 Absenteísmo
 
-Painel dedicado ao acompanhamento de faltas, atrasos e afastamentos da equipe, com cálculo da taxa de absenteísmo e exportação de dados.
+> **📌 Em resumo:** mede **quanto a equipe falta**: faltas sem justificativa, atrasos, dias de atestado e a **taxa de absenteísmo** de cada funcionário em um período, com destaque para quem passou de 15%. Também analisa os **atestados por CID, mês, tipo e funcionário** para achar doenças repetidas. Exporta Excel formatado.
+>
+> **Quem usa:** RH e gestores. **Onde fica:** menu **📉 Absenteísmo** (e *🩺 Atestados › 📊 Absenteísmo*).
 
----
-
-### Como Acessar
-
-```
-📉 Absenteísmo (menu lateral)
-```
+<!-- print -->
 
 ---
 
-### Filtros Disponíveis
+## As 2 abas
 
-| Filtro | Opções |
-|--------|--------|
-| **Período** | Mês/Ano selecionável |
-| **Colaborador** | Todos ou individual |
-| **Tipo de ausência** | Falta, Atestado, Folga, Atraso |
+| Aba | Para que serve |
+|---|---|
+| 📅 **Por Período — faltas, atrasos e taxa** | Taxa de cada funcionário num intervalo de datas |
+| 📊 **Por Atestados — CID, mês e tipo** | Dias perdidos por doença no ano |
 
----
-
-### Indicadores Principais
-
-| KPI | Cálculo | Meta recomendada |
-|-----|---------|-----------------|
-| **Taxa de Absenteísmo** | Dias ausentes ÷ dias úteis × 100 | ≤ 3% |
-| **Total de faltas** | Dias sem registro em dia útil | — |
-| **Total de atestados** | Dias cobertos por CID | — |
-| **Média por colaborador** | Total de ausências ÷ nº de colaboradores | — |
-
-> Uma taxa acima de **5%** indica necessidade de investigação e plano de ação.
+No topo, atalhos: **📊 Ver KPI no Dashboard**, **🩺 Ver por Atestados / CID** e **🤖 Análise preditiva com IA**.
 
 ---
 
-### Tabela de Detalhamento
+## Por período (passo a passo)
 
-Exibe cada ausência com:
-- Nome do colaborador
-- Data da ausência
-- Tipo (falta injustificada, atestado, folga legal, atraso)
-- Justificativa (quando informada)
-- CID (quando é atestado médico)
+1. Escolha a **data inicial** e a **data final** e clique em **🔍 Gerar Relatório**.
+2. Se quiser, **Filtrar por equipe**.
+3. Leia os quadros: **👥 Funcionários**, **📊 Taxa Média**, **🔴 Críticos ≥15%**, **❌ Faltas s/ Justif.** e **🏥 Dias de Atestado**.
+4. Na tabela, cada pessoa tem a cor da taxa: 🔴 **15% ou mais** (urgente) · 🟡 **6 a 14%** · 🟢 **até 5%** (esperado).
+5. **📥 Exportar Excel Formatado**.
 
----
+**Taxa de absenteísmo** = dias de ausência ÷ dias de trabalho previstos × 100. Referência de mercado: até 3%.
 
-### Gráficos
+## Por atestados
 
-| Gráfico | O que mostra |
-|---------|-------------|
-| **Linha mensal** | Evolução da taxa ao longo dos meses |
-| **Barras por colaborador** | Ranking de faltas individuais |
-| **Pizza por tipo** | Proporção de faltas × atestados × atrasos |
-| **Heatmap semanal** | Dias da semana com mais ausências |
+1. Escolha o **Ano** e como **Agrupar por**: *Funcionário*, *CID*, *Mês* ou *Tipo*.
+2. Veja o resumo do ano, o gráfico e a tabela; exporte se quiser.
+
+Só entram atestados com CID preenchido nas análises por CID.
 
 ---
 
-### Exportação
+## De onde vêm os dados
 
-```
-📉 Absenteísmo → \"📥 Exportar CSV\"\n→ Arquivo salvo em exports/ (executável) ou download direto (navegador)
-```
-
-O CSV contém todas as linhas do período filtrado, incluindo nome, data, tipo e CID.
+- **Faltas e atrasos**: registros de ponto e escala (dia de trabalho sem batida = falta).
+- **Atestados**: *🩺 Atestados*.
+- Folgas da escala, férias e feriados não contam como ausência.
 
 ---
 
-### Relação com Outras Abas
+## Perguntas comuns
 
-- **🤖 IA Avançada → Faltas & Atrasos** — analisa padrões comportamentais e prevê faltas futuras com IA
-- **🤖 IA Avançada → Absenteísmo por CID** — cruza atestados com diagnósticos para identificar doenças recorrentes
-- **🚨 Alertas** — colaboradores com alta taxa de faltas geram alertas automáticos
-- **💰 Pagamentos e Trabalhistas** — faltas injustificadas são descontadas automaticamente no holerite
+**A taxa de alguém está alta, mas ele estava de férias.** Confira se as férias estão lançadas em *🏖️ Férias* — sem elas, os dias contam como falta.
 
----
-
-### Perguntas Frequentes
-
-**Por que um dia de atestado aparece como ausência?**  
-Atestados são registrados separadamente dos pontos normais. O relatório agrupa todos os tipos de ausência para facilitar a análise, mas distingue atestado de falta injustificada na coluna "Tipo".
-
-**A taxa calculada está diferente do que esperava.**  
-Verifique se feriados e folgas programadas estão cadastrados — esses dias não entram no denominador (dias úteis esperados).
+**Quero ver o mapa de faltas por dia.** Use o *🗺️ Heatmap de Absenteísmo*.

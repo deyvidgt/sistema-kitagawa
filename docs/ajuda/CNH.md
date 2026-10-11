@@ -1,8 +1,16 @@
 # 🚗 CNH — Carteira Nacional de Habilitação
 
-## O que é
+> **📌 Em resumo:** controla a **CNH** de quem dirige veículos e máquinas: número, categoria, validade, emissão, 1ª habilitação e o arquivo escaneado. Avisa no topo da tela — e nos alertas do Início — quem está com a CNH **vencendo (90 dias)** ou **crítica (30 dias ou vencida)**. Cadastra uma a uma ou várias de uma vez.
+>
+> **Quem usa:** RH e encarregado de frota. **Onde fica:** menu **🚗 CNH** (ou o botão 🚗 no cartão do funcionário).
 
-Módulo de rastreamento de CNH dos funcionários que operam veículos e equipamentos. Garante que todos os motoristas estejam com habilitação válida e na categoria correta para as funções exercidas.
+<!-- print -->
+
+| Aba | Para que serve |
+|---|---|
+| 📋 **Listagem** | Todas as CNHs com status; editar, ver ficha, exportar Excel |
+| ➕ **Cadastrar / Atualizar** | Lançar ou renovar a CNH de alguém |
+| 📦 **Importação em lote** | Enviar várias CNHs (arquivos) de uma vez |
 
 ---
 
@@ -10,10 +18,12 @@ Módulo de rastreamento de CNH dos funcionários que operam veículos e equipame
 
 | Categoria | Autoriza |
 |---|---|
-| **B** | Veículos leves até 3.500 kg |
-| **C** | Caminhões e veículos pesados sem passageiros |
-| **D** | Ônibus e vans com 8+ passageiros |
-| **E** | Combinações — carretas, treminhão, bi-trem |
+| **A / ACC** | Motocicletas / ciclomotores |
+| **B** | Veículos até 3.500 kg e até 8 passageiros |
+| **AB** | A + B |
+| **C** | Veículos de carga acima de 3.500 kg |
+| **D** | Transporte de passageiros (mais de 8 além do motorista) |
+| **E** | Combinações com reboque/articulados (carretas, treminhão, bitrem) |
 
 Motoristas de comboio, ônibus de funcionários e tratoristas de transbordo exigem categoria **D** ou **E**.
 
@@ -29,10 +39,10 @@ Motoristas de comboio, ônibus de funcionários e tratoristas de transbordo exig
 **Cadastro / Atualização:**
 - Número de registro, categoria, validade, data de emissão e 1ª habilitação
 - Upload do arquivo da CNH (PDF ou foto JPG/PNG)
-- Salvamento automático em `exports/CNH/` e `exports/funcionarios/{Nome}/CNH/`
+- O arquivo vai para a pasta **CNH** do funcionário e para a pasta global *CNH*
 
 **Alertas automáticos:**
-- Aparece no **Dashboard → Alertas** quando a CNH vence em ≤ 90 dias
+- Aparece no topo da tela e nos **alertas do sistema** (Início/Dashboard) quando a CNH vence em ≤ 90 dias
 - Nível crítico (🔴) quando vence em ≤ 30 dias
 
 ---
@@ -50,14 +60,9 @@ Motoristas de comboio, ônibus de funcionários e tratoristas de transbordo exig
 
 ## Importação em lote
 
-Para cadastrar várias CNHs de uma vez, use o script:
-
-```
-python utils/importar_cnh_lote.py           # mostra o que fará
-python utils/importar_cnh_lote.py --commit  # grava no banco
-```
-
-Edite a lista `CNHS` no topo do script com os dados de cada habilitação.
+1. Aba **📦 Importação em lote** → **📎 Selecione os arquivos de CNH** (vários PDFs/fotos).
+2. Para cada arquivo, escolha o **👤 Funcionário**, a **🏷️ Categoria**, a **📅 Validade** e, se quiser, o nº de registro.
+3. **💾 Salvar N CNH(s)**.
 
 ---
 

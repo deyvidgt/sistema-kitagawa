@@ -1,62 +1,99 @@
-## Atestados Médicos
+# 🩺 Atestados Médicos e ASO
 
-Registro e controle de afastamentos médicos por doença, acidente ou tratamento.
+> **📌 Em resumo:** aqui você registra todo atestado médico (doença, dentista, acidente, maternidade…) e todo **ASO** (exame admissional, periódico, demissional, retorno e mudança de função). O sistema guarda o documento escaneado na pasta do funcionário, soma os dias de afastamento, avisa quem tem atestados demais e mostra quais ASOs estão vencendo.
+>
+> **Quem usa:** RH / departamento pessoal. **Onde fica:** menu **🩺 Atestados**.
 
----
-
-### Registrar um Atestado
-
-```
-🩺 Atestados → "➕ Novo Atestado"
-  Campos:
-  - Funcionário:    selecione na lista
-  - Data início:    primeiro dia de afastamento
-  - Data fim:       último dia de afastamento
-  - CID:            código da doença (ex.: J00 - Resfriado)
-  - Médico / CRM:   identificação (opcional, mas recomendado)
-  - Observações:    informações adicionais
-  - Anexo:          foto ou PDF do documento
-  
-  Clique em "💾 Salvar Atestado"
-```
+<!-- print -->
 
 ---
 
-### O que Acontece Automaticamente
+## As 5 abas da tela
 
-Ao registrar um atestado:
-- ✅ Dias marcados como "Atestado" na escala
-- ✅ Não contam como falta no relatório
-- ✅ KPI de absenteísmo atualizado no Dashboard
-- ✅ Dias de atestado não geram horas extras nem desconto de horas
+| Aba | Para que serve |
+|---|---|
+| ➕ **Novo Atestado** | Registrar um atestado ou ASO, com o arquivo anexado |
+| 🔍 **Consultar / Gerenciar** | Ver, filtrar, exportar, baixar o documento ou excluir |
+| 📊 **Absenteísmo** | Gráficos de faltas/atrasos e de atestados por CID, mês e tipo |
+| 🩺 **Vencimentos ASO** | Quem está com o exame periódico vencido, vencendo ou sem ASO |
+| 📦 **Importar em Lote** | Lançar muitos atestados/ASOs de uma vez (planilha ou vários PDFs) |
 
 ---
 
-### Regras Trabalhistas
+## Registrar um atestado (passo a passo)
+
+1. Abra **➕ Novo Atestado**.
+2. Em **👤 Funcionário**, escolha a pessoa. O botão ao lado, **📁 Ver ficha de (nome)**, muda junto e abre a ficha completa dela.
+3. Em **📋 Tipo de Atestado / ASO** escolha o tipo:
+   - 💊 atestados: *Médico, Odontológico, Psicológico, Acidente de Trabalho, Maternidade/Paternidade, Acompanhamento Familiar, Outro*;
+   - 🏥 exames ocupacionais: *ASO Admissional, Periódico, Demissional, Retorno ao Trabalho, Mudança de Função*.
+4. Preencha **Data de Início** e **Data de Fim** (o mesmo dia, se for só um dia). O sistema calcula a quantidade de dias.
+5. Se tiver, preencha **CID-10** (ex.: `J11.1`), a descrição, o **nome do médico** e o **CRM**.
+6. Em **📎 Anexar documento**, envie a foto ou o PDF (PNG, JPG ou PDF, até 10 MB).
+7. Clique em **💾 Salvar Atestado**. Aparece a confirmação com o total de dias.
+
+> ⚠️ A data de fim não pode ser anterior à de início — o sistema recusa e avisa.
+
+---
+
+## O que o sistema faz sozinho
+
+- 📂 **Guarda o arquivo na pasta do funcionário**: ASO vai para a pasta `ASO` com nome padronizado; atestado comum vai para `Atestados Médicos`. Também fica uma cópia no banco.
+- 🔢 **Conta os dias** de afastamento.
+- 📊 **Alimenta os relatórios** de absenteísmo, o Dashboard e o Relatório Executivo.
+- 🩺 **ASO periódico** passa a contar para o controle de vencimentos (aba 🩺 Vencimentos ASO).
+- ⚠️ Na consulta, **avisa quem teve 3 ou mais atestados** no período escolhido, sugerindo acompanhamento médico.
+
+---
+
+## Consultar, baixar e excluir
+
+Na aba **🔍 Consultar / Gerenciar**:
+
+- Filtre por **funcionário**, **ano** e **mês**.
+- No topo aparecem: total de atestados, total de dias, quantos funcionários foram afastados e o **CID mais frequente**.
+- Exporte a lista para **Excel**.
+- Em **📎 Visualizar Documento Anexado**, escolha o atestado e clique em **📄 Baixar Documento**.
+- Para apagar um registro lançado errado: abra **🗑️ Excluir Atestado**, digite o **ID** (primeira coluna da tabela), marque **Confirmar exclusão permanente** e clique em **❌ Excluir**. Não tem volta.
+
+---
+
+## Vencimentos de ASO (NR-7)
+
+A aba **🩺 Vencimentos ASO** cruza o último ASO de cada funcionário ativo com o prazo:
+
+- **12 meses** para funções com risco (padrão rural);
+- **24 meses** para funções administrativas.
+
+Cada pessoa aparece como ⛔ **Vencido**, 🔴 **Crítico**, 🟡 **Atenção**, ❌ **Sem ASO** ou ✅ **Em dia**, já ordenada pelo mais urgente.
+
+---
+
+## Importar em lote
+
+Na aba **📦 Importar em Lote** há duas formas:
+
+- **📊 Via Planilha** — baixe o modelo, preencha (colunas obrigatórias: `funcionario`, `tipo`, `data_inicio`) e envie. O sistema mostra quantas linhas leu e só grava quando você confirmar.
+- **📎 Arquivo por Arquivo** — envie vários PDFs/fotos de uma vez; para cada um você escolhe o funcionário, o tipo e as datas e clica em **💾 Salvar este atestado**.
+
+---
+
+## Regras trabalhistas (lembrete)
 
 | Duração | Quem paga |
-|---------|-----------|
-| Até 15 dias | Empresa paga integralmente |
-| A partir do 16º dia | INSS assume (auxílio-doença) |
-| Acidente de trabalho | INSS desde o 1º dia (CAT obrigatória) |
+|---|---|
+| Até 15 dias | A empresa |
+| A partir do 16º dia | INSS (auxílio por incapacidade) |
+| Acidente de trabalho | Empresa nos 15 primeiros dias; emitir **CAT** (menu 📋 CAT) |
 
-> 💡 Consulte sempre o médico do trabalho ou o sindicato da categoria para casos específicos.
-
----
-
-### Consultar Histórico de Atestados
-
-```
-🩺 Atestados
-  → Lista de todos os atestados com filtros por:
-    - Colaborador
-    - Período
-    - CID
-  → Exportar em Excel
-```
+> 💡 Casos específicos: confirme com o médico do trabalho ou a contabilidade.
 
 ---
 
-### Taxa de Absenteísmo
+## Perguntas comuns
 
-O **📊 Dashboard** exibe automaticamente a taxa de absenteísmo da equipe com base nos atestados registrados. Meta de referência: ≤ 3% (padrão ABTD).
+**O botão "Ver ficha de…" mostra outra pessoa.** Ele acompanha o funcionário escolhido no campo ao lado. Escolha a pessoa primeiro e depois clique no botão.
+
+**Onde vejo a taxa de absenteísmo?** Na própria aba 📊 Absenteísmo, ou nos botões *KPI no Dashboard*, *Relatório completo* e *Diagnóstico IA* que ficam no topo dela.
+
+**Lancei com a data errada.** Exclua pelo ID (aba Consultar) e lance de novo.

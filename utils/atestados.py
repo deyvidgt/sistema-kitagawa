@@ -143,24 +143,25 @@ def _secao_novo_atestado() -> None:
         return
 
 
-    # Botão fora do form — st.button não é permitido dentro de st.form
-    _kfa_btn = st.session_state.get("kitagawa_func_ativo")
-    if _kfa_btn:
-        _col_ficha, _ = st.columns([1, 4])
-        with _col_ficha:
-            if st.button(f"📁 Ver ficha de {_kfa_btn}", key="ficha_btn_at",
-                         type="secondary", width="stretch"):
-                st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
-                st.rerun()
+    # Funcionário e botão da ficha FORA do form: dentro do form a troca de funcionário só chega ao
+    # código no envio, e o botão "Ver ficha de" ficava com o nome anterior.
+    _col_func, _col_ficha = st.columns([3, 2])
+    with _col_func:
+        _kfa = st.session_state.get("kitagawa_func_ativo")
+        func_sel = st.selectbox("👤 Funcionário", funcionarios, index=(funcionarios.index(_kfa) if _kfa and _kfa in funcionarios else 0), key="at_func")
+        if func_sel:
+            st.session_state["kitagawa_func_ativo"] = func_sel
+    with _col_ficha:
+        st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+        if func_sel and st.button(f"📁 Ver ficha de {func_sel}", key="ficha_btn_at",
+                                  type="secondary", width="stretch"):
+            st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
+            st.rerun()
 
     with st.form("form_novo_atestado", clear_on_submit=True):
         col1, col2 = st.columns(2)
 
         with col1:
-            _kfa = st.session_state.get("kitagawa_func_ativo")
-            func_sel = st.selectbox("👤 Funcionário", funcionarios, index=(funcionarios.index(_kfa) if _kfa and _kfa in funcionarios else 0), key="at_func")
-            if func_sel:
-                st.session_state["kitagawa_func_ativo"] = func_sel
             tipo_at  = st.selectbox(
                 "📋 Tipo de Atestado / ASO",
                 [t for t in _TODOS_TIPOS if not t.startswith("─")],

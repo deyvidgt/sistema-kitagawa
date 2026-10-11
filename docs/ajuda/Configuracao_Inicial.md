@@ -1,6 +1,8 @@
-# Configuração Inicial
+# 🚀 Configuração Inicial
 
-O Wizard de Configuração Inicial prepara o sistema com os dados da empresa antes do primeiro uso. Ele aparece automaticamente para administradores quando o sistema ainda não foi configurado.
+> **📌 Em resumo:** um assistente de **3 passos** para deixar o sistema pronto: **dados da empresa** (nome, CNPJ, endereço — saem nos PDFs), **jornada padrão** (horas por dia, entrada, saída, almoço — usados no ponto e nas horas extras) e **confirmação**. Pode ser refeito depois.
+>
+> **Quem usa:** administrador, na implantação. **Onde fica:** enquanto não for concluído, o **🏠 Início** mostra o aviso *"⚙️ Sistema não configurado"* com o atalho; depois, pelo botão **➡️ Ir para** desta página da Ajuda (não aparece no menu lateral).
 
 ## Passo 1 — Empresa
 
@@ -9,7 +11,7 @@ Informe os dados básicos da empresa:
 - **CNPJ** — usado em contratos, GFIP, e-Social e demais obrigações
 - **Endereço** — endereço completo da sede
 
-Clique em **Salvar e continuar →**
+Clique em **Próximo →** (ou **← Voltar** para corrigir o passo anterior).
 
 ## Passo 2 — Jornada
 
@@ -21,15 +23,15 @@ Configure a jornada de trabalho padrão:
 
 Esses valores são usados como padrão nos módulos de Ponto, Banco de Horas e Folha.
 
-Clique em **Salvar e continuar →**
+Clique em **Próximo →** (ou **← Voltar** para corrigir o passo anterior).
 
 ## Passo 3 — Confirmar
 
-Revise os dados preenchidos. Clique em **✅ Concluir configuração** para finalizar.
+Revise os dados preenchidos. Clique em **✅ Concluir** para finalizar. Aparece *"Sistema configurado! Você já pode usar todos os módulos."*
 
 ## Reconfigurar
 
-Se precisar atualizar os dados depois, acesse **Configuração Inicial** no menu e clique em **⚙️ Reconfigurar** — isso reabre o wizard e permite alterar qualquer campo.
+Se precisar atualizar os dados depois, abra a tela (botão **➡️ Ir para** desta página) e clique em **🔄 Reconfigurar** — isso reabre o wizard e permite alterar qualquer campo.
 
 ## Dica
 

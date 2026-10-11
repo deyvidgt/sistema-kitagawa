@@ -1,37 +1,59 @@
-# Onboarding
+# 🚀 Onboarding (integração do novo funcionário)
 
-O módulo de Onboarding cria automaticamente uma lista de tarefas para cada funcionário recém-admitido, garantindo que nenhum passo do processo de integração seja esquecido.
+> **📌 Em resumo:** cria para cada admitido um **checklist de integração** com 28 tarefas padrão em 5 grupos (documentação, saúde e segurança, acessos, integração e benefícios), com prazo. Você marca o que foi feito, acrescenta tarefas próprias e acompanha num painel quem está com a integração em dia.
+>
+> **Quem usa:** RH. **Onde fica:** menu **🚀 Onboarding**.
 
-## Como funciona
+<!-- print -->
 
-Ao cadastrar um novo funcionário com status **Ativo**, o sistema dispara automaticamente um checklist de onboarding vinculado a ele.
+---
 
-## Checklist padrão
+## As 3 abas
 
-O checklist inclui tarefas como:
-- Entrega e assinatura do contrato
-- Cadastro na folha de pagamento
-- Entrega de EPIs iniciais
-- Exame admissional (PCMSO)
-- Cadastro em benefícios (VT, VA, plano de saúde)
-- Apresentação à equipe e ao gestor
+| Aba | Para que serve |
+|---|---|
+| 📋 **Checklist** | Marcar as tarefas de um funcionário |
+| ➕ **Novo Onboarding** | Criar o checklist de quem ainda não tem |
+| 📊 **Painel** | Progresso de todos; excluir checklist |
 
-## Como usar
+---
 
-1. Acesse **Onboarding** no menu
-2. Selecione o funcionário na lista — apenas admitidos recentes aparecem com tarefas pendentes
-3. Marque cada tarefa conforme for concluída
-4. O sistema registra quem concluiu e quando
+## Criar o checklist (passo a passo)
 
-## Status das tarefas
+1. Aba **➕ Novo Onboarding** → escolha o funcionário (só aparecem os que ainda não têm checklist).
+2. Defina o **Prazo padrão (dias)** para as tarefas (padrão: 5 dias).
+3. Clique em **🚀 Criar Checklist**.
 
-| Status | Significado |
-|--------|-------------|
-| ⬜ Pendente | Ainda não executada |
-| ✅ Concluída | Marcada como feita |
-| ⚠️ Atrasada | Prazo vencido sem conclusão |
+> Ao **cadastrar um funcionário** em *Funcionários*, o checklist já é criado automaticamente — esta aba serve para quem foi cadastrado antes ou importado.
 
-## Dicas
+## Marcar as tarefas
 
-- Você pode adicionar tarefas personalizadas ao checklist de qualquer funcionário.
-- O **Dashboard** mostra alertas quando há onboardings com tarefas em atraso.
+1. Aba **📋 Checklist** → escolha o **Funcionário**.
+2. As tarefas aparecem por grupo, com o placar (ex.: *Documentação — 3/8*). Marque as concluídas.
+3. Para algo específico da função: **➕ Adicionar tarefa manual** → **Adicionar**.
+
+---
+
+## As 28 tarefas padrão
+
+| Grupo | Tarefas |
+|---|---|
+| **Documentação** | Cópia da CTPS · RG e CPF · comprovante de residência · foto 3x4 · certidão de nascimento/casamento · cartão PIS/PASEP · declaração de dependentes para IR · dados bancários · contrato de trabalho assinado · ficha de salário/cargo assinada |
+| **Saúde e Segurança** | Exame admissional (ASO) · treinamento de integração SST · entrega e assinatura de EPIs · apresentação das NRs do cargo · cadastro no eSocial |
+| **TI e Acesso** | Cadastro no sistema de ponto · e-mail corporativo · acesso aos sistemas · entrega de crachá |
+| **Integração** | Apresentação à equipe · tour pelas instalações · apresentação ao gestor direto · normas internas · manual do colaborador · metas dos primeiros 90 dias |
+| **Benefícios** | Plano de saúde · vale-transporte · vale-alimentação |
+
+---
+
+## Painel
+
+Mostra o andamento de todos os checklists. Para apagar o checklist de alguém (ex.: desistiu antes de começar): marque **Confirmar exclusão do checklist**, escolha a pessoa em **Excluir checklist de:** e clique em **🗑️ Excluir Checklist**.
+
+---
+
+## Perguntas comuns
+
+**Uma tarefa não se aplica (ex.: e-mail corporativo).** Marque como concluída com uma observação, ou ignore — ela não trava nada.
+
+**Onde emito o ASO, o EPI e o crachá?** Em *🩺 Atestados*, *🦺 EPI* e *🏷️ Crachá*; o checklist só controla que foram feitos.

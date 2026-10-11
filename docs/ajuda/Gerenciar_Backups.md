@@ -1,31 +1,72 @@
 # 💾 Gerenciar Backups
 
-## O que é
-Interface para criação manual, listagem, limpeza e restauração de backups do banco de dados SQLite.
+> **📌 Em resumo:** é onde você **faz, baixa, confere e restaura backups**. No sistema na nuvem, a guia **☁️ Nuvem (dados reais)** copia o banco inteiro para um `.zip` e guarda **uma cópia por dia no Google Drive** sozinha. No sistema instalado no computador, os backups são cópias do arquivo do banco na pasta `backups/`.
+>
+> **Quem usa:** administrador / gestor. **Onde fica:** menu **💾 Gerenciar Backups**.
 
-## Ações disponíveis
-| Ação | Descrição |
-|------|-----------|
-| **Criar Backup** | Copia o banco atual para `backups/` com timestamp |
-| **Limpar Antigos** | Remove backups com mais de 30 dias (política padrão) |
-| **Estatísticas** | Total de backups, tamanho em disco, mais antigo/recente |
-| **Restaurar** | Substitui o banco atual por um backup selecionado |
+<!-- print -->
 
-## Como criar um backup
-1. Acesse **Gerenciar Backups**
-2. Clique em **💾 Criar Backup Agora**
-3. Arquivo salvo em `programa/backups/backup_YYYYMMDD_HHMMSS.db`
+---
 
-## Como restaurar
-⚠️ **Ação irreversível** — crie um backup antes de restaurar.
+## As guias
 
-1. Marque a confirmação no checkbox
-2. Selecione o backup na lista
-3. Clique em **♻️ Restaurar Selecionado**
-4. Reinicie o sistema para aplicar
+| Guia | Para que serve |
+|---|---|
+| ☁️ **Nuvem (dados reais)** | Só aparece no sistema na nuvem. Backup e restauração dos **dados de verdade** |
+| 📜 **Histórico** | Lista dos backups feitos: total, data do último e tamanho acumulado |
+| 📁 **Arquivos em Disco** | Backups do **arquivo local** (pasta `backups/`) |
+| ♻️ **Restaurar** | Volta o **arquivo local** para um backup da pasta |
 
-## Backup automático
-Ativado por padrão: backup diário automático via `backup_automatico_agendado()`. Verificar em **Configurações → Backup**.
+> ☁️ No sistema na nuvem, **📁 Arquivos em Disco** e **♻️ Restaurar** mexem só no arquivo local do servidor — os dados reais estão na guia **☁️ Nuvem**.
 
-## Localização dos arquivos
-`programa/backups/` — pasta criada automaticamente na inicialização.
+---
+
+## ☁️ Fazer backup dos dados da nuvem
+
+1. Abra **☁️ Nuvem (dados reais)**. O aviso no topo diz se o **backup automático** está ativo (1 por dia no Google Drive, pasta `backups_turso`, guardando os **14** mais recentes) ou se o Drive não está configurado.
+2. Deixe marcado **Enviar também ao Google Drive** se quiser a cópia lá.
+3. Clique em **💾 Gerar backup completo agora** (pode levar até 1 minuto).
+4. Clique em **📥 Baixar backup (.zip)** e guarde o arquivo em lugar seguro.
+
+A mensagem mostra quantos registros foram copiados. Se aparecer *"Contagem divergente"*, gere de novo.
+
+> ⚠️ Sem Google Drive configurado **não há backup automático** — baixe um backup manualmente com frequência (por exemplo, toda sexta).
+
+---
+
+## ☁️ Restaurar os dados da nuvem
+
+Somente **admin** e **gestor**.
+
+1. Em **♻️ Restaurar um backup**, escolha a origem: **💻 Arquivo do computador** (envie o `.zip` ou `.db`) ou **☁️ Backup do Google Drive** (escolha e clique em **📥 Carregar este backup**).
+2. Confira o resumo: quantos funcionários, tabelas e registros o backup tem.
+3. Marque *"Entendo que os dados atuais da nuvem serão substituídos"* e digite **RESTAURAR**.
+4. Clique em **♻️ Restaurar agora** e **não feche a página** até terminar.
+
+Antes de restaurar, o sistema **salva sozinho o estado atual** (botão **📥 Baixar o estado anterior**). Se algo der errado, dá para voltar com esse arquivo.
+
+> ⚠️ Tudo que foi lançado depois da data do backup é perdido.
+
+---
+
+## 📁 Backups do arquivo local (sistema instalado no computador)
+
+- **💾 Criar Backup Agora** — copia o banco para `backups/backup_ponto_DATA.db`.
+- **🧹 Limpar Antigos** — mantém só os **10** backups mais recentes e apaga o resto.
+- **📊 Estatísticas** — quantidade, tamanho e datas dos backups.
+- A tabela **📋 Backups em Disco** lista os arquivos.
+- O sistema faz **1 backup automático por dia, às 02:00**, se estiver aberto nesse horário.
+
+**Restaurar:** na guia **♻️ Restaurar**, marque *"Confirmo que desejo restaurar um backup"*, escolha o arquivo e clique em **♻️ Restaurar Selecionado**. Depois **feche e abra o sistema**. Se o banco estiver corrompido, prefira **⚙️ Configurações → 🚑 Recuperação de Emergência**.
+
+---
+
+## ❓ Perguntas frequentes
+
+**Onde ficam os backups automáticos da nuvem?**
+No Google Drive da empresa, pasta `backups_turso`. Aparecem também em **☁️ Nuvem → Backups no Google Drive**.
+
+**O backup inclui os documentos (PDFs, fotos)?**
+Inclui o que está guardado no banco. Os arquivos que ficam nas pastas do Google Drive dos funcionários continuam no próprio Drive.
+
+Suporte: **Deyvid Gustavo — (34) 99774-8166**

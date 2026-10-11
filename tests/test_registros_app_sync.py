@@ -106,3 +106,21 @@ class TestPushFuncionariosGas:
         RA._push_funcionarios_para_gas()
         RA.auto_sincronizar_sheets()
         assert enviados == []
+
+    def test_modo_demo_tela_nao_le_nem_grava_planilha(self, monkeypatch):
+        """A tela Ponto App Móvel chama buscar/importar/exportar direto (sem o auto-sync):
+        no demo nenhum deles pode tocar na planilha real — trazia nomes de funcionários reais."""
+        enviados = self._sem_rede(monkeypatch)
+        monkeypatch.setenv("KITAGAWA_DEMO", "1")
+        import pandas as pd
+        monkeypatch.setattr(pd, "read_csv", lambda *a, **k: pytest.fail("demo não pode ler a planilha real"))
+        assert RA.buscar_do_sheets("https://planilha-real").empty
+        assert RA.importar_do_sheets("https://planilha-real") == (0, 0)
+        assert RA.exportar_para_sheets("https://gas-real", [{"id": "1"}]) == (0, 0)
+        assert enviados == []
+
+    def test_modo_demo_automacao_google_sem_url(self, monkeypatch):
+        monkeypatch.setenv("KITAGAWA_DEMO", "1")
+        monkeypatch.setenv("GOOGLE_SHEET_URL", "https://docs.google.com/spreadsheets/d/real/export?format=csv")
+        import utils.automacao_google as ag
+        assert ag._obter_url_planilha() == ""

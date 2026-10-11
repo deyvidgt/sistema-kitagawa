@@ -2,6 +2,7 @@ import streamlit as st
 
 from .. import avisos
 from .. import db
+from .. import sincronia_rh
 from .. import ui
 from ..utils import fmt_qtd
 
@@ -108,6 +109,11 @@ def validade():
 
 
 def aplicacoes():
+    sem_nr31 = sincronia_rh.aplicadores_sem_nr31()
+    if sem_nr31:
+        st.warning("👷 **Aplicadores sem NR-31 válida no RH** (aplicaram nos últimos 90 dias): "
+                   + ", ".join(f"{n} ({'sem curso' if s == 'sem' else 'vencido'})" for n, s in sem_nr31)
+                   + ". A NR-31 exige capacitação para quem aplica agrotóxico — registre em Cursos NR, no RH.")
     st.caption("Saídas com dados de aplicação (área, colheita prevista, hora) conferidas com a carência, a "
                "reentrada e a dose recomendada cadastradas no produto. Últimos 12 meses.")
     df = avisos.aplicacoes_com_alerta()

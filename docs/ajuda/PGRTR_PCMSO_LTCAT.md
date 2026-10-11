@@ -1,6 +1,10 @@
-## PGRTR · PCMSO · LTCAT — Programas Técnicos de SST
+# 📋 PGRTR · PCMSO · LTCAT — Programas Técnicos de SST
 
-Módulo centralizado para gestão dos três programas técnicos obrigatórios de Segurança e Saúde no Trabalho da empresa Irmãos Kitagawa Ltda.
+> **📌 Em resumo:** guarda os **três documentos técnicos obrigatórios de SST** — **PGRTR** (riscos do trabalho rural, NR-31), **PCMSO** (exames médicos, NR-07) e **LTCAT** (laudo para aposentadoria especial) — com o PDF, a vigência e o responsável técnico; mostra no topo se cada um está **válido, vencendo ou vencido**; registra o médico e as **funções do PCMSO** (riscos, exames e periodicidade) e exporta a **planilha de periodicidade** em Excel.
+>
+> **Quem usa:** técnico/engenheiro de segurança, RH e médico do trabalho. **Onde fica:** menu **📋 PGRTR / PCMSO / LTCAT**.
+
+<!-- print -->
 
 ---
 
@@ -85,6 +89,8 @@ Exibe e exporta a tabela de periodicidade de exames no formato do PCMSO oficial:
 📋 Planilha de Periodicidade → "📥 Exportar Planilha (.xlsx)"
 ```
 
+> Atalho: em **🩺 Dados do PCMSO › ⚡ Importar cargos padrão do PGRTR Kitagawa**, o botão **📋 Importar todos os cargos do PGRTR** pré-carrega os 8 cargos do PGRTR 2025/2026 com riscos e exames.
+
 ---
 
 ### Relação com Outras Abas
@@ -103,10 +109,10 @@ Exibe e exporta a tabela de periodicidade de exames no formato do PCMSO oficial:
 Sim. O PCMSO e o PGRTR têm vigência anual. Ao final do período, cadastre o documento renovado — os anteriores ficam no histórico para fins de auditoria trabalhista.
 
 **Os documentos ficam salvos onde?**
-No banco SQLite do sistema (incluídos no backup automático) e copiados automaticamente para `uploads/PGRTR,PCMSO,LTCAT/` em disco.
+No banco do sistema (incluídos no backup da nuvem) e, quando disponível, também numa cópia em disco/pasta do sistema.
 
 **Posso ter mais de um PCMSO ativo?**
 O sistema armazena todos — o painel de vigência exibe sempre o mais recente. Versões antigas ficam disponíveis para download no histórico.
 
 **O sistema avisa quando o prazo está vencendo?**
-Sim. Os alertas do dashboard (🔔 Alertas) incluem documentos SST com vencimento próximo.
+Sim, no **painel de vigência no topo desta tela** (verde, laranja até 90 dias, vermelho até 30 dias, vencido). Esses documentos **não** entram nos alertas do Início nem no Compliance SST — abra esta tela todo mês.

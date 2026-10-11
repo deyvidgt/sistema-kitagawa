@@ -264,25 +264,25 @@ def _secao_entrega() -> None:
                 for _, r in df_epis.iterrows()}
 
 
-    # Botão fora do form — st.button não é permitido dentro de st.form
-    _kfa_btn = st.session_state.get("kitagawa_func_ativo")
-    if _kfa_btn:
-        _col_ficha, _ = st.columns([1, 4])
-        with _col_ficha:
-            if st.button(f"📁 Ver ficha de {_kfa_btn}", key="ficha_btn_epi",
-                         type="secondary", width="stretch"):
-                st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
-                st.rerun()
+    # Funcionário e botão da ficha FORA do form (dentro do form a troca só chega ao código no envio)
+    _col_func, _col_ficha = st.columns([3, 2])
+    with _col_func:
+        _kfa_epi = st.session_state.get("kitagawa_func_ativo")
+        func_sel = st.selectbox("👤 Funcionário *", funcionarios, key="ent_func",
+                                index=funcionarios.index(_kfa_epi) if _kfa_epi in funcionarios else 0)
+        if func_sel:
+            st.session_state["kitagawa_func_ativo"] = func_sel
+    with _col_ficha:
+        st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+        if func_sel and st.button(f"📁 Ver ficha de {func_sel}", key="ficha_btn_epi",
+                                  type="secondary", width="stretch"):
+            st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
+            st.rerun()
 
     with st.form("form_entrega_epi", clear_on_submit=True):
         c1, c2 = st.columns(2)
         with c1:
-            # Sincronizar com funcionário ativo
-            _func_ativo_epi_func_sel = st.session_state.get("kitagawa_func_ativo")
-            func_sel    = st.selectbox("👤 Funcionário *", funcionarios, key="ent_func")
             epi_sel_key = st.selectbox("🛡️ EPI *", list(epi_opts.keys()), key="ent_epi")
-            if func_sel:
-                st.session_state["kitagawa_func_ativo"] = func_sel
 
             tamanho     = st.selectbox("📏 Tamanho", TAMANHOS_PADRAO, key="ent_tam")
             quantidade  = st.number_input("📦 Quantidade", min_value=1, max_value=100,

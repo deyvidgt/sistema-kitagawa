@@ -1,91 +1,34 @@
-## Convocação de Urgência — Mensagem em Massa via WhatsApp
+# 🚨 Convocação de Urgência
 
-Envia uma mensagem de convocação para todos os funcionários de uma equipe (ou selecionados individualmente) com um clique, utilizando o WhatsApp Web — sem custo de API.
+> **📌 Em resumo:** chama **uma equipe ou pessoas escolhidas** às pressas pelo WhatsApp — para cobrir falta, emergência, mudança de horário, início de safra ou manutenção. Você escolhe o modelo, revisa a mensagem e o sistema gera **um link de WhatsApp por pessoa**, já com a mensagem pronta (e o nome de cada um, se quiser). Fica registrado no histórico.
+>
+> **Quem usa:** encarregados e gestores. **Onde fica:** **💬 WhatsApp › aba 🚨 Convocação de Urgência**.
 
----
-
-### Como Acessar
-
-```
-💬 WhatsApp → sub-aba "🚨 Convocação de Urgência"
-```
+<!-- print -->
 
 ---
 
-### Como Funciona
+## Passo a passo
 
-O sistema gera **links `wa.me`** individuais para cada destinatário selecionado, com a mensagem já preenchida. Ao clicar, o WhatsApp Web abre diretamente na conversa com o funcionário, pronto para enviar — sem necessidade de API paga ou integração externa.
+1. Aba **📤 Enviar Convocação** → escolha a **🏭 Equipe** (ou todas).
+2. Escolha o **📝 Modelo de mensagem**:
+   - 📢 Convocação Geral · ⏰ Mudança de Horário · 🚨 Emergência · 🌿 Início de Safra · 🔧 Manutenção Preventiva · ✏️ Mensagem Personalizada.
+3. Em **👥 Funcionários**, confira quem vai receber (só aparecem os que têm telefone) — tire quem não deve receber.
+4. Ajuste a **Mensagem principal**, o **Nome da empresa** e marque **Personalizar com nome** se quiser *"Olá, João!"*.
+5. Confira em **👁️ Preview da mensagem**.
+6. Clique em **📲 Gerar Links de WhatsApp**.
+7. Clique em cada link para abrir a conversa e enviar. Há também a caixa **📋 Todos os links** para copiar e colar onde preferir.
 
-> **Requisito:** o número de telefone do colaborador deve estar cadastrado em **👥 Funcionários**.
-
----
-
-### Passo a Passo
-
-1. Acesse **💬 WhatsApp → 🚨 Convocação de Urgência**.
-2. **Selecione a equipe** (ou escolha "Todos" para todas as equipes).
-3. Revise a **lista de destinatários** — desmarque quem não deve receber.
-4. Escolha um **template de mensagem** ou escreva uma mensagem personalizada.
-5. Clique em **"🚀 Gerar Convocações"**.
-6. Para cada funcionário, clique no link gerado para abrir o WhatsApp Web e enviar.
+A aba **📋 Histórico** mostra as convocações feitas.
 
 ---
 
-### Templates de Mensagem Disponíveis
-
-O sistema oferece templates pré-definidos para situações comuns:
-
-| Template | Uso típico |
-|----------|-----------|
-| **Convocação geral** | Chamado padrão para trabalho extra |
-| **Urgência — falta de colega** | Cobertura imediata de ausência |
-| **Reunião emergencial** | Convocação para reunião fora do horário |
-| **Mensagem personalizada** | Texto livre para situações específicas |
-
-Os templates incluem automaticamente: nome do funcionário, data, horário e equipe.
-
----
-
-### Histórico de Convocações
-
-Todas as convocações realizadas são registradas automaticamente com:
-- Data e hora
-- Equipe convocada
-- Mensagem enviada
-- Total de destinatários
-- Usuário que realizou a convocação
-
-Acesse o histórico na parte inferior da tela ou exporte em CSV.
-
----
-
-### Limitações
+## Limitações
 
 | Limitação | Motivo |
-|-----------|--------|
-| Sem envio automático | WhatsApp não permite automação sem API oficial |
-| Funciona com WhatsApp Web | Requer sessão ativa no navegador |
-| Um envio por vez | Cada link abre uma conversa individual |
+|---|---|
+| Precisa clicar em cada link | Sem API paga, o WhatsApp não permite envio automático em massa |
+| Precisa do WhatsApp Web aberto (ou do app no celular) | Os links abrem a conversa no WhatsApp |
+| Só quem tem telefone no cadastro | O número vem de *👥 Funcionários* |
 
-> Para envios em massa automatizados, considere o módulo **💬 Alertas de Férias (WhatsApp)** que usa a API oficial (requer configuração).
-
----
-
-### Relação com Outras Abas
-
-- **💬 WhatsApp** — configurações gerais de integração WhatsApp
-- **💬 Alertas de Férias (WhatsApp)** — alertas automáticos via API oficial
-- **👥 Funcionários** — cadastro de telefones dos colaboradores
-
----
-
-### Perguntas Frequentes
-
-**Por que preciso clicar em cada link separadamente?**  
-O WhatsApp impede automação de envios em massa sem a API Business oficial. Os links `wa.me` são a forma mais prática de agilizar o processo sem custo adicional.
-
-**O funcionário sem telefone cadastrado aparece na lista?**  
-Não. Apenas funcionários com número de telefone válido cadastrado são incluídos como destinatários.
-
-**O histórico de convocações fica salvo?**  
-Sim, permanentemente no banco de dados. O registro inclui quem convocou, quando e para quem.
+Para envio automático, configure a API em *💬 WhatsApp › ⚙️ Configurações API* e use o **Disparo em Massa**.

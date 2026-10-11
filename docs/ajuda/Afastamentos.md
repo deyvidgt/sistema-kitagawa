@@ -1,80 +1,63 @@
-## Afastamentos e Licenças
+# 📋 Afastamentos e Licenças (INSS)
 
-Registro de afastamentos com integração ao espelho de ponto e cálculo de benefícios INSS.
+> **📌 Em resumo:** registra os **afastamentos longos** — auxílio-doença, acidente de trabalho, aposentadoria por invalidez, licenças maternidade, paternidade e adoção — com CID, protocolo do INSS e datas; mostra a **estimativa do benefício** (quanto a empresa paga e quanto o INSS paga) e acompanha o status até o retorno.
+>
+> **Quem usa:** RH / departamento pessoal. **Onde fica:** menu **📋 Afastamentos**.
 
----
-
-### Tipos de Afastamento
-
-| Tipo | Base Legal | Pago por |
-|------|-----------|----------|
-| **Auxílio-doença** | CLT art. 476 + Lei 8.213/91 | INSS (a partir do 16º dia) |
-| **Acidente de trabalho** | Lei 8.213/91 art. 86 | INSS (a partir do 1º dia) |
-| **Licença-maternidade** | CLT art. 392 | INSS (120 dias) |
-| **Licença-paternidade** | CF art. 7° XIX | Empresa (5 dias) |
-| **Licença não remunerada** | CLT art. 476 | Não pago |
-| **Afastamento disciplinar** | CLT art. 474 | Não pago (suspensão) |
-| **Outros** | Campo livre | Configurável |
+<!-- print -->
 
 ---
 
-### Registrar Afastamento
+## As 3 abas
 
-```
-📋 Afastamentos → aba "➕ Novo Afastamento"
-
-  Funcionário:     selecione na lista
-  Tipo:            escolha na lista acima
-  Data de início:  primeiro dia do afastamento
-  Data de retorno: data prevista (atualize quando souber a real)
-  CID:             código CID-10 (se aplicável — atestado médico)
-  Número B.:       número do benefício INSS (quando concedido)
-  Observações:     detalhes adicionais
-
-  Clique em "💾 Salvar"
-```
-
-> Para **acidente de trabalho** registre também a CAT em **CAT → Nova CAT** antes de registrar o afastamento.
+| Aba | Para que serve |
+|---|---|
+| ➕ **Registrar** | Lançar o afastamento e ver a estimativa |
+| 📋 **Histórico** | Consultar e atualizar status, retorno e protocolo |
+| 📊 **Painel** | Total de afastamentos, em andamento e dias totais |
 
 ---
 
-### Impacto no Ponto e Folha
+## Tipos
 
-- Dias de afastamento ficam marcados automaticamente como "AFASTAMENTO" no espelho de ponto
-- Absenteísmo: dias afastados **não** contam como falta para efeito de abono
-- Folha: o sistema sinaliza o período para exclusão manual do cálculo (INSS paga diretamente)
-
----
-
-### Acompanhar Afastamentos Ativos
-
-```
-📋 Afastamentos → aba "📋 Em andamento"
-
-  Lista todos os afastamentos sem data de retorno ou com retorno futuro
-  Filtros: por tipo, período, setor
-  → "✅ Registrar Retorno" quando o colaborador voltar ao trabalho
-```
+| Tipo | Quem paga |
+|---|---|
+| Auxílio-Doença (B31) | Empresa nos **15 primeiros dias**; depois o INSS |
+| Auxílio-Doença por Acidente de Trabalho (B91) | Empresa nos 15 primeiros dias; depois o INSS (emita a **CAT**) |
+| Aposentadoria por Invalidez (B32) | INSS |
+| Licença Maternidade (B71) | Empresa paga e compensa nas contribuições (eSocial) |
+| Licença Paternidade | Empresa (5 dias pela CLT; até 20 na Empresa Cidadã) |
+| Licença Adoção | Como a maternidade |
+| Acidente de Trabalho sem afastamento | Registro (sem benefício) |
 
 ---
 
-### Histórico e Relatório
+## Registrar (passo a passo)
 
-```
-📋 Afastamentos → aba "🔍 Histórico"
+1. Aba **➕ Registrar** → funcionário, **tipo**, **data de início** e **data prevista de fim** (aparece a **duração** em dias).
+2. Preencha **CID**, **Protocolo INSS / Número do benefício** (quando tiver), **Motivo** e observações internas.
+3. Abra **💰 Estimativa de Benefício** para ver quem paga cada parte e o valor estimado.
+4. **💾 Registrar Afastamento** (aparece o ID).
 
-  Filtros: colaborador, tipo, período
-  → Exportar Excel com todos os campos
-  → Visualizar duração total por colaborador
-```
+### Como a estimativa é feita
+- **Auxílio-doença**: salário normal nos primeiros 15 dias (empresa); depois **91% do salário** (mínimo de 1 salário mínimo) pelo INSS.
+- **Maternidade/adoção**: salário integral (menos INSS) durante a licença.
+- **Paternidade**: salário dos dias de licença.
+
+> É uma **estimativa**: o valor real do INSS depende da média de contribuições do trabalhador.
 
 ---
 
-### Integração com outros módulos
+## Acompanhar e encerrar
 
-| Módulo | Integração |
-|--------|-----------|
-| **CAT** | Acidente → registre CAT antes do afastamento |
-| **PPP** | Afastamentos por doença ocupacional alimentam o PPP |
-| **Folha Mensal** | Período afastado aparece como alerta no fechamento |
-| **Auditoria** | Todo registro e alteração fica logado com usuário e data |
+Aba **📋 Histórico** → **Selecionar ID** → **✏️ Atualizar status**:
+🔵 *Em Andamento* · 🔄 *Prorrogado* · ✅ *Encerrado* · ❌ *Indeferido*. Informe a **Data fim real** e o **Protocolo INSS** e clique em **Salvar Atualização**.
+
+---
+
+## Lembretes
+
+- Afastamento por **acidente ou doença do trabalho**: emita a **CAT** (*📋 CAT*) e envie o evento ao eSocial.
+- No **retorno** de afastamento de 30 dias ou mais por doença/acidente, faça o **ASO de Retorno ao Trabalho** (*🩺 Atestados*).
+- Atestados de até 15 dias vão em *🩺 Atestados*; aqui ficam os afastamentos que envolvem o INSS ou licenças.
+- O afastamento **não marca sozinho** a escala/ponto: ajuste os dias na *📋 Escala* se precisar.

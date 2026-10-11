@@ -583,8 +583,8 @@ def processar_qr_se_presente() -> bool:
     if sucesso:
         import base64 as _b64
         nome_b64 = _b64.urlsafe_b64encode(dados["nome"].encode()).decode().rstrip("=")
-        ip_local = _ip_local()
-        url_hist = f"http://{ip_local}:{PORTA_STREAMLIT}/?historico={nome_b64}"
+        # Mesmo endereço que o celular usou para abrir o QR (domínio da nuvem fora da rede da empresa)
+        url_hist = f"{_base_url_publica()}/?historico={nome_b64}"
 
         st.iframe(f"""
         <!DOCTYPE html>
@@ -605,7 +605,6 @@ def processar_qr_se_presente() -> bool:
             .card{{margin-top:1.5rem;padding:1rem;background:white;border-radius:12px;
                    border:1px solid {cor}33;min-width:200px}}
             .ok{{color:#27ae60;font-size:.85rem;margin:0}}
-            .hist{{display:block;margin-top:1.5rem;color:#3498db;font-size:.85rem;text-decoration:none}}
             .footer{{margin-top:1rem;color:#ccc;font-size:.75rem}}
           </style>
         </head>
@@ -616,11 +615,12 @@ def processar_qr_se_presente() -> bool:
           <p class="hora">{hora_atual}</p>
           <p class="data">{data_atual}</p>
           <div class="card"><p class="ok">✅ Ponto registrado com sucesso</p></div>
-          <a class="hist" href="{url_hist}">Ver meu histórico de ponto deste mês</a>
           <p class="footer">Sistema Kitagawa — pode fechar esta página</p>
         </body>
         </html>
         """, height="content")
+        # Link fora do iframe: dentro dele o navegador bloqueia a navegação e o toque não fazia nada.
+        st.link_button("📅 Ver meu histórico de ponto deste mês", url_hist, width="stretch")
     else:
         st.markdown(f"""
         <div style='text-align:center;padding:3rem 1rem;font-family:sans-serif'>

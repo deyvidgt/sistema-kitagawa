@@ -52,11 +52,11 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 
 | Item | Valor |
 | ------ | ------- |
-| Framework UI | Streamlit **1.65.0** (ramo `atualiza-streamlit`; o executável desktop em `_internal/` ainda leva a 1.40 — precisa ser regerado) |
+| Framework UI | Streamlit **1.65.0** (no `main` desde 2026-10-09; o executável desktop em `_internal/` ainda leva a 1.40 — precisa ser regerado) |
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 4964 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Testes | pytest — baseline **0 falhas / 4983 passando** (13 skipped, 4 xfailed pré-existentes) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
 | Versão migrations | `4.11` — definida em `config.py` como `MIGRATION_VERSION` |
 
@@ -85,6 +85,8 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
   - Streams HTTP do Turso caem em operações longas → migração/backup usam INSERT multi-linha + reconexão; `migrar_banco()` nunca interrompe o boot.
 - **Auth no Turso (Opção B)**: `auth_core._conn()` usa Turso quando há credenciais (usuários persistentes), senão o arquivo dedicado `kitagawa_usuarios.db`. **NÃO** fazer `git rm --cached ponto_funcionarios.db` — ele é a semente de login no ramo local/desktop.
 - **Performance**: cada `get_connection()` é uma ida à rede. `pode_acessar_aba` (chamada ~90x/render pelo menu) cacheia o perfil em `st.session_state["_rbac_perfil_cache"]` (invalidado no logout / troca de perfil). Ao adicionar queries em hot paths, cachear.
+- **Planilha do app de ponto**: `registros_app.py` tem a URL do Google Apps Script FIXA no código e o app.py sincroniza em segundo plano. O envio da lista de funcionários só sai com Turso ativo; ainda assim, ao rodar o app em cópias/testes, bloqueie a rede de saída e confira os logs por "enviados".
+- **Modo demonstração**: `modo_demo.py` / `testar (modo demonstracao).bat` (porta 8502, `admin`/`demo123`) roda numa cópia temporária com dados de exemplo. `KITAGAWA_DEMO=1` faz RH, mecânica, insumos e a planilha do ponto recusarem banco/serviço remoto — novo acesso remoto deve respeitar essa variável.
 - **Backup**: `backup.py` copia só o ARQUIVO LOCAL — inútil na nuvem. Backup real do Turso = `utils/backup_turso.py` (no app: guia ☁️ Nuvem em Gerenciar Backups + automático 1×/dia no Drive `backups_turso/` via `backup_scheduler`) ou `baixar_do_turso.py` na linha de comando. Restaurar = `migrar_para_turso.py --force --db <backup>`.
 
 ### Módulos de estoque (`modulos/`, unificados em 2026-10-08)
@@ -115,7 +117,7 @@ except ImportError:
 
 ## Regras do Streamlit 1.65
 
-O código deste ramo **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.iframe` não existem lá). Testes e app local rodam num ambiente com a 1.65.
+O código **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.iframe` não existem lá). Testes e app local rodam num ambiente com a 1.65.
 
 - Largura: use `width="stretch"` / `width="content"` — **nunca** `use_container_width` (obsoleto; gera aviso). Os wrappers `download_utils.download_button`/`plotly_chart` aceitam `width`.
 - HTML com JS: use `st.iframe(html, ...)` — **nunca** `st.components.v1.html` (obsoleto). O iframe é srcdoc same-origin: o JS acessa a página por `window.parent`.
@@ -123,11 +125,13 @@ O código deste ramo **exige a 1.65** (não roda mais na 1.40: `width=` em botõ
   - Conteúdo visível: prefira `height="content"` (ajusta ao conteúdo; o `st.iframe` sempre permite rolagem, então altura fixa menor que o conteúdo mostra barra).
 - `st.text_area(height=N)` com `N < 68` levanta `StreamlitAPIException`.
 - Expanders aninhados dentro de outros expanders — substituir o inner por `st.markdown("**título**")`.
+- HTML que mudou na 1.65 (CSS antigo para de funcionar sem erro): abas são `[role="tab"]` (não `button[data-baseweb="tab"]`); rótulo de botão fica num `div` centralizado e corta com "…" (o `ui_estilo` força quebra de linha). Conferir CSS no navegador, não só no AppTest.
+- Altair 6: `alt.condition` aninhado não funciona — usar `alt.when(...).then(...).otherwise(...)`.
 
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- Baseline: **0 falhas / 4964 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
+- Baseline: **0 falhas / 4983 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
 - `_resolve_src()` nos testes busca em `utils/` e `abas/` além da raiz.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat. Monkeypatch: `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca via string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
 

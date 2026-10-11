@@ -1,85 +1,44 @@
-## Compliance SST — Dashboard de Segurança e Saúde no Trabalho
+# 🛡️ Compliance SST
 
-Painel consolidado de conformidade com as Normas Regulamentadoras (NRs) aplicáveis à empresa.
+> **📌 Em resumo:** um **semáforo de conformidade** numa tela só: **CNHs**, **treinamentos NR** e **CAs de EPI** vencidos ou vencendo em 30 dias, funcionários com **período aquisitivo de férias vencido** sem férias marcadas, e uma **visão por funcionário** (🔴 tem pendência crítica / 🟢 tudo em dia). Serve para achar rápido o que pode gerar autuação.
+>
+> **Quem usa:** técnico de segurança, RH e direção. **Onde fica:** menu **🛡️ Compliance SST**.
 
----
-
-### O que é o Dashboard SST
-
-O Compliance SST reúne em uma única tela os principais indicadores de conformidade legal em Saúde e Segurança do Trabalho, permitindo identificar rapidamente pendências que geram risco de autuação.
+<!-- print -->
 
 ---
 
-### Indicadores Monitorados
+## As 5 abas
 
-| Indicador | Base Legal | Alerta (dias) |
-|-----------|-----------|--------------|
-| **ASOs vencidos** | NR-7 / PCMSO | 30d aviso / 0d crítico |
-| **EPIs com CA vencido** | NR-6 | 30d aviso / 0d crítico |
-| **Treinamentos NR vencidos** | NR-1 / NRs específicas | 30d aviso / 0d crítico |
-| **CNH vencida** | CTB art. 148 | 30d aviso / 0d crítico |
-| **PCMSO sem revisão anual** | NR-7 | 90d aviso |
-| **PPRA/PGR sem revisão anual** | NR-9 / NR-1 | 90d aviso |
-| **Cotas PCD não atingidas** | Lei 8.213/91 | Alerta permanente |
+| Aba | O que mostra |
+|---|---|
+| 🚗 **CNH** | 🔴 Vencidas · 🟡 Críticas (até 30 dias) · 🟢 Em dia, e a lista completa |
+| 📚 **Cursos NR** | 🔴 Vencidos · 🟡 Críticos (até 30 dias) · 🟢 Em dia/sem prazo |
+| 🦺 **EPI (CA)** | 🔴 CAs vencidos · 🟡 Críticos (até 30 dias) · 🟢 Em dia |
+| 🏖️ **Férias** | 🔴 Sem férias agendadas com período vencido · ✅ Com férias agendadas |
+| 👤 **Consolidado** | Cada funcionário com o semáforo geral e as pendências |
 
----
-
-### Navegar no Dashboard
-
-```
-🛡️ Compliance SST → aba "📊 Visão Geral"
-
-  Cartões de status:
-    ✅ Verde  — Conformidade acima de 90%
-    🟡 Amarelo — Conformidade entre 70% e 89%
-    🔴 Vermelho — Conformidade abaixo de 70% ou item crítico
-
-  → Clique em cada cartão para ver a lista detalhada de pendências
-```
+Em cada aba, **Ver todos os registros** abre a lista completa.
 
 ---
 
-### Relatório de Conformidade
+## Como usar (rotina mensal sugerida)
 
-```
-🛡️ Compliance SST → aba "📋 Relatório"
-
-  Selecione o período de referência
-  → Exportar PDF executivo (para diretoria ou auditorias)
-  → Exportar Excel com todos os itens pendentes e responsáveis
-```
-
----
-
-### Histórico de Conformidade
-
-O sistema mantém snapshots mensais do % de conformidade por indicador, permitindo visualizar a evolução ao longo do tempo.
-
-```
-🛡️ Compliance SST → aba "📈 Evolução"
-
-  Gráfico de linha: % conformidade por mês
-  Filtro: por indicador (ASO / EPI / NR / CNH...)
-```
+1. Abra **👤 Consolidado**: se aparecer *"✅ Nenhuma pendência crítica"*, está tudo em dia.
+2. Se houver 🔴, veja em qual aba está a pendência.
+3. Resolva na tela de origem:
+   - CNH → *🚗 CNH* (cadastrar a renovada);
+   - Curso NR → *🎓 Cursos NR* (registrar a reciclagem);
+   - CA de EPI → *🦺 EPI › Catálogo* (atualizar o CA ou trocar o EPI);
+   - Férias → *🏖️ Férias* (agendar).
+4. Volte aqui e confira — a tela lê os dados atualizados.
 
 ---
 
-### Plano de Ação
+## De onde vêm os dados
 
-Quando um indicador está em alerta:
+Tudo é lido dos módulos **🚗 CNH**, **🎓 Cursos NR**, **🦺 EPI** e **🏖️ Férias** — não é preciso lançar nada aqui.
 
-1. Acesse o módulo correspondente (ex: **📅 Agenda de Exames** para ASOs vencidos)
-2. Agende ou registre a ação corretiva
-3. O dashboard atualiza automaticamente no próximo acesso (TTL de cache: 5 min)
+> Não entram aqui: ASOs (veja *🩺 Atestados › Vencimentos ASO*), PGRTR/PCMSO/LTCAT (veja o painel de vigência em *📋 PGRTR / PCMSO / LTCAT*) e cotas (*♿ Cotas Sociais*).
 
----
-
-### Integração com Alertas
-
-Os alertas críticos de SST aparecem também no **📊 Dashboard → 🚨 Alertas** e na **🏠 Página Inicial** sem necessidade de abrir o Compliance SST.
-
----
-
-### Normas Cobertas
-
-NR-1 · NR-6 · NR-7 · NR-9 · NR-12 · NR-15 · NR-17 · NR-31 (rural) · CTB (CNH) · Lei 8.213/91 (cotas)
+Os vencimentos de CNH, cursos e EPI também aparecem nos **alertas do 🏠 Início**.

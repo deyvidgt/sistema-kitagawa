@@ -1,64 +1,66 @@
-## Gerenciamento de Feriados
+# 📅 Feriados e Pontos Facultativos
 
-Importação e cadastro de feriados nacionais, estaduais e municipais.
+> **📌 Em resumo:** cadastro dos feriados da empresa — nacionais, estaduais, **municipais** e pontos facultativos. Importa os nacionais automaticamente (BrasilAPI), busca os do **município** (IBGE), aceita cadastro manual e mostra a prévia do calendário do ano. Os feriados daqui aparecem na **Escala** (dia destacado, sugestão automática de escala).
+>
+> **Quem usa:** RH. **Onde fica:** menu **📅 Feriados**.
 
----
-
-### Por que os Feriados São Importantes
-
-Dias feriados recebem classificação **H3** — todas as horas trabalhadas são pagas como **extra 100%** (multiplicador ×2,0). Feriados não cadastrados são tratados como dia normal, causando cálculo incorreto.
+<!-- print -->
 
 ---
 
-### Importar Feriados Nacionais e Estaduais
+## A tela
 
-```
-📅 Feriados
-  1. Informe o ano (ex.: 2026)
-  2. Clique em "🗓️ Importar Feriados"
-  3. Os feriados nacionais e estaduais (conforme estado configurado) são importados automaticamente
-```
-
-> 💡 Faça isso no **início de cada ano**, antes de gerar os registros do primeiro mês.
-
----
-
-### Cadastrar Feriados Municipais
-
-```
-📅 Feriados → "➕ Cadastro Manual"
-  1. Informe a data
-  2. Informe o nome (ex.: Aniversário da Cidade)
-  3. Selecione o tipo: Local | Estadual | Nacional
-  4. Clique em "💾 Salvar Feriado"
-```
+| Parte | Para que serve |
+|---|---|
+| **Cadastro manual** (esquerda) | Incluir um feriado avulso (ex.: aniversário da cidade) |
+| **Importação automática** (direita) | Trazer os feriados nacionais de um ano |
+| 🏛️ **Importar Feriados por Município (IBGE)** | Buscar os feriados de uma cidade |
+| 📅 **Prévia do Calendário** | Ver os feriados do ano escolhido |
+| 📋 **Feriados Cadastrados** | Lista com filtros por ano e tipo, total e exclusão |
 
 ---
 
-### Feriados Mais Comuns em MG
+## Começo de ano (passo a passo)
 
-| Data | Feriado | Tipo |
-|------|---------|------|
-| 01/01 | Confraternização Universal | Nacional |
-| 21/04 | Tiradentes | Nacional |
-| 01/05 | Dia do Trabalho | Nacional |
-| 07/09 | Independência | Nacional |
-| 12/10 | Nossa Sra. Aparecida | Nacional |
-| 02/11 | Finados | Nacional |
-| 15/11 | Proclamação da República | Nacional |
-| 25/12 | Natal | Nacional |
-| Variável | Carnaval (2 dias) | Nacional |
-| Variável | Corpus Christi | Nacional |
-| Variável | Sexta-feira Santa | Nacional |
+1. Em **Importação automática**, informe o **Ano para importação** e clique em **📥 Importar Feriados de (ano)**. Se o ano já tem feriados, o botão vira **🔄 Atualizar Feriados de (ano)**.
+2. Abra **🏛️ Importar Feriados por Município (IBGE)**, escolha o **Município**, clique em **🔍 Buscar Feriados** e depois em **💾 Importar N feriado(s) para o banco**. Os que já existiam são ignorados.
+3. Complete o que faltar no **cadastro manual**: **Data do Feriado**, **Nome**, **Tipo** (*Local, Estadual, Nacional* ou *Ponto Facultativo*) e **💾 Salvar Feriado**.
+4. Confira em **📅 Prévia do Calendário**.
 
-> Os móveis (Carnaval, Páscoa, Corpus Christi) são calculados automaticamente pelo sistema.
+Para excluir: **📋 Feriados Cadastrados** → botão de excluir na linha → confirme.
 
 ---
 
-### Verificar se um Feriado Está Cadastrado
+## Feriados nacionais (Lei 662/1949 e alterações)
 
-```
-📅 Feriados → lista de feriados cadastrados
-  → Filtros por mês e tipo
-  → Editar ou excluir conforme necessário
-```
+| Data | Feriado |
+|---|---|
+| 01/01 | Confraternização Universal |
+| móvel | Sexta-feira Santa (Paixão de Cristo) |
+| 21/04 | Tiradentes |
+| 01/05 | Dia do Trabalho |
+| 07/09 | Independência |
+| 12/10 | Nossa Senhora Aparecida |
+| 02/11 | Finados |
+| 15/11 | Proclamação da República |
+| 20/11 | Dia Nacional de Zumbi e da Consciência Negra (Lei 14.759/2023) |
+| 25/12 | Natal |
+
+> Carnaval e Corpus Christi são **ponto facultativo** no calendário federal (podem ser feriado por lei estadual/municipal ou convenção coletiva). Cadastre-os como *Ponto Facultativo* ou *Local*, conforme o caso.
+
+---
+
+## Como os feriados entram no cálculo de horas
+
+- O **cálculo das horas do ponto** (extra 100% em feriado trabalhado) usa o calendário oficial de feriados **nacionais e do estado** que já vem embutido no sistema.
+- Os feriados **cadastrados nesta tela** (inclusive municipais) aparecem na **Escala** e na sugestão automática de escala.
+
+> ⚠️ Feriado **municipal** trabalhado: confira as horas do dia em *Relatórios de Ponto* — hoje ele **não** vira extra 100% automaticamente no cálculo do ponto.
+
+---
+
+## Perguntas comuns
+
+**A importação não trouxe nada.** A importação usa a internet (BrasilAPI/IBGE). Tente de novo mais tarde ou cadastre à mão.
+
+**Cadastrei duas vezes o mesmo feriado.** Exclua um deles em *📋 Feriados Cadastrados*.

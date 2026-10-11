@@ -1,122 +1,106 @@
-## Perguntas Frequentes
+# ❓ Perguntas Frequentes
+
+> **📌 Em resumo:** as dúvidas mais comuns do dia a dia, com a resposta curta e a tela onde resolver. Cada página da Ajuda também tem suas próprias perguntas no final.
+>
+> **Quem usa:** todos. **Onde fica:** só aqui na Ajuda.
 
 ---
 
-### Ponto e Registros
+## 🔑 Acesso
 
-**Por que o sistema calculou 7h em vez de 8h no turno noturno?**  
-Jornadas de 4h ou mais recebem automaticamente 1h de desconto de intervalo quando não há batida de almoço registrada. Para registrar sem desconto, informe o horário de almoço explicitamente.
+**A senha não funciona, mesmo digitando certo.**
+A senha diferencia maiúsculas de minúsculas. Na tela de login aparece um aviso ⇪ quando o **Caps Lock** está ligado. Se esqueceu, peça a um gestor para redefinir em **🔐 Usuários & Permissões**.
 
-**O colaborador trabalhou no domingo — por que não gerou 100%?**  
-Verifique se o domingo foi cadastrado como dia de trabalho na **Escala**. O sistema precisa saber que era dia ativo para classificar como H3 (100%).
+**Algumas telas sumiram do meu menu.**
+O menu mostra só as telas do seu **perfil**. Peça ao administrador para conferir em **🔐 Usuários & Permissões → 🎭 Perfis por Usuário**. Depois de mudar o perfil, saia e entre de novo.
 
-**Como corrijo um registro com hora errada?**
-```
-✏️ Registrar Ponto → selecione colaborador e data
-→ Clique no registro → "✏️ Editar" → ajuste → Salvar
-```
-Toda alteração fica registrada na **Auditoria** com o usuário responsável.
-
-**Por que a senha não funciona mesmo digitando corretamente?**  
-Verifique se o **CAPS LOCK** está ativo — a senha é sensível a maiúsculas e minúsculas. Na tela de login, um aviso amarelo ⇪ aparece automaticamente quando o CapsLock está ligado.
+**O sistema pediu login de novo sozinho.**
+A sessão expira depois de algumas horas sem uso (padrão 8 h). O administrador ajusta em **🔐 Usuários & Permissões → ⏱️ Tempo de Sessão**.
 
 ---
 
-### Funcionários
+## 🕐 Ponto
 
-**Como importar vários funcionários de uma vez?**
-```
-👥 Funcionários → "📥 Importar via Excel"
-→ Baixe o modelo → preencha → faça upload
-```
-O sistema reconhece variações de nome de coluna (NOME, nome, FUNCIONARIO, etc.).
+**O dia saiu com 1 hora a menos.**
+Em dias de 4 h ou mais **sem batida de almoço**, o sistema desconta 1 h de intervalo automaticamente. Ida e volta do almoço no mesmo horário também vira 1 h. Lance os horários reais do intervalo. Veja **🧮 Regras de Cálculo**.
 
-**Apareceu o erro "no such column: rg" ao editar funcionário.**  
-Era um bug corrigido nas versões anteriores. Reinicie o sistema — a migração será aplicada automaticamente e os campos de documentos (RG, PIS, CTPS, etc.) serão criados no banco.
+**Como corrijo um dia lançado errado?**
+Em **✏️ Registrar Ponto**, lance o **mesmo dia de novo** com os horários certos — o novo substitui o anterior. A alteração fica na **🔍 Auditoria**.
 
----
+**Trabalhou no domingo/folga e não saiu 100%.**
+Na escala 5x2 o domingo é sempre 100%. Nas escalas com ciclo (6x1, 12x36…), a folga é calculada a partir da **data de início da escala** no cadastro — se ela estiver errada ou vazia, o dia é tratado como dia útil. Feriados cadastrados em **📅 Feriados** são sempre 100%.
 
-### Downloads no Executável
-
-**Clico no botão de download e nada acontece.**  
-O executável usa WebView2, que bloqueia downloads nativos. Os arquivos são salvos automaticamente na pasta **`exports/`** ao lado do executável e abertos com o programa padrão do Windows.
+**Por que o sábado inteiro virou hora extra?**
+Na escala 5x2 o sábado não faz parte da jornada: as 2 primeiras horas são 50% e o resto 100%.
 
 ---
 
-### EPI
+## 👥 Funcionários
 
-**Por que não consigo registrar entrega de EPI?**  
-Verifique se o EPI tem estoque disponível no catálogo. O sistema bloqueia entregas quando `estoque = 0`.
+**Como cadastro vários funcionários de uma vez?**
+Em **📥 Importar Funcionários**: baixe o modelo, preencha e envie. O sistema reconhece variações no nome das colunas (NOME, Funcionário…).
 
-**O CA do capacete venceu — o que fazer?**  
-O EPI com CA vencido aparece no painel **⚠️ Alertas** com ícone ⛔. Providencie a renovação do CA junto ao fabricante antes de continuar fornecendo o item.
-
----
-
-### Pagamentos e Cálculos
-
-**O IRRF do colaborador estava sendo descontado mas agora zerou.**  
-A partir de 01/01/2026, a Lei 15.270/2025 criou isenção total para salários brutos até R$ 5.000/mês. Colaboradores nessa faixa têm IRRF = R$ 0,00 por lei — o sistema aplica essa regra automaticamente. Veja detalhes em **📋 Tabelas INSS e IRRF**.
-
-**O 13º proporcional zerou na rescisão por justa causa.**  
-Correto — pela CLT art. 482, demissão por justa causa não gera direito ao 13º proporcional.
-
-**A multa FGTS de 40% apareceu zerada na rescisão.**  
-O campo **"FGTS Acumulado"** deve ser preenchido com o saldo real da conta FGTS do colaborador (extrato da CAIXA). O sistema pré-preenche com uma estimativa, mas o valor real pode ser diferente.
-
-**Como gerar o holerite de um mês já fechado?**
-```
-💰 Pagamentos e Trabalhistas → selecione mês e ano → "📄 Gerar Holerite"
-```
-É possível gerar holerites de qualquer mês passado.
+**O botão "Ver ficha de…" abriu a pessoa errada.**
+O botão acompanha o funcionário escolhido na lista ao lado. Escolha a pessoa primeiro e depois clique.
 
 ---
 
-### IA Avançada
+## 💰 Folha e cálculos
 
-**Os gráficos aparecem mas o texto de análise não.**  
-Verifique se a chave `ANTHROPIC_API_KEY` está configurada em `⚙️ Configurações → IA`. Sem a chave, os gráficos ficam disponíveis mas a análise textual não é gerada.
+**O IRRF de alguém zerou em 2026.**
+Desde 01/01/2026 (Lei 15.270/2025), quem ganha até **R$ 5.000** brutos por mês não paga IR. O sistema aplica sozinho. Veja **📋 Tabelas INSS e IRRF**.
 
-**O score de turnover de um colaborador está alto mas ele não tem intenção de sair.**  
-O score é baseado em indicadores comportamentais (faltas, atrasos, atestados, banco de horas negativo). É um **sinal de alerta** para uma conversa de acompanhamento, não uma certeza.
+**O 13º proporcional zerou na rescisão por justa causa.**
+Correto: na dispensa por justa causa não há 13º nem férias proporcionais — só as férias vencidas.
 
----
+**A multa do FGTS veio com valor estranho na rescisão.**
+O saldo do FGTS vem **estimado** (8% × salário × meses). Digite o saldo real do extrato da conta do funcionário.
 
-### Backup e Segurança
-
-**Onde ficam os backups automáticos?**  
-Na pasta `backups/` ao lado do executável. São criados automaticamente a cada inicialização (mantendo os últimos 7).
-
-**Como fazer backup manual?**
-```
-⚙️ Configurações → Backup → "💾 Criar Backup Agora"
-```
-
-**Como restaurar um backup antigo?**
-```
-⚙️ Configurações → Backup → "📋 Gerenciar Backups"
-→ Selecione o backup → "⬆️ Restaurar"
-```
-⚠️ Um backup de segurança é criado automaticamente antes da restauração.
+**Como gero o holerite de um mês passado?**
+Em **💰 Pagamentos e Trabalhistas → 🧾 Gerar Holerite PDF**, escolha o mês e o ano. Dá para gerar de um funcionário ou de todos (ZIP).
 
 ---
 
-### Sistema
+## 🦺 EPI
 
-**O sistema ficou lento após muitos meses de uso.**
-```
-⚙️ Configurações → Manutenção → "🔧 Otimizar Banco"
-```
-Executa VACUUM e ANALYZE no SQLite, liberando espaço e atualizando estatísticas.
+**Não consigo registrar a entrega de um EPI.**
+O sistema não deixa entregar mais do que há em estoque (*"❌ Estoque insuficiente"*). Ajuste o estoque em **🦺 EPI → Catálogo**.
 
-**Como ver quem alterou um registro?**
-```
-🔍 Auditoria → filtre por usuário, data ou tipo de ação
-```
-Todas as operações de criação, edição e exclusão são registradas com timestamp e usuário responsável.
+**O CA de um EPI venceu.**
+Ele aparece em **🦺 EPI → ⚠️ Alertas** e nos alertas do Início. Providencie o item com CA válido antes de continuar entregando.
 
-**Como atualizar as tabelas de INSS e IRRF após nova portaria?**
-```
-⚙️ Configurações → "📋 Tabelas Legais"
-→ Edite os valores e salve — vigência imediata
-```
+---
+
+## 🤖 IA
+
+**Os gráficos aparecem, mas o texto da análise não.**
+Falta a chave de IA (Groq, gratuita, ou Claude). O administrador confere em **⚙️ Configurações → 🤖 IA**; as chaves ficam nos *secrets* do sistema.
+
+**O risco de saída de um funcionário está alto, mas ele não pretende sair.**
+O índice olha faltas, atrasos, atestados e banco de horas. É um **sinal para conversar**, não uma certeza.
+
+---
+
+## 💾 Backup e sistema
+
+**Onde ficam os backups?**
+No sistema na nuvem: no Google Drive (pasta `backups_turso`, 1 por dia, guardando 14) e em **💾 Gerenciar Backups → ☁️ Nuvem**, onde você também pode baixar um na hora. No sistema instalado no computador: na pasta `backups/` (1 por dia às 02:00, se o programa estiver aberto; guarde também cópias fora do computador).
+
+**Como restauro um backup?**
+Em **💾 Gerenciar Backups**: na nuvem, guia **☁️ Nuvem → ♻️ Restaurar um backup**; no computador, guia **♻️ Restaurar**. Antes de restaurar na nuvem o sistema salva o estado atual.
+
+**Cliquei para baixar e nada aconteceu (programa instalado).**
+No `KITAGAWA.exe` os arquivos são salvos na pasta **`exports/`** ao lado do programa e abertos com o programa padrão do Windows.
+
+**O sistema está lento.**
+Rode **❤️ Saúde do Sistema → 🔄 Verificar agora** e **📡 Medir latência**. Se o problema continuar, chame o suporte.
+
+**Como vejo quem alterou um dado?**
+Em **🔍 Auditoria**, filtre pela tabela, operação, usuário ou data e veja o *antes → depois*.
+
+**Saiu tabela nova de INSS/IRRF. Onde atualizo?**
+Em **📋 Tabelas Legais**.
+
+---
+
+Não achou a resposta? Registre em **⚙️ Configurações → ℹ️ Sobre o Sistema → 🐛 Bugs e sugestões** ou fale com o suporte: **Deyvid Gustavo — (34) 99774-8166**.

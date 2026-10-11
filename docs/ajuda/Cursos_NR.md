@@ -1,8 +1,19 @@
-# Cursos e Treinamentos NR
+# 🎓 Cursos e Treinamentos NR
 
-## O que é
+> **📌 Em resumo:** controla os **treinamentos de cada funcionário** — os obrigatórios das **Normas Regulamentadoras** (NR-31, NR-12, NR-35, NR-06…) e outros cursos (direção defensiva, integração…). Calcula o **vencimento** de cada um, avisa quem está vencido ou vencendo (inclusive no Início), mostra a **conformidade por NR**, gera o **histórico em PDF** e importa treinamentos coletivos em lote. O curso **NR-31** daqui também é conferido pelo módulo de **Insumos** antes de alguém aplicar agrotóxico.
+>
+> **Quem usa:** técnico de segurança e RH. **Onde fica:** menu **🎓 Cursos NR** (ou o botão 🎓 no cartão do funcionário).
 
-O módulo **Cursos e Treinamentos NR** controla os treinamentos obrigatórios das **Normas Regulamentadoras** do Ministério do Trabalho e Emprego por colaborador. Registra data de realização, vencimento e emite alertas antes do prazo expirar — inclusive na Página Inicial do sistema.
+<!-- print -->
+
+| Aba | Para que serve |
+|---|---|
+| 📝 **Registrar** | Lançar um treinamento (NR ou outro) |
+| 🔍 **Consultar** | Filtrar por funcionário, tipo, NR e status; inativar registro |
+| 👤 **Por Funcionário** | Cartões com todos os cursos de uma pessoa e PDF do histórico |
+| 🚨 **Alertas** | Vencidos e vencendo nos próximos 60 dias |
+| 📊 **Conformidade** | Situação de cada NR na equipe e resumo dos outros treinamentos |
+| 📦 **Importar em Lote** | Treinamento coletivo: planilha ou vários certificados |
 
 ---
 
@@ -29,8 +40,9 @@ O módulo **Cursos e Treinamentos NR** controla os treinamentos obrigatórios da
 
 ```
 🎓 Cursos NR → "📝 Registrar"
+  - Tipo: 📋 Norma Regulamentadora (NR)  ou  🚗 Outros Treinamentos
   - Funcionário *
-  - Norma Regulamentadora *
+  - Norma Regulamentadora * e Treinamento *   (em "Outros": Nome do curso *)
   - Data de Realização *
   - Validade em meses (preenchida automaticamente, ajustável)
   - Instrutor / Responsável
@@ -46,13 +58,11 @@ O sistema calcula e exibe a **data de vencimento automaticamente** ao preencher 
 
 ### Salvamento automático do certificado
 
-Ao anexar um certificado PDF durante o registro, o arquivo é salvo automaticamente em:
+Ao anexar um certificado durante o registro, o arquivo vai sozinho para a pasta **Cursos NR** do funcionário (Google Drive na nuvem, ou disco no computador). Ele também aparece em **📋 Ficha do Funcionário → 🗂️ Ficha Detalhada → 🎓 Cursos**.
 
-```
-exports/funcionarios/{Nome}/Cursos NR/{nome_do_arquivo}.pdf
-```
+Treinamentos **sem vencimento** (ex.: integração) mostram *"Sem vencimento — treinamento permanente"*.
 
-O arquivo fica disponível para acesso direto pelo Windows Explorer, sem nenhuma ação extra. A ficha também fica acessível em **📁 Arquivo Digital → selecione o funcionário → aba 🎓 Cursos**.
+Para tirar um registro lançado errado: **🔍 Consultar → 🗑️ Inativar Registro**, informe o **ID** e clique em **🗑️ Inativar**.
 
 ---
 
@@ -83,9 +93,11 @@ O sistema monitora automaticamente todos os treinamentos e exibe alertas proativ
 
 | Situação | Severidade | Ação sugerida |
 |----------|-----------|--------------|
-| Treinamento vencido | 🔴 Alta | Agendar reciclagem imediatamente |
-| Vence em até 15 dias | 🔴 Alta | Agendar treinamento com urgência |
-| Vence em até 30 dias | 🟠 Média | Planejar reciclagem |
+| Treinamento vencido | 🔴 Crítica | Agendar reciclagem imediatamente |
+| Vence em até 30 dias | 🔴 Crítica | Agendar reciclagem com urgência |
+| Vence em até 90 dias | 🟠 Alta | Planejar reciclagem |
+
+(Na própria tela de Cursos NR, a aba 🚨 Alertas mostra os vencidos e os que vencem em até **60 dias**.)
 
 Não é necessário abrir a aba de Cursos NR para saber quem está com treinamento vencido.
 
@@ -112,8 +124,16 @@ Não é necessário abrir a aba de Cursos NR para saber quem está com treinamen
 
 ---
 
-## Integração com PGRTR / PCMSO
+## Importar em lote (treinamento coletivo)
 
-Os treinamentos cadastrados aqui são os mesmos exigidos pelo **PGRTR** (NR-31) da Fazenda Santo Amaro. As NRs obrigatórias para a colheita de cana estão pré-configuradas com os prazos corretos.
+- **📊 Via Planilha**: **⬇️ Baixar modelo Excel** → preencha uma linha por participante → **📎 Upload da planilha** → **💾 Importar N curso(s)**.
+- **📎 Arquivo por Arquivo**: envie vários certificados; para cada um informe funcionário, código da NR, nome do curso, data, validade e carga horária → **💾 Salvar**.
+
+---
+
+## Integração com outros módulos
+
+- **🌱 Insumos Agrícolas**: ao registrar uma saída de agrotóxico, o sistema confere o **NR-31** do aplicador aqui e avisa se não tem curso, se venceu ou se vence em 30 dias.
+- **📋 PGRTR / PCMSO / LTCAT**: os treinamentos exigidos pelo PGRTR (NR-31) são os mesmos registrados aqui.
 
 Para ver a matriz completa de treinamentos exigidos pelo PGRTR vigente, acesse **📋 PGRTR / PCMSO / LTCAT**.

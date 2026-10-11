@@ -9,7 +9,7 @@ import secrets
 
 import streamlit as st
 
-from . import auth, avisos, conexao, db, importar, popup_avisos
+from . import auth, avisos, conexao, db, importar, popup_avisos, sincronia_rh
 from .paginas import (auditoria, avisos as pg_avisos, cadastros, configuracoes, dados, estoque,
                       historico, movimentar, painel, relatorios, validades)
 
@@ -68,12 +68,31 @@ def _erro_conexao(e):
         st.rerun()
 
 
+def _ligar_rh():
+    """Funcionários e NR-31 vêm do cadastro do RH (só leitura do RH)."""
+    try:
+        from utils.pessoas_rh import pessoas_rh, situacao_nr31
+    except ImportError:
+        from pessoas_rh import pessoas_rh, situacao_nr31
+    sincronia_rh.fonte_pessoas = pessoas_rh
+    sincronia_rh.fonte_nr31 = situacao_nr31
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def resumo_alertas() -> dict:
+    """Contagens para o Início do RH. Só lê o banco do Insumos."""
+    db.iniciar()
+    r = avisos.resumo()
+    return {"estoque": r["total"], "acabou": r["acabou"], "validade": r["validade"], "aplicacao": r["aplicacao"]}
+
+
 def aba_insumos():
     try:
         db.iniciar()
     except conexao.ErroConexao as e:
         _erro_conexao(e)
         return
+    _ligar_rh()
     st.markdown(CSS, unsafe_allow_html=True)
 
     perfil = "admin" if _perfil_rh() in ("admin", "gestor") else "operador"
@@ -82,6 +101,12 @@ def aba_insumos():
         st.error("🔒 Seu acesso ao Controle de Insumos está desativado. Fale com o administrador.")
         return
     st.session_state["usuario"] = usuario  # as telas do módulo leem o usuário daqui
+    try:
+        sincronia_rh.sincronizar_automatico()
+    except Exception as e:  # a lista de pessoas não pode impedir o uso do módulo
+        st.toast(f"Não foi possível atualizar os funcionários do RH: {e}", icon="⚠️")
+    if perfil == "admin" and db.config(sincronia_rh.CHAVE_CONFIRMADO) != "1":
+        st.info("👥 Ligue os funcionários do Insumos ao cadastro do RH: **🗂️ Cadastros › 👷 Funcionários**.")
 
     # Primeira vez: carrega a planilha da pasta do sistema automaticamente.
     if db.banco_vazio() and importar.PLANILHA_PADRAO.exists() and not st.session_state.get("_import_auto"):

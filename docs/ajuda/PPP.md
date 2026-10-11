@@ -1,79 +1,47 @@
-## PPP — Perfil Profissiográfico Previdenciário
+# 📄 PPP — Perfil Profissiográfico Previdenciário
 
-Geração do PPP individual conforme **IN INSS 128/2022** e **Resolução CNPS 1.316/2017**.
+> **📌 Em resumo:** gera o **PPP em PDF** de um funcionário — o documento previdenciário que descreve as condições de trabalho dele (função, agentes de risco, EPIs, exames) e que é entregue na **rescisão** ou quando ele pede para a **aposentadoria especial**. O sistema preenche os dados pessoais do cadastro; você completa empresa e responsável técnico.
+>
+> **Quem usa:** RH e técnico/engenheiro de segurança. **Onde fica:** menu **📄 PPP**.
 
----
-
-### O que é o PPP
-
-O PPP é o documento que comprova as condições de trabalho de cada colaborador ao longo do vínculo empregatício. É emitido obrigatoriamente:
-
-- Na **rescisão** (independente do motivo)
-- Quando o colaborador solicitar para instruir pedido de **aposentadoria especial**
-- A qualquer momento mediante solicitação fundamentada do empregado
+<!-- print -->
 
 ---
 
-### Informações Contidas no PPP
+## Quando emitir
 
-| Seção | Dados |
-|-------|-------|
-| **Identificação** | Nome, CPF, NIT/PIS, data nascimento, data admissão/saída |
-| **Atividades** | Função, CBO, setor, período de cada atividade exercida |
-| **Agentes nocivos** | Agentes físicos, químicos, biológicos com intensidade/concentração |
-| **EPIs utilizados** | Lista de EPIs por agente, com CA e eficácia |
-| **Exames médicos** | ASOs realizados (admissional, periódico, demissional) |
-| **Responsável técnico** | Médico do trabalho ou engenheiro de segurança (CREA/CRM) |
+- Na **rescisão** do contrato (qualquer motivo) — hoje o PPP é eletrônico no eSocial para os eventos de SST, mas o documento continua sendo pedido pelo trabalhador e pelo INSS;
+- Quando o empregado pedir, para **aposentadoria especial** ou revisão de benefício;
+- Sempre que houver solicitação fundamentada.
 
 ---
 
-### Gerar PPP
+## Passo a passo
 
-```
-📋 PPP → selecione o funcionário
-
-  → O sistema preenche automaticamente:
-    • Dados pessoais do cadastro
-    • Histórico de funções e setores
-    • EPIs entregues (módulo 🦺 EPI)
-    • ASOs realizados (📅 Agenda de Exames)
-    • Agentes de risco do LTCAT/PPRA (📋 PGRTR / PCMSO / LTCAT)
-
-  → Revise e complete os campos não preenchidos automaticamente
-  → "📄 Gerar PPP PDF"
-```
+1. Escolha o **Funcionário** e, se for desligamento, a **Data de Saída**.
+2. Abra **🏢 Dados da Empresa** e confira **Razão Social** e **CNPJ**.
+3. Abra **👤 Responsável Técnico** e informe **nome** e **CNPJ/CPF ou CREA** (engenheiro de segurança ou médico do trabalho responsável pelos laudos).
+4. Escreva **Observações adicionais**, se precisar.
+5. Clique em **📄 Gerar PPP (PDF)** e baixe.
 
 ---
 
-### Pré-requisitos para PPP Completo
+## O que vem preenchido
 
-Para que o PPP seja gerado sem campos em branco, preencha com antecedência:
+| Seção | De onde vem |
+|---|---|
+| Identificação (nome, CPF, PIS, nascimento, admissão, função, setor) | Cadastro em *👥 Funcionários* |
+| Empresa e responsável técnico | O que você digita na tela |
 
-- [ ] **EPI**: todos os EPIs entregues ao colaborador cadastrados com CA
-- [ ] **Agenda de Exames**: todos os ASOs do vínculo registrados
-- [ ] **LTCAT/PPRA**: agentes de risco por setor/função cadastrados
-- [ ] **Histórico Salarial**: registros de promoção/mudança de função com data
-
----
-
-### Prazo de Entrega ao Colaborador
-
-| Situação | Prazo |
-|----------|-------|
-| Rescisão | No ato da homologação / rescisão |
-| Aposentadoria especial | Imediato após solicitação |
-| Solicitação avulsa | Até **15 dias** da solicitação |
-
-> Não emitir o PPP no prazo: **multa de R$ 1.812,87 por empregado** (NR aplicável + arts. 47 e 630 da CLT).
+> ⚠️ **Hoje o PPP sai sem EPIs, ASOs e agentes de risco**: a tela procura esses dados em tabelas antigas que não existem mais no sistema, então aparecem os avisos *"Nenhum EPI encontrado"* e *"Nenhum ASO encontrado"* **mesmo que eles estejam registrados** em *🦺 EPI* e *🩺 Atestados*. Até essa ligação ser corrigida, complete essas seções à mão a partir da ficha de EPI, dos ASOs e do LTCAT antes de entregar o PPP.
 
 ---
 
-### Conservação
+## Para um PPP correto, tenha em dia
 
-O empregador deve conservar cópia do PPP por **mínimo de 20 anos** após o desligamento.
+- **🦺 EPI** — entregas com nº do CA;
+- **🩺 Atestados** — todos os ASOs do vínculo (admissional, periódicos, demissional);
+- **📋 PGRTR / PCMSO / LTCAT** — o LTCAT vigente com os agentes por função;
+- **👥 Funcionários** — CPF, PIS, função e setor corretos.
 
----
-
-### Integração com eSocial
-
-A partir do **eSocial S-2240**, os dados de agentes nocivos são enviados diretamente ao INSS. O PPP gerado pelo sistema é compatível com os campos do evento S-2240.
+Base: Lei 8.213/91 art. 58 §4º e instruções normativas do INSS.

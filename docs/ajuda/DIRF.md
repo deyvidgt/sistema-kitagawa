@@ -1,29 +1,29 @@
-# 💼 DIRF — Declaração do Imposto de Renda Retido na Fonte
+# 💼 DIRF / Informe de Rendimentos
 
-## O que é
-Geração de **Informe de Rendimentos** individual com IRRF e INSS retidos no ano, conforme tabela IRPF 2025.
+> **📌 Em resumo:** soma, para o **ano-calendário** escolhido, os **rendimentos, INSS e IRRF** de cada funcionário e gera o **Informe de Rendimentos em PDF** — o documento que o trabalhador usa na declaração do Imposto de Renda e que a empresa deve entregar **até o último dia útil de fevereiro**.
+>
+> **Quem usa:** RH / contabilidade, no início do ano. **Onde fica:** menu **💼 DIRF**.
 
-## O que é gerado
-- Rendimentos brutos do ano
-- INSS retido total
-- IRRF retido total
-- PDF individual por funcionário (para envio ao colaborador até 28/02 de cada ano)
+<!-- print -->
 
-## Como gerar
-1. Acesse **DIRF**
-2. Selecione o **ano-calendário**
-3. Escolha o funcionário (ou **Todos** para lote)
-4. Clique em **Gerar Informe**
-5. Baixe o PDF
+---
 
-## Tabela IRPF 2025 (embutida)
-| Faixa | Alíquota | Dedução |
-|-------|----------|---------|
-| Até R$ 2.428,80 | Isento | — |
-| R$ 2.428,81 – R$ 2.826,65 | 7,5% | R$ 182,16 |
-| R$ 2.826,66 – R$ 3.751,05 | 15% | R$ 394,16 |
-| R$ 3.751,06 – R$ 4.664,68 | 22,5% | R$ 675,49 |
-| Acima de R$ 4.664,68 | 27,5% | R$ 908,74 |
+## Passo a passo
 
-## Observação
-Dados baseados em `folha_mensal` fechada. Fechamentos ausentes reduzem a precisão do informe.
+1. Informe o **Ano-calendário** (ex.: 2026 para entregar em fevereiro de 2027), o **Nome da empresa** e o **CNPJ**.
+2. Confira os quadros: **👥 Funcionários**, **💰 Total Bruto**, **🏛️ IRRF Total Retido** e **🏦 FGTS Total**, e a tabela por funcionário.
+3. Escolha o **Funcionário** e clique em **📄 Gerar Informe PDF**. Repita para cada um.
+4. Entregue (impresso ou por WhatsApp/e-mail) a cada funcionário.
+
+---
+
+## De onde vêm os números
+
+- **Com folha lançada** no ano (*💰 Folha Mensal* / *🤖 Assistente de Folha*): soma os valores reais de cada mês.
+- **Sem folha**: estima com o salário base × 12 meses, calculando INSS e IRRF mês a mês — confira com a contabilidade.
+
+---
+
+## Importante — a DIRF acabou
+
+A **DIRF** (declaração entregue à Receita) foi **extinta a partir do ano-calendário 2025**: essas informações agora vão pelo **eSocial** e pela **EFD-Reinf**. O que continua obrigatório é entregar o **Informe de Rendimentos** a cada funcionário — que é o que esta tela gera.

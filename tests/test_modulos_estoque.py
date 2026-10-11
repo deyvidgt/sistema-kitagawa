@@ -227,3 +227,116 @@ def test_rotas_menu_e_rbac_dos_modulos():
     assert {"almoxarifado", "mecanico", "insumos"} <= set(PERFIS)
     assert pode_acessar("Estoque de Peças", "mecanico") and not pode_acessar("Insumos Agrícolas", "mecanico")
     assert pode_acessar("Insumos Agrícolas", "insumos") and not pode_acessar("Funcionários", "insumos")
+
+
+# ── Pessoas do RH nos módulos, NR-31 do aplicador e avisos no Início ──────────────────────────
+
+RH_TESTE = {"ativos": ["JOÃO SILVA", "MARIA SOUZA"], "demitidos": ["PEDRO LIMA"]}
+
+
+@pytest.fixture
+def rh_falso(monkeypatch):
+    """Fonte do RH fixa: os testes nunca leem o banco do RH."""
+    import utils.pessoas_rh as prh
+    monkeypatch.setattr(prh, "pessoas_rh", lambda: RH_TESTE)
+    venc = {"MARIASOUZA": (date.today() + timedelta(days=200)).isoformat(),
+            "JOAOSILVA": (date.today() - timedelta(days=5)).isoformat()}
+    monkeypatch.setattr(prh, "_vencimentos_nr31", lambda: venc)
+    return prh
+
+
+def test_mecanica_mescla_rh_com_terceiros():
+    from modulos.mecanica.banco_pedidos import mesclar_pessoas
+    extras = ["joão silva", "CARLOS (CONCESSIONÁRIA)", "Pedro Lima"]
+    assert mesclar_pessoas(RH_TESTE, extras) == ["CARLOS (CONCESSIONÁRIA)", "JOÃO SILVA", "MARIA SOUZA"]
+
+
+def test_mecanica_lista_de_pessoas_vem_do_rh(bancos_temporarios, rh_falso):
+    from modulos.mecanica import banco_pedidos, database, integracao
+    database.inicializar_banco_dados()
+    database.executar_sql_escrita("INSERT OR IGNORE INTO lista_mecanicos (Nome) VALUES (?)", ("Pedro Lima",))
+    integracao._ligar_pessoas_rh()
+    try:
+        lista = banco_pedidos.obter_lista("mecanicos")
+    finally:
+        banco_pedidos.fonte_pessoas_rh = None
+    assert "JOÃO SILVA" in lista and "MARIA SOUZA" in lista and "PEDRO LIMA" not in lista
+
+
+def _funcs_insumos():
+    from modulos.insumos import db
+    return {r["nome"]: (int(r["id"]), int(r["ativo"])) for _, r in db.funcionarios(False).iterrows()}
+
+
+def test_insumos_plano_liga_parecidos_cria_e_inativa(bancos_temporarios):
+    from modulos.insumos import db, sincronia_rh
+    db.iniciar()
+    for nome in ("JOAO DA SILVA", "TERCEIRO X", "PEDRO LIMA"):
+        db.salvar_simples("funcionarios", nome)
+    antes = _funcs_insumos()
+    p = sincronia_rh.plano(RH_TESTE, sincronia_rh._funcionarios(), sincronia_rh._apelidos())
+    assert [n["rh"] for n in p["novos"]] == ["JOÃO SILVA", "MARIA SOUZA"]
+    assert p["novos"][0]["sugestoes"][0]["nome"] == "JOAO DA SILVA"
+    assert [f["nome"] for f in p["demitir"]] == ["PEDRO LIMA"]
+    assert {f["nome"] for f in p["terceiros"]} == {"JOAO DA SILVA", "TERCEIRO X"}
+
+    feitos = sincronia_rh.aplicar(p, {"JOÃO SILVA": antes["JOAO DA SILVA"][0]})
+    assert feitos == {"ligados": 1, "criados": 1, "reativados": 0, "inativados": 1}
+    depois = _funcs_insumos()
+    assert depois["JOÃO SILVA"] == (antes["JOAO DA SILVA"][0], 1)  # mesmo cadastro (histórico junto)
+    assert depois["PEDRO LIMA"][1] == 0 and depois["TERCEIRO X"][1] == 1 and "MARIA SOUZA" in depois
+    with db.conectado() as con:  # o nome antigo continua reconhecido nas importações
+        assert db.obter_ou_criar_funcionario(con, "João da Silva") == antes["JOAO DA SILVA"][0]
+
+
+def test_insumos_sincronia_automatica_so_depois_de_confirmar(bancos_temporarios, rh_falso):
+    from modulos.insumos import db, sincronia_rh
+    db.iniciar()
+    sincronia_rh.fonte_pessoas = rh_falso.pessoas_rh
+    try:
+        sincronia_rh.sincronizar_automatico()
+        assert "MARIA SOUZA" not in _funcs_insumos()  # sem confirmação, nada muda
+        db.salvar_config(sincronia_rh.CHAVE_CONFIRMADO, "1")
+        import streamlit as st
+        st.session_state.pop("_ins_rh_sync_ts", None)
+        sincronia_rh.sincronizar_automatico()
+        assert {"JOÃO SILVA", "MARIA SOUZA"} <= set(_funcs_insumos())
+    finally:
+        sincronia_rh.fonte_pessoas = None
+
+
+def test_situacao_nr31_e_aviso_do_aplicador(rh_falso):
+    from modulos.insumos import sincronia_rh
+    assert rh_falso.situacao_nr31("Maria Souza")[0] == "ok"
+    assert rh_falso.situacao_nr31("JOÃO SILVA")[0] == "vencido"
+    assert rh_falso.situacao_nr31("ALGUÉM")[0] == "sem"
+    sincronia_rh.fonte_nr31 = rh_falso.situacao_nr31
+    try:
+        assert sincronia_rh.aviso_nr31("MARIA SOUZA") is None
+        assert "venceu" in sincronia_rh.aviso_nr31("JOÃO SILVA")
+        assert "não tem curso" in sincronia_rh.aviso_nr31("ALGUÉM")
+    finally:
+        sincronia_rh.fonte_nr31 = None
+
+
+def test_insumos_tela_cadastros_confirma_ligacao_com_rh(bancos_temporarios, rh_falso):
+    _popular_insumos()
+    at = _app(SCRIPT_INSUMOS, "gestor.teste", "gestor", {"_ins_pagina": "cadastros"}).run()
+    _sem_erros(at)
+    assert any("Ligue os funcionários" in i.value for i in at.info)
+    at.button(key="ins_rh_confirmar").click().run()
+    _sem_erros(at)
+    from modulos.insumos import db, sincronia_rh
+    assert db.config(sincronia_rh.CHAVE_CONFIRMADO) == "1"
+    assert {"JOÃO SILVA", "MARIA SOUZA"} <= set(_funcs_insumos())
+
+
+def test_inicio_do_rh_mostra_avisos_dos_modulos(bancos_temporarios):
+    _popular_insumos()
+    script = ("from abas.home_v2 import _faixa_estoque\n"
+              "_faixa_estoque(lambda aba: True)\n")
+    at = _app(script, "gestor.teste", "gestor").run()
+    _sem_erros(at)
+    texto = " ".join(m.value for m in at.markdown)
+    assert "Estoque de Peças" in texto and "Insumos Agrícolas" in texto
+    assert any(b.label == "Abrir Estoque de Peças" for b in at.button)

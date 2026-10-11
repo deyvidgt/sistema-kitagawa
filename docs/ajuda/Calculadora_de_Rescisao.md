@@ -1,39 +1,54 @@
-# Calculadora de Rescisão
+# 📋 Calculadora de Rescisão
 
-Calcula os valores devidos ao funcionário no momento da demissão, de acordo com o tipo de rescisão.
+> **📌 Em resumo:** calcula **quanto o funcionário tem a receber na saída**: saldo de salário, aviso prévio, 13º e férias proporcionais, férias vencidas (em dobro se passou do prazo), saldo do banco de horas, multa do FGTS, INSS e IRRF — para os 5 tipos de desligamento. Puxa os dados do cadastro ou aceita **valores digitados à mão** (para simular antes de decidir).
+>
+> **Quem usa:** RH / departamento pessoal e direção. **Onde fica:** menu **📋 Calculadora de Rescisão** (também chamada pelo botão **🧮 Calcular Rescisão** quando alguém é marcado como Demitido).
 
-## Tipos de rescisão suportados
+<!-- print -->
 
-| Tipo | Quando usar |
-|------|-------------|
-| **Sem justa causa** | Empresa dispensa sem motivo disciplinar |
-| **Com justa causa** | Empresa dispensa por falta grave (art. 482 CLT) |
-| **Pedido de demissão** | Funcionário pede para sair |
-| **Acordo mútuo** | Ambas as partes concordam (art. 484-A CLT) |
-| **Fim de contrato** | Término de contrato por prazo determinado |
+---
 
-## Como calcular
+## Passo a passo
 
-1. Selecione o funcionário
-2. Informe a **data de demissão** e o **tipo de rescisão**
-3. Confira os dados pré-preenchidos: salário base, data de admissão, saldo de férias, 13° proporcional
-4. Ajuste se necessário e clique em **Calcular**
+1. Em **Dados do funcionário**, escolha:
+   - **Buscar do cadastro** → selecione o **👤 Funcionário** (salário e admissão vêm preenchidos, e o saldo do banco de horas é carregado sozinho); ou
+   - **Informar manualmente** → digite o nome (para simulação).
+2. Confira/preencha:
+   - **💰 Salário Base**, **📅 Data de Admissão**, **📅 Data de Demissão**;
+   - **⚖️ Tipo de Demissão** (tabela abaixo);
+   - **⏱️ Saldo Banco de Horas (h)** — positivo = horas a pagar; negativo = horas a descontar;
+   - **🏦 FGTS Acumulado (R$)** — saldo do extrato da Caixa (com 0 a multa não é calculada);
+   - **🏖️ Períodos de férias já gozados** — vem sugerido pelas férias lançadas no sistema.
+3. Clique em **🧮 Calcular Rescisão**.
+4. Leia o resultado: **Tempo de Casa**, **Salário Base**, **Total Bruto**, a tabela **Verbas Rescisórias** (verba e valor), INSS, IRRF, FGTS e o líquido. Exporte a tabela pelos botões de exportação.
 
-## Verbas calculadas
+---
 
-- Saldo de salário (dias trabalhados no mês)
-- Aviso prévio (proporcional aos anos de serviço — até 90 dias)
-- 13° salário proporcional
-- Férias vencidas + 1/3 constitucional
-- Férias proporcionais + 1/3
-- Multa do FGTS (40% sobre o saldo para sem justa causa; 20% para acordo mútuo)
-- INSS e IRRF sobre as verbas rescisórias
-- Contribuição sindical proporcional (se aplicável)
+## Tipos de desligamento
 
-## Exportar TRCT
+| Tipo | Aviso prévio | 13º e férias prop. | Multa FGTS | Saque FGTS |
+|---|---|---|---|---|
+| **Sem justa causa** (empresa demite) | Indenizado, 30 dias + 3/ano (máx. 90) | Sim | **40%** | Sim |
+| **Justa causa** (art. 482) | Não | Não (só férias vencidas) | Não | Não |
+| **Pedido de demissão** | Não indenizado | Sim | Não | Não |
+| **Acordo mútuo** (art. 484-A) | Metade | Sim | **20%** | 80% |
+| **Culpa recíproca** (art. 484) | Metade | Metade | **20%** | Sim |
 
-Clique em **🖨️ Gerar TRCT (PDF)** para exportar o Termo de Rescisão de Contrato de Trabalho formatado, pronto para assinatura.
+---
 
-## Aviso
+## O que o sistema faz sozinho
 
-Os cálculos são orientativos. Situações com planos de saúde, pensão alimentícia ou acordos coletivos específicos devem ser revisados com o departamento jurídico.
+- Calcula o **aviso prévio proporcional** (Lei 12.506/2011).
+- Conta **13º** por mês com 15 dias ou mais trabalhados.
+- Separa **férias vencidas** (períodos completos não gozados) e paga **em dobro** as que passaram do prazo concessivo (CLT art. 137).
+- Aplica as tabelas de **INSS** e **IRRF** vigentes (*📋 Tabelas Legais*).
+
+> ⚠️ É uma **estimativa** com base no que foi informado. Médias de horas extras/comissões, acordos coletivos, pensão ou plano de saúde devem ser conferidos com a contabilidade antes da homologação.
+
+---
+
+## Perguntas comuns
+
+**Qual a diferença para a aba Rescisão de *Pagamentos e Trabalhistas*?** Lá a rescisão é sempre de um funcionário do cadastro e gera o **Termo de Rescisão em PDF**. Aqui é a calculadora rápida, que também aceita simulação manual.
+
+**A multa do FGTS veio zerada.** Informe o *FGTS Acumulado* (saldo do extrato).

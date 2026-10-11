@@ -1,30 +1,34 @@
 # 🔮 Planejamento de Sucessão
 
-## O que é
-Mapa de cargos críticos com titulares e substitutos potenciais, classificados por prontidão.
+> **📌 Em resumo:** para cada **cargo crítico** (aquele que, se ficar vago, para a operação — encarregado, mecânico-chefe, operador especializado…) registra **quem ocupa hoje** e **quem pode substituir**, com a **prontidão** do substituto (pronto agora, em 12 meses, em 24 meses ou em desenvolvimento) e o plano para prepará-lo.
+>
+> **Quem usa:** direção e RH. **Onde fica:** menu **🔮 Planejamento de Sucessão**.
 
-## Níveis de prontidão
-| Nível | Significado |
-|-------|------------|
-| `imediato` | Pronto para assumir agora |
-| `12m` | Pronto em até 12 meses |
-| `24m` | Pronto em até 24 meses |
-| `desenvolvimento` | Precisa de mais formação |
+<!-- print -->
 
-## Como usar
-1. Acesse **Planejamento de Sucessão**
-2. Aba **Novo Plano** → preencha:
-   - Cargo crítico
-   - Titular atual
-   - Substituto potencial
-   - Nível de prontidão
-3. Adicione observações e ações de desenvolvimento
+---
 
-## Visualização
-Tabela filtrada por cargo ou prontidão. Indicadores de cobertura (quantos cargos críticos têm substituto imediato).
+## As 2 abas
 
-## Banco de dados
-Tabela `plano_sucessao` (migração 4.0): `cargo_critico`, `titular`, `substituto`, `prontidao`, `observacoes`.
+| Aba | Para que serve |
+|---|---|
+| 📋 **Plano de Sucessão** | Cargos críticos, titulares, substitutos e prontidão |
+| ➕ **Adicionar Entrada** | Cadastrar um substituto para um cargo |
 
-## Integração
-Candidatos a substituto devem ter **PDI** e posição no **9-Box Matrix** definidos.
+---
+
+## Passo a passo
+
+1. **➕ Adicionar Entrada** → **Cargo crítico** (os cargos vêm do cadastro).
+2. **Titular atual** e **Substituto / Sucessor**.
+3. **Prontidão do substituto**: ✅ *Pronto imediato* · 🕐 *Pronto em 12 meses* · 🕑 *Pronto em 24 meses* · 📚 *Em desenvolvimento*.
+4. **Observações / plano de desenvolvimento** (o que falta para ele estar pronto) → **✅ Salvar Entrada**.
+5. Confira o quadro em **📋 Plano de Sucessão**.
+
+---
+
+## Dicas
+
+- Todo cargo crítico deveria ter **pelo menos um substituto pronto ou em 12 meses**.
+- Substituto "em desenvolvimento" precisa de um **📋 PDI** com prazo.
+- Use o **📦 9-Box** (⭐ e 🚀) para escolher sucessores, e revise o plano a cada ciclo de avaliação.

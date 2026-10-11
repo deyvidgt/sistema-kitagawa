@@ -77,6 +77,7 @@ GRUPOS = {
         "🚀 Primeiros Passos",
         "📚 Tutorial Completo",
         "🔑 Login e Usuários",
+        "🔎 Modo Fácil",
     ],
     "🕐 Ponto": [
         "✏️ Registrar Ponto",
@@ -198,6 +199,11 @@ GRUPOS = {
         "🔐 Usuários & Permissões",
         "❤️ Saúde do Sistema",
         "📋 Changelog",
+        "🧪 Modo Demonstração",
+    ],
+    "📦 Estoque": [
+        "🔧 Estoque de Peças",
+        "🌱 Insumos Agrícolas",
     ],
 }
 
@@ -293,6 +299,10 @@ _SECAO_PARA_ARQUIVO = {
     "🔐 Usuários & Permissões":            "Permissoes_RBAC.md",
     "❤️ Saúde do Sistema":           "Saude_do_Sistema.md",
     "📋 Changelog":                  "Changelog_Sistema.md",
+    "🔎 Modo Fácil":                 "Modo_Facil.md",
+    "🧪 Modo Demonstração":          "Modo_Demonstracao.md",
+    "🔧 Estoque de Peças":           "Estoque_de_Pecas.md",
+    "🌱 Insumos Agrícolas":          "Insumos_Agricolas.md",
     # Colaboradores novos
     "🧥 Uniformes":                  "Uniformes.md",
     # RH novos
@@ -333,6 +343,19 @@ SECOES: dict[str, str] = {
     for titulo, arquivo in _SECAO_PARA_ARQUIVO.items()
 }
 
+# Print da tela: docs/ajuda/img/<nome do .md>.jpg (gerado por gerar_prints_ajuda.py
+# no modo demonstração — só dados de exemplo). Aparece onde o .md tem a marca abaixo; sem ela, no fim.
+_IMG_DIR = _DOCS_DIR / "img"
+_MARCA_PRINT = "<!-- print -->"
+
+
+def _imagem_da_secao(secao: str) -> Path | None:
+    arquivo = _SECAO_PARA_ARQUIVO.get(secao)
+    if not arquivo:
+        return None
+    img = _IMG_DIR / f"{Path(arquivo).stem}.jpg"
+    return img if img.exists() else None
+
 # ─────────────────────────────────────────────────────────────────────────────
 # NAVEGAÇÃO: seção → aba do app
 # ─────────────────────────────────────────────────────────────────────────────
@@ -345,7 +368,7 @@ SECAO_PARA_ABA = {
     "📱 QR Ponto":                  "Registrar Ponto",  # sub-aba
     "📄 Relatórios de Ponto":       "Relatórios de Ponto",
     "👥 Funcionários":              "Funcionários",
-    "📁 Arquivo Digital":           "Funcionários",   # sub-aba dentro de Funcionários
+    "📁 Arquivo Digital":           "Ficha do Funcionário",  # mesma tela (Arquivo Digital não está no menu)
     "📋 Escala":                    "Escala",
     "🏖️ Férias":                    "Férias",
     "📅 Feriados":                  "Feriados",
@@ -411,6 +434,36 @@ SECAO_PARA_ABA = {
     "🔐 Usuários & Permissões":            "Usuários & Permissões",
     "❤️ Saúde do Sistema":           "Saúde do Sistema",
     "📋 Changelog":                  "Changelog",
+    "🔧 Estoque de Peças":           "Estoque de Peças",
+    "🌱 Insumos Agrícolas":          "Insumos Agrícolas",
+    # Abas do menu que estavam sem o botão "Ir para" (e sem print na Ajuda)
+    "✅ Aprovações":                 "Aprovações",
+    "🔀 Organograma":                "Organograma",
+    "📥 Importar Funcionários":      "Importar Funcionários",
+    "🎁 Benefícios VT/VA":           "Benefícios VT/VA",
+    "📈 Previsão de Folha":          "Previsão de Folha",
+    "📊 Relatório Executivo":        "Relatório Executivo",
+    "📅 Agenda de Exames":           "Agenda de Exames",
+    "⏰ Jornada 12x36":              "Jornada 12x36",
+    "💬 Chatbot RH":                 "Chatbot RH",
+    "📊 KPIs de RH":                 "KPIs de RH",
+    "🎯 Retenção Proativa":          "Retenção Proativa",
+    "📊 Simulador de Reajuste":      "Simulador de Reajuste",
+    "🛡️ Provisões Automáticas":      "Provisões Automáticas",
+    "🎯 Risco de Turnover":          "Risco de Turnover",
+    "🏆 Cargos e Salários":          "Cargos e Salários",
+    "⭐ Avaliação 360°":             "Avaliação 360°",
+    "📋 PDI":                        "PDI",
+    "📦 9-Box Matrix":               "9-Box Matrix",
+    "🔮 Planejamento de Sucessão":   "Planejamento de Sucessão",
+    "🔄 Gestão de Contratos":        "Gestão de Contratos",
+    "📝 Contrato PDF":               "Contrato PDF",
+    "🏛️ e-Social XML":               "e-Social XML",
+    "💼 DIRF":                       "DIRF",
+    "🏦 GFIP/SEFIP":                 "GFIP/SEFIP",
+    "💳 CNAB 240":                   "CNAB 240",
+    "♿ Cotas Sociais":              "Cotas Sociais",
+    "💾 Gerenciar Backups":          "Gerenciar Backups",
     # Novos módulos (2026.23+)
     "📋 Ficha do Funcionário":       "Ficha do Funcionário",
     "🚀 Onboarding":                 "Onboarding",
@@ -430,7 +483,7 @@ SECAO_PARA_ABA = {
 _SECAO_HINT = {
     "🏷️ Crachá":                    "Crachá (menu principal)",
     "🔗 Portal do Colaborador":      "Portal do Colaborador (menu principal)",
-    "📁 Arquivo Digital":           "Funcionários → aba 📁 Arquivo Digital",
+    "📁 Arquivo Digital":           "Ficha do Funcionário → aba 📤 Upload de Documentos",
     "📜 Histórico de Atividades":   "Funcionários → aba 📜 Histórico de Atividades",
     "💰 Histórico Salarial":        "Funcionários → aba 💰 Histórico Salarial",
     "🚨 Convocação de Urgência":    "WhatsApp → aba 🚨 Convocação de Urgência",
@@ -439,7 +492,7 @@ _SECAO_HINT = {
     "📱 QR Ponto":                   "Registrar Ponto → aba 📱 QR Ponto",
     "📊 Comparativo de Folha":        "Pagamentos e Trabalhistas → aba 📊 Comparativo de Folha",
     "🏭 Custo por Equipe":            "Pagamentos e Trabalhistas → Comparativo de Folha → sub-aba 🏭 Por Equipe",
-    "🎂 Aniversariantes":             "🏠 Início → seção de Alertas do Sistema",
+    "🎂 Aniversariantes":             "🏠 Início → coluna da direita, card 🎂 Aniversários do Mês",
     "💬 Alertas de Férias (WhatsApp)":"🏖️ Férias → seção inferior 💬 Alertas de Férias",
     "🔐 Usuários & Permissões":             "Usuários & Permissões (menu principal)",
 }
@@ -736,6 +789,13 @@ def aba_ajuda() -> None:
         # painéis alinhados; a página não precisa rolar para ler o artigo.
         with st.container(height=650, border=True):
             if conteudo:
-                st.markdown(conteudo)
+                antes, _, depois = conteudo.partition(_MARCA_PRINT)
+                st.markdown(antes)
+                img = _imagem_da_secao(secao_atual)
+                if img:
+                    st.image(str(img), caption="Como a tela aparece no sistema (dados de exemplo)",
+                             width="stretch")
+                if depois.strip():
+                    st.markdown(depois)
             else:
                 st.info("Selecione uma seção no menu à esquerda.")

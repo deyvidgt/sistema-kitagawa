@@ -1,6 +1,12 @@
-## NR-31 Rural — Checklist de Segurança
+# 🌾 NR-31 Rural — Checklist de Segurança no Campo
 
-Registro de inspeções de segurança conforme **NR-31 (Portaria MTE 86/2005)** — aplicada a atividades agrícolas, incluindo corte de cana-de-açúcar.
+> **📌 Em resumo:** o **checklist diário de segurança da frente de trabalho rural**: 27 itens em 6 grupos (água e higiene, sanitários, transporte, EPIs rurais, saúde e segurança), marcados como conforme / não conforme / não se aplica, com observação. Calcula o **% de conformidade** de cada inspeção e guarda o histórico — prova documental em fiscalização.
+>
+> **Quem usa:** encarregados de frente e técnico de segurança. **Onde fica:** menu **🌾 NR-31 Rural**.
+
+<!-- print -->
+
+Base: **NR-31** (segurança e saúde no trabalho na agricultura, pecuária, silvicultura, exploração florestal e aquicultura — texto atualizado pela Portaria SEPRT 22.677/2020).
 
 ---
 
@@ -19,7 +25,7 @@ A NR-31 estabelece as condições mínimas de segurança para trabalhadores rura
 ### Registrar Inspeção (Checklist)
 
 ```
-🌾 NR-31 → aba "➕ Nova Inspeção"
+🌾 NR-31 → aba "📋 Checklist do Dia"
 
   Data:         data da inspeção (hoje)
   Turno:        Manhã / Tarde / Noite
@@ -40,7 +46,7 @@ A NR-31 estabelece as condições mínimas de segurança para trabalhadores rura
   Clique em "💾 Salvar Inspeção"
 ```
 
-> Inspeções do mesmo dia/turno/frente substituem a anterior — o sistema usa INSERT OR REPLACE.
+> Se já existe inspeção do mesmo dia, turno e frente, o checklist abre com as respostas anteriores e salvar **substitui** a anterior.
 
 ---
 
@@ -63,11 +69,10 @@ Cada inspeção calcula automaticamente:
 ### Histórico de Inspeções
 
 ```
-🌾 NR-31 → aba "📋 Histórico"
+🌾 NR-31 → aba "📊 Histórico"
 
-  Filtros: frente, turno, responsável, período
-  Visualizar % conformidade por frente ao longo do tempo
-  → Exportar Excel / PDF para auditoria do MTE
+  Lista das inspeções registradas (data, turno, frente, responsável,
+  conformidade) — abra uma para ver os itens marcados
 ```
 
 ---

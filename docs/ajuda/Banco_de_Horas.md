@@ -1,86 +1,68 @@
-## Banco de Horas
+# ⏱️ Banco de Horas
 
-Controle do saldo de horas extras a compensar com folgas, com alertas automáticos de vencimento.
+> **📌 Em resumo:** controla as **horas a compensar** de cada funcionário. As horas extras do ponto entram como **crédito**; folgas compensadas saem como **débito**. Mostra o **saldo de todos**, o **extrato** de cada pessoa, avisa quem passou de **40h** acumuladas e permite lançamentos manuais (com quem aprovou) e estorno.
+>
+> **Quem usa:** RH e gestores. **Onde fica:** menu **⏱️ Banco de Horas**.
 
----
-
-### O que é o Banco de Horas
-
-Quando horas extras são **compensadas com folgas** em vez de pagamento direto, elas entram no banco de horas. O saldo positivo representa horas a compensar; saldo negativo representa débito do colaborador.
-
-> **Base legal:** CLT art. 59, §2º. Prazo máximo de compensação: **6 meses** (ou até 1 ano por convenção coletiva). Saldo vencido deve ser pago com adicional.
+<!-- print -->
 
 ---
 
-### Visualizar o Saldo
+## As 3 abas
 
-```
-⏱️ Banco de Horas
-  1. Selecione o colaborador (ou "Todos" para visão geral)
-  2. O sistema exibe:
-     ✅ Saldo atual (positivo = horas a favor do colaborador)
-     ❌ Saldo negativo = horas devidas ao empregador
-     📋 Histórico completo de créditos e débitos
-```
+| Aba | Para que serve |
+|---|---|
+| 📊 **Visão Geral** | Saldo de todos, filtros, exportação e o fechamento do mês |
+| 📋 **Extrato Individual** | Saldo e lançamentos de uma pessoa; importar extras de um mês |
+| ➕ **Lançamento Manual** | Crédito/débito avulso e estorno |
 
 ---
 
-### Lançar Movimentação Manual
+## Levar as horas extras do ponto para o banco
 
-```
-⏱️ Banco de Horas → "➕ Lançar Movimentação"
-  1. Selecione o colaborador
-  2. Selecione a data
-  3. Tipo:
-     → Crédito: horas extras que entram no banco
-     → Débito:  folga compensada que sai do banco
-  4. Quantidade de horas (ex.: 2.5 = 2h30min)
-  5. Observação (obrigatório — fica no log de auditoria)
-  6. Clique em "💾 Salvar"
-```
+**Todos de uma vez** — em **📊 Visão Geral › ⚡ Fechamento Automático de Mês**: informe **Mês** e **Ano** e clique em **🚀 Fechar mês para todos**. Mostra quantos lançamentos foram criados e para quem (e quem não teve extras). O *📅 Fechamento de Mês* faz isso também.
+
+**Uma pessoa** — em **📋 Extrato Individual**, escolha o funcionário, o **Ano** e o **Mês** e clique em **⬇️ Importar**.
+
+> Cada dia de ponto entra **uma vez só**: importar de novo não duplica (*"Nenhum registro novo para importar"*). Extras 50% e 100% entram como horas (sem multiplicar).
 
 ---
 
-### Alertas Automáticos
+## Ver saldos
 
-O sistema emite alertas no **📊 Dashboard → 🚨 Alertas** quando:
+Em **📊 Visão Geral**: filtre por **Saldo** (*Todos, Positivo ▲, Negativo ▼, Zerado ◆*), **🏘️ Equipe** e **🔍 Funcionário**. Exporte em **📊 Excel**, **📄 CSV** ou **🖨️ PDF**.
 
-| Situação | Alerta | Severidade |
-|----------|--------|-----------|
-| Saldo > 40h | ⚠️ Banco crítico — programar folgas | ALTA |
-| Saldo muito negativo | ⚠️ Débito elevado | ALTA |
-| Crédito próximo do vencimento | 🕐 Vencimento em X dias | MÉDIA |
+⚠️ No topo aparece quem tem **saldo acima de 40h** — programe folgas para essas pessoas.
+
+Em **📋 Extrato Individual**: **Saldo Atual** e todos os lançamentos (data, tipo, horas, origem, descrição), com exportação Excel/CSV.
 
 ---
 
-### Relatório de Banco de Horas
+## Lançamento manual (passo a passo)
 
-```
-⏱️ Banco de Horas → "📊 Exportar Relatório"
-  → Excel com:
-     - Saldo atual de cada colaborador
-     - Histórico completo de movimentações
-     - Créditos próximos do vencimento
-```
+1. Aba **➕ Lançamento Manual** → escolha **👤 Funcionário**.
+2. **Tipo**: *✅ Crédito (horas ganhas)* ou *🔴 Débito (horas compensadas)*.
+3. **⏱️ Horas** (ex.: 2,5 = 2h30) e **📅 Data de Referência**.
+4. **Origem**: EXTRA_50/EXTRA_100 (extras do ponto), FERIADO (trabalhou em feriado), COMPENSACAO (folga usada) ou MANUAL (ajuste).
+5. **💬 Descrição / Motivo** e **✍️ Aprovado por**.
+6. **💾 Salvar Lançamento**.
 
----
-
-### Importar Horas do Fechamento
-
-O banco de horas pode ser alimentado automaticamente durante o **📅 Fechamento de Mês**:
-
-```
-📅 Fechamento de Mês → opção "Enviar extras para banco de horas"
-  → As horas extras do mês são creditadas automaticamente
-  → Em vez de pagar em dinheiro, compensar com folga futura
-```
+### Estornar um lançamento errado
+**🗑️ Estornar / Excluir Lançamento** → informe o **ID do lançamento** (está no extrato), confira os dados que aparecem, marque **Confirmar exclusão** e clique em **❌ Excluir**.
 
 ---
 
-### Boas Práticas
+## Regras legais (lembrete)
 
-- Confira o saldo de todos os colaboradores **mensalmente**
-- Programe folgas compensatórias **antes do vencimento** (6 meses)
-- Use **💬 WhatsApp** para avisar colaboradores com saldo alto
-- Registre sempre com observação clara — o histórico é auditado
-- Negocie cronograma de compensação para evitar acúmulo excessivo
+- Banco de horas por **acordo individual**: compensação em até **6 meses** (CLT art. 59 §5º); por **acordo/convenção coletiva**: até **1 ano** (§2º).
+- Horas não compensadas no prazo ou na rescisão devem ser **pagas como extras**. O saldo entra no cálculo da *📋 Rescisão Contratual* (campo *Saldo Banco de Horas*).
+
+> ℹ️ O sistema não controla o prazo de vencimento de cada crédito — acompanhe pelo extrato.
+
+---
+
+## Perguntas comuns
+
+**O saldo não mudou depois do ponto.** As extras só entram quando você importa (fechamento do mês ou ⬇️ Importar).
+
+**O funcionário folgou para compensar.** Lance um **Débito** com origem COMPENSACAO.

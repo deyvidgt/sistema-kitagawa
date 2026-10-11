@@ -1,89 +1,73 @@
-## Fechamento de Mês
+# 📅 Fechamento de Mês
 
-Processo de apuração mensal: conferência de registros, geração de holerites e envio via WhatsApp.
+> **📌 Em resumo:** fecha o mês **com um clique**: leva as horas extras do ponto para o **banco de horas** de todos, gera o **Excel consolidado** (resumo, por equipe e uma aba por funcionário com espelho e valores), gera o **PDF consolidado**, faz um **backup** com o nome do mês e permite **avisar todos pelo WhatsApp** que o espelho de ponto está disponível. Também gera consolidados avulsos e o arquivo **CNAB 240** de pagamento de salários.
+>
+> **Quem usa:** RH / departamento pessoal, no fim de cada mês. **Onde fica:** menu **📅 Fechamento de Mês**.
 
----
-
-### Quando Fazer
-
-Ao final de cada mês, **antes do dia de pagamento**, realize o fechamento para:
-- Confirmar que todos os pontos estão registrados
-- Calcular INSS, IRRF e extras do período
-- Gerar os holerites
-- Enviar os recibos aos colaboradores
+<!-- print -->
 
 ---
 
-### Passo a Passo
+## As 3 abas
 
-```
-📅 Fechamento de Mês
-  1. Selecione o mês e ano de referência
-  2. Clique em "🔍 Verificar Pendências"
-     → Lista colaboradores com dias sem registro em dia útil
-     → Corrija ou justifique cada pendência antes de continuar
-  3. Clique em "🧮 Calcular Folha"
-     → Processa horas, extras, INSS, IRRF e DSR de todos os colaboradores
-  4. Revise o resumo da folha (custo total, extras, descontos)
-  5. Clique em "📄 Gerar Holerites"
-     → Um PDF por colaborador, salvo em exports/
-  6. (Opcional) "📤 Enviar via WhatsApp"
-     → Dispara os recibos para os colaboradores cadastrados
-```
+| Aba | Para que serve |
+|---|---|
+| 🚀 **Fechamento Completo** | As 4 etapas do fechamento num clique |
+| 📦 **Exportação Avulsa** | Excel/PDF consolidado de qualquer mês, sem fechar |
+| 🏦 **CNAB 240** | Arquivo de remessa bancária para pagar os salários |
 
 ---
 
-### Pendências Comuns
+## Antes de fechar (checklist)
 
-| Situação | Como resolver |
-|----------|--------------|
-| Colaborador sem registro | Registre o ponto em ✏️ Registrar Ponto ou justifique como folga/atestado |
-| Ponto com hora errada | Edite diretamente em ✏️ Registrar Ponto → selecione o dia |
-| Feriado não cadastrado | Adicione em 📅 Feriados antes de fechar |
-| Atestado não lançado | Registre em 🩺 Atestados para não contar como falta |
+1. Todos os dias trabalhados estão lançados? Confira em *📄 Relatórios de Ponto*.
+2. Atestados, férias e faltas do mês estão registrados (*🩺 Atestados*, *🏖️ Férias*, *📋 Escala*)?
+3. Feriados do mês estão cadastrados (*📅 Feriados*)?
+4. Descontos do mês (plano de saúde, VT, adiantamento, pensão) informados em *Relatórios de Ponto*?
 
----
+## Fechamento completo (passo a passo)
 
-### O que o Sistema Calcula Automaticamente
+1. Aba **🚀 Fechamento Completo** → informe **Mês** e **Ano**. Aparece *"📅 Fechando: Mês / Ano"* e a lista do que será feito.
+2. Clique em **🚀 Fechar (mês) / (ano)** e acompanhe a barra de progresso:
+   1. **Banco de horas** — importa as extras do ponto de todos os funcionários;
+   2. **Excel consolidado** — com as abas da tabela abaixo;
+   3. **PDF consolidado** — resumo financeiro do mês;
+   4. **Backup** — cópia com o nome `fechamento_AAAA_MM`.
+3. Cada etapa mostra ✅ ou ❌. No fim: *"🎉 Todas as etapas concluídas"* ou quais deram erro.
+4. Baixe o **Excel** e o **PDF**.
+5. Opcional: em **📲 Notificar funcionários**, revise a mensagem, confira os destinatários (quem tem telefone) e clique em **📲 Enviar para N funcionário(s)**.
+6. **🗑️ Limpar resultados** apaga a tela para outro fechamento.
 
-| Verba | Base de cálculo |
-|-------|----------------|
-| Horas normais | Registros dentro da jornada |
-| Extras 50% | Excedente em dias úteis e sábados (2 primeiras horas) |
-| Extras 100% | Domingos e feriados trabalhados |
-| Adicional noturno | Horas entre 22h e 5h (+ 20%) |
-| DSR | Descanso proporcional às extras (Súmula 172 TST) |
-| INSS | Progressivo por faixas (Portaria MPS/MF 13/2026) |
-| IRRF | Tabela progressiva + redutor Lei 15.270/2025 |
+> ℹ️ No sistema em nuvem, a etapa de backup copia só o arquivo local do servidor. O backup que vale é o da nuvem: *💾 Gerenciar Backups › ☁️ Nuvem* (também feito sozinho 1× por dia).
 
----
-
-### Exportações Disponíveis
-
-| Exportação | Formato | Conteúdo |
-|-----------|---------|---------|
-| Holerites | PDF | Um arquivo por colaborador |
-| DRE de Provisões | Excel | Custo total e encargos por equipe |
-| Espelho de ponto | PDF/Excel | Por colaborador |
-| Resumo da folha | Excel | Consolidado com todos os valores |
+### O que tem no Excel consolidado
+| Aba | Conteúdo |
+|---|---|
+| **Índice** | Legenda de cores, lista de abas e data de geração |
+| **Resumo Geral** | Uma linha por funcionário: horas normais, extras 50%/100%, noturno, DSR, 1/3 de férias e **total bruto** |
+| **Por Equipe** | Totais por equipe/setor, com alerta de extras excessivas |
+| **[Nome do funcionário]** | Espelho de ponto diário + resumo financeiro individual |
 
 ---
 
-### Reabrir um Fechamento
+## Exportação avulsa
 
-O fechamento **não bloqueia** os registros — é possível corrigir pontos e recalcular quantas vezes necessário antes do pagamento efetivo.
+Para conferir um mês sem rodar o fechamento: escolha **📅 Mês** e **Ano**, marque se quer **uma aba por funcionário** e clique em **📊 Gerar Excel Consolidado** ou **📕 Gerar PDF Consolidado**.
 
-```
-📅 Fechamento de Mês → selecione o mês → "🔄 Recalcular"
-```
+## CNAB 240 (pagamento de salários)
+
+1. Aba **🏦 CNAB 240** → **Mês de competência** e **Ano** (já vem o mês anterior).
+2. Escolha o **Banco** e preencha **CNPJ**, **nome da empresa**, **agência** e **conta corrente** da empresa.
+3. Clique em **⚙️ Gerar CNAB 240** e baixe o arquivo para enviar ao banco (internet banking empresarial).
+
+Usa os funcionários **ativos** com dados bancários. Detalhes e retorno do banco: *💳 CNAB 240* e *🔁 CNAB Retorno*.
 
 ---
 
-### WhatsApp no Fechamento
+## Perguntas comuns
 
-Ao clicar em "📤 Enviar via WhatsApp", o sistema:
-1. Gera o holerite de cada colaborador
-2. Envia para o número cadastrado no perfil do colaborador
-3. Registra o envio no histórico de mensagens
+**Posso fechar de novo?** Sim. O fechamento não trava nada; corrigiu um ponto, rode de novo.
 
-> Configure o WhatsApp em `⚙️ Configurações → WhatsApp` antes do primeiro envio.
+**Rodar duas vezes duplica o banco de horas?** Não. Cada dia de ponto é levado ao banco de horas uma vez só; na segunda vez entram apenas dias novos ou que ainda não tinham ido.
+
+**Onde ficam INSS, IRRF e o holerite?** Em *💰 Folha Mensal*, *🤖 Assistente de Folha* e *💰 Pagamentos e Trabalhistas*.

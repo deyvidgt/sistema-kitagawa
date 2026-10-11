@@ -1,30 +1,59 @@
-# 🪪 Gerador de Crachá
+# 🏷️ Crachá
 
-Gere crachás profissionais prontos para plastificar — com foto, cargo, equipe, matrícula e QR Code.
+> **📌 Em resumo:** gera o **crachá de identificação** do funcionário em PDF, pronto para imprimir, cortar e plastificar: foto, nome, cargo, equipe, matrícula, logo e CNPJ da empresa, validade, **QR Code** e/ou **código de barras**, e verso opcional com RG, CPF e instruções. Faz **um por vez** ou **um lote por equipe** (4 por folha A4).
+>
+> **Quem usa:** RH. **Onde fica:** menu **🏷️ Crachá**.
 
-## Como usar
+<!-- print -->
 
-### Crachá Individual
-1. Acesse **Crachá** no menu lateral
-2. Selecione o funcionário
-3. Informe o nome da empresa
-4. Marque se deseja incluir QR Code
-5. Clique em **Gerar Crachá**
-6. Baixe o PDF gerado
+---
 
-### Lote por Equipe
-1. Na aba **Lote por Equipe**, selecione a equipe
-2. Clique em **Gerar Lote de Crachás**
-3. O PDF gerado contém 4 crachás por página A4 — imprima e corte
+## Antes de começar — ⚙️ Logo e Configurações
 
-## Informações do Crachá
-- **Foto**: exibida se cadastrada na ficha do funcionário
-- **Cargo**: função cadastrada no sistema
-- **Equipe**: equipe do colaborador
-- **Matrícula**: número de registro
-- **QR Code**: codifica `KITAGAWA|matrícula|nome|cargo` para leitura por leitores
+Abra **⚙️ Logo e Configurações** (vale para individual e lote):
 
-## Dicas
-- Para incluir foto no crachá, cadastre-a na aba **Funcionários** → campo *Foto do Funcionário*
-- O crachá segue o tamanho padrão ISO 7810 (85,6 × 54 mm — mesmo tamanho de cartão de crédito)
-- Para QR Code, instale: `pip install qrcode[pil]`
+| Opção | O que faz |
+|---|---|
+| Logo da empresa | PNG/JPG que aparece no topo |
+| CNPJ da empresa | Impresso no crachá |
+| Válido até (MM/AAAA) | Data de validade do crachá |
+| Código de Barras | Código com a matrícula |
+| QR Code | Codifica nome + cargo + matrícula |
+| Mostrar Setor na frente | Imprime a equipe/setor |
+| Gerar Verso | Segunda face com RG, CPF (mascarado) e instruções |
+
+Com QR e código de barras juntos, o código de barras fica à esquerda e o QR à direita.
+
+---
+
+## Crachá individual (passo a passo)
+
+1. Aba **🪪 Individual** → escolha o **Funcionário**.
+2. Confira a prévia: foto (ou *👤 Sem foto*), cargo, equipe, matrícula, RG, CPF mascarado e nascimento.
+3. Ajuste o nome da **Empresa**, se precisar.
+4. Clique em **🪪 Gerar Crachá** e depois em **⬇️ Baixar PDF do Crachá**.
+
+## Lote por equipe
+
+1. Aba **📦 Lote por Equipe** → escolha a **Equipe** (ou *Todas*).
+2. O sistema mostra quantos crachás e quantas páginas A4 vão sair (**2×2 por página**, com marcas de corte pontilhadas).
+3. Clique em **📦 Gerar Lote** e baixe o PDF.
+
+---
+
+## O que o sistema faz sozinho
+
+- 📐 Formato padrão de cartão **54 × 85,6 mm (ISO 7810)**, em pé.
+- 🔒 **Mascara o CPF** no crachá.
+- 🖼️ Usa a **foto do cadastro** (envie em *Funcionários › 📝 Editar › Enviar nova foto*).
+- Só funcionários **ativos** aparecem.
+
+---
+
+## Perguntas comuns
+
+**O crachá saiu sem foto.** Cadastre a foto em *Funcionários › Editar* (até 2 MB).
+
+**Na impressão o tamanho mudou.** Imprima em **tamanho real / 100%** (desmarque "ajustar à página").
+
+**Faltam matrícula ou RG.** Complete o cadastro do funcionário — o crachá mostra "--" quando o campo está vazio.

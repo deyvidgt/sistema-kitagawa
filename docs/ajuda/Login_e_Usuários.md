@@ -1,96 +1,71 @@
-## Login e Usuários
+# 🔑 Login, Usuários e Perfis de Acesso
+
+> **📌 Em resumo:** cada pessoa entra com **usuário e senha** próprios. O **perfil** do usuário define quais telas aparecem no menu (ex.: o perfil *Financeiro* não vê SST; o *Mecânico* só vê o Estoque de Peças). O gestor cria usuários, troca perfis, redefine senhas e desativa acessos em **👤 Usuários & Permissões**.
+>
+> **Quem usa:** todos (login); gestor/administrador (usuários). **Onde fica:** tela de login e menu **👤 Usuários & Permissões**.
 
 ---
 
-### Fazer Login
+## Entrar no sistema
 
-```
-1. Abra o sistema (executável ou navegador)
-2. Digite seu nome de usuário
-3. Digite sua senha
-4. Clique em "🔑 Entrar"
-```
+1. Abra o sistema (navegador ou atalho).
+2. Digite **Usuário** e **Senha** e clique em **🔑 Entrar**.
 
-> ⇪ **Atenção ao CapsLock:** um aviso amarelo aparece automaticamente na tela de login quando o CapsLock está ativo. A senha é sensível a maiúsculas e minúsculas.
+- Um aviso aparece se o **CapsLock** estiver ligado — a senha diferencia maiúsculas de minúsculas.
+- Depois de **5 tentativas erradas** seguidas, o login fica bloqueado por **60 segundos**.
+- O login **continua salvo no navegador** (inclusive depois de fechar e abrir) até você clicar em **🚪 Sair** na barra lateral ou ficar muito tempo sem usar (o prazo é definido pelo gestor).
 
----
-
-### Proteção contra Tentativas Excessivas
-
-Após **5 tentativas falhas consecutivas**, o acesso fica bloqueado por **60 segundos**.  
-O contador zera a cada login bem-sucedido.
+### Primeira vez (sistema novo)
+Se ainda não existe nenhum usuário, aparece **"Primeiro acesso — configure o administrador"**: escolha usuário e senha (mínimo 6 caracteres), confirme e clique em **✅ Criar e Entrar**. Esse usuário tem acesso total.
 
 ---
 
-### Perfis de Acesso (RBAC)
+## Perfis de acesso
 
-O sistema usa **6 perfis** com permissões distintas por módulo:
+| Perfil | O que acessa |
+|---|---|
+| 🛡️ **Administrador** | Tudo, inclusive usuários e configurações |
+| 🔐 **Gestor** | Acesso total |
+| 🚀 **RH Estratégico** | Todo o RH, exceto configurações do sistema |
+| 👤 **RH Operacional** | Ponto, SST e funcionários (sem a parte financeira) |
+| 💰 **Financeiro** | Folha, cálculos e obrigações legais |
+| 🔑 **Operador** | Leitura básica (ponto, consultas) |
+| 📦 **Almoxarifado** | Estoque de Peças e Oficina |
+| 🔧 **Mecânico** | Peças, saídas, O.S. e pneus |
+| 🌱 **Insumos** | Controle de insumos agrícolas |
 
-| Perfil | Ícone | O que pode acessar |
-|--------|-------|--------------------|
-| **admin** | 🛡️ | Sistema completo — inclui criar/excluir usuários, auditoria e configurações avançadas |
-| **gestor** | 🔐 | Acesso total a todos os módulos operacionais (exceto gerenciar usuários) |
-| **rh_estrategico** | 🚀 | RH completo: ponto, SST, funcionários, folha, obrigações legais, análises — **sem** configurações do sistema |
-| **rh_operacional** | 👤 | Ponto, SST, funcionários, férias, atestados, ocorrências — **sem** dados financeiros |
-| **financeiro** | 💰 | Folha, fechamento, FGTS, rescisão, obrigações legais (DIRF, GFIP, e-Social, CNAB) — **sem** SST |
-| **operador** | 🔑 | Leitura básica: registrar ponto, consultar dashboard, ver férias e alertas |
-
-> Para ver a tabela completa módulo por módulo, acesse **⚙️ Sistema → Permissões RBAC** no menu.
-
----
-
-### Trocar sua Senha
-
-```
-Menu lateral → "🔑 Alterar Senha"
-  → Informe a senha atual
-  → Digite e confirme a nova senha (mínimo 6 caracteres)
-  → Clique em "✅ Alterar"
-```
+As telas **Início** e **Ajuda** aparecem para todos. O mapa completo, tela por tela, está em **👤 Usuários & Permissões › 📋 Mapa de Acesso**.
 
 ---
 
-### Gerenciar Usuários *(somente admin)*
+## Gerenciar usuários (gestor)
 
-```
-⚙️ Configurações → "👤 Usuários"
-  → Criar novo usuário: informe nome, perfil RBAC e senha inicial
-  → Editar perfil: selecione o usuário e altere o perfil
-  → Redefinir senha: selecione o usuário → "🔑 Redefinir"
-  → Desativar: toggle ao lado do nome (não exclui o histórico)
-```
+Em **👤 Usuários & Permissões**:
 
-> Usuários desativados não conseguem fazer login mas o histórico de auditoria é preservado.
+| Aba | O que fazer |
+|---|---|
+| 👤 **Usuários** | Buscar, **➕ Novo Usuário**, **🔑 Alterar Senha**, desativar/reativar, excluir; **Redefinir** a senha de alguém sem saber a atual; **Criar usuário de emergência** (se todos os gestores ficaram sem acesso); definir as **horas de inatividade até o logout** |
+| 🎭 **Perfis por Usuário** | Escolher o perfil de cada usuário |
+| 📋 **Mapa de Acesso** | Ver quais telas cada perfil abre |
 
----
-
-### Sessão e Cookie
-
-O sistema salva a sessão em um **cookie local** por segurança. Em uso normal:
-
-- A sessão persiste enquanto o navegador estiver aberto
-- Ao fechar e reabrir, o login é restaurado automaticamente se o cookie for válido
-- Para sair manualmente: **Menu lateral → "🚪 Sair"**
+> Desative em vez de excluir quem saiu: o usuário não entra mais, mas o histórico da Auditoria continua com o nome dele.
 
 ---
 
-### Problemas de Acesso
+## Problemas de acesso
 
 | Problema | Solução |
-|----------|---------|
-| Esqueci a senha | Peça ao administrador para redefinir em `⚙️ Configurações → Usuários` |
-| CapsLock ativo | Observe o aviso ⇪ na tela de login — desative antes de digitar |
-| Conta bloqueada (5 falhas) | Aguarde 60 segundos e tente novamente |
-| Login não persiste | Verifique se o navegador aceita cookies locais (localStorage) |
-| Usuário não existe | O administrador deve cadastrar em `⚙️ Configurações → Usuários` |
-| "Módulo não autorizado" | Seu perfil não tem acesso — solicite ao admin a alteração do perfil |
+|---|---|
+| Esqueci a senha | Peça ao gestor: *Usuários & Permissões › 👤 Usuários › Redefinir* |
+| "Muitas tentativas falhas" | Espere 60 segundos |
+| Uma tela sumiu do menu | Seu perfil não tem acesso — peça ao gestor |
+| O login não fica salvo | O navegador está bloqueando dados do site (modo anônimo ou limpeza automática) |
+| Quero trocar minha senha (não sou gestor) | Peça ao gestor para redefini-la |
 
 ---
 
-### Boas Práticas de Segurança
+## Boas práticas
 
-- Nunca compartilhe sua senha com outros colaboradores
-- Use perfis com **mínimo de privilégios** — atribua `rh_operacional` para quem só registra ponto
-- O perfil `operador` é ideal para colaboradores que acessam apenas o ponto próprio
-- Revise os usuários ativos mensalmente em `⚙️ Configurações → Usuários`
-- Toda ação no sistema fica registrada em **🔍 Auditoria** com usuário, IP e data/hora
+- Um usuário **por pessoa** — nunca compartilhe senha. Toda ação fica na **🔍 Auditoria** com o nome de quem fez.
+- Dê o **menor perfil** que resolve o trabalho da pessoa.
+- Revise os usuários ativos de tempos em tempos e desative quem saiu.

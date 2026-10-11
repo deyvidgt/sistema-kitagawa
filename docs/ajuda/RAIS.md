@@ -1,33 +1,31 @@
-# RAIS — Relação Anual de Informações Sociais
+# 📋 RAIS — Relação Anual de Informações Sociais
 
-Gera o arquivo GDRAIS Genérico para entrega ao Ministério do Trabalho, obrigatório até **31 de março** de cada ano.
+> **📌 Em resumo:** monta, para um **ano-base**, a lista de **todos os vínculos** do ano (admissões, desligamentos, salários, CBO…) a partir do cadastro, mostra a prévia, gera um **Excel de revisão** e o arquivo **GDRAIS Genérico (.txt)** para importar no programa do governo.
+>
+> **Quem usa:** RH / contabilidade. **Onde fica:** menu **📋 RAIS**.
 
-## O que é a RAIS
+<!-- print -->
 
-A RAIS é uma declaração anual obrigatória que informa ao governo todos os vínculos empregatícios formais do ano anterior, incluindo admissões, demissões, salários e horas trabalhadas.
+---
 
-## Como gerar
+## Passo a passo
 
-1. Acesse **RAIS** no menu
-2. Selecione o **ano-base** (ano anterior ao da declaração)
-3. Confira os dados pré-carregados: CNPJ, razão social, funcionários, vínculos
-4. Clique em **📄 Gerar GDRAIS** — o sistema cria o arquivo texto no formato GDRAIS Genérico
-5. Baixe o arquivo e importe no programa **GDRAIS** (MTE) para validação e envio
+1. **Ano-base** (o ano que está sendo declarado), **CNPJ do estabelecimento**, **Razão social** e **Município IBGE** (7 dígitos).
+2. Valores padrão para todos: **Grau de instrução**, **Raça/cor** e **Tipo de vínculo** (o cadastro ainda não guarda esses dados por pessoa).
+3. Confira *"✅ N vínculo(s) encontrado(s)"* e abra **👁️ Prévia dos vínculos**.
+4. **📊 Gerar Excel de Revisão** — para conferir pessoa por pessoa (PIS, admissão, salário, CBO).
+5. **📄 Gerar Arquivo GDRAIS (.txt)** — importe em **GDRAIS Genérico → Importação → Arquivo Genérico (Tab)**.
 
-## Também disponível
+---
 
-- **📊 Exportar Excel de revisão** — planilha com todos os registros para conferência antes de gerar o GDRAIS
-- O Excel facilita identificar funcionários com dados incompletos (PIS ausente, admissão sem data correta, etc.)
+## Antes de gerar, confira no cadastro
 
-## Campos obrigatórios
+- **PIS** e **CPF** válidos (PIS errado é a rejeição mais comum);
+- datas de **admissão** e **demissão**;
+- **salário base** e **CBO** da função.
 
-- PIS/PASEP de cada funcionário
-- Data de admissão e demissão (se houver)
-- Salário médio anual
-- Horas contratuais
-- CBO (código de ocupação)
-- CNAE da empresa
+---
 
-## Dica
+## Importante — RAIS × eSocial
 
-Verifique o cadastro de todos os funcionários antes de gerar — PIS inválido é a causa mais comum de rejeição na RAIS.
+Para os empregadores que já enviam o **eSocial**, as informações da RAIS **saem do próprio eSocial** e a declaração pelo GDRAIS não é mais exigida (o GDRAIS fica para casos específicos e retificações de anos antigos). Use o **Excel de revisão** para conferir os dados do ano e confirme com a contabilidade antes de enviar qualquer arquivo.
