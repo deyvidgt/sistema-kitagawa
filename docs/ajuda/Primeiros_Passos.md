@@ -64,5 +64,7 @@
 
 ## Suporte
 
+Versão em uso: **Sistema Kitagawa v2026.10.2** (também em *⚙️ Configurações → ℹ️ Sobre o Sistema*).
+
 📞 **Deyvid Gustavo — (34) 99774-8166** (WhatsApp, horário comercial).
 Bugs e sugestões: **⚙️ Configurações → ℹ️ Sobre o Sistema → 🐛 Bugs e sugestões**.

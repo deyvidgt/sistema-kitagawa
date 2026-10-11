@@ -519,8 +519,8 @@ def aba_relatorios():
             col_f4.metric(
                 "📋 DSR s/ Extras",
                 formatar_monetario(valor_dsr),
-                help="Descanso Semanal Remunerado majorado pelas horas extras (Súmula 172 TST). "
-                     "Calculado por semana: extras da semana ÷ dias úteis trabalhados."
+                help="Descanso Semanal Remunerado sobre as horas extras (Súmula 172 TST): "
+                     "valor das extras do mês ÷ dias úteis × domingos e feriados do mês."
             )
             
             # 5. Total Bruto
@@ -530,7 +530,7 @@ def aba_relatorios():
             dsr_semanas = financeiro.get("dsr_detalhe_semanas", [])
             if dsr_semanas:
                 with st.expander(f"📊 Detalhamento DSR — {len(dsr_semanas)} semana(s) com extras"):
-                    st.caption("Cálculo por semana ISO conforme Súmula 172 TST")
+                    st.caption("Valor das extras de cada semana ÷ dias úteis do mês × domingos e feriados do mês (Súmula 172 TST)")
                     df_dsr = pd.DataFrame(dsr_semanas).rename(columns={
                         "semana": "Semana",
                         "dias_trabalhados": "Dias Trabalhados",

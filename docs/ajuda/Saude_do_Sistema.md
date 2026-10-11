@@ -32,7 +32,7 @@
 | **Dados iniciais** | nenhum funcionário cadastrado | erro ao consultar |
 | **Tabelas Legais** | arquivo das tabelas ausente ou sem INSS/IRRF | arquivo ilegível |
 
-> ☁️ **Sistema na nuvem:** *Banco de dados*, *Tamanho*, *Arquivo WAL* e *Backup recente* olham o **arquivo local** do servidor. Por isso o *Backup recente* pode acusar "Nenhum backup encontrado" mesmo com o backup da nuvem em dia — confira o backup real em **💾 Gerenciar Backups → ☁️ Nuvem**.
+> ☁️ **Sistema na nuvem:** o *Backup recente* confere o último backup dos **dados da nuvem** (o automático do Google Drive ou um feito em **💾 Gerenciar Backups → ☁️ Nuvem**). Já *Banco de dados*, *Tamanho* e *Arquivo WAL* olham o arquivo local do servidor.
 
 ---
 

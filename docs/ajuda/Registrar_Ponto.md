@@ -66,7 +66,7 @@ As batidas do app chegam por uma planilha e são importadas **sozinhas a cada 1 
 
 ## O que o sistema calcula sozinho
 
-- Horas **normais**, **extra 50%**, **extra 100%** (domingo/feriado) e **adicional noturno** (22h–5h).
+- Horas **normais**, **extra 50%**, **extra 100%** (domingo/feriado) e **adicional noturno** (padrão rural: 21h–5h; a regra fica em *⚙️ Configurações → ⚖️ Legais*).
 - Respeita a **escala** do funcionário e o calendário de **feriados**.
 - Recusa lançamento em dia de **férias**.
 - Tudo aparece em *📄 Relatórios de Ponto* (espelho, resumo financeiro e carta de ponto).

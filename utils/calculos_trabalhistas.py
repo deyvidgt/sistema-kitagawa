@@ -48,14 +48,19 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+def _tabelas_vigentes() -> dict:
+    """Tabelas salvas pela interface (banco) ou tabelas_legais.json."""
+    try:
+        from utils.constantes_trabalhistas import carregar_tabelas_do_json
+    except ImportError:
+        from constantes_trabalhistas import carregar_tabelas_do_json
+    return carregar_tabelas_do_json()
+
+
 def _carregar_tabela_inss():
     """Lê faixas e teto do tabelas_legais.json. Fallback embutido se arquivo ausente."""
     try:
-        import json
-        from config import Config
-        _path = Config.paths.ROOT_DIR / "tabelas_legais.json"
-        with open(_path, encoding="utf-8") as _f:
-            _tab = json.load(_f)
+        _tab = _tabelas_vigentes()
         faixas = [(f["teto"], f["aliquota"]) for f in _tab["inss"]["faixas"]]
         teto   = _tab["inss"]["teto_contribuicao"]
         return faixas, teto
@@ -685,11 +690,7 @@ def _verbas_por_tipo(tipo: str) -> dict:
 def _carregar_tabela_irrf() -> tuple[list, float]:
     """Lê faixas de IRRF e dedução por dependente de tabelas_legais.json."""
     try:
-        import json
-        from config import Config
-        _path = Config.paths.ROOT_DIR / "tabelas_legais.json"
-        with open(_path, encoding="utf-8") as _f:
-            _tab = json.load(_f)
+        _tab = _tabelas_vigentes()
         faixas = [
             (f["teto"], f["aliquota"], f["deducao"])
             for f in _tab["irrf"]["faixas"]
@@ -708,6 +709,13 @@ def _carregar_tabela_irrf() -> tuple[list, float]:
 
 
 _FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF = _carregar_tabela_irrf()
+
+
+def recarregar_tabelas() -> None:
+    """Relê INSS/IRRF depois que as tabelas são salvas (sem reiniciar o sistema)."""
+    global _FAIXAS_INSS, _TETO_INSS, _FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF
+    _FAIXAS_INSS, _TETO_INSS = _carregar_tabela_inss()
+    _FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF = _carregar_tabela_irrf()
 
 # Redutor Lei 15.270/2025 — vigência a partir de 01/01/2026
 # Aplicado APÓS o cálculo tradicional, sobre o rendimento bruto mensal (base_calculo).

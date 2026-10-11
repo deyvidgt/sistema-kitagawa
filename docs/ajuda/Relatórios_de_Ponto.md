@@ -29,10 +29,10 @@ Se o mês não tem lançamentos, aparece: *"O mês de … não possui lançament
 | 💵 Salário Base | Do cadastro do funcionário |
 | ⏱️ Horas Trabalhadas | Soma do mês |
 | ⏰ Valor Extras | Extras 50% e 100% em reais |
-| 📋 DSR s/ Extras | Descanso semanal remunerado sobre as extras (Súmula 172 do TST), calculado **semana a semana** |
+| 📋 DSR s/ Extras | Descanso semanal remunerado sobre as extras (Súmula 172 do TST): **valor das extras ÷ dias úteis do mês × domingos e feriados do mês** |
 | 💎 Total Bruto | Salário + extras + DSR |
 
-Abra **📊 Detalhamento DSR** para ver a conta de cada semana.
+Abra **📊 Detalhamento DSR** para ver, semana a semana, as horas extras, o valor delas e o DSR correspondente.
 
 ### 🔻 Descontos do Mês
 Em **✏️ Editar descontos deste mês**, informe os valores de **Unimed/Plano de Saúde, Vale-Transporte, Adiantamento, Pensão Alimentícia** e **Outros** (com descrição) e clique em **💾 Salvar Descontos**. Aparecem **Total Bruto**, **Total Descontos** e **✅ Líquido**.

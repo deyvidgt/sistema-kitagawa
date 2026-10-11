@@ -1,6 +1,6 @@
 # 🧮 Regras de Cálculo
 
-> **📌 Em resumo:** explica **como o sistema transforma as batidas de ponto em horas e dinheiro**: o que é hora normal, extra 50% e extra 100%, como funciona o sábado, o domingo e o feriado, o desconto do almoço, o adicional noturno, o DSR e o valor da hora. Use para conferir um cálculo ou explicar um holerite ao funcionário.
+> **📌 Em resumo:** explica **como o sistema transforma as batidas de ponto em horas e dinheiro**: o que é hora normal, extra 50% e extra 100%, como funciona o sábado, o domingo e o feriado, o desconto do almoço, o adicional noturno (regra rural), o DSR e o valor da hora. Use para conferir um cálculo ou explicar um holerite ao funcionário.
 >
 > **Quem usa:** RH, financeiro e contabilidade. **Onde fica:** só aqui na Ajuda (não é uma tela do menu).
 
@@ -15,7 +15,7 @@
 | Normal | × 1,0 | R$ 10,00 |
 | Extra 50% | × 1,5 | R$ 15,00 |
 | Extra 100% | × 2,0 | R$ 20,00 |
-| Adicional noturno | + 20% da hora | + R$ 2,00 por hora noturna |
+| Adicional noturno (rural) | + 25% da hora | + R$ 2,50 por hora noturna |
 
 ---
 
@@ -56,27 +56,36 @@ Cada dia de ponto recebe um tipo, que decide como as horas são divididas:
 | Sábado (5x2) | 07:00 – 11:00 / 11:15 – 13:00 | 5h45: **2 h extra 50% + 3h45 extra 100%** |
 | Sábado (5x2) | 07:00 – 11:00, sem almoço | 3 h (1 h descontada): **2 h extra 50% + 1 h extra 100%** |
 | Domingo (5x2) | 07:00 – 09:00 / 09:15 – 11:00 | 3h45: **tudo extra 100%** |
-| Quarta (5x2) | 14:00 – 18:00 / 19:00 – 23:30 | 8h30: **8 h normais + 0h30 extra 50%** e **1h30 de adicional noturno** |
+| Quarta (5x2) | 14:00 – 18:00 / 19:00 – 23:30 | 8h30: **8 h normais + 0h30 extra 50%** e **2h30 de adicional noturno** (das 21h às 23h30) |
 
 ---
 
 ## 5. Adicional noturno
 
-As horas entre **22:00 e 05:00** recebem **+20%** sobre o valor da hora, somados ao que já se paga por elas (normal ou extra). O sistema conta as horas de relógio (sem a "hora reduzida" de 52 min 30 s).
+As horas dentro do horário noturno recebem um adicional sobre o valor da hora, somado ao que já se paga por elas (normal ou extra). O sistema conta as horas de relógio — no trabalho rural não existe "hora reduzida".
 
-> ⚠️ **Trabalhador rural:** a lei do trabalho rural (Lei 5.889/73, art. 7º) define o noturno como **21h–5h na lavoura** e **20h–4h na pecuária**, com adicional de **25%**. O sistema hoje usa a regra urbana (22h–5h, 20%). Para funcionários rurais que trabalham à noite, confira o valor com a contabilidade.
+| Regra (*⚙️ Configurações → ⚖️ Legais → 🌙 Adicional Noturno*) | Horário | Adicional |
+|---|---|---|
+| 🌾 **Rural — lavoura** (padrão) | 21:00 às 05:00 | **+25%** |
+| 🐄 Rural — pecuária | 20:00 às 04:00 | +25% |
+| 🏙️ Urbana | 22:00 às 05:00 | +20% |
+
+Base legal: Lei 5.889/73, art. 7º (rural) e CLT, art. 73 (urbana). A regra vale para todos os funcionários.
+
+> ℹ️ Ao trocar a regra, o **percentual** muda na hora em todos os cálculos de valores. As **horas noturnas** já lançadas no ponto só são recontadas pelo **🔄 Recálculo em Lote** (mesma aba), mês a mês.
 
 ---
 
 ## 6. DSR sobre horas extras
 
-Quando há horas extras numa semana, o sistema soma um valor de **DSR** (descanso semanal remunerado) à folha:
+Quando há horas extras no mês, o sistema soma o **DSR** (descanso semanal remunerado) à folha (Lei 605/49 e Súmula 172 do TST):
 
-**DSR da semana = (horas extras da semana ÷ dias com ponto na semana) × valor da hora normal**
+**DSR = valor das extras do mês (já com 50%/100%) ÷ dias úteis do mês × domingos e feriados do mês**
 
-O DSR do mês é a soma das semanas que tiveram extras.
+Dias úteis = dias do mês − domingos − feriados (o sábado conta como dia útil).
 
-> ℹ️ Confira o critério com a contabilidade: muitos escritórios calculam o DSR sobre o **valor** das extras (já com os 50%/100%) e proporcional aos domingos e feriados do mês, o que dá um valor maior que o do sistema.
+**Exemplo** — outubro/2026 (4 domingos + feriado de 12/10 = 5 dias de descanso; 26 dias úteis), salário R$ 2.200 (hora R$ 10):
+2 h extra 50% (R$ 30) + 4 h extra 100% (R$ 80) = R$ 110 de extras → DSR = 110 ÷ 26 × 5 = **R$ 21,15**.
 
 ---
 

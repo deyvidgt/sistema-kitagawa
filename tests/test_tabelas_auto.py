@@ -6,6 +6,14 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 
+@pytest.fixture(autouse=True)
+def _sem_banco(monkeypatch):
+    """Tabelas salvas no banco ficam de fora: estes testes cobrem o arquivo."""
+    import utils.db_config as dbc
+    monkeypatch.setattr(dbc, "get_json_config", lambda chave, default=None: default)
+    monkeypatch.setattr(dbc, "set_json_config", lambda chave, valor: False)
+
+
 def _tabela_base(ano=2020):
     """Espelha a estrutura real de tabelas_legais.json."""
     return {

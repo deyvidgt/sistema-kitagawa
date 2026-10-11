@@ -602,7 +602,11 @@ if "boas_vindas" not in st.session_state:
     st.session_state.boas_vindas = random.choice(Config.ui.MENSAGENS_BOAS_VINDAS)
 
 if "_tema_kitagawa" not in st.session_state:
-    st.session_state["_tema_kitagawa"] = "🌞 Claro"
+    try:
+        from utils.db_config import get_configuracao as _get_cfg_tema
+        st.session_state["_tema_kitagawa"] = _get_cfg_tema("tema_padrao", "🌞 Claro") or "🌞 Claro"
+    except Exception:
+        st.session_state["_tema_kitagawa"] = "🌞 Claro"
 
 # --- SISTEMA DE NOTIFICAÇÕES AUTOMÁTICAS ---
 # ✅ FIX: movido para dentro de main() — antes ficava no nível de módulo,

@@ -357,12 +357,41 @@ def _normalizar_ordem(ordem_bruta: list[str]) -> list[str]:
     return inicio + moveis + novas_moveis + finais + novas_finais
 
 
+def _cfg_get(chave: str):
+    """Ajuste salvo no banco (None se não houver). No Streamlit Cloud os arquivos
+    de config/ voltam ao original a cada reinício — o banco não."""
+    try:
+        try:
+            from utils.db_config import get_json_config
+        except ImportError:
+            from db_config import get_json_config
+        return get_json_config(chave)
+    except Exception as e:
+        logger.debug("menu_config: banco indisponível — %s", e)
+        return None
+
+
+def _cfg_set(chave: str, valor) -> bool:
+    try:
+        try:
+            from utils.db_config import set_json_config
+        except ImportError:
+            from db_config import set_json_config
+        return set_json_config(chave, valor)
+    except Exception as e:
+        logger.debug("menu_config: banco indisponível — %s", e)
+        return False
+
+
 def carregar_ordem_menu() -> list[str]:
     """
-    Retorna a ordem salva do menu, normalizada.
-    Se não houver arquivo de config, retorna a ordem padrão.
+    Retorna a ordem salva do menu (banco; senão config/menu_ordem.json), normalizada.
+    Se não houver ordem salva, retorna a ordem padrão.
     Novas abas são inseridas ANTES dos itens fixos-final (nunca depois).
     """
+    salva = _cfg_get("menu_ordem")
+    if isinstance(salva, list) and salva:
+        return _normalizar_ordem(salva)
     try:
         if _MENU_FILE.exists():
             with open(_MENU_FILE, encoding="utf-8") as f:
@@ -381,20 +410,23 @@ def salvar_ordem_menu(ordem: list[str]) -> bool:
     para garantir que ABAS_SEMPRE_FINAL fiquem sempre no final.
     Retorna True em caso de sucesso.
     """
+    normalizada = _normalizar_ordem(ordem)
+    ok_banco = _cfg_set("menu_ordem", normalizada)
     try:
         _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        normalizada = _normalizar_ordem(ordem)
         with open(_MENU_FILE, "w", encoding="utf-8") as f:
             json.dump({"ordem": normalizada}, f, ensure_ascii=False, indent=2)
         logger.info("menu_config: ordem do menu salva (%d abas).", len(normalizada))
         return True
     except Exception as e:
-        logger.error("menu_config: falha ao salvar ordem — %s", e)
-        return False
+        if not ok_banco:
+            logger.error("menu_config: falha ao salvar ordem — %s", e)
+        return ok_banco
 
 
 def resetar_ordem_menu() -> bool:
-    """Apaga o arquivo de configuração, voltando à ordem padrão."""
+    """Apaga a ordem salva (banco e arquivo), voltando à ordem padrão."""
+    _cfg_set("menu_ordem", None)
     try:
         if _MENU_FILE.exists():
             _MENU_FILE.unlink()
@@ -406,6 +438,9 @@ def resetar_ordem_menu() -> bool:
 
 def carregar_favoritos(username: str = "default") -> list[str]:
     """Retorna lista de abas favoritadas pelo usuário (máx 5)."""
+    salvos = _cfg_get(f"favoritos_{username}")
+    if isinstance(salvos, list):
+        return salvos
     fav_file = _CONFIG_DIR / f"favoritos_{username}.json"
     try:
         if fav_file.exists():
@@ -418,6 +453,7 @@ def carregar_favoritos(username: str = "default") -> list[str]:
 
 def salvar_favoritos(favoritos: list[str], username: str = "default") -> bool:
     """Persiste a lista de favoritos do usuário (máx 5)."""
+    ok_banco = _cfg_set(f"favoritos_{username}", favoritos[:5])
     try:
         _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
         fav_file = _CONFIG_DIR / f"favoritos_{username}.json"
@@ -425,8 +461,9 @@ def salvar_favoritos(favoritos: list[str], username: str = "default") -> bool:
             json.dump({"favoritos": favoritos[:5]}, f, ensure_ascii=False, indent=2)
         return True
     except Exception as e:
-        logger.error("menu_config: falha ao salvar favoritos — %s", e)
-        return False
+        if not ok_banco:
+            logger.error("menu_config: falha ao salvar favoritos — %s", e)
+        return ok_banco
 
 
 def alternar_favorito(nome: str, username: str = "default") -> tuple[bool, list[str]]:

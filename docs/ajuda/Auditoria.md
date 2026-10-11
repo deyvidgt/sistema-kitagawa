@@ -47,9 +47,6 @@ Mostra **Logins bem-sucedidos**, **Tentativas falhas** e o total, com data/hora,
 
 ## ❓ Perguntas frequentes
 
-**Os logs de acesso e do sistema não aparecem.**
-Eles ficam **abaixo** da tabela de eventos e só aparecem quando a busca encontra pelo menos um evento. Se aparecer *"📭 Nenhum evento encontrado"*, limpe os filtros.
-
 **Dá para apagar um registro da auditoria?**
 Não pela tela — a auditoria existe justamente para não ser alterada.
 

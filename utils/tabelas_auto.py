@@ -20,7 +20,6 @@ Fonte INPC: IBGE SIDRA — série 188 (variação acumulada anual).
 """
 from __future__ import annotations
 
-import json
 import logging
 from copy import deepcopy
 from datetime import datetime
@@ -46,29 +45,21 @@ def _path_tabelas() -> Path:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def carregar_tabelas() -> dict:
-    """Carrega tabelas_legais.json. Retorna dict vazio em falha."""
+    """Tabelas vigentes (salvas no banco ou tabelas_legais.json). Dict vazio em falha."""
     try:
-        with open(_path_tabelas(), encoding="utf-8") as f:
-            return json.load(f)
-    except Exception as e:
-        logger.error("tabelas_auto.carregar: %s", e)
-        return {}
+        from utils.constantes_trabalhistas import carregar_tabelas_do_json
+    except ImportError:
+        from constantes_trabalhistas import carregar_tabelas_do_json
+    return carregar_tabelas_do_json(_path_tabelas())
 
 
 def salvar_tabelas(dados: dict) -> bool:
-    """Grava tabelas_legais.json com backup da versão anterior."""
+    """Grava as tabelas no banco e no tabelas_legais.json (backup .bak do anterior)."""
     try:
-        path = _path_tabelas()
-        # Backup da versão anterior (.bak)
-        if path.exists():
-            path.replace(path.with_suffix(".json.bak"))
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(dados, f, ensure_ascii=False, indent=2)
-        logger.info("tabelas_auto: tabelas_legais.json salvo com sucesso.")
-        return True
-    except Exception as e:
-        logger.error("tabelas_auto.salvar: %s", e)
-        return False
+        from utils.constantes_trabalhistas import salvar_tabelas_legais
+    except ImportError:
+        from constantes_trabalhistas import salvar_tabelas_legais
+    return salvar_tabelas_legais(dados, _path_tabelas())
 
 
 # ─────────────────────────────────────────────────────────────────────────────

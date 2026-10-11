@@ -50,7 +50,7 @@
 |---|---|
 | Valor da hora | Salário base ÷ 220 |
 | Hora extra 50% / 100% | Horas × valor da hora × 1,5 / × 2,0 |
-| Adicional noturno | Horas noturnas × valor da hora × 20% |
+| Adicional noturno | Horas noturnas × valor da hora × 25% (rural; 20% se a regra for urbana — *⚙️ Configurações → ⚖️ Legais*) |
 | Periculosidade | 30% do **salário base** (CLT art. 193) |
 | Insalubridade | 10% / 20% / 40% do **salário mínimo** (grau mínimo/médio/máximo) |
 | Falta | Salário ÷ 30 × dias de falta |

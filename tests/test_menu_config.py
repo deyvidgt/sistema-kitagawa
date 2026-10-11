@@ -22,6 +22,14 @@ from unittest.mock import patch, mock_open
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────
 
+@pytest.fixture(autouse=True)
+def _sem_banco(monkeypatch):
+    """Ordem/favoritos salvos no banco ficam de fora: estes testes cobrem o arquivo."""
+    import utils.menu_config as mc
+    monkeypatch.setattr(mc, "_cfg_get", lambda chave: None)
+    monkeypatch.setattr(mc, "_cfg_set", lambda chave, valor: False)
+
+
 @pytest.fixture
 def abas_fixas():
     from utils.menu_config import ABAS_SEMPRE_FINAL, ABAS_FIXAS
@@ -254,3 +262,43 @@ class TestConstruirOpcoesEIcones:
         for i in range(len(opcoes) - 1):
             assert not (opcoes[i] == "---" and opcoes[i+1] == "---"), \
                 f"Dois separadores consecutivos na posição {i}"
+
+
+class TestPersistenciaNoBanco:
+    """No Streamlit Cloud o arquivo volta ao original a cada reinício: vale o banco."""
+
+    def _banco(self, monkeypatch):
+        import utils.menu_config as mc
+        dados = {}
+        monkeypatch.setattr(mc, "_cfg_get", lambda chave: dados.get(chave))
+
+        def _set(chave, valor):
+            dados[chave] = valor
+            return True
+        monkeypatch.setattr(mc, "_cfg_set", _set)
+        return mc, dados
+
+    def test_ordem_salva_no_banco_vence_o_arquivo(self, monkeypatch, tmp_path):
+        mc, dados = self._banco(monkeypatch)
+        monkeypatch.setattr(mc, "_MENU_FILE", tmp_path / "x" / "menu_ordem.json")
+        monkeypatch.setattr(mc, "_CONFIG_DIR", tmp_path / "x")
+        ordem = mc.carregar_ordem_menu()
+        nova = [ordem[0], ordem[2], ordem[1]] + ordem[3:]
+        assert mc.salvar_ordem_menu(nova) is True
+        assert dados["menu_ordem"] == mc._normalizar_ordem(nova)
+        (tmp_path / "x" / "menu_ordem.json").unlink()        # "reinício": arquivo some
+        assert mc.carregar_ordem_menu() == mc._normalizar_ordem(nova)
+
+    def test_reset_apaga_do_banco(self, monkeypatch, tmp_path):
+        mc, dados = self._banco(monkeypatch)
+        monkeypatch.setattr(mc, "_MENU_FILE", tmp_path / "menu_ordem.json")
+        dados["menu_ordem"] = ["Início"]
+        mc.resetar_ordem_menu()
+        assert dados["menu_ordem"] is None
+
+    def test_favoritos_no_banco(self, monkeypatch, tmp_path):
+        mc, dados = self._banco(monkeypatch)
+        monkeypatch.setattr(mc, "_CONFIG_DIR", tmp_path / "ro")
+        mc.salvar_favoritos(["Escala", "Férias"], "ana")
+        assert mc.carregar_favoritos("ana") == ["Escala", "Férias"]
+        assert dados["favoritos_ana"] == ["Escala", "Férias"]

@@ -39,6 +39,11 @@ except ImportError:
         def calcular_irrf(s, d=0): return max(0.0, s * 0.075 - 142.80)
 
 try:
+    from utils.calculos_pagamento import regra_noturno
+except ImportError:
+    from calculos_pagamento import regra_noturno
+
+try:
     from utils.download_utils import exibir_erro as _exibir_erro, download_button as _dl_btn
 except ImportError:
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
@@ -85,7 +90,7 @@ def calcular_folha_funcionario(
     # Proventos
     he50 = horas_extras_50 * valor_hora * 1.5
     he100 = horas_extras_100 * valor_hora * 2.0
-    adic_not = adicional_noturno_h * valor_hora * 0.20
+    adic_not = adicional_noturno_h * valor_hora * regra_noturno()[2]
     perig = salario_base * 0.30 if adicional_periculosidade else 0.0
     _insalub_rates = {"minimo": 0.10, "medio": 0.20, "maximo": 0.40}
     insalub = SALARIO_MINIMO * _insalub_rates.get(adicional_insalubridade, 0.0)

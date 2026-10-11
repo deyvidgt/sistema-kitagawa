@@ -12,6 +12,7 @@ Nenhuma dependência de Streamlit.
 
 from __future__ import annotations
 
+import calendar
 import logging
 from datetime import datetime, timedelta, date, time
 from typing import Dict, List, Optional
@@ -38,6 +39,29 @@ except Exception:
     MULTIPLICADOR_NOTURNO = 0.2
     INICIO_NOTURNO        = time(22, 0)
     FIM_NOTURNO           = time(5, 0)
+
+# ── Regra do adicional noturno (configuração da empresa, chave "regra_noturno") ──
+# Rural: Lei 5.889/73 art. 7º — lavoura 21h–5h, pecuária 20h–4h, adicional 25%,
+# sem hora reduzida. Urbana: CLT art. 73 — 22h–5h, 20%.
+REGRAS_NOTURNO: Dict[str, tuple] = {
+    "rural_lavoura":  (time(21, 0), time(5, 0), 0.25),
+    "rural_pecuaria": (time(20, 0), time(4, 0), 0.25),
+    "urbana":         (INICIO_NOTURNO, FIM_NOTURNO, MULTIPLICADOR_NOTURNO),
+}
+REGRA_NOTURNO_PADRAO = "rural_lavoura"
+
+
+def regra_noturno() -> tuple:
+    """(início, fim, percentual) do adicional noturno conforme a configuração da empresa."""
+    try:
+        try:
+            from utils.db_config import get_configuracao
+        except ImportError:
+            from db_config import get_configuracao
+        chave = get_configuracao("regra_noturno", REGRA_NOTURNO_PADRAO)
+    except Exception:
+        chave = REGRA_NOTURNO_PADRAO
+    return REGRAS_NOTURNO.get(chave, REGRAS_NOTURNO[REGRA_NOTURNO_PADRAO])
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -75,7 +99,7 @@ def calcular_pagamento_horas(
     v_normal   = horas_normais   * vh
     v_extra_50 = horas_extra_50  * vh * MULTIPLICADOR_50
     v_extra_100= horas_extra_100 * vh * MULTIPLICADOR_100
-    v_noturno  = horas_noturno   * vh * MULTIPLICADOR_NOTURNO
+    v_noturno  = horas_noturno   * vh * regra_noturno()[2]
     total_extras= v_extra_50 + v_extra_100
     return {
         "valor_hora":      round(vh,            2),
@@ -115,7 +139,8 @@ def calcular_adicional_noturno(
     h_saida: time,
     data: date,
 ) -> float:
-    """Calcula horas de adicional noturno (22h–5h do dia seguinte).
+    """Calcula horas de adicional noturno na janela de regra_noturno()
+    (rural lavoura 21h–5h por padrão; urbana 22h–5h).
 
     ✅ FIX BUG: a versão anterior calculava apenas a janela noturna do próprio
     dia (22h de `data` → 05h de `data+1`). Turnos que começam após meia-noite
@@ -135,10 +160,11 @@ def calcular_adicional_noturno(
     if dt_sai <= dt_ent:
         dt_sai += timedelta(days=1)
 
+    inicio_not, fim_not, _ = regra_noturno()
     total = 0.0
     for d_janela in (data - timedelta(days=1), data):
-        j_ini = datetime.combine(d_janela, INICIO_NOTURNO)
-        j_fim = datetime.combine(d_janela + timedelta(days=1), FIM_NOTURNO)
+        j_ini = datetime.combine(d_janela, inicio_not)
+        j_fim = datetime.combine(d_janela + timedelta(days=1), fim_not)
         eff_ini = max(dt_ent, j_ini)
         eff_fim = min(dt_sai, j_fim)
         if eff_fim > eff_ini:
@@ -151,11 +177,36 @@ def calcular_adicional_noturno(
 # DSR — DESCANSO SEMANAL REMUNERADO (CLT art. 7º + Súmula 172 TST)
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _dias_descanso_mes(ano: int, mes: int) -> int:
+    """Domingos + feriados (fora de domingo) do mês."""
+    try:
+        try:
+            from utils.calculos import obter_feriados
+        except ImportError:
+            from calculos import obter_feriados
+        feriados = obter_feriados()
+    except Exception:
+        feriados = {}
+    n_dias = calendar.monthrange(ano, mes)[1]
+    total = 0
+    for d in range(1, n_dias + 1):
+        dia = date(ano, mes, d)
+        if dia.weekday() == 6 or dia in feriados:
+            total += 1
+    return total
+
+
 def calcular_dsr_mensal(
     df_ponto: pd.DataFrame,
     salario_base: float,
 ) -> Dict[str, object]:
-    """Calcula o DSR sobre horas extras mensais (Súmula 172 TST)."""
+    """Calcula o DSR sobre horas extras (Lei 605/49 art. 7º + Súmula 172 TST).
+
+    DSR do mês = valor das extras do mês (já com 50%/100%)
+                 ÷ dias úteis do mês × domingos e feriados do mês.
+    Dias úteis = dias do mês − domingos − feriados (sábado conta como útil).
+    Registros de meses diferentes são calculados mês a mês e somados.
+    """
     resultado_vazio = {
         "valor_dsr": 0.0,
         "semanas_com_extra": 0,
@@ -173,42 +224,39 @@ def calcular_dsr_mensal(
     if df.empty:
         return resultado_vazio
 
-    df["_semana"] = df["_data"].dt.isocalendar().week.astype(int)
-    df["_ano"]    = df["_data"].dt.isocalendar().year.astype(int)
-
     # df.get() retorna 0 (int) quando a coluna não existe — precisamos de Series
     _col_50  = df["extra_50"]  if "extra_50"  in df.columns else pd.Series(0.0, index=df.index)
     _col_100 = df["extra_100"] if "extra_100" in df.columns else pd.Series(0.0, index=df.index)
-    extra_50  = pd.to_numeric(_col_50,  errors="coerce").fillna(0)
-    extra_100 = pd.to_numeric(_col_100, errors="coerce").fillna(0)
-    df["_extras"] = extra_50 + extra_100
+    df["_h50"]  = pd.to_numeric(_col_50,  errors="coerce").fillna(0)
+    df["_h100"] = pd.to_numeric(_col_100, errors="coerce").fillna(0)
+    df["_valor_extras"] = (df["_h50"] * MULTIPLICADOR_50 + df["_h100"] * MULTIPLICADOR_100) * vh
+    df["_semana"] = df["_data"].dt.isocalendar().week.astype(int)
 
     total_dsr = 0.0
-    semanas_com_extra = 0
     detalhe_semanas: list = []
-
-    for (ano_s, sem_s), grp in df.groupby(["_ano", "_semana"]):
-        extras_sem = grp["_extras"].sum()
-        if extras_sem <= 0:
+    for (ano_m, mes_m), grp_mes in df.groupby([df["_data"].dt.year, df["_data"].dt.month]):
+        descanso = _dias_descanso_mes(int(ano_m), int(mes_m))
+        uteis = calendar.monthrange(int(ano_m), int(mes_m))[1] - descanso
+        if uteis <= 0:
             continue
-        dias_trabalho = len(grp)  # ✅ FIX: grp["_extras"] >= 0 era sempre True após fillna(0),
-        # tornando len(grp[cond]) equivalente a len(grp). Usando len(grp) diretamente,
-        # o código expressa a intenção real: contar todos os dias da semana no grupo.
-        # Além disso, evita contagem incorreta se dados com valor negativo chegarem.
-        if dias_trabalho <= 0:
-            continue
-        dsr_sem = (extras_sem / dias_trabalho) * vh
-        total_dsr += dsr_sem
-        semanas_com_extra += 1
-        detalhe_semanas.append({
-            "semana": int(sem_s),
-            "extras_horas": round(extras_sem, 2),
-            "valor_dsr": round(dsr_sem, 2),
-        })
+        fator = descanso / uteis
+        for sem_s, grp in grp_mes.groupby("_semana"):
+            valor_extras = float(grp["_valor_extras"].sum())
+            if valor_extras <= 0:
+                continue
+            dsr_sem = valor_extras * fator
+            total_dsr += dsr_sem
+            detalhe_semanas.append({
+                "semana": int(sem_s),
+                "h_extra_50": round(float(grp["_h50"].sum()), 2),
+                "h_extra_100": round(float(grp["_h100"].sum()), 2),
+                "valor_extras": round(valor_extras, 2),
+                "valor_dsr": round(dsr_sem, 2),
+            })
 
     return {
         "valor_dsr":        round(total_dsr, 2),
-        "semanas_com_extra": semanas_com_extra,
+        "semanas_com_extra": len(detalhe_semanas),
         "detalhe_semanas":  detalhe_semanas,
     }
 

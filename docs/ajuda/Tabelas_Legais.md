@@ -12,7 +12,7 @@
 
 1. Abra **📋 Tabelas Legais** e escolha a aba: **📊 INSS**, **📊 IRRF** ou **📋 Outros**.
 2. Edite os valores na tabela (teto da faixa, alíquota, dedução…).
-3. Clique em **💾 Salvar Alterações**. Aparece *"✅ Tabelas atualizadas com sucesso!"*.
+3. Clique em **💾 Salvar Alterações**. Aparece *"✅ Tabelas atualizadas com sucesso!"*. Os cálculos passam a usar os valores novos na hora, e eles ficam gravados no banco (não se perdem quando o servidor reinicia).
 4. Para conferir o arquivo completo, **👀 Visualizar JSON atual**.
 
 > ⚠️ Confira os números na publicação oficial antes de salvar — um valor errado aqui muda **todos** os cálculos.
@@ -66,7 +66,7 @@ Antes de aplicar a tabela, desconta-se o **INSS** e **R$ 189,59 por dependente**
 |---|---|
 | Hora extra em dia normal | +50% |
 | Hora extra em domingo/feriado | +100% |
-| Adicional noturno (22h–5h) | +20% da hora diurna |
+| Adicional noturno | Rural (padrão): 21h–5h na lavoura ou 20h–4h na pecuária, +25%; urbano: 22h–5h, +20% — escolha em *⚙️ Configurações → ⚖️ Legais* |
 | Periculosidade | 30% do **salário base** |
 | Insalubridade | 10% / 20% / 40% do **salário mínimo** |
 | Desconto de VT | até 6% do salário (Lei 7.418/85) |

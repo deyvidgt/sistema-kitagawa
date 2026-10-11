@@ -56,7 +56,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 4983 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Testes | pytest — baseline **0 falhas / 5000 passando** (13 skipped, 4 xfailed pré-existentes) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
 | Versão migrations | `4.11` — definida em `config.py` como `MIGRATION_VERSION` |
 
@@ -75,6 +75,8 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 - **Timestamps em horário de Brasília**: nunca use `CURRENT_TIMESTAMP` (o SQLite grava sempre em UTC). Para default de coluna use `DEFAULT (datetime('now','localtime'))`; em INSERT/UPDATE use `datetime('now','localtime')`. O fuso do processo é fixado por `utils/tz.py::aplicar_fuso_brasil()` no boot de `app.py`/`launcher.py`/`api/run.py`.
 - **Cálculos trabalhistas**: `calcular_inss()` e `calcular_irrf()` vêm de `calculos_trabalhistas`, não de `constantes_trabalhistas` (que tem stub 9%). `calcular_irrf()` retorna dict — usar `irrf_result["irrf"] if isinstance(irrf_result, dict) else irrf_result`.
 - **FGTS_ALIQUOTA**: importar de `constantes_trabalhistas` — nunca usar literal `0.08`.
+- **Adicional noturno**: horário e percentual vêm de `calculos_pagamento.regra_noturno()` (configuração `regra_noturno`, padrão rural lavoura 21h–5h/25%) — nunca usar literal `0.20` nem `time(22, 0)`.
+- **Ajustes que o usuário salva** (tabelas legais, menu, favoritos, tema, regras): gravar no banco via `db_config.set_json_config`/`set_configuracao` — arquivo no servidor volta ao original a cada reinício do Streamlit Cloud. Tabelas legais: `constantes_trabalhistas.carregar_tabelas_do_json()` / `salvar_tabelas_legais()`.
 
 ### Turso / Nuvem (produção 100% web desde 2026-07-08)
 
@@ -131,7 +133,7 @@ O código **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.if
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- Baseline: **0 falhas / 4983 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
+- Baseline: **0 falhas / 5000 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
 - `_resolve_src()` nos testes busca em `utils/` e `abas/` além da raiz.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat. Monkeypatch: `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca via string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
 

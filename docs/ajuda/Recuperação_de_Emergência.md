@@ -6,7 +6,7 @@
 
 <!-- print -->
 
-> ☁️ **Sistema na nuvem:** esta tela verifica e restaura o **arquivo local** do servidor, não os dados reais (que ficam no banco na nuvem). Para voltar os dados da nuvem a um backup, use **💾 Gerenciar Backups → ☁️ Nuvem (dados reais) → ♻️ Restaurar um backup**. Esta tela vale para o sistema **instalado no computador** (`KITAGAWA.exe`).
+> ☁️ **Sistema na nuvem:** a própria tela avisa disso no topo. Ela verifica e restaura o **arquivo local** do servidor, não os dados reais (que ficam no banco na nuvem). Para voltar os dados da nuvem a um backup, use **💾 Gerenciar Backups → ☁️ Nuvem (dados reais) → ♻️ Restaurar um backup**. Esta tela vale para o sistema **instalado no computador** (`KITAGAWA.exe`).
 
 ---
 

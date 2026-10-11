@@ -124,7 +124,12 @@ class TestCalcularAdicionalNoturno:
 
 
 class TestCalcularAdicionalNoturnoCompleto:
-    """Cobertura completa do bug de turnos pós-meia-noite."""
+    """Cobertura completa do bug de turnos pós-meia-noite (regra urbana 22h–5h)."""
+    @pytest.fixture(autouse=True)
+    def _regra_urbana(self, monkeypatch):
+        import utils.calculos_pagamento as cp
+        monkeypatch.setattr(cp, "regra_noturno", lambda: cp.REGRAS_NOTURNO["urbana"])
+
     def _calc(self, h_ent, h_sai, data=None):
         from utils.calculos_pagamento import calcular_adicional_noturno
         return calcular_adicional_noturno(h_ent, h_sai, data or date(2026, 1, 5))
