@@ -4,6 +4,8 @@
 >
 > **Quem usa:** responsável pela frota, encarregados e gestores. **Onde fica:** menu **⛽ Abastecimento** (categoria Estoque).
 
+<!-- print -->
+
 Controle de combustível e despesas da frota: lançamentos manuais, importação de planilhas, consumo e
 custos por veículo.
 
@@ -32,7 +34,7 @@ custos por veículo.
 | 🧾 **Registros** | Pesquisa por placa, produto, período e categoria; edita ou exclui lançamentos |
 | 📥 **Importar Planilhas** | Envia planilhas Excel (.xlsx/.xls) do posto; lançamentos repetidos são ignorados |
 | 🚗 **Veículos** | Cadastro de veículos, máquinas e equipamentos |
-| 🪪 **Condutores** | Cadastro de motoristas e operadores |
+| 👷 **Condutores** | Cadastro de motoristas e operadores |
 | 📤 **Log de Importações** | Arquivos importados, com inseridos, duplicados e erros |
 | 🕘 **Histórico** | *(só administradores)* quem criou, editou, excluiu ou importou cada lançamento |
 | ⚙️ **Configurações** | *(administradores)* backup completo (.zip e Excel) e restauração |

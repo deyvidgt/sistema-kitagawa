@@ -24,7 +24,7 @@ PAGINAS = {
     "registros":     ("🧾 Registros",          "pg_registros"),
     "importacao":    ("📥 Importar Planilhas", "pg_importacao"),
     "veiculos":      ("🚗 Veículos",           "pg_veiculos"),
-    "condutores":    ("🪪 Condutores",         "pg_condutores"),
+    "condutores":    ("👷 Condutores",         "pg_condutores"),
     "import_log":    ("📤 Log de Importações", "pg_import_log"),
     "historico":     ("🕘 Histórico",          "pg_historico"),
     "configuracoes": ("⚙️ Configurações",      "pg_configuracoes"),
