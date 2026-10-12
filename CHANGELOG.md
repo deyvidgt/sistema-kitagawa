@@ -2,7 +2,12 @@
 
 ## Não lançado
 ### Adicionado
+- **Tela de login**: botão ☀️/🌙 para trocar entre login escuro e claro — o sistema abre no tema escolhido (só nessa sessão; o padrão de todos continua o de Configurações); aviso *Esqueceu a senha? Procure um administrador do sistema*
+- **Bloqueio por IP**: 5 senhas erradas bloqueiam o endereço por **10 minutos** em todas as sessões (antes: 60 s só naquela aba, e recarregar a página zerava). Fica no log de acessos como `LOGIN_BLOQUEIO_IP`
 - **⛽ Abastecimento** (`modulos/abastecimento`, categoria Estoque): o app separado de Gestão de Abastecimento virou aba do RH, **no mesmo banco Supabase de antes** (Secrets `[abastecimento]` ou `[supabase]`, `url`/`key`). Login, perfil e tema são os do RH (admin/gestor = administrador do módulo; novo perfil RH **⛽ Abastecimento** = operador); nada é gravado na tabela de usuários do abastecimento. Telas: Dashboard, Frota, Custos, Novo Registro, Registros, Importar Planilhas, Veículos, Condutores, Log de Importações, Histórico (admin) e Backup. No modo demonstração usa dados de exemplo. App original arquivado em `../_apps_antigos/abastecimento`
+
+### Corrigido
+- **Login**: o texto digitado nos campos ficava invisível (branco sobre fundo claro na 1.65); com senha errada, usuário e senha agora voltam vazios
 
 ## 2026.10.3 (2026-10-12)
 ### Alterado
