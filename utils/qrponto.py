@@ -529,22 +529,23 @@ def _qr_html(url: str, cor: str = "#1a3a5c", tamanho: int = 240) -> str:
 def processar_qr_se_presente() -> bool:
     """
     Intercepta ?qr=<token>&tipo=<tipo> na URL.
-    Feature 6: também atende ?historico=<nome_base64> para página pública do funcionário.
+    Feature 6: também atende ?historico=<token do portal> para página pública do funcionário.
     Chamado ANTES de exigir_login() — funciona sem login no celular.
     """
     params = st.query_params
 
     # ── FEATURE 6: Página pública de histórico do funcionário ───────────
+    # O link leva o token assinado do Portal (HMAC): com o nome em base64 puro, qualquer um
+    # montava o link de outro funcionário — e daqui sai o botão para o Portal (holerite).
     if params.get("historico"):
-        import base64
+        token = params["historico"]
         try:
-            nome_func = base64.urlsafe_b64decode(
-                params["historico"] + "=="
-            ).decode("utf-8")
-        except Exception:
-            nome_func = ""
+            from utils.portal_colaborador import validar_token_portal
+        except ImportError:
+            from portal_colaborador import validar_token_portal
+        nome_func = validar_token_portal(token) or ""
         st.query_params.clear()
-        _pagina_historico_publico(nome_func)
+        _pagina_historico_publico(nome_func, token)
         st.stop()
 
     # ── QR de batida ─────────────────────────────────────────────────────
@@ -581,10 +582,8 @@ def processar_qr_se_presente() -> bool:
     cor   = CORES_BATIDA.get(dados["tipo"], "#27ae60")
 
     if sucesso:
-        import base64 as _b64
-        nome_b64 = _b64.urlsafe_b64encode(dados["nome"].encode()).decode().rstrip("=")
         # Mesmo endereço que o celular usou para abrir o QR (domínio da nuvem fora da rede da empresa)
-        url_hist = f"{_base_url_publica()}/?historico={nome_b64}"
+        url_hist, url_portal = links_do_funcionario(dados["nome"])
 
         st.iframe(f"""
         <!DOCTYPE html>
@@ -621,6 +620,7 @@ def processar_qr_se_presente() -> bool:
         """, height="content")
         # Link fora do iframe: dentro dele o navegador bloqueia a navegação e o toque não fazia nada.
         st.link_button("📅 Ver meu histórico de ponto deste mês", url_hist, width="stretch")
+        st.link_button("👤 Abrir meu Portal do Colaborador", url_portal, width="stretch")
     else:
         st.markdown(f"""
         <div style='text-align:center;padding:3rem 1rem;font-family:sans-serif'>
@@ -633,18 +633,33 @@ def processar_qr_se_presente() -> bool:
     st.stop()
 
 
-def _pagina_historico_publico(nome_func: str) -> None:
+def links_do_funcionario(nome: str, base: str | None = None) -> tuple[str, str]:
+    """(histórico do mês, Portal do Colaborador) — ambos com o token assinado do Portal."""
+    try:
+        from utils.portal_colaborador import gerar_token_portal
+    except ImportError:
+        from portal_colaborador import gerar_token_portal
+    token = gerar_token_portal(nome)
+    base = base if base is not None else _base_url_publica()
+    return f"{base}/?historico={token}", f"{base}/?portal={token}"
+
+
+def _pagina_historico_publico(nome_func: str, token: str = "") -> None:
     """
     FEATURE 6 — Página pública de histórico do funcionário.
-    Acessível pelo celular via link na confirmação QR — sem login.
+    Acessível pelo celular via link na confirmação QR — sem login (token assinado do Portal).
     """
     st.markdown(
         "<meta name='viewport' content='width=device-width,initial-scale=1'>",
         unsafe_allow_html=True,
     )
     if not nome_func:
-        st.error("Funcionário não identificado.")
+        st.error("🔒 Link inválido ou antigo. Bata o ponto pelo QR Code de novo para receber um link novo.")
         return
+
+    # Ponte para o Portal do Colaborador (holerite, férias, solicitações, documentos)
+    st.link_button("👤 Abrir meu Portal do Colaborador", f"{_base_url_publica()}/?portal={token}",
+                   width="stretch")
 
     mes_atual = date.today().month
     ano_atual = date.today().year

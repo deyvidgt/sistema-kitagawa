@@ -9,8 +9,12 @@ Tipos:
     hora_extra    — Autorização de hora extra
     abono_falta   — Abono de falta justificada
     troca_escala  — Troca de turno / escala
+    documento     — Declaração / comprovante (entregue em PDF ao aprovar)
+    correcao_cadastral — Correção de dado do cadastro
 
 Ciclo: pendente → aprovado | rejeitado
+Pedido de documento: ao aprovar, o documento (gerado preenchido por utils/documentos_rh.py
+ou anexado pelo gestor) fica em solicitacoes_anexos e o funcionário baixa no Portal.
 """
 from __future__ import annotations
 
@@ -50,7 +54,14 @@ except ImportError:
     except ImportError:
         _audit = None
 
+try:
+    from utils.documentos_rh import DOCUMENTOS, GERAVEIS, DOC_RENDIMENTOS, gerar_documento
+except ImportError:
+    from documentos_rh import DOCUMENTOS, GERAVEIS, DOC_RENDIMENTOS, gerar_documento
+
 logger = logging.getLogger(__name__)
+
+_ANEXO_MAX_MB = 5
 
 _TIPOS: dict[str, str] = {
     "ferias":       "🌴 Férias",
@@ -161,6 +172,106 @@ def resolver_solicitacao(id_: int, novo_status: str, observacao: str = "") -> bo
         return False
 
 
+def salvar_anexo(
+    solicitacao_id: int,
+    nome_arquivo: str,
+    conteudo: bytes,
+    mime: str = "application/pdf",
+    origem: str = "gerado",
+    usuario: str | None = None,
+) -> None:
+    """Grava (ou substitui) o documento entregue para a solicitação."""
+    with get_connection() as conn:
+        conn.execute("DELETE FROM solicitacoes_anexos WHERE solicitacao_id = ?", (int(solicitacao_id),))
+        conn.execute(
+            """INSERT INTO solicitacoes_anexos
+                   (solicitacao_id, nome_arquivo, mime, conteudo, origem, criado_por)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (int(solicitacao_id), nome_arquivo, mime, bytes(conteudo), origem, usuario),
+        )
+
+
+def obter_anexo(solicitacao_id: int) -> dict | None:
+    """Documento entregue: {nome_arquivo, mime, conteudo} ou None."""
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT nome_arquivo, mime, conteudo FROM solicitacoes_anexos WHERE solicitacao_id = ?",
+                (int(solicitacao_id),),
+            ).fetchone()
+    except Exception as e:
+        logger.error("obter_anexo: %s", e)
+        return None
+    if not row:
+        return None
+    return {"nome_arquivo": row[0], "mime": row[1], "conteudo": bytes(row[2])}
+
+
+def ids_com_anexo(ids) -> set[int]:
+    """Quais destas solicitações têm documento entregue (sem carregar os arquivos)."""
+    ids = [int(i) for i in ids]
+    if not ids:
+        return set()
+    try:
+        with get_connection() as conn:
+            marcas = ",".join("?" * len(ids))
+            rows = conn.execute(
+                f"SELECT solicitacao_id FROM solicitacoes_anexos WHERE solicitacao_id IN ({marcas})", ids
+            ).fetchall()
+        return {int(r[0]) for r in rows}
+    except Exception as e:
+        logger.error("ids_com_anexo: %s", e)
+        return set()
+
+
+def aprovar_com_documento(
+    id_: int,
+    nome_arquivo: str,
+    conteudo: bytes,
+    mime: str = "application/pdf",
+    origem: str = "gerado",
+    usuario: str | None = None,
+    observacao: str = "",
+) -> bool:
+    """Grava o documento e aprova a solicitação. Sem documento gravado, não aprova."""
+    try:
+        salvar_anexo(id_, nome_arquivo, conteudo, mime, origem, usuario)
+    except Exception as e:
+        logger.error("aprovar_com_documento: %s", e)
+        return False
+    return resolver_solicitacao(id_, "aprovado", observacao)
+
+
+def respostas_nao_vistas(funcionario: str) -> pd.DataFrame:
+    """Pedidos do funcionário já aprovados/negados que ele ainda não viu no Portal."""
+    try:
+        with get_connection() as conn:
+            return pd.read_sql(
+                """SELECT id, tipo, status, dados_json, observacao, resolvido_em
+                   FROM solicitacoes_aprovacao
+                   WHERE funcionario = ? AND status != 'pendente' AND COALESCE(visto_portal, 0) = 0
+                   ORDER BY resolvido_em DESC""",
+                conn, params=[funcionario],
+            )
+    except Exception as e:  # coluna ainda não migrada: sem avisos, sem erro
+        logger.error("respostas_nao_vistas: %s", e)
+        return pd.DataFrame()
+
+
+def marcar_vistas(funcionario: str, ids) -> None:
+    """Marca as respostas como vistas — só as do próprio funcionário."""
+    ids = [int(i) for i in ids]
+    if not ids:
+        return
+    marcas = ",".join("?" * len(ids))
+    with get_connection() as conn:
+        conn.execute(
+            f"UPDATE solicitacoes_aprovacao SET visto_portal = 1 "
+            f"WHERE funcionario = ? AND id IN ({marcas})",
+            [funcionario, *ids],
+        )
+
+
 def _contar_pendentes() -> int:
     try:
         with get_connection() as conn:
@@ -229,6 +340,17 @@ def _secao_nova_solicitacao(usuario: str) -> None:
                 dados["data_nova"] = str(st.date_input("Nova data", key="aprov_te_nova"))
             dados["substituto"] = st.text_input("Substituto (opcional)", key="aprov_te_sub")
 
+        elif tipo_key == "documento":
+            dados["documento"] = st.selectbox("Documento desejado", DOCUMENTOS, key="aprov_doc_tipo")
+
+        elif tipo_key == "correcao_cadastral":
+            c3, c4 = st.columns(2)
+            with c3:
+                dados["campo"] = st.text_input("Campo a corrigir", placeholder="Ex.: telefone, endereço",
+                                               key="aprov_cc_campo")
+            with c4:
+                dados["valor_correto"] = st.text_input("Valor correto", key="aprov_cc_valor")
+
         observacao = st.text_area("Observação (opcional)", height=68, key="aprov_obs")
         if observacao:
             dados["observacao_solicitante"] = observacao
@@ -282,7 +404,9 @@ def _secao_pendentes(is_gestor: bool) -> None:
                 if dados.get("observacao_solicitante"):
                     st.caption(f"💬 {dados['observacao_solicitante']}")
 
-                if is_gestor:
+                if is_gestor and row["tipo"] == "documento":
+                    _acoes_documento(row, dados)
+                elif is_gestor:
                     obs = st.text_input("Observação (opcional)", key=f"aprov_obs_{row['id']}")
                     c_ap, c_rej = st.columns(2)
                     with c_ap:
@@ -299,6 +423,78 @@ def _secao_pendentes(is_gestor: bool) -> None:
                                 st.rerun()
                 else:
                     st.info("Aguardando decisão do gestor.")
+
+
+def _acoes_documento(row, dados: dict) -> None:
+    """Gestor: confere a prévia do documento gerado (ou anexa um arquivo) e aprova enviando-o."""
+    sid = int(row["id"])
+    doc = dados.get("documento", "")
+    geravel = doc in GERAVEIS
+    ano = None
+    if doc == DOC_RENDIMENTOS:
+        ano = int(st.number_input("Ano-calendário", min_value=2000, max_value=date.today().year,
+                                  value=date.today().year - 1, step=1, key=f"aprov_doc_ano_{sid}"))
+
+    if geravel:
+        st.caption("O documento é gerado já preenchido com o cadastro. Se preferir, anexe uma versão "
+                   "assinada — ela substitui a gerada.")
+    else:
+        st.caption("Este documento não tem modelo: anexe o arquivo para aprovar.")
+    arquivo = st.file_uploader(
+        "Anexar arquivo (opcional)" if geravel else "Anexar o documento",
+        type=["pdf", "png", "jpg", "jpeg"], key=f"aprov_doc_arq_{sid}",
+    )
+
+    _chave_prev = f"_aprov_prev_{sid}"
+    if geravel and arquivo is None:
+        if st.button("👁️ Gerar prévia", key=f"aprov_doc_prev_{sid}"):
+            try:
+                st.session_state[_chave_prev] = gerar_documento(doc, row["funcionario"], ano)
+            except Exception as e:
+                _exibir_erro(e, "gerar o documento")
+            if not st.session_state.get(_chave_prev):
+                st.warning("Não há dados para gerar este documento. Anexe o arquivo.")
+        _prev = st.session_state.get(_chave_prev)
+        if _prev:
+            st.download_button("⬇️ Baixar prévia", data=_prev[0], file_name=_prev[1],
+                               mime="application/pdf", key=f"aprov_doc_baixar_prev_{sid}")
+
+    obs = st.text_input("Observação (opcional)", key=f"aprov_obs_{sid}")
+    c_ap, c_rej = st.columns(2)
+    with c_ap:
+        if st.button("✅ Aprovar e enviar documento", key=f"aprov_ok_{sid}", type="primary",
+                     width="stretch", disabled=not (geravel or arquivo is not None)):
+            if arquivo is not None:
+                if arquivo.size > _ANEXO_MAX_MB * 1024 * 1024:
+                    st.error(f"Arquivo maior que {_ANEXO_MAX_MB} MB.")
+                    return
+                entrega = (arquivo.name, arquivo.getvalue(), arquivo.type or "application/pdf", "anexado")
+            else:
+                try:
+                    gerado = gerar_documento(doc, row["funcionario"], ano)
+                except Exception as e:
+                    _exibir_erro(e, "gerar o documento")
+                    return
+                if not gerado:
+                    st.error("Não há dados para gerar este documento. Anexe o arquivo.")
+                    return
+                entrega = (gerado[1], gerado[0], "application/pdf", "gerado")
+            try:
+                from utils.auth import usuario_logado
+            except ImportError:
+                from auth import usuario_logado
+            nome_arq, conteudo, mime, origem = entrega
+            if aprovar_com_documento(sid, nome_arq, conteudo, mime, origem, usuario_logado(), obs):
+                st.session_state.pop(_chave_prev, None)
+                st.success("Aprovado. O documento já está no Portal do Colaborador.")
+                st.rerun()
+            else:
+                st.error("Não foi possível gravar o documento. A solicitação continua pendente.")
+    with c_rej:
+        if st.button("❌ Rejeitar", key=f"aprov_rej_{sid}", width="stretch"):
+            if resolver_solicitacao(sid, "rejeitado", obs):
+                st.warning("Rejeitado.")
+                st.rerun()
 
 
 def _secao_historico(usuario: str, is_gestor: bool) -> None:
@@ -346,6 +542,21 @@ def _secao_historico(usuario: str, is_gestor: bool) -> None:
         df_exib["Status"] = df_exib["Status"].map(lambda s: _STATUS_LABEL.get(s, s))
         st.dataframe(df_exib, width="stretch", hide_index=True)
 
+        _com_doc = sorted(ids_com_anexo(df["id"]), reverse=True)
+        if _com_doc:
+            _rotulo = {int(r["id"]): f"#{int(r['id'])} — {r['funcionario']} · "
+                                     f"{json.loads(r.get('dados_json') or '{}').get('documento', 'Documento')}"
+                       for _, r in df.iterrows()}
+            c_doc, c_bx = st.columns([3, 1], vertical_alignment="bottom")
+            with c_doc:
+                _sel = st.selectbox("Documento entregue", _com_doc,
+                                    format_func=lambda i: _rotulo.get(i, f"#{i}"), key="aprov_hist_doc")
+            _anexo = obter_anexo(_sel) if _sel else None
+            with c_bx:
+                if _anexo:
+                    st.download_button("⬇️ Baixar", data=_anexo["conteudo"], file_name=_anexo["nome_arquivo"],
+                                       mime=_anexo["mime"], width="stretch", key="aprov_hist_doc_baixar")
+
         # Exportar
         try:
             from utils.export_utils import botoes_exportar
@@ -361,7 +572,7 @@ def aba_aprovacoes() -> None:
     """Aba principal do fluxo de aprovação."""
     cabecalho_pagina(
         "Fluxo de Aprovação",
-        subtitulo="Solicitações de férias, hora extra, abono e troca de escala",
+        subtitulo="Solicitações de férias, hora extra, abono, troca de escala e documentos",
         icone="✅",
     )
 

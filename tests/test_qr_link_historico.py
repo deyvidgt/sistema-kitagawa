@@ -24,7 +24,28 @@ def test_link_do_historico_usa_endereco_publico_fora_do_iframe(monkeypatch):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     links = at.get("link_button")
-    assert len(links) == 1
+    assert len(links) == 2
     url = links[0].proto.url
     assert url.startswith("https://sistemarhkitagawa.streamlit.app/?historico=")
-    assert base64.urlsafe_b64decode(url.split("=", 1)[1] + "==").decode() == "ANA COSTA"
+    from utils.portal_colaborador import validar_token_portal
+    token = url.split("=", 1)[1]
+    assert validar_token_portal(token) == "ANA COSTA"          # token assinado, não base64 puro
+    # Ponte para o Portal do Colaborador com o mesmo token
+    assert links[1].proto.url == f"https://sistemarhkitagawa.streamlit.app/?portal={token}"
+
+
+def test_historico_nao_aceita_nome_sem_assinatura(monkeypatch):
+    """Com o nome em base64 puro dava para abrir o ponto (e agora o Portal) de qualquer funcionário."""
+    _streamlit_real(monkeypatch)
+    import streamlit as st_real
+    import utils.qrponto as q
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.setattr(q, "st", st_real)
+    nome_b64 = base64.urlsafe_b64encode("ANA COSTA".encode()).decode().rstrip("=")
+    at = AppTest.from_string("import utils.qrponto as q\nq.processar_qr_se_presente()\n", default_timeout=60)
+    at.query_params["historico"] = nome_b64
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert not at.get("link_button")
+    assert any("Link inválido" in e.value for e in at.error)

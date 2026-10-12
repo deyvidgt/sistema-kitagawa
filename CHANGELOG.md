@@ -2,6 +2,9 @@
 
 ## Não lançado
 ### Adicionado
+- **Pedido de documento entregue em PDF** (Aprovações → Pendentes): ao aprovar, o sistema gera o documento já preenchido com o cadastro e a empresa — *Declaração de vínculo empregatício*, *Declaração de horário de trabalho* (com linha para assinatura do RH) e *Comprovante de rendimentos* (informe da DIRF do ano escolhido). Dá para conferir a prévia antes e, se preferir, anexar uma versão assinada; *Nada consta / Outros* exige anexo. O documento fica no banco (`solicitacoes_anexos`, migração 4.12) e o funcionário baixa no Portal do Colaborador; o RH baixa de novo pelo Histórico
+- **Aviso de resposta no Portal do Colaborador**: pedidos aprovados ou negados aparecem no topo ("🔔 respostas novas do RH"), com a observação do gestor e o botão de baixar o documento; somem ao clicar em *Ok, entendi* (`visto_portal`)
+- **QR Ponto → Portal do Colaborador**: depois de bater o ponto, a confirmação e a página "Meu Ponto" têm o botão *Abrir meu Portal do Colaborador*
 - **Tela de login**: botão ☀️/🌙 para trocar entre login escuro e claro — o sistema abre no tema escolhido (só nessa sessão; o padrão de todos continua o de Configurações); aviso *Esqueceu a senha? Procure um administrador do sistema*
 - **Bloqueio por IP**: 5 senhas erradas bloqueiam o endereço por **10 minutos** em todas as sessões (antes: 60 s só naquela aba, e recarregar a página zerava). Fica no log de acessos como `LOGIN_BLOQUEIO_IP`
 - **⛽ Abastecimento** (`modulos/abastecimento`, categoria Estoque): o app separado de Gestão de Abastecimento virou aba do RH, **no mesmo banco Supabase de antes** (Secrets `[abastecimento]` ou `[supabase]`, `url`/`key`). Login, perfil e tema são os do RH (admin/gestor = administrador do módulo; novo perfil RH **⛽ Abastecimento** = operador); nada é gravado na tabela de usuários do abastecimento. Telas: Dashboard, Frota, Custos, Novo Registro, Registros, Importar Planilhas, Veículos, Condutores, Log de Importações, Histórico (admin) e Backup. No modo demonstração usa dados de exemplo. App original arquivado em `../_apps_antigos/abastecimento`
@@ -12,6 +15,8 @@
 - **Limpeza de arquivos repetidos**: removidos `utils/dashboard_dados.py` (cópia velha de `abas/dashboard_dados.py` — os testes do dashboard testavam ela, agora testam o arquivo real), `_gitignore`, `tests/tabelas_legais.json` (o teste de descontos passa a conferir o da raiz), `LICENSE.txt` vazio, `estrutura do programa.txt` (desatualizado desde 2026-07) e o atalho `KITAGAWA.lnk` do git; `gerar_excel_teste.py`/`gerar_pdfs_teste.py` foram para `tests/`; `modulos/mecanica/requirements-dev.txt` (quebrado) juntado ao `requirements-dev.txt` da raiz
 
 ### Corrigido
+- **Aprovações**: o formulário de *Documento* não perguntava qual documento (o pedido aparecia como "Documento: —") e o de *Correção Cadastral* não perguntava campo e valor
+- **Segurança — histórico de ponto pelo QR**: o link `?historico=` levava só o nome em base64; qualquer um montava o link de outro funcionário. Agora usa o token assinado do Portal (HMAC). QR Codes pessoais impressos antes desta versão precisam ser gerados de novo
 - **Login**: o texto digitado nos campos ficava invisível (branco sobre fundo claro na 1.65); com senha errada, usuário e senha agora voltam vazios
 - **Tema 🌙 Escuro**: no Início, os nomes nos cartões de alerta e os aniversariantes ficavam invisíveis; o título do expander *⚙️ Ações do sistema* (e de qualquer expander) aberto e os avisos flutuantes ficavam brancos sobre fundo claro
 

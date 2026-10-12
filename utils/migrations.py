@@ -1154,6 +1154,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.11: comunicados do RH (Portal do Colaborador) ─────
             migrar_para_4_11(conn)
 
+            # ── Migração 4.12: documento anexado às solicitações aprovadas ───
+            migrar_para_4_12(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2251,4 +2254,47 @@ def migrar_para_4_11(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.11")
     logger.info("✓ Migração 4.11 concluída (comunicados_rh).")
+
+
+def migrar_para_4_12(conn: sqlite3.Connection) -> None:
+    """Pedidos do Portal do Colaborador: documento entregue e aviso de resposta.
+
+    • solicitacoes_anexos — documento entregue ao aprovar um pedido. Fica no banco (BLOB) e não em
+      arquivo: no Streamlit Cloud o disco volta ao original a cada reinício.
+    • solicitacoes_aprovacao.visto_portal — 0 enquanto o funcionário não viu a resposta (aviso no Portal).
+      As respostas que já existiam entram como vistas, para não virarem um monte de avisos de uma vez.
+    """
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.12"):
+        return
+
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS solicitacoes_anexos (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                solicitacao_id  INTEGER NOT NULL UNIQUE
+                                REFERENCES solicitacoes_aprovacao (id) ON DELETE CASCADE,
+                nome_arquivo    TEXT    NOT NULL,
+                mime            TEXT    NOT NULL DEFAULT 'application/pdf',
+                conteudo        BLOB    NOT NULL,
+                origem          TEXT    NOT NULL DEFAULT 'gerado',
+                criado_por      TEXT,
+                criado_em       TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+            )
+        """)
+    except Exception as e:
+        logger.warning("migrar_para_4_12: não foi possível criar solicitacoes_anexos: %s", e)
+
+    try:
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(solicitacoes_aprovacao)")}
+        if cols and "visto_portal" not in cols:
+            conn.execute(
+                "ALTER TABLE solicitacoes_aprovacao ADD COLUMN visto_portal INTEGER NOT NULL DEFAULT 0"
+            )
+            conn.execute("UPDATE solicitacoes_aprovacao SET visto_portal = 1 WHERE status != 'pendente'")
+    except Exception as e:
+        logger.warning("migrar_para_4_12: não foi possível criar visto_portal: %s", e)
+
+    _salvar_versao(conn, "4.12")
+    logger.info("✓ Migração 4.12 concluída (solicitacoes_anexos, visto_portal).")
 
