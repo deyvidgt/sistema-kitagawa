@@ -58,7 +58,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Python | 3.11+ |
 | Testes | pytest — baseline **0 falhas / 5017 passando** (13 skipped, 4 xfailed pré-existentes) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
-| Versão migrations | `4.12` — definida em `config.py` como `MIGRATION_VERSION` |
+| Versão migrations | `4.13` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
 

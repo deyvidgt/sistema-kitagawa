@@ -1157,6 +1157,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.12: documento anexado às solicitações aprovadas ───
             migrar_para_4_12(conn)
 
+            # ── Migração 4.13: PIN e versão do link do Portal do Colaborador ─
+            migrar_para_4_13(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2297,4 +2300,29 @@ def migrar_para_4_12(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.12")
     logger.info("✓ Migração 4.12 concluída (solicitacoes_anexos, visto_portal).")
+
+
+def migrar_para_4_13(conn: sqlite3.Connection) -> None:
+    """Cria portal_acesso — PIN do funcionário e versão do link pessoal do Portal (utils/portal_acesso.py)."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.13"):
+        return
+
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS portal_acesso (
+                funcionario    TEXT    PRIMARY KEY,
+                versao         INTEGER NOT NULL DEFAULT 1,
+                pin_hash       TEXT,
+                pin_salt       TEXT,
+                tentativas     INTEGER NOT NULL DEFAULT 0,
+                bloqueado_ate  TEXT,
+                atualizado_em  TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+            )
+        """)
+    except Exception as e:
+        logger.warning("migrar_para_4_13: não foi possível criar portal_acesso: %s", e)
+
+    _salvar_versao(conn, "4.13")
+    logger.info("✓ Migração 4.13 concluída (portal_acesso).")
 

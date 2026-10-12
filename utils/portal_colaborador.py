@@ -69,16 +69,26 @@ def _chave() -> bytes:
     return hashlib.sha256(b"kitagawa-portal-" + socket.gethostname().encode()).digest()[:32]
 
 
-def _assinatura(nome_norm: str) -> str:
-    return hmac.new(_chave(), nome_norm.encode("utf-8"),
-                    hashlib.sha256).hexdigest()[:32]
+def _assinatura(nome_norm: str, versao: int = 1) -> str:
+    """Versão 1 = assinatura original (links já distribuídos continuam valendo);
+    a partir da 2 ("Gerar link novo" no RH) a versão entra na assinatura e o link antigo morre."""
+    msg = nome_norm if versao <= 1 else f"{nome_norm}|v{versao}"
+    return hmac.new(_chave(), msg.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+
+def _versao_link(nome_norm: str) -> int:
+    try:
+        from utils.portal_acesso import versao
+    except ImportError:
+        from portal_acesso import versao
+    return versao(nome_norm)
 
 
 def gerar_token_portal(nome: str) -> str:
-    """Token = base64url(nome) + '.' + HMAC-SHA256(chave, nome)[:32]."""
+    """Token = base64url(nome) + '.' + HMAC-SHA256(chave, nome[+versão])[:32]."""
     nome_norm = nome.strip()
     corpo = base64.urlsafe_b64encode(nome_norm.encode("utf-8")).decode().rstrip("=")
-    return f"{corpo}.{_assinatura(nome_norm)}"
+    return f"{corpo}.{_assinatura(nome_norm, _versao_link(nome_norm))}"
 
 
 def validar_token_portal(token: str) -> Optional[str]:
@@ -91,7 +101,7 @@ def validar_token_portal(token: str) -> Optional[str]:
         nome = base64.urlsafe_b64decode(pad.encode()).decode("utf-8")
     except Exception:
         return None
-    if hmac.compare_digest(sig, _assinatura(nome.strip())):
+    if hmac.compare_digest(sig, _assinatura(nome.strip(), _versao_link(nome.strip()))):
         return nome
     return None
 
@@ -134,20 +144,126 @@ def processar_portal_se_presente() -> bool:
     """Se houver token de portal válido (URL ou sessão), renderiza o portal e para."""
     import streamlit as st
 
-    nome = st.session_state.get("_portal_nome")
+    tok = st.query_params.get("portal") or st.session_state.get("_portal_token")
+    if not tok:
+        return False
+    # Revalida a cada execução: "Gerar link novo" no RH derruba quem estiver com o link antigo.
+    nome = validar_token_portal(tok)
     if not nome:
-        tok = st.query_params.get("portal")
-        if not tok:
-            return False
-        nome = validar_token_portal(tok)
-        if not nome:
-            st.query_params.clear()
-            st.error("🔒 Link de portal inválido ou expirado.")
+        for k in ("_portal_nome", "_portal_token", "_portal_liberado"):
+            st.session_state.pop(k, None)
+        st.query_params.clear()
+        st.error("🔒 Link de portal inválido ou cancelado. Peça um link novo ao RH.")
+        st.stop()
+    st.session_state["_portal_nome"] = nome
+    st.session_state["_portal_token"] = tok
+
+    if st.session_state.get("_portal_liberado") != nome:
+        if not st.session_state.get("_portal_saiu") and _aparelho_lembrado(nome):
+            st.session_state["_portal_liberado"] = nome
+        else:
+            _tela_pin(nome)
             st.stop()
-        st.session_state["_portal_nome"] = nome
 
     _painel_colaborador(nome)
+    _gravar_cookie_pendente()
     st.stop()
+
+
+def _cookie_js(valor: str, max_age: int) -> None:
+    """Grava/apaga o cookie de "lembrar este aparelho" (lido no servidor por st.context.cookies)."""
+    import json
+    import streamlit as st
+    try:
+        from utils.portal_acesso import COOKIE_LEMBRAR
+    except ImportError:
+        from portal_acesso import COOKIE_LEMBRAR
+    st.iframe(f"""<script>
+    (function() {{
+      var sec = window.parent.location.protocol === 'https:' ? '; Secure' : '';
+      window.parent.document.cookie = {json.dumps(COOKIE_LEMBRAR)} + '=' + {json.dumps(valor)} +
+          '; path=/; max-age={int(max_age)}; SameSite=Lax' + sec;
+    }})();
+    </script>""", height=1, alt="kit-script")
+
+
+def _aparelho_lembrado(nome: str) -> bool:
+    import streamlit as st
+    try:
+        from utils.portal_acesso import COOKIE_LEMBRAR, aparelho_lembrado
+    except ImportError:
+        from portal_acesso import COOKIE_LEMBRAR, aparelho_lembrado
+    try:
+        cookie = st.context.cookies.get(COOKIE_LEMBRAR, "") or ""
+    except Exception:
+        cookie = ""
+    return bool(cookie) and aparelho_lembrado(nome, cookie)
+
+
+def _gravar_cookie_pendente() -> None:
+    """Grava o cookie só depois do painel (no mesmo render do st.rerun() o script se perdia)."""
+    import streamlit as st
+    valor = st.session_state.pop("_portal_cookie_pendente", None)
+    if valor:
+        try:
+            from utils.portal_acesso import LEMBRAR_DIAS
+        except ImportError:
+            from portal_acesso import LEMBRAR_DIAS
+        _cookie_js(valor, LEMBRAR_DIAS * 86400)
+
+
+def _tela_pin(nome: str) -> None:
+    """Pede o PIN (ou cria no 1º acesso, conferindo os 4 últimos do CPF) antes de abrir o Portal."""
+    import streamlit as st
+    try:
+        from utils import portal_acesso as pa
+    except ImportError:
+        import portal_acesso as pa
+
+    st.markdown("<meta name='viewport' content='width=device-width,initial-scale=1'>",
+                unsafe_allow_html=True)
+    if st.session_state.pop("_portal_saiu_agora", False):
+        _cookie_js("", 0)  # Sair: este aparelho deixa de ser lembrado
+    primeiro = (nome.split() or [nome])[0].title()
+    st.subheader(f"🔒 Olá, {primeiro}")
+    st.caption("Portal do Colaborador — Sistema Kitagawa")
+
+    ate = pa.bloqueado_ate(nome)
+    if ate:
+        st.error(f"Muitas tentativas erradas. Tente de novo às {ate.strftime('%H:%M')}.")
+        return
+
+    def _entrou(lembrar: bool) -> None:
+        st.session_state["_portal_liberado"] = nome
+        st.session_state.pop("_portal_saiu", None)
+        if lembrar:
+            st.session_state["_portal_cookie_pendente"] = pa.token_lembrar(nome)
+        st.rerun()
+
+    if not pa.tem_pin(nome):
+        st.info(f"**Primeiro acesso:** crie um PIN de {pa.PIN_MIN} a {pa.PIN_MAX} números. "
+                "Ele protege seu holerite se alguém pegar seu celular.")
+        with st.form("portal_criar_pin"):
+            cpf4 = st.text_input("4 últimos dígitos do seu CPF", max_chars=4, type="password")
+            pin = st.text_input("Novo PIN", max_chars=pa.PIN_MAX, type="password")
+            pin2 = st.text_input("Repita o PIN", max_chars=pa.PIN_MAX, type="password")
+            lembrar = st.checkbox(f"Lembrar este aparelho por {pa.LEMBRAR_DIAS} dias", value=True)
+            if st.form_submit_button("Criar PIN e entrar", type="primary", width="stretch"):
+                ok, msg = pa.criar_pin(nome, cpf4, pin, pin2)
+                if ok:
+                    _entrou(lembrar)
+                st.error(msg)
+        return
+
+    with st.form("portal_entrar_pin"):
+        pin = st.text_input("Seu PIN", max_chars=pa.PIN_MAX, type="password")
+        lembrar = st.checkbox(f"Lembrar este aparelho por {pa.LEMBRAR_DIAS} dias", value=True)
+        if st.form_submit_button("Entrar", type="primary", width="stretch"):
+            ok, msg = pa.conferir_pin(nome, pin)
+            if ok:
+                _entrou(lembrar)
+            st.error(msg)
+    st.caption("Esqueceu o PIN? Peça ao RH para resetar — você cria outro no próximo acesso.")
 
 
 # ── Dados (escopados ao nome validado) ───────────────────────────────────────
@@ -376,8 +492,9 @@ def _painel_colaborador(nome: str) -> None:
         st.caption("Portal do Colaborador — Sistema Kitagawa")
     with c_top2:
         if st.button("Sair", key="portal_sair", width="stretch"):
-            st.session_state.pop("_portal_nome", None)
-            st.query_params.clear()
+            st.session_state.pop("_portal_liberado", None)
+            st.session_state["_portal_saiu"] = True        # não reentra pelo cookie
+            st.session_state["_portal_saiu_agora"] = True  # a tela de PIN apaga o cookie
             st.rerun()
 
     # Convite para instalar no celular; respostas novas do RH e comunicado em destaque no topo
@@ -1130,9 +1247,50 @@ def aba_portal_colaborador() -> None:
         with col_qr:
             if png:
                 st.image(png, caption="Aponte a câmera do celular", width=200)
+        _admin_acesso(nome)
 
     st.divider()
     _admin_comunicados()
+
+
+def _admin_acesso(nome: str) -> None:
+    """RH: situação do PIN e ações de segurança do link pessoal."""
+    import streamlit as st
+    try:
+        from utils import portal_acesso as pa
+    except ImportError:
+        import portal_acesso as pa
+    sit = pa.situacao(nome)
+    estado = "✅ PIN criado" if sit["tem_pin"] else "⏳ ainda não criou o PIN (pede no 1º acesso)"
+    if sit["bloqueado_ate"]:
+        estado += f" · 🔒 bloqueado até {sit['bloqueado_ate']}"
+    st.caption(f"**Acesso:** {estado} · link versão {sit['versao']}")
+
+    with st.expander("🔐 Segurança do acesso"):
+        st.markdown("**Gerar link novo** — use se o funcionário perdeu o celular ou o link vazou. "
+                    "O link e o QR antigos param de funcionar e os aparelhos lembrados saem.")
+        st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+        conf_link = st.checkbox("Confirmar: cancelar o link atual", key="portal_admin_conf_link")
+        if st.button("🔄 Gerar link novo", key="portal_admin_link_novo", type="secondary",
+                     disabled=not conf_link):
+            try:
+                v = pa.gerar_link_novo(nome)
+                st.success(f"Link novo gerado (versão {v}). Entregue o link/QR acima ao funcionário.")
+                st.rerun()
+            except Exception as e:
+                st.error(f"Não foi possível gerar o link novo. Motivo: {e}")
+        st.divider()
+        st.markdown("**Resetar PIN** — o funcionário cria um PIN novo no próximo acesso "
+                    "(confirmando os 4 últimos dígitos do CPF).")
+        conf_pin = st.checkbox("Confirmar: apagar o PIN atual", key="portal_admin_conf_pin")
+        if st.button("🔑 Resetar PIN", key="portal_admin_reset_pin", type="secondary",
+                     disabled=not conf_pin):
+            try:
+                pa.resetar_pin(nome)
+                st.success("PIN resetado.")
+                st.rerun()
+            except Exception as e:
+                st.error(f"Não foi possível resetar o PIN. Motivo: {e}")
 
 
 def _admin_comunicados() -> None:
