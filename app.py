@@ -929,8 +929,7 @@ def main():
     .bs-sec {
         font-size: 10px;
         font-weight: 700;
-        letter-spacing: .7px;
-        text-transform: uppercase;
+        letter-spacing: .2px;
         color: #6b8aaa;
         margin: 8px 0 4px;
         padding: 0 2px;
@@ -968,9 +967,9 @@ def main():
     # Campo de busca
     st.sidebar.markdown(
         "<div style='font-size:11px;font-weight:600;color:#6b8aaa;"
-        "letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;"
+        "letter-spacing:.2px;margin-bottom:4px;"
         "display:flex;justify-content:space-between;align-items:center;'>"
-        "<span>🔍 Busca rápida</span>"
+        "<span>Busca rápida</span>"
         "<span style='font-size:10px;background:rgba(100,130,180,.12);"
         "border:1px solid rgba(100,130,180,.25);border-radius:4px;"
         "padding:1px 5px;letter-spacing:0;color:#8aa;font-weight:500;'>"
@@ -1456,43 +1455,69 @@ def main():
     }
 
     with st.sidebar:
-        # CSS: navegação compacta no sidebar
+        # CSS: navegação do menu lateral — Title Case, ícones Material, respiro
         st.markdown(
             """<style>
-            /* ── Itens de navegação — só botões do menu (keys _nav_* / _cat_*) ── */
-            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button {
-                height: auto !important;
+            /* ── Títulos de seção (Pessoas & RH, Gestão & Estratégia...) ── */
+            /* altura própria: sem isso o texto vaza para cima do botão seguinte */
+            section[data-testid="stSidebar"] [class*="st-key-_sec_"] {
+                margin-top: 10px; min-height: 20px; flex-shrink: 0;
+            }
+            section[data-testid="stSidebar"] [class*="st-key-_sec_"] [data-testid="stCaptionContainer"],
+            section[data-testid="stSidebar"] [class*="st-key-_sec_"] p {
+                font-size: 11.5px !important; font-weight: 600 !important; line-height: 20px !important;
+                opacity: .62; letter-spacing: .2px; margin: 0 0 0 4px !important;
+            }
+            /* ── Itens: telas (_nav_*), recentes (_rec_*) e favoritos (_fav_*) ── */
+            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button,
+            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button,
+            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button {
+                height: auto !important; min-height: 0 !important;
                 justify-content: flex-start !important; text-align: left !important;
-                padding: 3px 8px 3px 18px !important;
-                font-size: 13px !important; border-radius: 6px !important;
-                min-height: 0 !important;
+                padding: 5px 10px 5px 38px !important; line-height: 1.35 !important;
+                font-size: 13.5px !important; font-weight: 400 !important;
+                border-radius: 8px !important;
+            }
+            /* Início, recentes e favoritos têm ícone próprio: sem recuo extra */
+            section[data-testid="stSidebar"] .st-key-_nav_inicio button,
+            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button,
+            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button {
+                padding-left: 10px !important;
             }
             /* Streamlit 1.65 envolve o rótulo num div centralizado */
             section[data-testid="stSidebar"] [class*="st-key-_nav_"] button > div,
+            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button > div,
+            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button > div,
             section[data-testid="stSidebar"] [class*="st-key-_cat_"] button > div {
                 justify-content: flex-start !important;
             }
-            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"] {
+            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"],
+            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button,
+            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button {
                 background: transparent !important; border: none !important;
                 box-shadow: none !important; color: var(--text-primary, inherit) !important;
             }
             /* cinza translúcido: escurece fundo claro e clareia fundo escuro */
-            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"]:hover {
-                background: rgba(128,128,128,0.18) !important; border: none !important;
+            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"]:hover,
+            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button:hover,
+            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button:hover {
+                background: rgba(128,128,128,0.14) !important; border: none !important;
             }
-            /* ── Botão de categoria (cabeçalho do acordeão) ──────────── */
+            /* ── Categoria (cabeçalho do acordeão): Title Case, ícone + seta ── */
             section[data-testid="stSidebar"] [class*="st-key-_cat_"] button {
-                height: auto !important;
-                background: rgba(128,128,128,0.16) !important; border: none !important;
-                justify-content: flex-start !important;
-                padding: 5px 10px !important; min-height: 0 !important;
-                font-size: 10.5px !important; font-weight: 700 !important;
-                text-transform: uppercase !important; letter-spacing: 0.6px !important;
+                height: auto !important; min-height: 0 !important;
+                background: transparent !important; border: none !important;
+                box-shadow: none !important; justify-content: flex-start !important;
+                padding: 6px 10px !important; border-radius: 8px !important;
+                font-size: 14px !important; font-weight: 600 !important;
                 color: var(--text-primary, inherit) !important;
-                border-radius: 5px !important; margin-top: 6px !important;
             }
             section[data-testid="stSidebar"] [class*="st-key-_cat_"] button:hover {
-                background: rgba(128,128,128,0.26) !important;
+                background: rgba(128,128,128,0.14) !important;
+            }
+            /* Itens do menu mais próximos entre si (o gap padrão é 1rem) */
+            section[data-testid="stSidebar"] .st-key-_menu_lateral {
+                gap: 2px !important;
             }
             </style>""",
             unsafe_allow_html=True,
@@ -1503,77 +1528,49 @@ def main():
         else:
             st.markdown("# 🎯")
         st.markdown("### Kitagawa")
-        st.caption(f"📅 {hoje.strftime('%d/%m/%Y')}")
+        st.caption(f":material/calendar_today: {hoje.strftime('%d/%m/%Y')}")
 
         # ── Usuário logado + logout ────────────────────────────────────────
-        _nivel_label = "🔐 Gestor" if nivel_acesso() == "gestor" else "👤 Operador"
+        _nivel_label = (":material/shield_person: Gestor" if nivel_acesso() == "gestor"
+                        else ":material/person: Operador")
         st.caption(f"{_nivel_label} · **{usuario_logado()}**")
         if os.environ.get("KITAGAWA_DEMO") == "1":
-            st.info("🧪 **Modo demonstração** — dados de exemplo; somem ao fechar.")
+            st.info("**Modo demonstração** — dados de exemplo; somem ao fechar.",
+                    icon=":material/science:")
         try:
             from utils.ui_estilo import alternador_modo_facil
             alternador_modo_facil("tgl_modo_facil_menu")
         except ImportError:
             pass
-        if st.button("🚪 Sair", key="btn_logout_sidebar", width="stretch",
-                     help="Encerrar sessão"):
+        if st.button("Sair", key="btn_logout_sidebar", width="stretch",
+                     icon=":material/logout:", help="Encerrar sessão"):
             logout()
 
         st.divider()
 
-        # ── Badge de alertas críticos ──────────────────────────────────────
+        # ── Contadores discretos (pílula cinza) ao lado de Alertas e Aprovações ──
+        _contadores: dict[str, int] = {}
         try:
-            n_alertas, top_alertas = _contar_alertas_criticos()
-            if n_alertas > 0:
-                cor_badge = "#c0392b" if n_alertas >= 3 else "#e67e22"
-                st.markdown(
-                    f"""<div style='background:{cor_badge};color:white;border-radius:8px;
-                        padding:.5rem .75rem;margin-bottom:.5rem;font-size:.85rem;font-weight:600'>
-                        🚨 {n_alertas} alerta{"s" if n_alertas > 1 else ""} pendente{"s" if n_alertas > 1 else ""}
-                    </div>""",
-                    unsafe_allow_html=True,
-                )
-                with st.expander("Ver alertas", expanded=False):
-                    for func, msg in top_alertas:
-                        st.caption(f"• **{func}**: {msg}")
-                    if n_alertas > 5:
-                        st.caption(f"… e mais {n_alertas - 5}. Veja o Dashboard.")
+            _contadores["Alertas"] = int(_contar_alertas_criticos()[0] or 0)
+        except Exception:
+            pass
+        try:
+            _contadores["Aprovações"] = int(_aprovacoes_pendentes_cached() or 0)
         except Exception:
             pass
 
-        # ── Badge de aprovações pendentes ──────────────────────────────────
-        try:
-            _n_pend = _aprovacoes_pendentes_cached()
-            if _n_pend > 0:
-                st.markdown(
-                    f"""<div style='background:#1e5099;color:white;border-radius:8px;
-                        padding:.4rem .75rem;margin-bottom:.5rem;font-size:.82rem;
-                        font-weight:600;cursor:pointer'
-                        onclick="">
-                        📋 {_n_pend} aprovação{"ões" if _n_pend > 1 else ""} pendente{"s" if _n_pend > 1 else ""}
-                    </div>""",
-                    unsafe_allow_html=True,
-                )
-                if st.button("→ Ver Aprovações", key="_btn_aprov_badge",
-                             width="stretch"):
-                    st.session_state["_navegar_para_aba"] = "Aprovações"
-                    st.rerun()
-        except Exception:
-            pass
+        def _pilula(n: int) -> str:
+            return f" :gray-badge[{n}]" if n > 0 else ""
 
         # ── Funcionários recentes ──────────────────────────────────────────
         try:
             _recentes = st.session_state.get("_func_recentes", [])
             if _recentes:
-                st.markdown(
-                    "<div style='font-size:10px;font-weight:700;color:#6b8aaa;"
-                    "letter-spacing:.6px;text-transform:uppercase;margin-bottom:3px'>"
-                    "🕐 Recentes</div>",
-                    unsafe_allow_html=True,
-                )
+                with st.container(key="_sec_recentes"):
+                    st.caption(":material/history: Recentes")
                 for _r_nome in _recentes[:5]:
                     if st.button(
-                        f"👤 {_r_nome}", key=f"_rec_{_r_nome}",
+                        _r_nome, key=f"_rec_{_r_nome}", icon=":material/person:",
                         width="stretch",
                         help=f"Abrir ficha: {_r_nome}",
                     ):
@@ -1588,35 +1585,26 @@ def main():
             from utils.menu_config import carregar_favoritos as _carregar_favs
             _favs = _carregar_favs(usuario_logado() or "default")
             if _favs:
-                st.markdown(
-                    "<div style='font-size:10px;font-weight:700;color:#e6b800;"
-                    "letter-spacing:.6px;text-transform:uppercase;margin-bottom:3px'>"
-                    "⭐ Favoritos</div>",
-                    unsafe_allow_html=True,
-                )
+                with st.container(key="_sec_favoritos"):
+                    st.caption(":material/star: Favoritos")
                 for _fav_nome in _favs:
                     if st.button(
-                        _fav_nome, key=f"_fav_{_fav_nome}",
+                        _fav_nome, key=f"_fav_{_fav_nome}", icon=":material/star:",
                         width="stretch", help=f"Favorito: {_fav_nome}",
                     ):
                         st.session_state["_navegar_para_aba"] = _fav_nome
                         st.rerun()
-                st.divider()
+                st.markdown("<hr style='margin:8px 0;opacity:.15'>", unsafe_allow_html=True)
         except Exception:
             pass
 
-        # ── Início (item fixo no topo) ─────────────────────────────────────
+        # ── Menu em seções: Pessoas & RH · Gestão & Estratégia · Operacional · Configurações ──
+        try:
+            from utils.menu_config import SECOES_MENU as _SECOES, ICONES_CATEGORIA as _ICO_CAT
+        except ImportError:
+            from menu_config import SECOES_MENU as _SECOES, ICONES_CATEGORIA as _ICO_CAT
         _inicio_ativo = (_menu_escolha == "Início" and not _navegar_para_final)
-        if st.button(
-            "🏠  Início",
-            key="_nav_inicio",
-            width="stretch",
-            type="primary" if _inicio_ativo else "secondary",
-        ):
-            st.session_state["_menu_escolha"] = "Início"
-            st.rerun()
 
-        # ── Categorias colapsáveis (acordeão via session_state) ─────────────
         if _menu_agrupado:
             _active_cat_now = next(
                 (c for c, _, its in _menu_agrupado if _menu_escolha in its), None,
@@ -1628,43 +1616,78 @@ def main():
             if "_cats_open" not in st.session_state:
                 st.session_state["_cats_open"] = {_active_cat_now: True}
 
-            for _cat_nome, _cat_emoji, _cat_itens in _menu_agrupado:
-                _destino_cat = _navegar_para_final or None
-                _is_active_cat = (
-                    _menu_escolha in _cat_itens
-                    or (bool(_destino_cat) and _destino_cat in _cat_itens)
-                )
-                _is_open = st.session_state["_cats_open"].get(_cat_nome, _is_active_cat)
+            _por_cat = {c: its for c, _, its in _menu_agrupado}
+            _secoes = [(t, [c for c in cats if c in _por_cat]) for t, cats in _SECOES]
+            _ja = {c for _, cats in _secoes for c in cats}
+            _sobra = [c for c in _por_cat if c not in _ja]  # categoria nova sem seção
+            if _sobra:
+                _secoes.append(("Outros", _sobra))
 
-                _seta_txt = "▴" if _is_open else "▾"
-                if st.button(
-                    f"{_cat_emoji} {_cat_nome}   :blue[{_seta_txt}]",
-                    key=f"_cat_{_cat_nome}",
-                    width="stretch",
-                ):
-                    # Acordeão: abre esta, fecha todas as outras
-                    _novo = not _is_open
-                    st.session_state["_cats_open"] = {c: False for c, _, _ in _menu_agrupado}
-                    if _novo:
-                        st.session_state["_cats_open"][_cat_nome] = True
-                    st.rerun()
+            with st.container(key="_menu_lateral"):
+                for _i_sec, (_sec_titulo, _sec_cats) in enumerate(_secoes):
+                    if not _sec_cats and _i_sec > 0:
+                        continue
+                    if _i_sec > 0:
+                        st.markdown("<hr style='margin:8px 0 2px;opacity:.15'>",
+                                    unsafe_allow_html=True)
+                    with st.container(key=f"_sec_{_i_sec}"):
+                        st.caption(_sec_titulo)
 
-                if _is_open:
-                    for _item in _cat_itens:
-                        _ativo = (
-                            (_menu_escolha == _item and not _destino_cat)
-                            or (_destino_cat == _item)
+                    # Início (item fixo no topo da primeira seção)
+                    if _i_sec == 0 and st.button(
+                        "Início",
+                        key="_nav_inicio",
+                        icon=":material/home:",
+                        width="stretch",
+                        type="primary" if _inicio_ativo else "secondary",
+                    ):
+                        st.session_state["_menu_escolha"] = "Início"
+                        st.rerun()
+
+                    for _cat_nome in _sec_cats:
+                        _cat_itens = _por_cat[_cat_nome]
+                        _destino_cat = _navegar_para_final or None
+                        _is_active_cat = (
+                            _menu_escolha in _cat_itens
+                            or (bool(_destino_cat) and _destino_cat in _cat_itens)
                         )
+                        _is_open = st.session_state["_cats_open"].get(_cat_nome, _is_active_cat)
+
+                        _seta = ":material/expand_less:" if _is_open else ":material/expand_more:"
+                        _n_cat = 0 if _is_open else sum(_contadores.get(i, 0) for i in _cat_itens)
                         if st.button(
-                            _item,
-                            key=f"_nav_{_item}",
+                            f"{_cat_nome}{_pilula(_n_cat)} {_seta}",
+                            key=f"_cat_{_cat_nome}",
+                            icon=_ICO_CAT.get(_cat_nome, ":material/folder:"),
                             width="stretch",
-                            type="primary" if _ativo else "secondary",
                         ):
-                            st.session_state["_menu_escolha"] = _item
+                            # Acordeão: abre esta, fecha todas as outras
+                            _novo = not _is_open
+                            st.session_state["_cats_open"] = {c: False for c, _, _ in _menu_agrupado}
+                            if _novo:
+                                st.session_state["_cats_open"][_cat_nome] = True
                             st.rerun()
+
+                        if _is_open:
+                            for _item in _cat_itens:
+                                _ativo = (
+                                    (_menu_escolha == _item and not _destino_cat)
+                                    or (_destino_cat == _item)
+                                )
+                                if st.button(
+                                    f"{_item}{_pilula(_contadores.get(_item, 0))}",
+                                    key=f"_nav_{_item}",
+                                    width="stretch",
+                                    type="primary" if _ativo else "secondary",
+                                ):
+                                    st.session_state["_menu_escolha"] = _item
+                                    st.rerun()
         else:
             # Fallback: menu plano único (quando construir_menu_agrupado falha)
+            if st.button("Início", key="_nav_inicio", icon=":material/home:", width="stretch",
+                         type="primary" if _inicio_ativo else "secondary"):
+                st.session_state["_menu_escolha"] = "Início"
+                st.rerun()
             _fb_idx = _OPCOES.index(_navegar_para) if (
                 _navegar_para and _navegar_para in _OPCOES
             ) else 0
@@ -1681,15 +1704,15 @@ def main():
         st.divider()
 
         # ── Ações do sistema ─────────────────────────────────────────────
-        with st.expander("⚙️ Ações do sistema", expanded=False):
+        with st.expander("Ações do sistema", expanded=False, icon=":material/build:"):
             # Horário da última sync automática (cacheado — evita ida ao Turso por render)
             _ultima = _ultima_sync_ponto_cached()
             if _ultima:
-                st.caption(f"🕐 Última sync automática: {_ultima}")
+                st.caption(f":material/schedule: Última sync automática: {_ultima}")
             else:
-                st.caption("🕐 Sync automática: a cada 1 hora")
+                st.caption(":material/schedule: Sync automática: a cada 1 hora")
 
-            if st.button("📱 Sincronizar App de Ponto", width="stretch",
+            if st.button("Sincronizar App de Ponto", width="stretch", icon=":material/sync:",
                          key="btn_sync_app_ponto",
                          help="Importa planilha do app e sincroniza ponto oficial"):
                 with st.spinner("Sincronizando app de ponto..."):
@@ -1709,7 +1732,7 @@ def main():
 
         # ── Rodapé ────────────────────────────────────────────────────────
         st.divider()
-        st.caption("💻 Sistema Kitagawa · DGT 2026")
+        st.caption("Sistema Kitagawa · DGT 2026")
 
     # ── Lê escolha após sidebar (on_change já atualizou _menu_escolha) ──────
     escolha = st.session_state.get("_menu_escolha", "Início")

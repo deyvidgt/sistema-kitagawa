@@ -11,7 +11,13 @@
 - **Logo única** (`logo.png` na raiz): removidas as 4 cópias idênticas em `utils/` e nos módulos
 - **Limpeza de arquivos repetidos**: removidos `utils/dashboard_dados.py` (cópia velha de `abas/dashboard_dados.py` — os testes do dashboard testavam ela, agora testam o arquivo real), `_gitignore`, `tests/tabelas_legais.json` (o teste de descontos passa a conferir o da raiz), `LICENSE.txt` vazio, `estrutura do programa.txt` (desatualizado desde 2026-07) e o atalho `KITAGAWA.lnk` do git; `gerar_excel_teste.py`/`gerar_pdfs_teste.py` foram para `tests/`; `modulos/mecanica/requirements-dev.txt` (quebrado) juntado ao `requirements-dev.txt` da raiz
 
+### Menu lateral e Início
+- **Menu lateral em 4 seções** (Pessoas & RH · Gestão & Estratégia · Operacional · Configurações), categorias em Title Case com ícones Material (traço fino, cor do tema) e seta ao lado do nome. A categoria *Gestão* saiu: CAGED foi para Obrigações Legais; Atestados, Ocorrências, Advertências, Afastamentos e WhatsApp para Funcionários
+- **Alertas e aprovações** deixaram de ser blocos vermelho/azul no topo do menu: viram um contador cinza ao lado de *Alertas* e *Aprovações* (e da categoria, quando fechada)
+- **Início em largura total**: sem a coluna da direita; alertas críticos e avisos de estoque numa grade única de 3 colunas; Período Operacional, Aniversários e Sazonalidade lado a lado; Acesso Rápido na largura toda
+
 ### Corrigido
+- **Modo demonstração** não abria: o `dados_exemplo.py` dos insumos tinha ido para `tests/` (a cópia de demonstração não leva essa pasta); agora fica em `modulos/insumos/`
 - **Login**: o texto digitado nos campos ficava invisível (branco sobre fundo claro na 1.65); com senha errada, usuário e senha agora voltam vazios
 - **Tema 🌙 Escuro**: no Início, os nomes nos cartões de alerta e os aniversariantes ficavam invisíveis; o título do expander *⚙️ Ações do sistema* (e de qualquer expander) aberto e os avisos flutuantes ficavam brancos sobre fundo claro
 
