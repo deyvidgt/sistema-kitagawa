@@ -2,6 +2,8 @@
 
 ## Não lançado
 ### Adicionado
+- **Correção de dados pelo Portal** (e na aba Aprovações): escolhe um ou mais dados reais do cadastro (telefone, endereço, estado civil, escolaridade, RG, PIS, CTPS, título, dados bancários, dependentes), vê o valor atual e informa o correto; ao aprovar, o RH clica em *Aprovar e atualizar cadastro* e os valores são gravados no cadastro (com auditoria). Nome e CPF continuam só pelo cadastro
+- **Espelho de ponto em PDF no Portal do Colaborador** (aba Espelho → *Baixar espelho em PDF*)
 - **Portal do Colaborador instalável no celular**: convite *📲 Instalar* no topo do Portal. No Android/Chrome abre a instalação nativa (manifest próprio com o link pessoal como `start_url`, então o ícone abre direto no Portal); no iPhone mostra o passo a passo do Safari (*Compartilhar → Adicionar à Tela de Início*). Some quando o Portal já está aberto como app
 - **Pedido de documento entregue em PDF** (Aprovações → Pendentes): ao aprovar, o sistema gera o documento já preenchido com o cadastro e a empresa — *Declaração de vínculo empregatício*, *Declaração de horário de trabalho* (com linha para assinatura do RH) e *Comprovante de rendimentos* (informe da DIRF do ano escolhido). Dá para conferir a prévia antes e, se preferir, anexar uma versão assinada; *Nada consta / Outros* exige anexo. O documento fica no banco (`solicitacoes_anexos`, migração 4.12) e o funcionário baixa no Portal do Colaborador; o RH baixa de novo pelo Histórico
 - **Aviso de resposta no Portal do Colaborador**: pedidos aprovados ou negados aparecem no topo ("🔔 respostas novas do RH"), com a observação do gestor e o botão de baixar o documento; somem ao clicar em *Ok, entendi* (`visto_portal`)
@@ -22,6 +24,7 @@
 
 ### Corrigido
 - **Migração nova não rodava na nuvem depois de publicar**: a inicialização do banco ficava em cache por processo (`_boot_banco_uma_vez`) e o Streamlit Cloud nem sempre reinicia o processo ao publicar — a 4.12 (`solicitacoes_anexos`, `visto_portal`) só rodaria com *Reboot*. O cache agora depende da versão do schema
+- **Solicitações**: depois de enviar, a observação (e os demais campos) continuava escrita — no Portal e na aba Aprovações
 - **Aprovações**: o formulário de *Documento* não perguntava qual documento (o pedido aparecia como "Documento: —") e o de *Correção Cadastral* não perguntava campo e valor
 - **Segurança — histórico de ponto pelo QR**: o link `?historico=` levava só o nome em base64; qualquer um montava o link de outro funcionário. Agora usa o token assinado do Portal (HMAC). QR Codes pessoais impressos antes desta versão precisam ser gerados de novo
 - **Modo demonstração** não abria: o `dados_exemplo.py` dos insumos tinha ido para `tests/` (a cópia de demonstração não leva essa pasta); agora fica em `modulos/insumos/`

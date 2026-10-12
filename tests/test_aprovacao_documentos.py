@@ -38,12 +38,14 @@ def mem_conn():
         CREATE TABLE funcionarios (
             id INTEGER PRIMARY KEY, nome TEXT, cargo TEXT, funcao TEXT, cpf TEXT, status TEXT,
             data_admissao TEXT, data_demissao TEXT, matricula TEXT, ctps TEXT, ctps_serie TEXT,
-            horario_trabalho TEXT, turno TEXT, tipo_escala TEXT, escala TEXT, carga_horaria TEXT
+            horario_trabalho TEXT, turno TEXT, tipo_escala TEXT, escala TEXT, carga_horaria TEXT,
+            telefone TEXT, endereco TEXT, banco_codigo TEXT
         );
         INSERT INTO funcionarios (nome, cargo, cpf, status, data_admissao, matricula, ctps, ctps_serie,
                                   horario_trabalho, tipo_escala, carga_horaria)
         VALUES ('ANA PAULA FERREIRA', 'Operadora de Máquinas', '12345678909', 'Ativo', '2023/12/28',
                 '0042', '1234567', '001', '07:00 às 16:00', '5X2', '44');
+        UPDATE funcionarios SET telefone = '(34) 99999-0000', endereco = 'Rua A, 10' WHERE nome = 'ANA PAULA FERREIRA';
         INSERT INTO funcionarios (nome, cargo, cpf, status, data_admissao, data_demissao)
         VALUES ('BRUNO COSTA', 'Tratorista', '', 'Demitido', '15/03/2021', '2025-06-30');
     """)
@@ -239,3 +241,68 @@ def test_icones_do_portal_instalavel_sao_leves():
         assert ico.startswith("data:image/png;base64,")
         assert base64.b64decode(ico.split(",", 1)[1])[:8] == b"\x89PNG\r\n\x1a\n"
     assert len(ico192) + len(ico512) < 60_000
+
+
+# ═══ Correção cadastral: campos reais, vários de uma vez, gravada ao aprovar ══
+
+class TestCorrecao:
+    def _pedido(self, correcoes):
+        from aprovacao import criar_solicitacao
+        return criar_solicitacao("correcao_cadastral", "ANA PAULA FERREIRA", {"correcoes": correcoes})
+
+    def test_valores_atuais_so_dos_campos_que_existem(self, banco):
+        from aprovacao import valores_atuais
+        atuais = valores_atuais("ana paula ferreira")
+        assert atuais["telefone"] == "(34) 99999-0000" and atuais["endereco"] == "Rua A, 10"
+        assert atuais["banco_codigo"] == "" and "estado_civil" not in atuais   # coluna ausente
+
+    def test_aprovar_grava_varios_campos_no_cadastro(self, banco):
+        from aprovacao import aprovar_correcao
+        corr = [{"campo": "telefone", "atual": "(34) 99999-0000", "novo": "(34) 98888-1111"},
+                {"campo": "endereco", "atual": "Rua A, 10", "novo": " Rua B, 20 "}]
+        sid = self._pedido(corr)
+        assert aprovar_correcao(sid, "ANA PAULA FERREIRA", corr, "gestor.rh")
+        tel, end = banco.execute(
+            "SELECT telefone, endereco FROM funcionarios WHERE nome='ANA PAULA FERREIRA'").fetchone()
+        assert (tel, end) == ("(34) 98888-1111", "Rua B, 20")
+        assert banco.execute("SELECT status FROM solicitacoes_aprovacao WHERE id=?", (sid,)).fetchone()[0] == "aprovado"
+
+    def test_nome_e_cpf_nao_sao_corrigidos_pelo_pedido(self, banco):
+        from aprovacao import aprovar_correcao
+        corr = [{"campo": "nome", "novo": "OUTRA PESSOA"}, {"campo": "cpf; DROP TABLE funcionarios", "novo": "1"}]
+        sid = self._pedido(corr)
+        assert not aprovar_correcao(sid, "ANA PAULA FERREIRA", corr)
+        assert banco.execute("SELECT COUNT(*) FROM funcionarios WHERE nome='ANA PAULA FERREIRA'").fetchone()[0] == 1
+        assert banco.execute("SELECT status FROM solicitacoes_aprovacao WHERE id=?", (sid,)).fetchone()[0] == "pendente"
+
+    def test_campo_sem_coluna_no_banco_nao_aprova(self, banco):
+        from aprovacao import aprovar_correcao
+        corr = [{"campo": "estado_civil", "novo": "Casada"}]
+        sid = self._pedido(corr)
+        assert not aprovar_correcao(sid, "ANA PAULA FERREIRA", corr)
+        assert banco.execute("SELECT status FROM solicitacoes_aprovacao WHERE id=?", (sid,)).fetchone()[0] == "pendente"
+
+    def test_pedido_antigo_sem_lista_de_correcoes(self):
+        from aprovacao import correcoes_da_solicitacao
+        assert correcoes_da_solicitacao({"campo": "Telefone", "valor_correto": "1"}) == []
+
+    def test_aviso_do_portal_resume_os_campos(self):
+        import portal_colaborador
+        dados = {"correcoes": [{"campo": "telefone", "rotulo": "Telefone"},
+                               {"campo": "endereco", "rotulo": "Endereço"}]}
+        assert portal_colaborador._resumo_solicitacao("correcao_cadastral", dados) == "Telefone, Endereço"
+
+
+def test_portal_espelho_tem_botao_de_pdf(monkeypatch):
+    import streamlit as st
+    import portal_colaborador
+    import abas.tab_holerite as th
+    df = pd.DataFrame([{"data": "2026-10-01", "entrada": "07:00", "almoco_ida": "11:00",
+                        "almoco_retorno": "12:00", "saida": "16:00", "normal": 8.0, "extra_50": 0.0,
+                        "extra_100": 0.0, "adicional_noturno": 0.0, "total_horas": 8.0, "observacao": ""}])
+    monkeypatch.setattr(portal_colaborador, "_seletor_competencia", lambda pref, hoje: (10, 2026))
+    monkeypatch.setattr(th, "_registros_ponto", lambda nome, mes: df)
+    monkeypatch.setattr(th, "_dados_cadastrais", lambda nome: {"nome": nome, "funcao": "Auxiliar"})
+    portal_colaborador._tab_espelho("ANA PAULA FERREIRA", date(2026, 10, 12))
+    kw = st.download_button.call_args.kwargs
+    assert kw["data"][:4] == b"%PDF" and kw["file_name"] == "espelho_2026_10.pdf"
