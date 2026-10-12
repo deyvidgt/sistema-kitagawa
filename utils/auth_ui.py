@@ -319,12 +319,69 @@ def _injetar_fundo_login() -> None:
       /* ── alertas ── */
       .stAlert {{ border-radius: 10px !important; }}
 
+      /* ── aviso "esqueceu a senha" abaixo do Entrar ── */
+      .login-esqueceu {{
+          text-align: center;
+          color: rgba(255,255,255,0.62) !important;
+          font-size: .82rem;
+          margin-top: .2rem;
+      }}
+
       /* ── remove fundo branco do bloco padrão do Streamlit ── */
       .main, [data-testid="stAppViewContainer"] {{
           background: transparent !important;
       }}
     </style>
     """, unsafe_allow_html=True)
+
+
+_CSS_LOGIN_CLARO = """
+<style>
+  .stApp::before { background: rgba(238,243,250,0.90) !important; }  /* cobre o fundo escuro; o logo fica leve */
+  .login-card, [data-testid="stForm"] {
+      background: rgba(255,255,255,0.82) !important;
+      border-color: rgba(15,36,68,0.12) !important;
+      box-shadow: 0 24px 60px rgba(15,36,68,0.16) !important;
+  }
+  .login-title { color: #0f2444 !important; text-shadow: none !important; }
+  .login-sub { color: rgba(15,36,68,0.62) !important; }
+  .stTextInput label, [data-testid="stTextInput"] label, div[data-testid="stForm"] label {
+      color: rgba(15,36,68,0.82) !important;
+  }
+  .stTextInput input, [data-testid="stTextInput"] input, div[data-testid="stForm"] input {
+      background: #ffffff !important; border-color: rgba(15,36,68,0.22) !important;
+      color: #0f2444 !important; caret-color: #0f2444 !important;
+  }
+  [data-testid="stTextInputRootElement"] { background: #ffffff !important; }
+  .stTextInput input::placeholder { color: rgba(15,36,68,0.40) !important; }
+  [data-testid="stTextInput"] button svg { fill: rgba(15,36,68,0.55) !important; stroke: rgba(15,36,68,0.55) !important; }
+  .st-key-login_btn_tema button { background: rgba(255,255,255,0.85) !important; color: #0f2444 !important;
+                                  border-color: rgba(15,36,68,0.20) !important; }
+  .st-key-login_btn_tema button p { color: #0f2444 !important; }
+  .login-esqueceu { color: rgba(15,36,68,0.65) !important; }
+</style>
+"""
+
+
+def _alternar_tema_login() -> None:
+    """Botão da tela de login: troca o login entre escuro e claro e o sistema abre no mesmo tema
+    (só nesta sessão; o tema padrão de todos continua o de ⚙️ Configurações)."""
+    claro = not st.session_state.get("_login_claro", False)
+    st.session_state["_login_claro"] = claro
+    st.session_state["_tema_kitagawa"] = "🌞 Claro" if claro else "🌙 Escuro"
+
+
+def _botao_tema_login() -> None:
+    """Botão claro/escuro no canto da tela de login (a tela é escura até a pessoa trocar)."""
+    claro = st.session_state.get("_login_claro", False)
+    st.markdown("""<style>
+      .st-key-login_btn_tema { margin-left: auto !important; width: fit-content !important; }
+      .st-key-login_btn_tema button { background: rgba(255,255,255,0.08) !important; color: #ffffff !important;
+          border: 1px solid rgba(255,255,255,0.22) !important; border-radius: 999px !important; }
+      .st-key-login_btn_tema button p { color: #ffffff !important; font-size: .85rem !important; }
+    </style>""" + (_CSS_LOGIN_CLARO if claro else ""), unsafe_allow_html=True)
+    st.button("🌙 Tema escuro" if claro else "☀️ Tema claro", key="login_btn_tema",
+              on_click=_alternar_tema_login, help="O sistema abre neste tema depois de entrar")
 
 
 def _cabecalho_login(subtitulo: str = "Acesso ao Sistema") -> None:
@@ -356,6 +413,7 @@ def _cabecalho_login(subtitulo: str = "Acesso ao Sistema") -> None:
 def _tela_setup_inicial() -> None:
     """Tela mostrada apenas na primeira execução — cadastra o Gestor principal."""
     _injetar_fundo_login()
+    _botao_tema_login()
     _cabecalho_login("Primeiro acesso — configure o administrador")
 
     with st.form("form_setup"):
@@ -384,20 +442,46 @@ def _tela_setup_inicial() -> None:
                     st.error(msg)
 
 
+_TENTATIVAS_MAX = 5
+_BLOQUEIO_IP_SEG = 10 * 60
+
+
+@st.cache_resource(show_spinner=False)
+def _tentativas_por_ip() -> dict:
+    """{ip: {"falhas": n, "ate": timestamp}} compartilhado por todas as sessões do servidor
+    (recarregar a página não zera; reiniciar o servidor, sim)."""
+    return {}
+
+
+def _ip_cliente() -> str:
+    """IP de quem está acessando: o do proxy (X-Forwarded-For) na nuvem, o da conexão na rede local."""
+    try:
+        h = st.context.headers
+        ip = (h.get("X-Forwarded-For", "").split(",")[0].strip() or h.get("X-Real-IP", "")
+              or st.context.ip_address or "")
+    except Exception:
+        ip = ""
+    return ip or "local"
+
+
 def _tela_login() -> None:
-    """Tela de login padrão com proteção anti brute-force."""
+    """Tela de login padrão com proteção anti brute-force (bloqueio do IP por 10 min)."""
     _injetar_fundo_login()
+    _botao_tema_login()
     _cabecalho_login("Acesso ao Sistema")
 
-    # ── Proteção anti brute-force ─────────────────────────────────────────
-    _falhas_key   = "_auth_falhas"
-    _bloqueio_key = "_auth_bloqueio_ate"
+    # ── Proteção anti brute-force: 5 senhas erradas bloqueiam o IP por 10 min ──
     import time as _time
 
-    _bloqueio_ate = st.session_state.get(_bloqueio_key)
-    if _bloqueio_ate and _time.time() < _bloqueio_ate:
+    _ip = _ip_cliente()
+    _tentativas = _tentativas_por_ip()
+    _bloqueio_ate = _tentativas.get(_ip, {}).get("ate", 0)
+    if _time.time() < _bloqueio_ate:
         _restante = int(_bloqueio_ate - _time.time())
-        st.error(f"🔒 Muitas tentativas falhas. Aguarde {_restante}s para tentar novamente.")
+        st.error(f"🔒 Muitas tentativas erradas. O acesso deste endereço está bloqueado por "
+                 f"mais {_restante // 60} min {_restante % 60:02d} s.")
+        st.markdown("<div class='login-esqueceu'>Esqueceu a senha? Procure um administrador do sistema.</div>",
+                    unsafe_allow_html=True)
         st.stop()
 
     # ── Aviso de CapsLock (módulo isolado — injetado 1× por sessão) ────────────
@@ -405,7 +489,7 @@ def _tela_login() -> None:
     if os.environ.get("KITAGAWA_DEMO") == "1":
         st.info("🧪 **Modo demonstração** — dados de exemplo, nada é gravado no banco de verdade.  \n"
                 "Entre com **admin** / **demo123** (administrador) ou **operador** / **demo123**.")
-    with st.form("form_login"):
+    with st.form("form_login", clear_on_submit=True):  # senha errada: usuário e senha voltam vazios
         usuario = st.text_input("Usuário", placeholder="Digite seu usuário")
         senha   = st.text_input("Senha", type="password", placeholder="Digite sua senha")
 
@@ -425,8 +509,7 @@ def _tela_login() -> None:
                         logger.info("auth: senha de '%s' migrada SHA-256 → PBKDF2.", u["usuario"])
                     except Exception as _e_mig:
                         logger.warning("auth: falha ao migrar senha de '%s': %s", u["usuario"], _e_mig)
-                st.session_state.pop(_falhas_key,  None)
-                st.session_state.pop(_bloqueio_key, None)
+                _tentativas.pop(_ip, None)
                 from datetime import datetime as _dt
                 st.session_state["autenticado"]      = True
                 st.session_state["nivel_acesso"]     = u["nivel"]
@@ -437,17 +520,22 @@ def _tela_login() -> None:
                 _registrar_acesso(u["usuario"], "LOGIN_OK", u["nivel"])
                 st.rerun()
             else:
-                falhas = st.session_state.get(_falhas_key, 0) + 1
-                st.session_state[_falhas_key] = falhas
-                if falhas >= 5:
-                    st.session_state[_bloqueio_key] = _time.time() + 60
-                    st.session_state[_falhas_key] = 0
-                    st.error("🔒 5 tentativas falhas. Aguarde 60s.")
-                else:
-                    st.error(f"❌ Usuário ou senha incorretos. ({falhas}/5 tentativas)")
-                logger.warning("auth: tentativa %d/5 falhou para '%s'.", falhas, usuario)
+                registro = _tentativas.setdefault(_ip, {"falhas": 0, "ate": 0})
+                registro["falhas"] += 1
+                falhas = registro["falhas"]
+                logger.warning("auth: tentativa %d/%d falhou para '%s' (IP %s).",
+                               falhas, _TENTATIVAS_MAX, usuario, _ip)
                 _registrar_acesso(usuario.strip(), "LOGIN_FALHA", "",
-                                  f"tentativa {falhas}/5")
+                                  f"tentativa {falhas}/{_TENTATIVAS_MAX} · IP {_ip}")
+                if falhas >= _TENTATIVAS_MAX:
+                    registro.update(falhas=0, ate=_time.time() + _BLOQUEIO_IP_SEG)
+                    _registrar_acesso(usuario.strip(), "LOGIN_BLOQUEIO_IP", "",
+                                      f"IP {_ip} bloqueado por {_BLOQUEIO_IP_SEG // 60} min")
+                    st.rerun()  # mostra a tela de bloqueio
+                st.error(f"❌ Usuário ou senha incorretos. ({falhas}/{_TENTATIVAS_MAX} tentativas)")
+
+        st.markdown("<div class='login-esqueceu'>Esqueceu a senha? Procure um administrador do sistema.</div>",
+                    unsafe_allow_html=True)
 
 
 def exigir_login() -> None:
