@@ -1,8 +1,10 @@
-"""Dados de exemplo para os testes de tela (vinham do antigo modo_demo.py)."""
+"""Dados de exemplo do módulo: usados pelo modo demonstração (modo_demo.py) e pelos testes de tela.
+
+Fica no pacote (não em tests/) porque a cópia de demonstração não leva a pasta tests/."""
 from datetime import date, timedelta
 
-import auth
-import db
+from . import auth
+from . import db
 
 
 PRODUTOS = [
