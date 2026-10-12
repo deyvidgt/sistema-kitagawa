@@ -23,6 +23,7 @@
 - **Início em largura total**: sem a coluna da direita; alertas críticos e avisos de estoque numa grade única de 3 colunas; Período Operacional, Aniversários e Sazonalidade lado a lado; Acesso Rápido na largura toda
 
 ### Corrigido
+- **Migração nova não rodava na nuvem depois de publicar**: a inicialização do banco ficava em cache por processo (`_boot_banco_uma_vez`) e o Streamlit Cloud nem sempre reinicia o processo ao publicar — a 4.12 (`solicitacoes_anexos`, `visto_portal`) só rodaria com *Reboot*. O cache agora depende da versão do schema
 - **Solicitações**: depois de enviar, a observação (e os demais campos) continuava escrita — no Portal e na aba Aprovações
 - **Aprovações**: o formulário de *Documento* não perguntava qual documento (o pedido aparecia como "Documento: —") e o de *Correção Cadastral* não perguntava campo e valor
 - **Segurança — histórico de ponto pelo QR**: o link `?historico=` levava só o nome em base64; qualquer um montava o link de outro funcionário. Agora usa o token assinado do Portal (HMAC). QR Codes pessoais impressos antes desta versão precisam ser gerados de novo

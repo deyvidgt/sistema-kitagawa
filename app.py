@@ -409,8 +409,12 @@ Config.initialize()
 # init_db cria as tabelas base; migrar_banco adiciona colunas novas;
 # inicializar_banco_otimizado executa migrações versionadas (schema_version).
 @st.cache_resource(show_spinner=False)
-def _boot_banco_uma_vez() -> bool:
-    """Executa init/migração do banco UMA vez por processo (não por sessão).
+def _boot_banco_uma_vez(versao_schema: str) -> bool:
+    """Executa init/migração do banco UMA vez por processo (não por sessão) e por versão do schema.
+
+    `versao_schema` (MIGRATION_VERSION) entra na chave do cache: no Streamlit Cloud, publicar
+    código novo nem sempre reinicia o processo, e o cache_resource sobrevive enquanto o corpo
+    desta função não muda — a migração nova (ex.: 4.12) nunca rodava até um Reboot manual.
 
     O schema é global no Turso; refazer a cada login custava ~80 idas à rede
     (migrar_banco faz ~40 PRAGMA table_info + init_db dezenas de CREATE TABLE),
@@ -434,7 +438,7 @@ def _boot_banco_uma_vez() -> bool:
     return not _falhas_init
 
 
-_boot_ok = _boot_banco_uma_vez()
+_boot_ok = _boot_banco_uma_vez(Config.db.MIGRATION_VERSION)
 if not _boot_ok:
     # Boot falhou (ex.: queda de stream no 1º acesso) — limpa o cache para que
     # o próximo login retente, em vez de servir a falha para sempre.
@@ -695,15 +699,40 @@ def main():
         background: rgba(77,166,255,.4);
     }
 
-    /* ── Header e decorações nativas do Streamlit — ocultos ── */
+    /* ── Header e decorações nativas do Streamlit — ocultos ──
+       O header fica transparente e sem altura, mas NÃO display:none: na 1.65 o botão que
+       reabre o menu lateral (stExpandSidebarButton) mora dentro dele — escondido, o
+       celular (menu começa fechado) não tinha como navegar. */
     header[data-testid="stHeader"] {
-        display: none !important;
+        background: transparent !important;
         height: 0 !important;
         min-height: 0 !important;
+        overflow: visible !important;
+        pointer-events: none !important;
     }
-    [data-testid="stDecoration"],
-    [data-testid="stToolbar"] {
+    header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"] {
+        pointer-events: auto !important;
+        position: fixed !important;
+        top: 10px; left: 10px; z-index: 999991;
+        background: var(--secondary-background-color, #f0f2f6) !important;
+        border-radius: 8px !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,.18) !important;
+    }
+    [data-testid="stDecoration"] {
         display: none !important;
+    }
+    /* Barra de ferramentas: some tudo (Deploy, menu ⋮...) menos o caminho até o botão do menu */
+    [data-testid="stToolbar"] {
+        background: transparent !important;
+        pointer-events: none !important;
+    }
+    [data-testid="stToolbar"] *:not([data-testid="stExpandSidebarButton"]):not(:has([data-testid="stExpandSidebarButton"])):not([data-testid="stExpandSidebarButton"] *) {
+        display: none !important;
+    }
+
+    /* ── Celular: menu lateral mais curto (sem a logo grande) para chegar logo às telas ── */
+    @media (max-width: 767px) {
+        section[data-testid="stSidebar"] [data-testid="stImage"] { display: none !important; }
     }
 
     /* ── Colapsa iframes invisíveis de script: st.iframe(..., alt="kit-script") ── */
@@ -1736,6 +1765,20 @@ def main():
 
     # ── Lê escolha após sidebar (on_change já atualizou _menu_escolha) ──────
     escolha = st.session_state.get("_menu_escolha", "Início")
+
+    # ── Celular: trocou de tela → fecha o menu lateral (senão ele fica por cima da tela) ──
+    if st.session_state.get("_aba_renderizada") not in (None, escolha):
+        st.iframe(f"""<script>/* {escolha} */
+        (function() {{
+          var w = window.parent, d = w.document;
+          if (w.innerWidth >= 768) return;
+          var sb = d.querySelector('[data-testid="stSidebar"]');
+          if (!sb || sb.getAttribute('aria-expanded') !== 'true') return;
+          var b = d.querySelector('[data-testid="stSidebarCollapseButton"] button');
+          if (b) b.click();
+        }})();
+        </script>""", height=1, alt="kit-script")
+    st.session_state["_aba_renderizada"] = escolha
 
     # ── Roteamento ────────────────────────────────────────────────────────
     def _lazy(modulo: str, funcao: str):
