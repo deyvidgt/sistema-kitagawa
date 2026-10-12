@@ -220,13 +220,28 @@ def test_rotas_menu_e_rbac_dos_modulos():
     from utils.rbac import PERFIS, pode_acessar
 
     nomes = {n for n, _ in ABAS_MENU}
-    for aba in ("Estoque de Peças", "Insumos Agrícolas"):
+    for aba in ("Estoque de Peças", "Insumos Agrícolas", "Abastecimento"):
         assert aba in nomes and ABAS_CATEGORIAS[aba] == "Estoque"
         assert pode_acessar(aba, "gestor") and pode_acessar(aba, "admin")
         assert not pode_acessar(aba, "rh_operacional")
-    assert {"almoxarifado", "mecanico", "insumos"} <= set(PERFIS)
+    assert {"almoxarifado", "mecanico", "insumos", "abastecimento"} <= set(PERFIS)
     assert pode_acessar("Estoque de Peças", "mecanico") and not pode_acessar("Insumos Agrícolas", "mecanico")
     assert pode_acessar("Insumos Agrícolas", "insumos") and not pode_acessar("Funcionários", "insumos")
+    assert pode_acessar("Abastecimento", "abastecimento") and not pode_acessar("Insumos Agrícolas", "abastecimento")
+
+
+def test_abastecimento_abre_no_rh_com_dados_de_exemplo(monkeypatch):
+    """Modo demonstração: nunca o Supabase do abastecimento (as telas têm suíte própria em
+    modulos/abastecimento/tests)."""
+    _streamlit_real(monkeypatch)
+    monkeypatch.setenv("KITAGAWA_DEMO", "1")
+    script = "from modulos.abastecimento.integracao import aba_abastecimento\naba_abastecimento()\n"
+    at = _app(script, "gestor.teste", "gestor", {"_abs_pagina": "registros"}).run()
+    _sem_erros(at)
+    assert at.session_state["usuario"] == {"usuario": "gestor.teste", "perfil": "admin"}
+    at = _app(script, "frota.teste", "abastecimento").run()
+    _sem_erros(at)
+    assert at.session_state["usuario"]["perfil"] == "operador" and "historico" not in at.radio[0].options
 
 
 # ── Pessoas do RH nos módulos, NR-31 do aplicador e avisos no Início ──────────────────────────

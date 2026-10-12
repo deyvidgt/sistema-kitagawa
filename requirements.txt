@@ -117,4 +117,11 @@ psycopg-pool>=3.2
 # Exportação do histórico de insumos para Word
 python-docx>=1.1
 
+# ── Abastecimento (modulos/abastecimento) — banco Supabase próprio ───────────
+# Ativado por [abastecimento] url/key em st.secrets (cliente REST do Supabase).
+supabase==2.32.0
+bcrypt==5.0.0
+# Dependência do supabase; ambientes antigos ficavam com a 12, que não funciona
+websockets==15.0.1
+
 pytest
