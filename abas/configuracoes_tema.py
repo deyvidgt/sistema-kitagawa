@@ -291,6 +291,18 @@ hr {{ border-color: var(--border) !important; }}
 details > summary span {{
     color: var(--text-primary) !important;
 }}
+/* aberto, o título ganhava o fundo claro do config.toml (ilegível nos temas escuros) */
+[data-testid="stExpander"] summary {{
+    background-color: var(--card-bg) !important;
+}}
+[data-testid="stExpander"] summary:hover {{
+    background-color: var(--btn-hover, var(--bg-secondary)) !important;
+}}
+/* avisos flutuantes (st.toast): mesmo caso — fundo claro do config.toml com texto do tema */
+[data-testid="stToast"] {{
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--border) !important;
+}}
 /* alert / info / warning / success */
 [data-testid="stAlert"] {{
     background-color: var(--card-bg) !important;

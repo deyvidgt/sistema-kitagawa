@@ -8,6 +8,7 @@
 
 ### Corrigido
 - **Login**: o texto digitado nos campos ficava invisível (branco sobre fundo claro na 1.65); com senha errada, usuário e senha agora voltam vazios
+- **Tema 🌙 Escuro**: no Início, os nomes nos cartões de alerta e os aniversariantes ficavam invisíveis; o título do expander *⚙️ Ações do sistema* (e de qualquer expander) aberto e os avisos flutuantes ficavam brancos sobre fundo claro
 
 ## 2026.10.3 (2026-10-12)
 ### Alterado
