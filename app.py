@@ -1826,9 +1826,10 @@ def main():
         "Histórico Salarial":      _lazy("historico_salarial",    "aba_historico_salarial"),
         "Saúde do Sistema":        lambda: __import__("utils.health", fromlist=["renderizar_painel_saude"]).renderizar_painel_saude(),
         "Changelog":               lambda: __import__("utils.changelog_ui", fromlist=["aba_changelog"]).aba_changelog(),
-        # ── Estoque (apps de peças e de insumos, cada um no seu banco) ──────────
+        # ── Estoque (apps de peças, insumos e abastecimento, cada um no seu banco) ──────────
         "Estoque de Peças":        lambda: __import__("modulos.mecanica.integracao", fromlist=["aba_estoque_pecas"]).aba_estoque_pecas(),
         "Insumos Agrícolas":       lambda: __import__("modulos.insumos.integracao", fromlist=["aba_insumos"]).aba_insumos(),
+        "Abastecimento":           lambda: __import__("modulos.abastecimento.integracao", fromlist=["aba_abastecimento"]).aba_abastecimento(),
     }
 
     # Navegação programática override (favoritos, busca global, atalhos)

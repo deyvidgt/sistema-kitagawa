@@ -56,7 +56,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 5000 passando** (13 skipped, 4 xfailed pré-existentes) |
+| Testes | pytest — baseline **0 falhas / 5001 passando** (13 skipped, 4 xfailed pré-existentes) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
 | Versão migrations | `4.11` — definida em `config.py` como `MIGRATION_VERSION` |
 
@@ -88,10 +88,10 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 - **Auth no Turso (Opção B)**: `auth_core._conn()` usa Turso quando há credenciais (usuários persistentes), senão o arquivo dedicado `kitagawa_usuarios.db`. **NÃO** fazer `git rm --cached ponto_funcionarios.db` — ele é a semente de login no ramo local/desktop.
 - **Performance**: cada `get_connection()` é uma ida à rede. `pode_acessar_aba` (chamada ~90x/render pelo menu) cacheia o perfil em `st.session_state["_rbac_perfil_cache"]` (invalidado no logout / troca de perfil). Ao adicionar queries em hot paths, cachear.
 - **Planilha do app de ponto**: `registros_app.py` tem a URL do Google Apps Script FIXA no código e o app.py sincroniza em segundo plano. O envio da lista de funcionários só sai com Turso ativo; ainda assim, ao rodar o app em cópias/testes, bloqueie a rede de saída e confira os logs por "enviados".
-- **Modo demonstração**: `modo_demo.py` / `testar (modo demonstracao).bat` (porta 8502, `admin`/`demo123`) roda numa cópia temporária com dados de exemplo. `KITAGAWA_DEMO=1` faz RH, mecânica, insumos e a planilha do ponto recusarem banco/serviço remoto — novo acesso remoto deve respeitar essa variável.
+- **Modo demonstração**: `modo_demo.py` / `testar (modo demonstracao).bat` (porta 8502, `admin`/`demo123`) roda numa cópia temporária com dados de exemplo. `KITAGAWA_DEMO=1` faz RH, mecânica, insumos, abastecimento e a planilha do ponto recusarem banco/serviço remoto — novo acesso remoto deve respeitar essa variável.
 - **Backup**: `backup.py` copia só o ARQUIVO LOCAL — inútil na nuvem. Backup real do Turso = `utils/backup_turso.py` (no app: guia ☁️ Nuvem em Gerenciar Backups + automático 1×/dia no Drive `backups_turso/` via `backup_scheduler`) ou `baixar_do_turso.py` na linha de comando. Restaurar = `migrar_para_turso.py --force --db <backup>`.
 
-### Módulos de estoque (`modulos/`, unificados em 2026-10-08)
+### Módulos de estoque (`modulos/`, unificados em 2026-10-08; abastecimento em 2026-10-12)
 
 Os antigos apps separados viraram abas do RH (categoria **Estoque**), **cada um no seu banco** — nunca misturar com o banco do RH:
 
@@ -99,11 +99,12 @@ Os antigos apps separados viraram abas do RH (categoria **Estoque**), **cada um 
 | --- | --- | --- | --- |
 | Estoque de Peças | `modulos/mecanica/` | `[turso]` `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` (Turso **próprio** da mecânica, ≠ das chaves Turso de nível superior do RH) | `modulos/mecanica/dados/estoque_local.db` |
 | Insumos Agrícolas | `modulos/insumos/` | `[banco] url` (Supabase/PostgreSQL) ou env `DATABASE_URL` | `modulos/insumos/kitagawa_insumos.db` |
+| Abastecimento | `modulos/abastecimento/` | `[abastecimento]` (ou `[supabase]`) `url`/`key` — cliente REST do Supabase, banco **próprio** | nenhum: sem secrets mostra "não configurado"; `KITAGAWA_DEMO=1` usa `modo_demo.py` (dados em memória) |
 
-- Entrada: `integracao.py` de cada pacote (`aba_estoque_pecas()` / `aba_insumos()`). Login é o do RH; o usuário do RH é ligado ao usuário de mesmo login no banco do módulo (criado na 1ª entrada). Perfil vem do RBAC: `admin`/`gestor` → admin do módulo; perfis RH `almoxarifado`, `mecanico`, `insumos`.
+- Entrada: `integracao.py` de cada pacote (`aba_estoque_pecas()` / `aba_insumos()` / `aba_abastecimento()`). Login é o do RH; o usuário do RH é ligado ao usuário de mesmo login no banco do módulo (criado na 1ª entrada). Perfil vem do RBAC: `admin`/`gestor` → admin do módulo; perfis RH `almoxarifado`, `mecanico`, `insumos`, `abastecimento`. O abastecimento **não** cria usuário no banco dele (só `st.session_state["usuario"]` com o login do RH); senha/usuários/tema do app antigo foram removidos da tela.
 - Imports internos são **relativos** (`from . import db`) — os nomes `utils`, `auth`, `db`, `importar` colidiriam com os do RH.
-- Navegação interna por `st.session_state` (`_mec_pagina` / `_ins_pagina`), sem `st.navigation`. O tema é o do RH (o `aplicar_aparencia` da mecânica mudava o tema do servidor inteiro — não chamar).
-- Testes: `tests/test_modulos_estoque.py` (no RH, bancos temporários); suítes próprias rodam **separadas**: `pytest modulos/mecanica/tests`, `python modulos/insumos/testes/testar_banco.py` e `testar_telas.py` (abre todas as janelas, edita/exclui). `pytest.ini` exclui `modulos` da coleta recursiva do RH.
+- Navegação interna por `st.session_state` (`_mec_pagina` / `_ins_pagina` / `_abs_pagina`), sem `st.navigation`. O tema é o do RH (o `aplicar_aparencia` da mecânica mudava o tema do servidor inteiro — não chamar).
+- Testes: `tests/test_modulos_estoque.py` (no RH, bancos temporários); suítes próprias rodam **separadas**: `pytest modulos/mecanica/tests`, `pytest modulos/abastecimento/tests` (modo demonstração), `python modulos/insumos/testes/testar_banco.py` e `testar_telas.py` (abre todas as janelas, edita/exclui). `pytest.ini` exclui `modulos` da coleta recursiva do RH.
 - Apps originais (com `.git` e histórico) arquivados em `../_apps_antigos/`.
 
 ## Regras de imports
@@ -133,7 +134,7 @@ O código **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.if
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- Baseline: **0 falhas / 5000 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
+- Baseline: **0 falhas / 5001 passando** — qualquer saída com falhas é regressão. Os 13 `skipped` e 4 `xfailed` são pré-existentes.
 - `_resolve_src()` nos testes busca em `utils/` e `abas/` além da raiz.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat. Monkeypatch: `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca via string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
 

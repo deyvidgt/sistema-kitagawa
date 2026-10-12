@@ -126,9 +126,10 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Importar Funcionários",    "file-earmark-arrow-up"),
     ("Gerenciar Backups",        "floppy"),
     ("Histórico Salarial",       "graph-up-arrow"),
-    # ── Estoque (módulos modulos/mecanica e modulos/insumos) ──────────────────
+    # ── Estoque (módulos modulos/mecanica, modulos/insumos e modulos/abastecimento) ──────────────────
     ("Estoque de Peças",         "box-seam"),
     ("Insumos Agrícolas",        "droplet"),
+    ("Abastecimento",            "fuel-pump"),
     # ── Sistema (fixas final) ─────────────────────────────────────────────────
     ("Saúde do Sistema",         "hospital"),
     ("Changelog",                "clock-history"),
@@ -245,6 +246,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Histórico Salarial":        "RH Estratégico",
     "Estoque de Peças":          "Estoque",
     "Insumos Agrícolas":         "Estoque",
+    "Abastecimento":             "Estoque",
 }
 
 # Ordem de exibição das categorias e seus ícones

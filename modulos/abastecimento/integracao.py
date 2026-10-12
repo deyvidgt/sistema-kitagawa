@@ -1,0 +1,94 @@
+"""Gestão de Abastecimento dentro do sistema RH (aba "Abastecimento").
+
+Substitui o app.py e o pages/_nav.py do app separado: o login é o do RH e o banco continua o
+mesmo de antes (Supabase em st.secrets["abastecimento"] ou ["supabase"], url/key). Nada é gravado na tabela de
+usuários do abastecimento: o perfil vem do RBAC do RH e o histórico registra o login do RH.
+Com KITAGAWA_DEMO=1 usa os dados de exemplo de modo_demo.py, sem tocar no Supabase.
+"""
+import importlib
+import os
+
+import streamlit as st
+
+from . import db
+from .theme_web import css_modulo
+
+CHAVE_PAGINA = "_abs_pagina"
+
+# Chave -> (rótulo, módulo em paginas/). Mesma ordem do menu do app separado.
+PAGINAS = {
+    "dashboard":     ("📊 Dashboard",          "pg_dashboard"),
+    "frota":         ("🚛 Frota",              "pg_frota"),
+    "custos":        ("💰 Custos",             "pg_custos"),
+    "novo_registro": ("➕ Novo Registro",      "pg_novo_registro"),
+    "registros":     ("🧾 Registros",          "pg_registros"),
+    "importacao":    ("📥 Importar Planilhas", "pg_importacao"),
+    "veiculos":      ("🚗 Veículos",           "pg_veiculos"),
+    "condutores":    ("👷 Condutores",         "pg_condutores"),
+    "import_log":    ("📤 Log de Importações", "pg_import_log"),
+    "historico":     ("🕘 Histórico",          "pg_historico"),
+    "configuracoes": ("⚙️ Configurações",      "pg_configuracoes"),
+}
+SO_ADMIN = {"historico"}
+
+
+def _perfil_rh():
+    try:
+        from utils.auth_core import nivel_acesso, pode_acessar_aba
+    except ImportError:
+        from auth_core import nivel_acesso, pode_acessar_aba
+    pode_acessar_aba("Início")  # garante o perfil RBAC em cache na sessão
+    cache = st.session_state.get("_rbac_perfil_cache") or {}
+    return cache.get("perfil") or nivel_acesso()
+
+
+def _sem_banco():
+    st.title("🔌 Banco de abastecimento não configurado")
+    st.error("Faltam o endereço e a chave do Supabase do abastecimento.", icon="🚫")
+    st.info("**Como resolver:** nos Secrets do sistema (Streamlit Cloud → Settings → Secrets, ou "
+            "`.streamlit/secrets.toml` no computador), adicione a seção abaixo com os mesmos valores "
+            "da seção `[supabase]` do app de abastecimento antigo (o nome `[supabase]` também "
+            "serve):", icon="🛠️")
+    st.code('[abastecimento]\nurl = "https://....supabase.co"\nkey = "..."', language="toml")
+
+
+def _mostrar(chave):
+    """Mostra a tela escolhida. Banco fora do ar ou erro viram mensagem, não tela de erro do Python."""
+    try:
+        importlib.import_module(f".paginas.{PAGINAS[chave][1]}", __package__).render()
+    except Exception as e:
+        texto = str(e).lower()
+        if any(p in texto for p in ("connect", "timeout", "network", "getaddrinfo",
+                                     "name or service", "ssl", "socket")):
+            st.error("Sem conexão com o banco de abastecimento. Verifique a internet "
+                     "e tente novamente.", icon=":material/cloud_off:")
+        else:
+            st.error("Algo deu errado ao abrir esta tela. Tente recarregar (F5); "
+                     "se continuar, avise o suporte.", icon=":material/warning:")
+        with st.expander("Detalhes técnicos"):
+            st.exception(e)
+        if st.button("Tentar novamente", icon=":material/refresh:", key="abs_tentar"):
+            st.rerun()
+
+
+def aba_abastecimento():
+    demo = os.environ.get("KITAGAWA_DEMO") == "1"
+    if demo:
+        from . import modo_demo  # noqa: F401 — troca as funções de db pelos dados de exemplo
+    elif not db.credenciais():
+        _sem_banco()
+        return
+
+    perfil = "admin" if _perfil_rh() in ("admin", "gestor") else "operador"
+    login = str(st.session_state.get("usuario_logado") or "sistema")
+    st.session_state["usuario"] = {"usuario": login, "perfil": perfil}  # as telas leem daqui
+    css_modulo()
+
+    paginas = [c for c in PAGINAS if perfil == "admin" or c not in SO_ADMIN]
+    if st.session_state.get(CHAVE_PAGINA) not in paginas:
+        st.session_state[CHAVE_PAGINA] = "dashboard"
+    chave = st.radio("Tela", paginas, key=CHAVE_PAGINA, horizontal=True, label_visibility="collapsed",
+                     format_func=lambda c: PAGINAS[c][0])
+    st.caption(f"👤 {login} · {'Administrador' if perfil == 'admin' else 'Operador'}"
+               + (" · 🧪 dados de exemplo (modo demonstração)" if demo else ""))
+    _mostrar(chave)

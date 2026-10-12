@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## Não lançado
+### Adicionado
+- **⛽ Abastecimento** (`modulos/abastecimento`, categoria Estoque): o app separado de Gestão de Abastecimento virou aba do RH, **no mesmo banco Supabase de antes** (Secrets `[abastecimento]` ou `[supabase]`, `url`/`key`). Login, perfil e tema são os do RH (admin/gestor = administrador do módulo; novo perfil RH **⛽ Abastecimento** = operador); nada é gravado na tabela de usuários do abastecimento. Telas: Dashboard, Frota, Custos, Novo Registro, Registros, Importar Planilhas, Veículos, Condutores, Log de Importações, Histórico (admin) e Backup. No modo demonstração usa dados de exemplo. App original arquivado em `../_apps_antigos/abastecimento`
+
 ## 2026.10.3 (2026-10-12)
 ### Alterado
 - **Adicional noturno rural** (`calculos_pagamento.regra_noturno`): a regra virou configuração da empresa (Configurações → ⚖️ Legais → 🌙 Adicional Noturno). Padrão novo: **rural lavoura, 21h–5h, +25%** (Lei 5.889/73); opções rural pecuária (20h–4h, +25%) e urbana (22h–5h, +20%, o cálculo anterior). Vale para o valor nos relatórios de ponto, fechamento, Folha Mensal e Assistente de Folha; o Recálculo em Lote agora também reconta as horas noturnas
