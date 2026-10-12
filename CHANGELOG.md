@@ -2,6 +2,7 @@
 
 ## Não lançado
 ### Adicionado
+- **Portal do Colaborador instalável no celular**: convite *📲 Instalar* no topo do Portal. No Android/Chrome abre a instalação nativa (manifest próprio com o link pessoal como `start_url`, então o ícone abre direto no Portal); no iPhone mostra o passo a passo do Safari (*Compartilhar → Adicionar à Tela de Início*). Some quando o Portal já está aberto como app
 - **Pedido de documento entregue em PDF** (Aprovações → Pendentes): ao aprovar, o sistema gera o documento já preenchido com o cadastro e a empresa — *Declaração de vínculo empregatício*, *Declaração de horário de trabalho* (com linha para assinatura do RH) e *Comprovante de rendimentos* (informe da DIRF do ano escolhido). Dá para conferir a prévia antes e, se preferir, anexar uma versão assinada; *Nada consta / Outros* exige anexo. O documento fica no banco (`solicitacoes_anexos`, migração 4.12) e o funcionário baixa no Portal do Colaborador; o RH baixa de novo pelo Histórico
 - **Aviso de resposta no Portal do Colaborador**: pedidos aprovados ou negados aparecem no topo ("🔔 respostas novas do RH"), com a observação do gestor e o botão de baixar o documento; somem ao clicar em *Ok, entendi* (`visto_portal`)
 - **QR Ponto → Portal do Colaborador**: depois de bater o ponto, a confirmação e a página "Meu Ponto" têm o botão *Abrir meu Portal do Colaborador*
