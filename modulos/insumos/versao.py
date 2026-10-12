@@ -1,4 +1,4 @@
-"""Versão do sistema — atualize junto com o CHANGELOG.md a cada mudança.
+"""Versão do sistema — atualize junto com o CHANGELOG.md da raiz a cada mudança.
 
 MAIOR.MENOR.CORREÇÃO
   MAIOR    mudança grande (ex.: troca de banco que exige migração)

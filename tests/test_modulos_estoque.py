@@ -232,7 +232,7 @@ def test_rotas_menu_e_rbac_dos_modulos():
 
 def test_abastecimento_abre_no_rh_com_dados_de_exemplo(monkeypatch):
     """Modo demonstração: nunca o Supabase do abastecimento (as telas têm suíte própria em
-    modulos/abastecimento/tests)."""
+    tests/modulos/abastecimento)."""
     _streamlit_real(monkeypatch)
     monkeypatch.setenv("KITAGAWA_DEMO", "1")
     script = "from modulos.abastecimento.integracao import aba_abastecimento\naba_abastecimento()\n"

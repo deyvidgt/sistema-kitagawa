@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from .versao import VERSAO
 
-_LOGO = Path(__file__).parent / "logo.png"
+_LOGO = Path(__file__).resolve().parents[2] / "logo.png"  # logo única na raiz do RH
 
 # Colunas com estas palavras no nome são valores em dinheiro
 _PALAVRAS_MONETARIAS = ("r$", "custo", "valor", "total", "preço", "preco",

@@ -392,7 +392,7 @@ def _secao_visao_geral() -> None:
         try:
             import os
             _logo_candidates = [
-                os.path.join(os.path.dirname(__file__), "logo.png"),
+                os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logo.png"),
                 "logo.png",
             ]
             for _lp in _logo_candidates:

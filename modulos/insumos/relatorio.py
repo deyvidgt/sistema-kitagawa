@@ -11,7 +11,7 @@ import pandas as pd
 from .utils import fmt_moeda
 
 PASTA = Path(__file__).resolve().parent
-LOGO = next((p for p in (PASTA / "logo.png", PASTA.parent / "logo.png") if p.exists()), None)
+LOGO = next((p for p in (PASTA.parents[1] / "logo.png",) if p.exists()), None)  # logo única na raiz do RH
 EMPRESA = "Kitagawa · Controle de Insumos"
 
 _TROCAS = {"–": "-", "—": "-", "›": ">", "‹": "<", "→": "->", "⟷": "<->", "≤": "<=", "≥": ">=", "“": '"',

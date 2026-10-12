@@ -107,4 +107,4 @@ No GitHub, os testes rodam sozinhos a cada envio (aba **Actions**), inclusive os
 
 ## Histórico de versões
 
-Veja o [CHANGELOG.md](CHANGELOG.md). Versão atual: **2026.10.7**.
+Veja o [CHANGELOG.md](../../CHANGELOG.md). Versão atual: **2026.10.7**.

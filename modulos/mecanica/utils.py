@@ -4,8 +4,8 @@ import re
 import urllib.error
 import urllib.request
 
-# Logo do módulo (o app roda com a pasta do sistema RH como diretório de trabalho)
-CAMINHO_LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
+# Logo única, na raiz do sistema RH
+CAMINHO_LOGO = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "logo.png")
 CAMINHO_CACHE_IMAGENS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache_imagens")
 from datetime import datetime
 from zoneinfo import ZoneInfo

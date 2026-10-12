@@ -6,6 +6,10 @@
 - **Bloqueio por IP**: 5 senhas erradas bloqueiam o endereço por **10 minutos** em todas as sessões (antes: 60 s só naquela aba, e recarregar a página zerava). Fica no log de acessos como `LOGIN_BLOQUEIO_IP`
 - **⛽ Abastecimento** (`modulos/abastecimento`, categoria Estoque): o app separado de Gestão de Abastecimento virou aba do RH, **no mesmo banco Supabase de antes** (Secrets `[abastecimento]` ou `[supabase]`, `url`/`key`). Login, perfil e tema são os do RH (admin/gestor = administrador do módulo; novo perfil RH **⛽ Abastecimento** = operador); nada é gravado na tabela de usuários do abastecimento. Telas: Dashboard, Frota, Custos, Novo Registro, Registros, Importar Planilhas, Veículos, Condutores, Log de Importações, Histórico (admin) e Backup. No modo demonstração usa dados de exemplo. App original arquivado em `../_apps_antigos/abastecimento`
 
+### Alterado
+- **Changelog único**: os históricos de Estoque de Peças, Insumos e Abastecimento (apps separados) foram juntados no fim deste arquivo; as telas desses módulos apontam para o menu 📋 Changelog
+- **Logo única** (`logo.png` na raiz): removidas as 4 cópias idênticas em `utils/` e nos módulos
+
 ### Corrigido
 - **Login**: o texto digitado nos campos ficava invisível (branco sobre fundo claro na 1.65); com senha errada, usuário e senha agora voltam vazios
 - **Tema 🌙 Escuro**: no Início, os nomes nos cartões de alerta e os aniversariantes ficavam invisíveis; o título do expander *⚙️ Ações do sistema* (e de qualquer expander) aberto e os avisos flutuantes ficavam brancos sobre fundo claro
@@ -559,3 +563,646 @@
 
 ## 2026.0 (Primeiro commit)
 - Estrutura inicial do sistema com ponto eletrônico, funcionários, escala, banco de horas, férias, atestados, EPIs, ocorrências, relatórios básicos
+
+## 🔧 Estoque de Peças — histórico do app separado (até 2026-10-08)
+
+### Últimas mudanças antes da integração ao RH
+
+#### Corrigido
+- A planilha de controle do almoxarifado enviada em **Importar planilha** (a lista simples) lia só a primeira aba
+  (saídas) e mostrava todas as linhas com erro. Agora o sistema percebe que é a planilha de várias abas e abre
+  a importação certa ali mesmo. A coluna PRODUTO também passa a valer como nome da peça na lista simples.
+- Importação de planilha: célula de quantidade (ou mínimo/custo) vazia numa peça já cadastrada **zerava** o saldo
+  (com ajuste de inventário) e o mínimo dela.
+- **F5 voltava para a tela de login** com "manter conectado" marcado (principalmente com o banco na nuvem,
+  que deixa a página mais lenta): o código do cookie era trocado no banco antes de o navegador receber o
+  novo, e o antigo era apagado na hora. Agora o código anterior ainda vale por 10 minutos depois da troca,
+  o cookie é regravado até o navegador confirmar, e códigos que nunca chegaram ao navegador são limpos.
+  Sair do sistema e "desconectar os outros aparelhos" encerram também esses códigos anteriores.
+- **Estorno feito por duas pessoas ao mesmo tempo** devolvia a peça duas vezes; agora o segundo é recusado.
+- **Recebimento do mesmo pedido por duas pessoas ao mesmo tempo** podia dar entrada em dobro no estoque; e
+  receber/cancelar/enviar ao mesmo tempo podia receber num pedido já cancelado. Agora a segunda ação é
+  recusada com aviso para abrir de novo e conferir.
+- **Usuário desativado ou excluído** continuava usando o sistema aberto por até 8 horas, e mudança de perfil
+  só valia depois de entrar de novo. Agora a sessão confere o usuário a cada 30 segundos.
+- Tentativas de senha errada feitas ao mesmo tempo (outra aba/aparelho) não se perdem mais na contagem do bloqueio.
+- **O.S.:** duas pessoas abrindo a tela no mesmo segundo geravam o mesmo número, e a segunda não conseguia
+  gravar; agora ganha outro número. "Últimas O.S." (PDF), Indicadores e Pneus ordenavam a data como texto
+  (31/01 aparecia depois de 01/02).
+- Renomear máquina, pessoa ou fazenda para um nome que já existe mostrava erro técnico; agora avisa.
+  Fazendas/setores cadastrados em *Máquinas e Pessoas* ficam em maiúsculas, como nas saídas.
+- Importação da planilha: datas gravadas como número do Excel ou com hora ("05/10/2026 08:30") eram ignoradas.
+- Importação da planilha (conferida com *Estoque Kitagawa 2026.xlsx*):
+  - Aba com **mais de uma seção** (ex.: *ALMOXARIFADO SFS* com "ROLAMENTOS" e depois "PEÇAS VARIADAS"): o
+    cabeçalho do meio virava uma peça com erro e as peças sem código da segunda seção (bomba hidráulica,
+    contator, diafragma...) se perdiam. Agora cada seção é lida com o próprio cabeçalho.
+  - **Rolamentos** perdiam a marca e o nome (ficavam só com o código, na categoria "Outros"), e o mesmo
+    rolamento de duas marcas era contado uma vez só. Agora: "ROLAMENTO 6204-2RS", marca TIMKEM, categoria
+    Rolamentos, uma peça por marca; marca e código digitados trocados são desvirados.
+  - Código e marca na mesma célula ("R10020 DELA ROSA") são separados; só a marca na coluna de código
+    ("AGCO", "TUROTEST") vira a marca; aspas soltas no código ("CZ'120") são removidas.
+  - Na aba de lubrificantes, nomes como "15 W 40", "SPIRAX" ou "433" viram "OLEO 15W40", "OLEO SPIRAX",
+    "OLEO 433" (o código gerado continua o mesmo, para não duplicar quem já importou).
+  - Com "cadastrar os produtos das saídas" ligado, produto que batia com mais de uma peça (ex.: "OLEO 85W140",
+    três óleos no estoque) virava peça nova; agora fica pendente para você escolher qual é.
+  - Aba de retirada sem nenhuma data (ex.: *LUBRIFICANTE SÃO FRANCISCO*, que só lista os óleos já contados no
+    estoque) aparece desmarcada com o aviso "controle ainda não preenchido".
+- Mensagem de lançamento mostra o saldo realmente gravado; baixa de O.S., edição/exclusão de peça e
+  fornecedores desfazem a operação inteira se der erro no meio.
+
+#### Alterado
+- **Código da peça não é mais obrigatório** (cadastro e importação de planilha): sem código, o sistema cria um
+  automático (SC-00001, SC-00002...). Na planilha, linha sem código com o mesmo nome de uma peça já cadastrada
+  atualiza essa peça. Só o nome continua obrigatório.
+- Importação de planilha: quantidade, mínimo, máximo e custo **em branco** não são erro: ficam 0 na peça nova e
+  não mudam na peça que já existe.
+- Importação da planilha: a chave *Cadastrar também os produtos das saídas que não estão nas abas de estoque*
+  vem ligada, para todo o histórico de saídas entrar (os produtos novos ficam com saldo zero).
+- Código reorganizado em módulos menores (nenhum passa de 1000 linhas): `database.py` agora reúne
+  `banco_conexao`, `banco_estrutura`, `banco_estoque`, `banco_configuracoes`, `banco_usuarios` e
+  `banco_pedidos`; as telas de `estoque.py` foram para `telas_comum`, `telas_consulta`, `telas_compras` e
+  `telas_cadastro`. Nada muda para quem usa o sistema.
+
+### [2026.10.7] — 2026-10-05
+
+#### Adicionado
+- **Almoxarifados (estoque por cidade):** cadastre os locais em *Configurações → Regras do estoque*. Cada peça tem
+  saldo e estoque mínimo em cada almoxarifado; o primeiro cadastrado recebe o estoque que já existia.
+  - Seletor **📍** no topo: escolha uma cidade para ver e lançar só nela, ou **Todos** para ver tudo somado (a
+    Consulta mostra a coluna *Por almoxarifado* e a ficha da peça o saldo/mínimo de cada local).
+  - Início, Consulta, Reposição, Histórico, Relatórios e o aviso de "em falta" seguem a cidade escolhida.
+  - **🔁 Transferência** entre almoxarifados (o total não muda; não é estornada, faz-se a de volta).
+  - Estorno volta no mesmo almoxarifado do lançamento; saída sem saldo naquele local é bloqueada.
+- **Importação da planilha do almoxarifado** (*Cadastrar Peça → 📒 Planilha do almoxarifado*): reconhece as abas
+  de estoque (SFS/Barretos, lubrificantes, filtros) e de saídas pelo cabeçalho; entende quantidades como
+  "2 [40L]", "[18KG] 1", "1 PACOTE DE 100 PEÇAS", "500 ML"; limpa códigos (traços, CNPJ, lote) e marcas
+  ("JHONN DEERE" → "JOHN DEERE"); junta a mesma peça de abas diferentes com o saldo de cada cidade; liga cada
+  saída à peça pelo código ou nome (com escolha manual para os casos duvidosos) e refaz o histórico com as
+  datas da planilha, terminando no saldo das abas de estoque. Frotas, pessoas, fazendas e fornecedores
+  entram nas listas do sistema. Tudo é gravado de uma vez (ou nada).
+- **Fazenda / setor de destino e lote** nas saídas (tela de saída, histórico, busca e Excel); lista de
+  *Fazendas e Setores* em *Máquinas e Pessoas*; relatório de **retiradas por fazenda/setor**.
+- Ficha da peça: **onde foi usada** (por máquina, fazenda/setor e pessoa) e **quando chegou** (entradas com
+  fornecedor, NF, quem recebeu e quem lançou).
+- Recebimento de pedido, recebimento por planilha, lista de compras e O.S. perguntam **em qual almoxarifado**
+  quando o topo está em "Todos" (com uma cidade escolhida, lançam nela).
+
+#### Corrigido (revisão antes de usar)
+- Importação: peça digitada duas vezes na mesma aba (linhas vizinhas iguais, ex.: RE195491 6 + 6) era somada
+  em dobro; agora conta uma vez, e a prévia lista **todas** as peças repetidas para você decidir uma a uma.
+- Importação: categoria pela palavra que vem primeiro ("MANGUEIRA ... ÓLEO" é mangueira, não lubrificante;
+  "BOMBA HIDRÁULICA" é hidráulica, não motor) e aviso de "quantidade em embalagens" só para óleo/graxa.
+- Com uma cidade escolhida, a ficha da peça mostrava o saldo total; agora mostra o daquela cidade. O histórico
+  mostra o saldo no almoxarifado ao lado do total, e o PDF diz de qual almoxarifado é.
+- Ajuste de inventário pode contar peça que ainda não existe na cidade escolhida.
+- Em "Todos", o estoque mínimo da peça (soma das cidades) fica travado na edição; muda-se o de cada cidade.
+
+### [2026.10.6] — 2026-10-04
+
+#### Adicionado
+- **Quantidade com vírgula para produtos a granel:** peças em **L, kg ou m** aceitam valores como 2,5 L de óleo
+  ou 0,5 kg de graxa em entradas, saídas, inventário, O.S., pedidos, importação e planilha de recebimento.
+  Peças contadas (un, pç, jg, kit, cx) continuam só com números inteiros, e o sistema avisa se vier vírgula.
+- **Embalagem de compra:** no cadastro da peça, informe como o fornecedor vende (ex.: *caixa com 100 pç*,
+  *balde de 20 L*). A lista de compras, o pedido de compra (tela, WhatsApp e PDF) e a planilha de recebimento
+  passam a sair em embalagens fechadas ("3 cx c/ 100 pç", com o preço da caixa), e o estoque continua na unidade.
+- **Entrada em embalagens:** na Entrada, peças com embalagem permitem digitar "chegaram 2 caixas a R$ 500" e o
+  sistema converte para 200 pç a R$ 5,00.
+- **Unidade e embalagem automáticas pelo nome:** no cadastro (opção *Automático*) e na importação de planilha,
+  "Óleo 15W40 balde 20 L" vira unidade L com embalagem balde de 20; "Parafuso M8" vira pç.
+
+#### Corrigido
+- Peça com saldo fracionado (ex.: 0,5 L) aparecia como **🔴 Em falta**.
+- Estorno de lançamento fracionado: 0,5 L dizia "nada a estornar" e 2,5 L estornava só 2.
+- No Histórico, selecionar um lançamento com quantidade fracionada travava a tela.
+- Pedido com 0,5 L faltando não mostrava mais a área de recebimento.
+- Saldos e quantidades com vírgula eram truncados nas telas, no PDF e nas mensagens (2,5 L aparecia como 2).
+
+#### Alterado
+- Totais de "unidades" que somavam litros com peças (Histórico, Consulta, PDF) foram trocados por contagem
+  de lançamentos/peças, que fazem sentido com unidades diferentes.
+
+### [2026.10.5] — 2026-10-03
+
+#### Adicionado
+- **Atalho para cadastrar código desconhecido:** ao ler pela câmera (ou buscar na Consulta) um código que não
+  existe, aparece o botão **➕ Cadastrar esta peça**, que abre o cadastro com o código já preenchido. Vindo da
+  tela de Entrada e Saída, depois de cadastrar o sistema volta para o lançamento com a peça selecionada.
+
+#### Corrigido
+- **Dados de exemplo voltavam sozinhos:** se todas as máquinas, pessoas ou peças fossem apagadas, os exemplos
+  eram recriados quando o servidor reiniciava. Agora os exemplos entram uma única vez, só num banco totalmente
+  vazio; apagar depois não traz nada de volta (nem o "voltar ao padrão" das Configurações).
+- O aviso de código não cadastrado sumia ao clicar em qualquer coisa; agora fica até escolher uma peça.
+
+### [2026.10.4] — 2026-10-03
+
+#### Adicionado
+- **Pedidos de Compra** (Gestão → Pedidos de Compra):
+  - criação manual (já sugere as peças do fornecedor que estão no mínimo) ou pela **Reposição**, com o botão
+    *Gerar pedidos de compra* (um pedido por fornecedor);
+  - numeração sequencial (PC-0001…), situação *Aberto → Enviado → Recebido em parte → Recebido* (ou *Cancelado*)
+    e histórico de tudo o que aconteceu no pedido;
+  - envio ao fornecedor com texto pronto, botão de WhatsApp e **PDF do pedido** (dados do fornecedor, itens,
+    total e assinaturas), registrando a previsão de entrega;
+  - **recebimento em partes** pela tela ou pela planilha do pedido: dá entrada no estoque com a NF e atualiza
+    o pedido na mesma operação; não deixa receber mais do que falta;
+  - aviso de **pedidos atrasados** e não enviados na tela inicial;
+  - **pontualidade dos fornecedores** (prazo real e % de entregas no prazo) e **histórico de preços** por peça.
+- A lista de compras **desconta o que já foi pedido** e ainda não chegou (coluna *Já pedido*), para não comprar em dobro.
+- Ficha da peça mostra quanto está em pedido e o histórico de preços pagos.
+- **Testes de navegador** no repositório (`tests/navegador`) e **testes automáticos no GitHub Actions** a cada envio.
+- `.streamlit/config.toml` com proteção XSRF, limite de upload e menu do Streamlit escondido.
+- README com o passo a passo para acesso pela internet com **HTTPS** (Cloudflare Tunnel, certificado ou proxy).
+
+#### Alterado
+- Cookie de "manter conectado" reforçado: `SameSite=Strict`, `Secure` automático em HTTPS, **código trocado a
+  cada entrada automática** e **válido só no mesmo tipo de navegador/aparelho** (cookie copiado é recusado).
+
+#### Corrigido
+- **Lançamentos simultâneos:** duas pessoas lançando a mesma peça ao mesmo tempo podiam perder uma das
+  baixas. Agora a gravação só acontece se o saldo não mudou desde a leitura; senão relê e tenta de novo
+  (testado com 8 lançamentos em paralelo).
+
+#### Removido
+- Pastas `api/` e `pwa/` (aplicativo antigo que gravava em CSV e não funcionava mais com o banco atual).
+
+### [2026.10.3] — 2026-10-03
+
+#### Adicionado
+- **Relatório de estoque em PDF** (Relatórios → 📄 Relatório em PDF), com cabeçalho com logo, empresa,
+  data de emissão, quem gerou e numeração "Página X de Y". Escolha as seções:
+  - **Resumo geral:** cartões (peças, unidades, valor, em falta, abaixo do mínimo, em dia) e gráficos de
+    valor por categoria e das peças com mais dinheiro parado;
+  - **Posição do estoque:** agrupada por categoria ou por localização, com subtotais, total geral e
+    situação colorida (em falta / repor / OK);
+  - **O que comprar:** lista de reposição por fornecedor com quantidade sugerida e total estimado;
+  - **Movimentações do período** (30/90/180/365 dias): entradas, saídas, ajustes, peças mais consumidas
+    e gasto por máquina;
+  - **Curva ABC do consumo;**
+  - **Folha de inventário** ordenada por prateleira, com caixas para anotar a contagem, campos de
+    assinatura e opção de contagem às cegas (sem mostrar o saldo do sistema).
+  - Filtros: todas as peças, só em falta/abaixo do mínimo, só com saldo e por categoria.
+- Botão **📄 PDF desta lista** na tela Consultar (gera o PDF exatamente com a busca/filtros aplicados).
+
+### [2026.10.2] — 2026-10-03
+
+#### Adicionado
+- **Manter conectado:** ao atualizar a página (F5) a pessoa continua logada, por 30 dias por padrão
+  (ajustável em Configurações → Segurança). O navegador guarda só um código aleatório; o banco guarda o hash dele.
+  Sair, trocar a senha, ter a senha redefinida ou ser desativado desconecta os aparelhos.
+- **Minha conta → Aparelhos conectados:** lista de onde a conta está aberta e botão para desconectar os outros.
+- **Planilha de recebimento:** baixe um modelo com as peças pedidas (ou as que estão para repor, ou todas),
+  preencha a quantidade que chegou, o custo e a nota fiscal, envie o arquivo e dê entrada em tudo de uma vez.
+  Disponível em *Entrada e Saída* e em *Reposição*. Linhas em branco são ignoradas e as com erro são apontadas
+  antes de lançar; o lote entra inteiro ou não entra.
+- **Configurações → Segurança:** dias do "manter conectado", tempo de inatividade, tentativas e tempo de bloqueio.
+
+#### Alterado
+- **Menu do topo redesenhado:** barra compacta (logo, alertas clicáveis que abrem a Reposição, modo escuro,
+  usuário), seções em pílulas e telas como abas sublinhadas, todas com ícone.
+- No celular a barra fica em duas linhas e as seções/abas rolam para o lado.
+- Botão "Deploy" e o menu ⋮ do Streamlit escondidos.
+
+#### Corrigido
+- Abas "Entrada e Saída" e "Consultar" se sobrepunham em telas mais estreitas.
+- Aba ativa ficava desalinhada das outras.
+- Abrir o endereço `/inicio` mostrava "Page not found".
+- Aviso de Caps Lock ficava por cima da dica "Press Enter to submit form".
+- Cache da conexão e das configurações não diferenciava o banco em uso (parâmetros com `_` são ignorados
+  pelo cache do Streamlit).
+
+### [2026.10.1] — 2026-10-03
+
+#### Adicionado
+- **Tela de login** com logo animado, aviso de **Caps Lock ativado** nos campos de senha e dica de primeiro acesso.
+- **Usuários:** criar, editar, desativar, excluir, definir nova senha e desbloquear; registro de acessos
+  (logins, recusas, bloqueios, alterações de usuários).
+- **Perfis de acesso:** 👑 Administrador, 📦 Almoxarifado, 🔧 Mecânico (só saídas, O.S. e pneus) e
+  👁️ Somente consulta. Menus e botões aparecem conforme o perfil.
+- **Segurança:** senhas com hash PBKDF2 (nunca guardadas em texto), troca obrigatória da senha provisória,
+  bloqueio após tentativas erradas, saída automática por inatividade e proteção do último administrador.
+- **Minha conta:** cada pessoa troca a própria senha.
+- **Configurações:** tema **claro / escuro / automático**, cor de destaque, botões grandes (tablet/luva),
+  nome da empresa, regras da reposição (dias de consumo, margem, prazo padrão), mínimo padrão,
+  aviso de variação de custo, exigência de responsável na saída, backup e informações do sistema.
+- Chave **🌙 Modo escuro** no cabeçalho para trocar o tema com um toque.
+- O histórico mostra **quem lançou** cada movimentação (usuário logado).
+
+#### Alterado
+- **Menu horizontal no topo** (sem menu lateral), com seções Estoque, Gestão, Oficina e Sistema;
+  alertas de estoque e o usuário logado ficam no cabeçalho.
+- Gráficos acompanham o tema claro/escuro.
+- O campo "quem retirou/recebeu" já vem marcado com a pessoa logada, quando ela está na lista.
+
+#### Corrigido
+- PDF da oficina quebrava com emojis no status da O.S. (ex.: "🔧 Em Manutenção"); o texto agora é
+  limpo antes de ir para o PDF, mantendo os acentos. Fonte "Arial" (descontinuada no fpdf2) trocada por "helvetica".
+- Servidor já aberto não criava as tabelas novas após atualização (cache da preparação do banco ignorava
+  a versão da estrutura); agora a estrutura tem número de versão e a migração roda de novo quando muda.
+
+### [2026.10.0] — 2026-10-03
+
+O sistema passa a ser centrado no **estoque de peças**, com as telas da oficina integradas a ele.
+
+#### Adicionado
+- **Menu lateral** com três grupos: 📦 Estoque, 📑 Gestão e 🔧 Oficina.
+- **Início:** números do dia (peças, valor em estoque, em falta, abaixo do mínimo, lançamentos),
+  botões grandes de ação rápida, lista "Precisa de atenção", últimos lançamentos e guia de primeiros passos.
+- **Entrada e Saída** em 3 passos:
+  - entrada com fornecedor, nota fiscal e recálculo do **custo médio ponderado**;
+  - saída com responsável obrigatório, máquina de destino e **bloqueio de saldo negativo**;
+  - **ajuste de inventário** a partir da contagem física, com motivo.
+- **Consultar Estoque:** busca sem acento por nome, código, marca, prateleira, fornecedor ou máquina;
+  filtros por categoria, máquina e situação; leitura de código de barras pela câmera; exportação para Excel.
+- **Ficha da peça:** saldo, mínimo/máximo, custo, localização, máquinas que usam a peça, gráfico da
+  evolução do saldo, últimos lançamentos, edição e arquivamento.
+- **Reposição / Compras:** lista sugerida com três motivos (em falta, abaixo do mínimo, acaba antes do
+  prazo de entrega do fornecedor), quantidades editáveis, pedido por fornecedor com texto pronto,
+  botão de WhatsApp, planilha do pedido e **entrada do pedido recebido de uma só vez**.
+- **Histórico de movimentações** com filtros por período, tipo e texto, totais de entradas/saídas,
+  exportação e **estorno** de lançamentos (cria o lançamento inverso, sem apagar nada).
+- **Cadastro de peças** com categoria, unidade, localização, estoque mínimo/máximo, custo, fornecedor,
+  máquinas compatíveis e observações; **importação de planilha** Excel/CSV com prévia e validação;
+  lista de peças arquivadas com opção de restaurar.
+- **Fornecedores:** cadastro com contato, telefone, e-mail, CNPJ e prazo de entrega.
+- **Relatórios:** valor por categoria, consumo semanal, gasto por máquina, peças mais retiradas,
+  retiradas por responsável, **curva ABC**, **itens parados** e giro anual estimado; exportação completa.
+- **Banco de dados:** tabelas `movimentacoes_estoque` (kardex), `fornecedores` e `compatibilidade_pecas`.
+- **Modo local (SQLite)** quando o Turso não está configurado: o sistema funciona sem internet.
+- **Catálogo de demonstração** (32 peças, 6 fornecedores, 120 dias de histórico) criado só em banco vazio.
+- **51 testes automatizados** (banco, regras de negócio e telas) e `README.md`.
+
+#### Alterado
+- A **Ordem de Serviço** registra no histórico do estoque a baixa de cada peça aplicada, com O.S.,
+  máquina e mecânico.
+- As telas da oficina foram movidas para `oficina.py`; o estoque fica em `estoque.py`, as regras em
+  `estoque_logica.py` e o banco em `database.py`.
+- A antiga aba "Estoque de Peças" foi substituída pelas telas novas.
+- A exportação Excel da oficina inclui as abas de movimentações e fornecedores.
+- **Excluir peça** passou a ser **arquivar**; a exclusão definitiva só é permitida para peças sem histórico.
+- Renomear ou excluir uma máquina atualiza também as compatibilidades das peças.
+
+#### Corrigido
+- O arquivo `gitignore` não tinha o ponto inicial e era ignorado pelo git; agora é `.gitignore`, e o
+  `secrets.toml` com o token do Turso deixa de correr o risco de ser enviado ao GitHub.
+- Bancos existentes são migrados automaticamente (só acrescenta colunas, sem perder dados).
+
+### [2026.9.0] — 2026-09-04
+#### Removido
+- Arquivos CSV antigos (`estoque_pecas.csv`, `lista_maquinas.csv`, `lista_mecanicos.csv`), substituídos
+  pelo banco de dados.
+
+### [2026.7.0] — 2026-07-17
+#### Adicionado
+- Painel de indicadores de manutenção com gráficos Plotly.
+- Alertas de estoque baixo e em falta na O.S. e na barra lateral.
+- Histórico de horímetro para cálculo de horas rodadas dos pneus.
+
+#### Alterado
+- Armazenamento migrado de CSV para o banco **Turso (SQL)**.
+- Código separado em `database.py` e `utils.py`.
+- Horários fixados no fuso de Brasília.
+
+#### Corrigido
+- Ordem do `st.set_page_config`, exportação do PDF com fpdf2 e função de validação do banco ausente.
+
+## 🌾 Insumos Agrícolas — histórico do app separado (até 2026-10-08)
+
+### 1.13.1 — 08/10/2026
+- **Recuperação automática durante atualizações:** quando o Streamlit Cloud instala uma versão nova com o
+  sistema aberto, às vezes aparecia um erro técnico (`KeyError: 'db'`, `'auth'`, `'popup_avisos'`...) e era
+  preciso fazer *Reboot*. Agora o sistema mostra “Recarregando em instantes...” e volta sozinho. Se não
+  conseguir depois de 3 tentativas, mostra uma mensagem explicando o que fazer e um botão **Tentar de novo**.
+- Testes automáticos: nova etapa que simula esse erro de atualização.
+
+### 1.13.0 — 08/10/2026
+- **Cópias automáticas (proteção contra perder tudo):** antes de **Substituir tudo** pela planilha ou de
+  **restaurar um backup**, o sistema guarda sozinho uma cópia completa dos cadastros, lançamentos e usuários.
+  A cópia fica no próprio banco, então vale também no Supabase (antes isso só existia no banco local do
+  computador). Em 💾 Importar / Backup › **🕒 Cópias automáticas** dá para baixar uma cópia ou **voltar** para
+  ela; voltar também guarda antes o que existe, então dá para desfazer. Ficam as 10 mais recentes.
+- **Validade na transferência:** ao transferir um produto, a validade e o lote do mais antigo na origem vão
+  junto (dá para trocar). O produto passa a aparecer em ⏰ Validades e nos avisos também no local de destino.
+  Se a quantidade for maior que o lote mais antigo, a tela avisa para lançar em duas transferências.
+- **Relatórios:** a pizza “Nº de saídas por classe” não conta mais as devoluções.
+
+### 1.12.0 — 08/10/2026
+- **Corrigir fornecedor e preço:** a janela ✏️ Editar de uma entrada agora mostra **Fornecedor** e **Valor
+  unitário (R$)**. Não é mais preciso excluir e lançar de novo para corrigir um preço. A quantidade 0 continua
+  aceita (por exemplo, quando ainda não chegou a nota).
+
+Revisão de todas as janelas. Correções:
+- **Validades:** um lote antigo vencido continuava aparecendo como “vencido com saldo” enquanto houvesse
+  qualquer saldo do produto no local, mesmo depois de usado e substituído por um lote novo. Isso dava alarme
+  falso no Painel, nos Avisos e na janela de avisos ao entrar. Agora o sistema estima quanto resta de cada lote
+  (sai primeiro o que chegou antes). A tela mostra **Resta deste lote** e **Total no local**.
+- **Relatórios e Painel:** produtos em DOSE, BOMBONA, BAG e outras unidades sumiam das tabelas por fazenda,
+  classe, mês e funcionário, e do gráfico mensal. Agora cada unidade tem a sua coluna e a sua opção no gráfico.
+- **Usuários:** editar um usuário com uma senha que não confere salvava o nome e o perfil mesmo assim, e depois
+  mostrava o erro. Agora nada é salvo. Também não aceita mais nome vazio.
+- Testes automáticos: agora abrem também cada janela (editar e excluir lançamento, produto, fazenda, usuário,
+  avisos) e conferem usuários, bloqueio por senha errada e validades. Saída mais limpa.
+
+### 1.11.0 — 08/10/2026
+- **Testes automáticos:** `testar (antes de publicar).bat` simula o uso do sistema (cadastrar, editar,
+  excluir, movimentar, mesclar, renomear, importar, backup) e abre todas as telas clicando nos botões. Roda no
+  SQLite e num PostgreSQL de teste igual ao Supabase, em bancos temporários: os dados reais nunca são tocados.
+  Termina com **TUDO CERTO** ou com a lista do que falhou.
+- **Nomes antigos recuperados:** produtos, fazendas e funcionários renomeados antes da 1.10.1 ganham o nome
+  antigo como apelido automaticamente (o sistema recupera pela auditoria). Se o cadastro foi mesclado depois, o
+  apelido vai para o que ficou.
+- **Restaurar backup:** antes de confirmar, a tela mostra quantos produtos, movimentações e usuários o backup
+  tem e avisa quais usuários atuais não estão nele (e perderiam o acesso), inclusive se for você.
+- Modo demonstração: a janela de abertura mostra o login certo (admin / demo ou operador / demo).
+
+### 1.10.1 — 08/10/2026
+Nova revisão em busca de erros, com simulações de cadastrar, editar, excluir, movimentar e mesclar (no SQLite e
+no PostgreSQL). Correções:
+- **Renomear produto, fazenda ou funcionário:** o nome antigo se perdia. Na próxima importação da planilha
+  (que ainda usa o nome antigo) o sistema cadastrava de novo e **duplicava as saídas históricas**. Agora o nome
+  antigo vira apelido do cadastro, como já acontece na mesclagem.
+- **Importação ("Atualizar sem apagar nada"):** ao ligar um nome desconhecido da planilha a um produto que já
+  tem aquelas saídas, elas eram lançadas de novo. Agora as saídas que já existem são puladas.
+- **Produtos:** dava para cadastrar um produto novo com o nome antigo de um produto mesclado, e a importação
+  passava a mandar os lançamentos para o produto errado. Agora o sistema avisa qual é o cadastro certo (igual
+  às fazendas e funcionários).
+- **Mesclar duplicados:** se o cadastro já tinha sido mesclado em outra aba ou por outra pessoa, aparecia um
+  erro (TypeError). Agora ele é ignorado, ou aparece um aviso para atualizar a página.
+- **Histórico:** a coluna Origem aparecia vazia nos lançamentos do modo demonstração.
+
+### 1.10.0 — 07/10/2026
+- **Modo demonstração:** `testar (modo demonstracao).bat` abre o sistema com dados de exemplo (produtos,
+  fazendas, funcionários, compras, saídas, transferências, um produto vencido e outros acabando), para
+  mostrar ou testar sem mexer nos dados reais. Login **admin** / **demo** ou **operador** / **demo**.
+  - Usa um banco temporário recriado a cada abertura; o Supabase e o banco local nunca são usados.
+  - O login fica separado: entrar ou sair na demonstração não afeta o programa normal no mesmo navegador.
+- **Validades:** as colunas Anotação, Lote e Classe vazias aparecem em branco, e não como "None".
+
+### 1.9.0 — 06/10/2026
+- **Apelidos para fazendas e funcionários:** ao mesclar (ex.: "VASCOCELOS" em "VASCONCELOS"), o nome antigo
+  passa a ser reconhecido. Na próxima importação da planilha ele não é cadastrado de novo e as saídas vão para
+  o cadastro certo, como já acontecia com os produtos.
+  - As mesclagens de fazendas e funcionários feitas antes desta versão também viram apelidos
+    automaticamente (o sistema recupera os nomes pela auditoria).
+  - A importação não duplica uma saída que já existe só porque a planilha usa o nome antigo da fazenda.
+  - Cadastrar uma fazenda ou funcionário com um nome antigo avisa qual é o cadastro certo.
+  - Os apelidos entram no backup.
+
+### 1.8.2 — 06/10/2026
+Revisão geral do sistema em busca de erros. Correções:
+- **Importação ("Atualizar sem apagar nada"):** quando dois nomes da planilha eram ligados ao mesmo produto
+  (ex.: "XEQUE MATE" e "XEQUE MATTE") no mesmo local, o saldo era ajustado errado e podia até zerar. Agora os
+  dois nomes são somados antes de comparar com o sistema.
+- **Saída para fazenda:** o mesmo produto em duas linhas não somava as quantidades na hora de conferir o
+  saldo, e podia deixar o estoque negativo sem avisar. Agora avisa.
+- **Contagem do local inteiro:** apagar o número de um produto lançava uma perda de todo o estoque dele. Agora
+  célula vazia significa "não contei" e não gera ajuste.
+- **Permissões:** se um administrador vira operador (ou muda o nome), isso vale na hora, sem precisar sair e
+  entrar de novo.
+- **Auditoria:** dois lançamentos gravados no mesmo instante (por exemplo, duas pessoas) podiam fazer a
+  verificação de integridade acusar adulteração por engano. Agora eles entram na fila.
+- **Estoque:** um local desativado que ainda tem saldo continua aparecendo na tabela.
+
+### 1.8.1 — 06/10/2026
+- **Correção:** apertar F5 (recarregar a página) no sistema publicado voltava para a tela de login. Agora você
+  continua conectado, na mesma página, pelo tempo escolhido no login (30 dias com "Manter conectado", ou 12
+  horas). Depois de clicar em **Sair**, o F5 não entra de novo.
+
+### 1.8.0 — 06/10/2026
+- **Mesclar duplicados mais fácil:** agora é uma lista com caixinhas. Você marca os cadastros que são a mesma
+  coisa, escolhe qual nome fica e clica em **Mesclar**. Dá para juntar vários de uma vez.
+  - Campo **Procurar** para achar os nomes; os itens marcados continuam marcados quando você muda a busca.
+  - Clicar numa **sugestão** marca os dois itens na lista.
+  - O sistema já sugere manter o cadastro com mais lançamentos (dá para trocar).
+  - Botão **Limpar marcações**.
+
+### 1.7.3 — 06/10/2026
+- **Correção:** depois de salvar algo (por exemplo, uma mesclagem em *Cadastros → Mesclar duplicados*), a tela
+  voltava sozinha para a primeira aba. Agora ela continua na aba em que você estava. Vale para Cadastros,
+  Movimentar e Configurações.
+
+### 1.7.2 — 06/10/2026
+- **Correção:** a tela *Cadastros → Mesclar duplicados* dava erro (TypeError) quando ficava selecionado um
+  cadastro que não existia mais (por exemplo, logo depois de uma mesclagem). Agora essas seleções são
+  descartadas sozinhas.
+- Cada opção da mesclagem mostra o número do cadastro (#id), para não confundir dois cadastros com o
+  mesmo nome.
+
+### 1.7.1 — 05/10/2026
+- **Correção:** o sistema dava erro ao abrir quando não havia nenhuma saída no período de consumo
+  (janela de avisos / produtos acabando).
+
+### 1.7.0 — 05/10/2026
+- **Janela de avisos importantes** ao entrar (uma vez por dia): estoque crítico ou que acabou (com sugestão de
+  compra), produtos vencidos ainda em estoque, produtos que vencem em 30 dias e aplicações fora da carência ou
+  com reentrada proibida. Pode ser reaberta pelo botão 🔔 no menu.
+- **Logo animada na tela de login**: entra girando, flutua com um brilho verde. Quem usa "reduzir movimento"
+  no aparelho vê a logo parada.
+- **Importação melhorada**, agora em 3 passos (*analisar → conferir → importar*); nada é gravado antes de
+  você confirmar:
+  - mostra os produtos novos e os já cadastrados, as diferenças de saldo por local, as saídas novas e as
+    linhas ignoradas;
+  - **reconhece nomes parecidos** (ex.: "XEQUE MATTE" → "XEQUE MATE") e deixa escolher o produto certo.
+    O nome fica ligado ao produto para as próximas importações;
+  - **"Atualizar sem apagar nada"** ajusta os saldos para a contagem da planilha (ajuste "Contagem de
+    inventário", com histórico) e adiciona só as saídas que ainda não existem, sem duplicar;
+  - "Substituir tudo" continua disponível. Barra de progresso e registro na auditoria.
+
+### 1.6.0 — 05/10/2026
+- **Nova página ⚙️ Configurações**, com quatro partes:
+  - **Aparência:** tema Claro / Escuro / Automático. A escolha fica salva no usuário e vale em qualquer aparelho.
+  - **Minha conta:** trocar senha e desconectar os aparelhos conectados.
+  - **Avisos e estoque mínimo:** os parâmetros saíram da página Avisos (só administrador altera).
+  - **Sobre:** versão e histórico de mudanças.
+- **Botão 🌙 Modo escuro / ☀️ Modo claro** no menu lateral, que troca o tema com um clique.
+- **O login continua ativo ao recarregar a página** (F5). Opção "Manter conectado neste aparelho (30 dias)".
+  Sem ela, a sessão dura 12 horas. Sair encerra a sessão. Trocar a senha desconecta os outros aparelhos.
+
+### 1.5.0 — 05/10/2026
+- **Modo claro e modo escuro** com as cores da Kitagawa. Cada pessoa escolhe no menu ⋮ (canto superior
+  direito) › Settings: claro, escuro ou o tema do computador/celular.
+- Tudo legível nos dois temas: textos com cor fixa passaram a seguir o tema, cores das classes nos gráficos
+  revisadas (contraste mínimo de 3:1 nos dois fundos) e gráficos com número no padrão brasileiro.
+
+### 1.4.0 — 05/10/2026
+- **Relatórios em PDF e Word (.docx)** em todos os lugares que já exportavam Excel: cabeçalho com logo,
+  título, data/hora e quem gerou, tabela com linhas alternadas e numeração de páginas.
+- **Números no padrão brasileiro** nas tabelas (`2.700`, `1,5`), nos gráficos, no Excel, no PDF e no Word.
+  Quantidades com até 3 casas decimais (kg e litros).
+- **Moeda em R$** (`R$ 1.234,56`): valor unitário e valor total no histórico e nos relatórios, e total da
+  entrada mostrado antes de registrar.
+- Correção: travamento `DeadlockDetected` quando o sistema abria em dois lugares ao mesmo tempo
+  (Streamlit Cloud + computador). A estrutura do banco agora tem número de versão e só é alterada quando muda.
+- Compatível com o Streamlit 1.65: sem avisos de funções antigas (`use_container_width`, `components.html`).
+
+### 1.3.1 — 05/10/2026
+- Senha do Supabase com caracteres especiais (`@ # / ? %`) funciona sem precisar trocar.
+- Quando a conexão falha, a tela explica o motivo e como resolver: região errada, Direct connection,
+  senha incorreta etc. A senha nunca aparece.
+
+### 1.3.0 — 05/10/2026
+- **Banco na nuvem (Supabase/PostgreSQL)** e publicação no **Streamlit Cloud** (veja `PUBLICAR.md`).
+  Sem configuração, continua usando o banco local (SQLite).
+- Proteção RLS em todas as tabelas, e a auditoria é bloqueada contra alteração/exclusão também no PostgreSQL.
+- Backup e restauração em arquivo `.zip`, que vale para os dois bancos.
+- Script `migrar_para_supabase.py` para levar os dados locais para a nuvem.
+
+### 1.2.0 — 05/10/2026
+- Cadastro do produto: classe toxicológica, grupo químico, modo de ação, dose por hectare, carência,
+  reentrada, embalagem (bombona, bag...) e as categorias "Atendimento Especial" e unidades g, ml, dose.
+- Saída com dados da aplicação (cultura, talhão, área, colheita prevista, hora). Alertas de **fora da
+  carência**, **reentrada em andamento** e **dose acima da recomendada**.
+- Estoque **crítico** (abaixo de 50% do mínimo) e validade em **30/60/90 dias**.
+- **Auditoria inalterável** com verificação de integridade.
+- Ajustes de inventário com motivo: perda, avaria, vazamento, amostra grátis, vencido...
+- Entrada lançada em número de embalagens.
+
+### 1.1.0 — 05/10/2026
+- Tela de login com usuários (administrador/operador), bloqueio após 5 senhas erradas e aviso de Caps Lock.
+- Avisos de produto acabando (pelo consumo médio) e estoque mínimo automático de 5% do total que chegou.
+- EPIs fora do controle.
+- Botões ✏️ Editar e 🗑️ Excluir em todos os cadastros e históricos.
+
+### 1.0.0 — 05/10/2026
+- Primeira versão: importação da planilha *Estoque Kitagawa 2026*, estoque por local, saídas para fazendas,
+  entradas, transferências, devoluções, ajustes, histórico, validades, relatórios de consumo, cadastros,
+  mesclagem de nomes duplicados, exportação para Excel e backup.
+
+## ⛽ Abastecimento — histórico do app separado (até 2026-10-12)
+
+### [12.5.2] — 2026-10-06
+
+#### Corrigido
+- **F5 ainda voltava para a tela de login** quando a página demorava a carregar (Dashboard e Registros com muitos dados). O acesso só era guardado no navegador depois de a página terminar de carregar; trocar de aba ou apertar F5 antes disso cancelava a gravação. Agora é guardado logo depois de entrar.
+
+### [12.5.1] — 2026-10-06
+
+#### Corrigido
+- **F5 no site publicado voltava para a tela de login** mesmo com "Lembrar neste dispositivo" marcado: no Streamlit Cloud o cookie não chegava ao sistema. Agora o navegador também guarda o acesso no armazenamento local, e a tela de login o usa para entrar direto.
+
+#### Alterado
+- **F5 continua na mesma tela** (ex.: Registros) em vez de voltar ao Dashboard. A tela aberta fica no endereço (`?pagina=registros`).
+- "Lembrar neste dispositivo" já vem marcado. Desmarque em computador compartilhado.
+
+### [12.5.0] — 2026-10-06
+
+#### Adicionado
+- **"Lembrar neste dispositivo (30 dias)"** na tela de login. Marcado, o sistema continua conectado ao apertar F5 ou reabrir o navegador, sem pedir a senha de novo. "Sair" esquece o dispositivo. Trocar a senha ou desativar o usuário desconecta os outros dispositivos lembrados (o dispositivo onde a senha foi trocada continua lembrado).
+- O navegador agora oferece **salvar a senha** e preenche usuário e senha na tela de login.
+
+### [12.4.1] — 2026-10-03
+
+#### Removido
+- **"Alterar minha senha" na tela de login.** Para trocar a própria senha, entre no sistema e use **Configurações → Minha conta**. Quem esqueceu a senha pede a um administrador para resetá-la.
+
+### [12.4.0] — 2026-10-03
+
+#### Adicionado
+- **Aviso "Caps Lock está ativado"** na tela de login, abaixo do campo de senha (e também em "Alterar minha senha"). Aparece enquanto o Caps Lock estiver ligado e o cursor estiver num campo de senha.
+
+### [12.3.1] — 2026-10-03
+
+#### Corrigido
+- **Dashboard, Gestão de Frota e Centro de Custos mostravam no máximo 1000 lançamentos.** O Supabase entrega até 1000 linhas por consulta; com períodos longos ("Tudo", "1ano") os mais antigos ficavam de fora dos totais e gráficos sem aviso. Agora os lançamentos são lidos em lotes. Vale também para "Mostrar 2000/10000" em Registros.
+- **Consumo (km/L) exagerado** quando algum abastecimento do veículo estava sem horímetro (0): a conta considerava o veículo rodando desde o zero.
+- **Veículos → Editar:** ao trocar o veículo escolhido, os campos continuavam com os dados do primeiro (placa, modelo, tipo, status), e salvar podia gravar o modelo errado.
+- Veículos → Cadastrar: o ID gerado para drone/máquina passava por cima da placa digitada depois de trocar o tipo.
+- **Novo Registro exigia litros até para manutenção** (filtro, pneu, peça); agora litros só é obrigatório para abastecimento.
+- Novo Registro recusa datas no futuro e anos antes de 2000 (erros de digitação como 01/02/0025), e a data volta para hoje depois de salvar.
+- **Data de "hoje" adiantada à noite:** o servidor roda no horário UTC, então depois das 21h o sistema já considerava o dia seguinte (data padrão do lançamento, filtros de período, mês atual do Dashboard). Agora usa o horário de Brasília.
+- PDF com mais de 500 linhas: a linha TOTAL somava só as 500 exibidas; agora soma todas.
+
+#### Alterado
+- Os botões PDF/Excel geram o arquivo só no clique (antes eram montados a cada interação na página, deixando as telas lentas com muitos lançamentos).
+
+#### Adicionado
+- Testes automáticos em `streamlit/tests/` (importação, consumo, banco, relatórios, backup e todas as telas no modo demonstração). Para rodar, na pasta `streamlit`: `pip install pytest` e `python -m pytest tests`.
+
+### [12.3.0] — 2026-10-03
+
+#### Adicionado
+- **Aviso de horímetro menor que o anterior** no Novo Registro e na edição em Registros. Mostra o último horímetro cadastrado do veículo (valor, data, produto e condutor) e **não bloqueia** o salvamento. Compara com o lançamento anterior à data escolhida (funciona para lançamentos com data passada); horímetro 0 (não informado) não gera aviso.
+- Abaixo do campo Horímetro, uma linha discreta com o horímetro anterior para referência.
+
+### [12.2.0] — 2026-10-03
+
+#### Corrigido
+- **Importação trocava dia e mês** quando a planilha tinha datas de verdade do Excel e o dia era até 12 (01/06/2025 era gravado como 06/01/2025). Isso bagunçava a ordem por data e os totais por mês. A leitura foi corrigida e também aceita datas como número de série do Excel.
+- **Para corrigir o que já foi importado:** Importar Planilhas → aba **Corrigir datas antigas** (só administradores). Reenvie as mesmas planilhas; só os lançamentos com data trocada são corrigidos, nada é importado de novo nem apagado, e cada correção fica no Histórico.
+- Ordenar por data ao clicar no título da coluna ordenava pelo dia (texto) no Centro de Custos, na Frota ("Último") e no Histórico ("Quando"); agora ordena pela data.
+- Excel exportado tinha as datas como texto; agora são datas de verdade (ordenam e filtram certo).
+- Lançamentos do mesmo dia aparecem sempre na mesma ordem (o mais novo primeiro).
+
+#### Adicionado
+- Condutores: **editar** (renomeia também nos lançamentos) e **excluir** (os lançamentos mantêm o nome).
+- Tela Histórico explica como criar a tabela quando ela ainda não existe no banco.
+
+### [12.1.0] — 2026-10-03
+
+#### Adicionado
+- **Histórico de alterações** (menu Sistema → Histórico, só administradores): quem criou, editou ou excluiu lançamentos, veículos, condutores e usuários, e quando; importações de planilha e restaurações de backup também aparecem. Filtros por período, usuário, ação e tipo; clique numa linha para ver todos os campos antes e depois; exportação em PDF/Excel.
+- Na edição de um lançamento: "Lançado por … em … · última alteração por …".
+- **PDF e Excel por veículo** na Gestão de Frota → Por veículo, com resumo (custo, abastecimento, manutenção, litros, preço médio, consumo) e total.
+- Modo demonstração (`testar (modo demonstracao).bat`): abre com dados de exemplo, sem banco, senha `demo`.
+- Tabela `historico` no `supabase_schema.sql` (rode no Supabase).
+
+#### Alterado
+- **Senhas com bcrypt.** As senhas antigas (SHA-256) continuam funcionando e são convertidas para bcrypt automaticamente no primeiro login de cada usuário — ninguém precisa trocar a senha.
+- Litros com 2 casas decimais em todas as telas, tabelas e relatórios; preço por litro com 3 casas; horímetro mostra a casa decimal quando existe.
+- PDFs e Excel com as cores da marca e fundo claro (o Excel tinha linhas pretas).
+
+#### Corrigido
+- O login guardava o hash da senha na sessão do navegador.
+- Totais e tabelas arredondavam litros (50,25 L aparecia como 50,3 L ou 50 L).
+
+### [12.0.0] — 2026-10-03
+
+Versão anterior: v11 (2026.8).
+
+#### Adicionado
+- **Identidade visual Kitagawa:** novos temas "Kitagawa" (escuro, padrão) e "Kitagawa Claro" com as cores da logo (verde-limão e grafite), fontes Inter e Montserrat, logo na aba do navegador.
+- Ícones de traço (Material Symbols) no lugar dos emojis em menus, botões, abas, títulos e cartões.
+- Nova tela de login com fundo em degradê da marca e versão no rodapé.
+- **Backup** em Configurações (somente administradores): baixar backup completo (.zip), exportar todas as tabelas para Excel e restaurar um backup (mescla, sem apagar nada; usuários/senhas só se marcado).
+- Versão do sistema visível no login, no menu lateral, nas Configurações e no rodapé dos PDFs (`streamlit/versao.py`).
+- Botão **☀️ Tema claro / 🌙 Tema escuro** na tela de login e no menu lateral. O tema escolhido no login vira a preferência do usuário.
+- Configurações em abas: **Aparência**, **Minha conta** (trocar a própria senha) e **Usuários** (só administradores: criar usuário, definir senha, mudar perfil, ativar/desativar).
+- Gestão de Frota com indicadores no topo e abas **Resumo** (tabela ordenável com participação no custo), **Gráficos** (custo por veículo e custo × litros por mês) e **Por veículo**.
+- Registros: indicadores de total, filtro por categoria, escolha de quantas linhas mostrar, e edição/exclusão clicando na linha da tabela (a exclusão pede confirmação).
+- PDFs com linha de **TOTAL** para valores e litros.
+- Tabela `preferencias_usuario` no `supabase_schema.sql` (necessária para salvar o tema de cada usuário).
+
+#### Alterado
+- Bibliotecas atualizadas: Streamlit 1.35 → 1.65, Supabase 2.4 → 2.32, pandas 2.2 → 3.0, Plotly 5 → 7, ReportLab 4 → 5, openpyxl 3.1.5.
+- Barra do Streamlit ("Deploy", menu, faixa colorida) escondida.
+- Valores em dinheiro no formato **R$ 1.234,56** nos PDFs, no Excel (formato de moeda na célula), no Dashboard, na Frota e nos Registros.
+- PDFs com fundo claro, próprios para impressão; o título do relatório estava quase invisível.
+- Dashboard com cartões de indicadores, gráfico de rosca por categoria e gráficos com valores em R$ no formato brasileiro.
+- Volume e preço médio por litro agora consideram só abastecimentos (antes a manutenção entrava na conta do preço por litro).
+- km/L calculado igual no Dashboard e na Frota, sem contar os litros do primeiro abastecimento.
+- Menu lateral destaca a página atual, mostra o usuário logado e ganhou o grupo "Lançamentos".
+- `iniciar programa.bat` roda o sistema só neste computador (`http://localhost:8501`).
+
+#### Corrigido
+- Campos de texto vazios do banco (ex.: veículo sem modelo) apareciam como "nan" e travavam a Gestão de Frota com o pandas 3.
+- Ambientes antigos ficavam com `websockets` 12, incompatível com o Supabase novo (agora fixado em 15.0.1).
+- **Legibilidade:** textos secundários (legendas, subtítulos, rótulos dos cartões) estavam apagados demais nos 4 temas escuros; as cores foram ajustadas e todos os temas passam no padrão de contraste WCAG.
+- Botões principais com letra branca sobre verde/âmbar claro (Dark Emerald e Dark Amber) eram difíceis de ler; agora usam letra escura.
+- Tabelas continuavam com fundo preto nos temas claros.
+- Tabelas mostravam valores no formato americano (R$ 2290.30); agora R$ 2.290,30, 370,0 L, 59.000.
+- Nomes dos temas na pré-visualização das Configurações ficavam invisíveis.
+- Importação travava quando uma linha da planilha tinha a data vazia.
+- Se o banco cair, as páginas mostram "Sem conexão com o banco de dados" em vez da tela de erro do Python.
+- **Segurança:** a tela de login permitia trocar a senha de qualquer usuário deixando a senha atual em branco.
+- **Segurança:** operadores conseguiam criar administradores e resetar senhas em Configurações.
+- O tema salvo do usuário nunca era carregado depois do login.
+- Temas claros deixavam o texto claro sobre fundo claro.
+- Gestão de Frota travava quando o período não tinha registros.
+- Editar um registro trocava o produto para "DIESEL S10" sem avisar.
+- Comparação "vs mês anterior" do Dashboard somava o mesmo mês de todos os anos.
+- Os atalhos de período (7d, 30d, 1 ano...) voltavam ao padrão na próxima interação.
+- Mensagem "Registro salvo!" do lançamento manual sumia antes de aparecer.
+- Alterar a placa de um veículo para uma placa já existente movia os registros mesmo com o erro.
+- Importação de planilhas gravava "NAN" em placa/condutor quando a célula estava vazia.
+- Opção `ui.hideSidebarNav` descontinuada no `config.toml` (trocada por `client.showSidebarNavigation`).

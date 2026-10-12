@@ -1,6 +1,6 @@
 # Sistema Kitagawa · Controle de Insumos
 
-**Versão atual: 1.13.1** — veja o que mudou em [CHANGELOG.md](CHANGELOG.md).
+**Versão atual: 1.13.1** — veja o que mudou em [CHANGELOG.md](../../CHANGELOG.md).
 
 Controle de estoque de herbicidas, inseticidas, fungicidas, fertilizantes e biológicos.
 

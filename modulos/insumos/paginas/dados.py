@@ -109,10 +109,7 @@ def sobre():
     st.divider()
     st.subheader("ℹ️ Sobre o sistema")
     st.markdown(f"**Versão {VERSAO}** ({DATA}) · banco: {conexao.descricao_banco()}")
-    changelog = db.PASTA.parent / "CHANGELOG.md"
-    if changelog.exists():
-        with st.expander("O que mudou em cada versão"):
-            st.markdown(changelog.read_text(encoding="utf-8").split("\n", 2)[-1])
+    st.caption("Novidades de cada versão: menu 📋 Changelog.")
 
 
 def gerar_backup(dados: dict | None = None) -> bytes:

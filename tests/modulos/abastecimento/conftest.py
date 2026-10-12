@@ -1,4 +1,4 @@
-# Testes do módulo. Rode na pasta do RH:  pytest modulos/abastecimento/tests
+# Testes do módulo. Rode na pasta do RH:  pytest tests/modulos/abastecimento
 import sys
 
 import pytest
