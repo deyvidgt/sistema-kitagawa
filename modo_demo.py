@@ -230,9 +230,9 @@ def _popular_rh() -> None:
 
 
 def _popular_insumos() -> None:
-    """Reaproveita os dados de exemplo dos testes do módulo (produtos, fazendas, 8 meses de movimentos)."""
+    """Dados de exemplo do módulo (modulos/insumos/dados_exemplo.py: produtos, fazendas, 8 meses de movimentos)."""
     os.environ["KITAGAWA_DB"] = str(RAIZ / "modulos" / "insumos" / "kitagawa_insumos.db")
-    sys.path[:0] = [str(RAIZ), str(RAIZ / "modulos" / "insumos" / "testes")]
+    sys.path.insert(0, str(RAIZ))
     import importlib
     import pkgutil
     import modulos.insumos as pacote

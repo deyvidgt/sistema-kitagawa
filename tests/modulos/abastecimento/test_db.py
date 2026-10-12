@@ -73,7 +73,8 @@ def test_token_lembrar_dispositivo(cliente, monkeypatch):
     token = db.criar_token_lembrar("joão")
     u = db.usuario_por_token(token)
     assert u["usuario"] == "joão" and "senha_hash" not in u
-    assert db.usuario_por_token(token[:-1] + "0") is None      # assinatura adulterada
+    adulterado = token[:-1] + ("1" if token[-1] == "0" else "0")   # sempre diferente do original
+    assert db.usuario_por_token(adulterado) is None                # assinatura adulterada
     assert db.usuario_por_token("lixo") is None
     # Trocar a senha invalida o token antigo
     cliente.banco["usuarios"][0]["senha_hash"] = db._hash("senha2")
