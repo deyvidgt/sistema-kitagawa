@@ -111,9 +111,88 @@ def _tab_legais() -> None:
     _secao_tabelas_legais()
 
     _divisor()
+    _card("Adicional Noturno", "🌙")
+    _secao_regra_noturno()
+
+    _divisor()
     _card("Recálculo em Lote", "🔄")
     st.caption("Recalcula horas extras de todos os registros usando as regras atuais.")
     _secao_recalcular_lote()
+
+
+def _secao_regra_noturno() -> None:
+    try:
+        from utils.calculos_pagamento import REGRA_NOTURNO_PADRAO
+        from utils.db_config import get_configuracao, set_configuracao
+    except ImportError:
+        from calculos_pagamento import REGRA_NOTURNO_PADRAO
+        from db_config import get_configuracao, set_configuracao
+    opcoes = {
+        "rural_lavoura":  "🌾 Rural — lavoura: 21h às 5h, adicional de 25% (Lei 5.889/73)",
+        "rural_pecuaria": "🐄 Rural — pecuária: 20h às 4h, adicional de 25% (Lei 5.889/73)",
+        "urbana":         "🏙️ Urbana: 22h às 5h, adicional de 20% (CLT art. 73)",
+    }
+    atual = get_configuracao("regra_noturno", REGRA_NOTURNO_PADRAO)
+    if atual not in opcoes:
+        atual = REGRA_NOTURNO_PADRAO
+    col_sel, col_btn = st.columns([3, 1])
+    with col_sel:
+        escolha = st.selectbox("Regra usada para todos os funcionários", list(opcoes),
+                               index=list(opcoes).index(atual), format_func=opcoes.get,
+                               key="cfg_regra_noturno")
+    with col_btn:
+        st.write("")
+        if st.button("💾 Salvar regra", width="stretch", key="btn_regra_noturno",
+                     disabled=escolha == atual):
+            if set_configuracao("regra_noturno", escolha):
+                st.success("✅ Regra salva.")
+                st.rerun()
+            else:
+                st.error("❌ Falha ao salvar.")
+    st.caption("O percentual vale na hora para os cálculos de valores. As horas noturnas de "
+               "registros já lançados só mudam depois do 🔄 Recálculo em Lote abaixo.")
+
+
+def _turso_ativo() -> bool:
+    """True quando os dados reais estão na nuvem (Turso) — backup/restauração
+    de arquivo local não os alcança."""
+    try:
+        try:
+            from utils import backup_turso as _bt
+        except ImportError:
+            import backup_turso as _bt
+        return _bt.turso_ativo()
+    except Exception:
+        return False
+
+
+def _backup_antes_de_apagar(rotulo: str) -> bool:
+    """Backup antes de uma limpeza. Na nuvem copia os dados reais (Turso) e, se
+    não conseguir, cancela a limpeza. No computador copia o arquivo local."""
+    if _turso_ativo():
+        try:
+            try:
+                from utils import backup_turso as _bt
+            except ImportError:
+                import backup_turso as _bt
+            with st.spinner("Salvando backup dos dados da nuvem antes de apagar..."):
+                dados, nome, _info, enviado = _bt.gerar_backup_manual(
+                    _bt.drive_disponivel(), tipo=f"pre_{rotulo}")
+            st.session_state["_bkp_turso_arquivo"] = (dados, nome)
+            st.session_state["_cfg_msg_limpeza"] = (
+                f"💾 Backup feito antes da limpeza: `{nome}`"
+                + (" (também no Google Drive)." if enviado else ".")
+                + " Para baixar: 💾 Gerenciar Backups → ☁️ Nuvem.")
+            return True
+        except Exception as e:
+            st.error(f"❌ Limpeza cancelada: não foi possível fazer o backup da nuvem. Motivo: {e}")
+            return False
+    try:
+        from utils.backup import BackupManager
+        BackupManager().realizar_backup(f"pre_{rotulo}")
+    except Exception:
+        pass
+    return True
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -121,6 +200,14 @@ def _tab_legais() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _tab_banco() -> None:
+    if _turso_ativo():
+        _card("Backup de Segurança", "🛡️")
+        st.info("☁️ Os dados do sistema ficam no **banco na nuvem**. Backup, download e "
+                "restauração dos dados reais ficam em **💾 Gerenciar Backups → ☁️ Nuvem "
+                "(dados reais)**.")
+        _divisor()
+        _secao_importacao()
+        return
 
     # ── Backup ───────────────────────────────────────────────────────────────
     _card("Backup de Segurança", "🛡️")
@@ -201,7 +288,10 @@ def _tab_banco() -> None:
                         st.error(f"❌ Erro ao restaurar: {e}")
 
     _divisor()
+    _secao_importacao()
 
+
+def _secao_importacao() -> None:
     # ── Importação ───────────────────────────────────────────────────────────
     _card("Importar Dados do Excel", "📥")
     tipo = st.radio(
@@ -319,7 +409,11 @@ def _tab_manutencao() -> None:
 
     # ── Limpeza de tabelas ────────────────────────────────────────────────────
     _card("Limpeza de Tabelas", "🧹")
-    st.caption("Remove dados selecionados permanentemente. Um backup automático é criado antes.")
+    st.caption("Remove dados selecionados permanentemente. Um backup automático é criado antes"
+               + (" (dos dados da nuvem; sem ele a limpeza é cancelada)." if _turso_ativo() else "."))
+    _msg = st.session_state.pop("_cfg_msg_limpeza", None)
+    if _msg:
+        st.success(_msg)
 
     col_f, col_p = st.columns(2)
 
@@ -338,12 +432,7 @@ def _tab_manutencao() -> None:
                 else:
                     st.warning("⚠️ Confirmar exclusão de todos os funcionários?")
                     c1, c2 = st.columns(2)
-                    if c1.button("✅ Confirmar", key="conf_f_sim", width="stretch"):
-                        try:
-                            from utils.backup import BackupManager
-                            BackupManager().realizar_backup("pre_limpeza_funcionarios")
-                        except Exception:
-                            pass
+                    if c1.button("✅ Confirmar", key="conf_f_sim", width="stretch")                             and _backup_antes_de_apagar("limpeza_funcionarios"):
                         with get_connection() as conn:
                             conn.execute("DELETE FROM funcionarios")
                             conn.execute("DELETE FROM escala")
@@ -371,12 +460,7 @@ def _tab_manutencao() -> None:
                 else:
                     st.warning("⚠️ Confirmar limpeza de todo o histórico?")
                     c3, c4 = st.columns(2)
-                    if c3.button("✅ Confirmar", key="conf_p_sim", width="stretch"):
-                        try:
-                            from utils.backup import BackupManager
-                            BackupManager().realizar_backup("pre_limpeza_registros")
-                        except Exception:
-                            pass
+                    if c3.button("✅ Confirmar", key="conf_p_sim", width="stretch")                             and _backup_antes_de_apagar("limpeza_registros"):
                         with get_connection() as conn:
                             conn.execute("DELETE FROM registros")
                             conn.execute("DELETE FROM registros_ponto")
@@ -394,6 +478,10 @@ def _tab_manutencao() -> None:
 
     # ── Zona de perigo ────────────────────────────────────────────────────────
     with st.expander("☢️ ZONA DE PERIGO — Reset Total", expanded=False):
+        if _turso_ativo():
+            st.info("☁️ No sistema na nuvem o reset total não se aplica: ele apagaria só o "
+                    "arquivo local do servidor, não os dados reais.")
+            return
         st.error(
             "**Esta ação é IRREVERSÍVEL.** O arquivo físico do banco será apagado. "
             "Um backup automático é criado imediatamente antes."

@@ -1,94 +1,71 @@
-## Folha Mensal
+# 💰 Folha Mensal
 
-Processamento e consulta da folha de pagamento mensal com cálculo automático de INSS, IRRF e descontos.
+> **📌 Em resumo:** guarda e controla a **folha de pagamento de cada mês**: proventos (salário, horas extras, adicionais), descontos (INSS, IRRF, faltas, VT), **FGTS** e **líquido** de cada funcionário, com os totais do mês, o **PDF de resumo** e o ciclo **Rascunho → 🔒 Fechada → ✅ Paga**. O jeito recomendado de montar a folha é pelo **🤖 Assistente de Folha**, que lê as horas do ponto de cada pessoa.
+>
+> **Quem usa:** RH / departamento pessoal. **Onde fica:** menu **💰 Folha Mensal**.
 
----
-
-### O que a Folha Mensal Calcula
-
-| Componente | Cálculo |
-|-----------|---------|
-| **Salário bruto** | `salario_base` + horas extras + adicionais |
-| **Horas extras 50%** | HE × (salário/hora × 1,5) |
-| **Horas extras 100%** | HE × (salário/hora × 2,0) |
-| **Periculosidade** | 30% do salário mínimo nacional (NR-16) |
-| **Insalubridade** | 10% / 20% / 40% do salário mínimo (NR-15) |
-| **INSS** | Tabela progressiva 2025 (7,5% a 14%) |
-| **IRRF** | Tabela progressiva 2025 após dedução INSS |
-| **VT (desconto)** | Até 6% do salário bruto (Lei 7.418/85) |
-| **Desconto falta** | `salario_base / 30 × dias_falta` |
-| **FGTS (encargo)** | 8% do salário bruto (não desconta do colaborador) |
-| **Líquido** | Bruto − INSS − IRRF − VT − outras deduções |
+<!-- print -->
 
 ---
 
-### Processar Folha do Mês
+## As 3 abas
 
-```
-💰 Folha Mensal → aba "⚙️ Processar"
-
-  Competência:   mês/ano (ex: 06/2026)
-  → "🔄 Calcular Folha" — processa todos os ativos
-
-  Revisão individual:
-  → Selecione o funcionário → ajuste HE, adicionais, descontos extras
-  → "💾 Salvar" por funcionário
-
-  Fechar folha:
-  → "✅ Fechar Competência" — status muda de Aberto para Pago
-  → Folha fechada não permite mais edições
-```
+| Aba | Para que serve |
+|---|---|
+| ⚙️ **Processar** | Cálculo rápido da folha de todos os ativos |
+| 📊 **Visualizar** | Ver a folha de um mês, totais, PDF, fechar e marcar como paga |
+| 📋 **Histórico** | Todas as folhas, com filtro por funcionário, ano e status |
 
 ---
 
-### Consultar / Filtrar
+## Duas formas de montar a folha
 
-```
-💰 Folha Mensal → aba "📋 Histórico"
+| Forma | Horas extras usadas | Quando usar |
+|---|---|---|
+| **🤖 Assistente de Folha** (recomendado) | As **horas reais do ponto** de cada funcionário, mais adicionais individuais | Fechamento normal do mês |
+| **⚙️ Processar** (aqui) | Um **mesmo número médio** de horas extras para **todos** | Estimativa rápida |
 
-  Filtros: Ano (campo numérico) + Status (Aberto / Pago / Cancelado)
-  Selecione o período → lista colaboradores com valores calculados
-  → "📄 Gerar Holerite PDF" por colaborador
-  → "📥 Exportar Excel" com todos os campos
-```
+### Processar (cálculo rápido)
+1. Aba **⚙️ Processar** → escolha mês e ano. Mostra quantos ativos entram.
+2. Se quiser, em **⚙️ Adicionais globais para este mês**, informe **HE 50%** e **HE 100%** — o valor vale **igual para todos**.
+3. Clique em **⚙️ Calcular Folha**. Cada funcionário é gravado como **Rascunho**.
 
----
-
-### Holerite PDF
-
-O holerite gerado inclui:
-- Dados da empresa (nome, CNPJ, endereço)
-- Dados do colaborador (nome, função, matrícula, PIS, CBO)
-- Período de referência
-- Tabela de proventos e descontos com código e valor
-- Líquido a receber em destaque
-- Campo de assinatura
+> ⚠️ Calcular (ou lançar pelo Assistente) de novo **substitui a folha do mês, mesmo se já estiver 🔒 Fechada ou ✅ Paga** — ela volta a *Rascunho*.
 
 ---
 
-### Cancelar Folha
+## Visualizar, fechar e pagar (passo a passo)
 
-```
-💰 Folha Mensal → selecione competência → "❌ Cancelar"
-```
-
-Requer perfil **admin** ou **gestor**. A ação é logada em auditoria com justificativa obrigatória.
-
----
-
-### Tabelas Utilizadas
-
-O sistema usa as tabelas legais vigentes em 2025. Para consultar:
-
-- **📋 Tabelas Legais** — INSS, IRRF, FGTS, salário mínimo
-- **🧮 Regras de Cálculo** — detalhamento das fórmulas
+1. Aba **📊 Visualizar** → escolha **Mês** e **Ano**.
+2. Confira a tabela e os totais: **Total Bruto**, **Total Líquido** e **Total FGTS**.
+3. **📄 Gerar Resumo PDF** → **⬇️ Baixar PDF**.
+4. Tudo certo? **🔒 Fechar Folha** (os rascunhos do mês viram *Fechada*).
+5. Depois do pagamento: **✅ Marcar como Paga**.
 
 ---
 
-### Integração com Fechamento de Mês
+## Como cada valor é calculado
 
-A Folha Mensal é um dos componentes do **📅 Fechamento de Mês**. O fechamento consolida:
-- Folha Mensal
-- FGTS a recolher (GRF)
-- INSS patronal (GPS)
-- CNAB 240 (arquivo bancário para crédito de salários)
+| Item | Regra |
+|---|---|
+| Valor da hora | Salário base ÷ 220 |
+| Hora extra 50% / 100% | Horas × valor da hora × 1,5 / × 2,0 |
+| Adicional noturno | Horas noturnas × valor da hora × 25% (rural; 20% se a regra for urbana — *⚙️ Configurações → ⚖️ Legais*) |
+| Periculosidade | 30% do **salário base** (CLT art. 193) |
+| Insalubridade | 10% / 20% / 40% do **salário mínimo** (grau mínimo/médio/máximo) |
+| Falta | Salário ÷ 30 × dias de falta |
+| INSS | Tabela progressiva vigente (*📋 Tabelas Legais*) |
+| IRRF | Tabela vigente, já descontado o INSS e os dependentes |
+| VT | Valor do VT, limitado a 6% do salário (Lei 7.418/85) |
+| FGTS | 8% da base — **encargo da empresa**, não desconta do funcionário |
+| Líquido | Proventos − (INSS + IRRF + faltas + VT) |
+
+---
+
+## Perguntas comuns
+
+**As horas extras de cada um não bateram com o ponto.** Você usou o *⚙️ Processar*, que aplica o mesmo número para todos. Monte a folha pelo **🤖 Assistente de Folha**.
+
+**O salário está desatualizado.** A folha usa o *Salário Base* do cadastro; atualize em *👥 Funcionários › Editar* e recalcule.
+
+**Onde fica o holerite individual?** Em *💰 Pagamentos e Trabalhistas* e no *🔗 Portal do Colaborador*.

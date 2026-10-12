@@ -1,100 +1,63 @@
-## Dashboard e Alertas
+# 📊 Dashboard e 🚨 Central de Alertas
 
-Painel central com indicadores em tempo real, gráficos analíticos e central de alertas inteligentes.
+> **📌 Em resumo:** o **📊 Dashboard** mostra a situação da equipe em números e gráficos — KPIs do dia, comparativo com o mês anterior, absenteísmo, turnover, custo e ranking de horas extras, banco de horas, alertas de jornada (CLT) e a evolução dos últimos 12 meses. A **🚨 Central de Alertas** junta tudo o que precisa de ação (férias vencendo, contratos de experiência, CNH/NR/EPI vencendo, guia do FGTS, horas extras em excesso, backup…), com filtros e exportação.
+>
+> **Quem usa:** RH, gestores e direção. **Onde fica:** menu **📊 Dashboard** e **🚨 Alertas** (também pelo botão *N alertas pendentes* da barra lateral).
 
----
-
-### KPIs Operacionais
-
-| Indicador | O que mostra |
-|-----------|-------------|
-| 👥 Funcionários ativos | Total de colaboradores no período selecionado |
-| ✅ Registros do mês | Dias de ponto lançados no período |
-| ⏰ Horas extras | Total acumulado de horas extras no mês |
-| 🏥 Atestados | Dias de afastamento médico no mês |
-| 💰 Custo estimado | Custo total da folha com encargos |
+<!-- print -->
 
 ---
 
-### Gráficos Disponíveis
+## 📊 Dashboard — o que tem na tela
 
-| Gráfico | O que mostra |
-|---------|-------------|
-| **Gauge de extras** | Percentual de horas extras sobre o total (meta: < 10%) |
-| **Heatmap de presença** | Colaborador × dia da semana — ausências em destaque |
-| **Linha de tendência** | Evolução mensal de horas normais, extras e custo |
-| **Sunburst** | Distribuição de horas por tipo (normal/extra/noturno) |
-| **Treemap** | Custo proporcional por equipe |
-| **Waterfall** | Composição da folha: salário + extras + descontos = líquido |
-| **Scatter** | Produtividade: horas totais vs. horas extras por colaborador |
-| **Ranking** | Top colaboradores em horas extras do mês |
+1. **Botão de alertas** no topo — *"N alerta(s) pendente(s) — ver Central de Alertas"*.
+2. **KPIs do dia** — funcionários, registros, horas extras e situação do dia.
+3. **📅 Comparativo** do mês atual com o anterior.
+4. **📊 KPIs de RH** (filtro **🏭 Filtrar por equipe**), em 4 abas:
+   - **📉 Absenteísmo** — faltas e atestados sobre os dias previstos;
+   - **🔄 Turnover** — desligamentos sobre o quadro médio;
+   - **💸 Custo de Extras** — quanto as horas extras custam;
+   - **🏆 Ranking de Extras** — quem mais fez extras no mês.
+5. Gráficos de horas extras por turno e equipe, presença e banco de horas.
+6. **⚠️ Compliance e Alertas de Jornada** — jornadas acima do limite, falta de intervalo, dias seguidos sem folga.
+7. **📈 Comparativo Mês a Mês — Últimos 12 Meses**, com **🗂️ Ver dados tabulares** para a tabela.
 
----
-
-### Central de Alertas
-
-```
-🚨 Alertas (menu lateral)
-```
-
-| Alerta | Condição | Severidade |
-|--------|----------|-----------|
-| 🔴 Ponto pendente | Dia útil sem nenhum registro | CRÍTICA |
-| 🔴 Férias vencidas | ≥ 12 meses sem férias tiradas | CRÍTICA |
-| 🟠 Férias próximas do vencimento | 11 meses sem férias | ALTA |
-| 🟠 Banco de horas crítico | Saldo acumulado > 40h | ALTA |
-| 🟡 Alta taxa de atestados | Acima da média do período | MÉDIA |
-| 🟡 7+ dias consecutivos | Possível violação da CLT | MÉDIA |
-| 🟡 Contrato de experiência vencendo | Faltam ≤ 7 dias | MÉDIA |
-| 🔵 Sem extras no período | Informativo — possível folga não registrada | BAIXA |
-
-Clique em qualquer alerta para ver detalhes e ir direto à aba correspondente.
+O cartão de **🌾 Período Operacional** (safra, entressafra, manutenção) ajuda a ler os números da época do ano.
 
 ---
 
-### KPIs de RH Avançados
+## 🚨 Central de Alertas
 
-Acesse via **📊 Análise → Dashboard de KPIs de RH**:
+### Passo a passo
+1. Abra **🚨 Alertas** (ou clique em *N alertas pendentes* na barra lateral).
+2. Veja o **status do backup** no topo; se estiver desatualizado, **💾 Backup agora**.
+3. Filtre por **Severidade** (Crítica, Alta, Baixa) e por **Tipo**.
+4. Cada alerta mostra funcionário, mensagem e **ação sugerida**.
+5. **📥 Exportar Alertas (CSV)** para mandar a lista a alguém.
 
-| KPI | Cálculo | Meta |
-|-----|---------|------|
-| **Taxa de Absenteísmo** | Dias ausentes ÷ dias úteis × 100 | ≤ 3% |
-| **Turnover** | Demissões ÷ média de colaboradores × 100 | ≤ 5%/mês |
-| **Custo de extras** | Valor extras ÷ folha total × 100 | ≤ 10% |
-| **Índice de pontualidade** | Dias com registro no horário ÷ total de dias | ≥ 95% |
+### Que alertas existem
+| Tipo | Quando aparece |
+|---|---|
+| Férias vencida / pendente / 330 dias | Funcionário sem férias por tempo demais (risco de pagar em dobro) |
+| Experiência vencendo / vencida | Contrato de experiência terminando em até 7 dias ou já terminado |
+| Horas extras em excesso | Mais de 44 h de extras no mês |
+| Atestados frequentes | 3 ou mais atestados no mês |
+| Escala incompleta | Escala do mês sem preencher |
+| NR vencendo | Curso NR vencido ou vencendo em até 90 dias (*🎓 Cursos NR*) |
+| EPI vencendo | EPI entregue vencido ou vencendo em até 90 dias (*🦺 EPI*) |
+| CNH vencendo | CNH vencendo em até 90 dias (*🚗 CNH*) |
+| OS pendente | Funcionário sem Ordem de Serviço (*📋 Ordem de Serviço*) |
+| FGTS vencendo | Guia não paga vencendo em até 15 dias (*🏦 Guia do FGTS*) |
+| Vistoria de transporte | Veículo com vistoria vencendo (*🚐 Transporte Rural*) |
+| Backup | Último backup com mais de 48 h |
+| Aniversário | Aniversários que ainda vão acontecer no mês (baixa prioridade) |
 
----
-
-### Badge do Período Operacional
-
-O badge no topo do Dashboard indica a fase atual da empresa:
-
-| Badge | Período | Quando ativar |
-|-------|---------|--------------|
-| 🟢 **Safra** | Colheita / produção intensa | Alta demanda, extras esperadas |
-| 🟡 **Entressafra** | Intervalo produtivo | Demanda normal |
-| 🔴 **Manutenção** | Parada técnica | Equipe reduzida |
-
-```
-Configure em: 🌾 Período Operacional (menu lateral)
-```
-
----
-
-### Filtros do Dashboard
-
-| Filtro | Opções |
-|--------|--------|
-| Período | Mês atual, mês anterior, últimos 30/60/90 dias, personalizado |
-| Equipe | Todas ou equipe específica |
-| Funcionário | Todos ou individual |
+Os alertas são recalculados a cada 5 minutos. Para resolver, vá à tela indicada e lance o que falta — o alerta some na próxima atualização.
 
 ---
 
-### Exportar Dados do Dashboard
+## Perguntas comuns
 
-```
-📊 Dashboard → "📥 Exportar"
-  → CSV com todos os registros do período filtrado
-  → Excel com KPIs e gráficos (onde disponível)
-```
+**O número de alertas não baixou depois que resolvi.** Espere alguns minutos (atualização a cada 5 min) ou recarregue a página.
+
+**Os gráficos estão vazios.** Faltam registros de ponto no período; confira em *📄 Relatórios de Ponto*.

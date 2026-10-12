@@ -1,71 +1,64 @@
-## WhatsApp — Notificações
+# 💬 WhatsApp
 
-Envio de mensagens para colaboradores via WhatsApp Web ou API Business.
+> **📌 Em resumo:** manda mensagens de WhatsApp para os funcionários — **uma pessoa** ou **em massa** (filtrando por turno e equipe), com **modelos prontos** (templates) e o nome de cada um inserido automaticamente com `{nome}`. Funciona **de graça pelo WhatsApp Web** (você confirma cada envio) ou **automático pela API oficial** (Meta Business). Tudo fica no histórico.
+>
+> **Quem usa:** RH e gestores. **Onde fica:** menu **💬 WhatsApp**.
 
----
-
-### Dois Modos de Envio
-
-| Modo | Como funciona | Custo |
-|------|--------------|-------|
-| **WhatsApp Web** | Gera link `wa.me/` — você confirma no próprio WhatsApp | Gratuito |
-| **API Business** | Envia automaticamente via servidor | Requer conta Meta Business |
+<!-- print -->
 
 ---
 
-### Enviar Mensagem Individual
+## As 6 abas
 
-```
-💬 WhatsApp
-  1. Selecione o destinatário (colaborador cadastrado ou número avulso)
-  2. Escolha o modo: Web ou API
-  3. Escreva a mensagem ou selecione um template
-     (use {nome} para personalizar automaticamente)
-  4. Clique em "📤 Enviar"
-```
+| Aba | Para que serve |
+|---|---|
+| 📤 **Individual** | Mensagem para um funcionário ou número avulso |
+| 📣 **Disparo em Massa** | Mesma mensagem para muitos (filtro por turno/equipe) |
+| 📋 **Templates** | Criar, editar e excluir modelos de mensagem |
+| 📜 **Histórico** | Todas as mensagens registradas |
+| ⚙️ **Configurações API** | Dados da API do WhatsApp Business |
+| 🚨 **Convocação de Urgência** | Chamar uma equipe às pressas (veja a seção própria) |
 
----
-
-### Disparo em Massa
-
-```
-💬 WhatsApp → "📣 Disparo em Massa"
-  1. Filtre por turno e/ou equipe
-  2. Escreva a mensagem (use {nome} para personalizar)
-  3. Clique em "🚀 Iniciar Disparo"
-```
+No topo aparece quantos colaboradores estão **sem telefone** no cadastro.
 
 ---
 
-### Templates Prontos
+## Mensagem individual (passo a passo)
 
-| Template | Quando usar |
-|----------|-------------|
-| 📅 Lembrete de ponto | Colaborador não registrou o ponto |
-| 🏖️ Aviso de férias | Informar sobre período agendado |
-| 💰 Holerite disponível | Contracheque gerado |
-| ⚠️ Aviso geral | Comunicados da empresa |
-| 🎉 Boas-vindas | Novo colaborador integrado |
-| 🏥 Atestado aceito | Confirmação de recebimento |
+1. **Destinatário**: *Funcionário cadastrado* (escolha na lista; o telefone aparece embaixo) ou *Número avulso*.
+2. **Método de envio**: *🌐 WhatsApp Web* (gratuito) ou *🚀 API (Business)* (automático).
+3. Escolha um **📋 Template** ou escreva em **✏️ Mensagem** (até 1024 caracteres).
+4. **📨 Enviar Agora**. No WhatsApp Web aparece um link — clique para abrir a conversa com a mensagem pronta e envie.
+
+## Disparo em massa
+
+1. Filtre por **Turno** e/ou **Equipe** e confira em **👁️ Ver destinatários**.
+2. Escolha o **Template** ou escreva a mensagem — use `{nome}` para personalizar.
+3. **Método**: WhatsApp Web (gera um link por pessoa; você clica em cada um) ou API.
+4. **🚀 Iniciar Disparo** — mostra quantos foram enviados e quantos falharam.
+
+## Templates
+
+Na aba **📋 Templates**: **Nome do template** + **Corpo da mensagem** → **✅ Criar Template**. Cada template existente pode ser editado ou excluído.
+
+## Histórico
+
+Mensagens com destinatário, conteúdo, status e data/hora (**💬 Ver mensagem**). **🗑️ Limpar Histórico Completo** apaga tudo.
 
 ---
 
-### Histórico de Mensagens
+## Configurar a API (envio automático)
 
-Todas as mensagens enviadas ficam registradas com:
-- Destinatário e número
-- Conteúdo da mensagem
-- Status: enviado / erro / pendente
-- Data e hora
+1. Crie o app no **Meta for Developers** (WhatsApp Business Platform) e pegue o **Phone Number ID** e o **Access Token**.
+2. Na aba **⚙️ Configurações API**, cole os dois e clique em **💾 Salvar Configurações** (ficam guardados com segurança no banco).
+3. Teste: informe um **Número de teste** e clique em **🔌 Testar Agora**.
+
+> Sem API, tudo funciona pelo WhatsApp Web — só é preciso clicar em cada envio.
 
 ---
 
-### Configurar a API (Modo Automático)
+## Perguntas comuns
 
-```
-.streamlit/secrets.toml:
-  WHATSAPP_API_TOKEN = "seu-token-meta"
-  WHATSAPP_PHONE_ID  = "seu-phone-id"
-```
+**O funcionário não aparece na lista.** Falta o telefone no cadastro (*👥 Funcionários › Editar*).
 
-Contate o suporte para configuração inicial da API Meta Business.
+**Como colocar o nome de cada um na mensagem?** Escreva `{nome}` onde o nome deve aparecer.

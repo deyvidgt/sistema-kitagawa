@@ -1,28 +1,45 @@
 # 🏛️ e-Social XML
 
-## O que é
-Geração de arquivos XML para envio ao **e-Social** (versão S-1.3): admissão (S-2200) e demissão (S-2299).
+> **📌 Em resumo:** gera os **arquivos XML dos eventos do eSocial** a partir dos dados do sistema: **S-1200** (remuneração), **S-2200** (admissão), **S-2299** (desligamento), **S-2210** (CAT), **S-2230** (afastamento) e **S-2240** (condições ambientais / agentes nocivos). Você baixa o XML e envia pelo programa do contador ou ferramenta com certificado digital.
+>
+> **Quem usa:** RH / contabilidade. **Onde fica:** menu **🏛️ e-Social XML**.
 
-## Eventos suportados
-| Evento | Descrição |
-|--------|-----------|
-| **S-2200** | Cadastramento inicial do vínculo (admissão) |
-| **S-2299** | Desligamento do vínculo (demissão) |
+<!-- print -->
 
-## Como gerar
-1. Acesse **e-Social XML**
-2. Selecione o funcionário e o tipo de evento
-3. Revise os dados obrigatórios (PIS/PASEP, categoria, CBO)
-4. Selecione o ambiente: **Produção** ou **Teste**
-5. Clique em **Gerar XML**
-6. Baixe o arquivo `.xml` para envio via portal eSocial
+---
 
-## Dados obrigatórios no cadastro do funcionário
-- PIS/PASEP
-- CBO da função
-- Categoria e-Social (padrão: `01` — empregado CLT)
+## Antes de tudo
 
-Preencha em **Funcionários → Editar → aba Obrigações Legais**.
+1. Informe **CNPJ do empregador** e **Razão social**.
+2. Escolha o **Ambiente**: **2 — Testes/Homologação** (padrão, para conferir) ou **1 — Produção** (envio oficial).
 
-## Atenção
-Este módulo gera os arquivos — o envio ao portal e-Social é feito manualmente pelo contador/DP.
+---
+
+## As abas (eventos)
+
+| Aba | Evento | De onde vêm os dados |
+|---|---|---|
+| 💰 **S-1200 Remuneração** | Remuneração mensal de um trabalhador | Escolha o funcionário e o **salário bruto** |
+| 📥 **S-2200 Admissão** | Cadastro do vínculo — enviar **antes do início** do trabalho | Cadastro do funcionário (CPF, PIS, CBO, salário, admissão) |
+| 📤 **S-2299 Desligamento** | Desligamento — até **10 dias** após | Funcionários com status *Demitido* + **Motivo do desligamento** |
+| 🚨 **S-2210 CAT** | Acidente de trabalho — até o 1º dia útil | CATs registradas em *📋 CAT* + tipo de acidente |
+| 🏥 **S-2230 Afastamento** | Afastamento temporário | Afastamentos de *📋 Afastamentos* |
+| **S-2240** | Condições ambientais do trabalho | Funcionário + **Tipo de avaliação** (*Qualitativa* ou *Laudo quantitativo*) |
+
+Em cada aba: escolha o funcionário/registro e clique em **⚙️ Gerar S-xxxx**, depois baixe o XML.
+
+---
+
+## Para o XML sair certo, tenha no cadastro
+
+- **CPF** e **PIS** válidos, **data de nascimento**;
+- **CBO** da função, salário base, data de admissão;
+- Para S-2299: **data de demissão** e status *Demitido*.
+
+---
+
+## Importante
+
+- O sistema **gera** o arquivo; o **envio** ao eSocial exige **assinatura com certificado digital** (e-CNPJ/e-CPF) — feito pelo contador ou por programa de transmissão.
+- Gere primeiro em **ambiente de testes** para validar, e só então em produção.
+- Para a parte de retenções em serviços tomados, veja *📋 EFD-Reinf*; para a guia de contribuições, *DCTFWeb*.

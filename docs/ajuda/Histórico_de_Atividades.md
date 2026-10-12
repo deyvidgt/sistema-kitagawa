@@ -1,83 +1,51 @@
-## Histórico de Atividades — Timeline do Colaborador
+# 📜 Histórico de Atividades — linha do tempo do colaborador
 
-Exibe uma linha do tempo cronológica com todos os eventos relevantes de um funcionário: admissão, reajustes salariais, ocorrências, atestados, férias, mudanças de escala/equipe e entregas de EPI.
+> **📌 Em resumo:** mostra, numa **linha do tempo do mais recente para o mais antigo**, tudo o que aconteceu com um funcionário: admissão, demissão, reajustes, advertências, suspensões, atestados, férias, mudanças de escala, entregas de EPI, outras ocorrências e aniversários. Dá para filtrar por tipo e **exportar a linha do tempo em PDF**.
+>
+> **Quem usa:** RH e gestores (útil em processos, avaliações e desligamentos). **Onde fica:** **👥 Funcionários › aba 📜 Histórico de Atividades**.
 
----
-
-### Como Acessar
-
-```
-👥 Funcionários → sub-aba "📜 Histórico de Atividades"
-```
+<!-- print -->
 
 ---
 
-### Tipos de Evento Registrados
+## Passo a passo
 
-| Ícone | Tipo | Descrição |
-|-------|------|-----------|
-| 🟢 | Admissão | Data de entrada na empresa |
-| 🔴 | Demissão | Data de desligamento |
-| 💰 | Reajuste Salarial | Toda alteração de salário base |
-| ⚠️ | Advertência | Ocorrências do tipo advertência |
-| 🚫 | Suspensão | Afastamentos disciplinares |
-| 🏥 | Atestado | Atestados médicos lançados |
-| 🏖️ | Férias | Períodos de férias gozadas |
-| 📋 | Escala | Mudanças de turno, equipe ou jornada |
-| 🦺 | EPI | Registros de entrega de equipamentos |
+1. Abra **👥 Funcionários** e clique na aba **📜 Histórico de Atividades**.
+2. Escolha o **Funcionário**. Aparecem cargo, equipe, admissão, status e o **salário atual**.
+3. Em **Filtrar por tipo**, marque só o que interessa (ex.: só advertências e suspensões).
+4. Navegue pelas **páginas** se houver muitos eventos.
+5. Clique em **📄 Exportar Timeline PDF** para baixar o histórico formatado.
+
+---
+
+## Tipos de evento
+
+| Ícone | Tipo | De onde vem |
+|---|---|---|
+| 🟢 | Admissão | Cadastro do funcionário |
+| 🔴 | Demissão | Status *Demitido* + data de demissão |
+| 💰 | Reajuste salarial | *💰 Histórico Salarial* |
+| ⚠️ | Advertência | *⚠️ Ocorrências* |
+| 🚫 | Suspensão | *⚠️ Ocorrências* |
+| 🏥 | Atestado | *🩺 Atestados* |
+| 🏖️ | Férias | *🏖️ Férias* |
+| 📋 | Escala | Mudanças de escala/equipe |
+| 🦺 | EPI | *🦺 EPI* (entregas) |
 | 📝 | Ocorrência | Outros tipos de ocorrência |
-| 🎂 | Aniversário | Data de aniversário do colaborador |
+| 🎂 | Aniversário | Data de nascimento do cadastro |
 
 ---
 
-### Como Usar
+## O que o sistema faz sozinho
 
-1. Acesse **👥 Funcionários** no menu lateral.
-2. Selecione a sub-aba **📜 Histórico de Atividades**.
-3. Escolha o colaborador no seletor superior.
-4. Defina o intervalo de datas desejado (padrão: últimos 12 meses).
-5. Use o **filtro por tipo de evento** para focar em ocorrências específicas.
+Nada precisa ser lançado aqui: a linha do tempo é montada **lendo as outras telas**. Se um evento não aparece, é porque não foi registrado no módulo de origem.
 
 ---
 
-### Filtros Disponíveis
+## Perguntas comuns
 
-| Filtro | Descrição |
-|--------|-----------|
-| **Colaborador** | Seleciona o funcionário a visualizar |
-| **Período** | Data inicial e final da consulta |
-| **Tipo de Evento** | Multiselect — exibe só os tipos marcados |
+**Funcionário recém-admitido só tem um evento.** Normal: só a admissão existe até alguém lançar atestado, EPI, ocorrência etc.
 
----
+**Dá para ver ex-funcionários?** Sim, demitidos continuam no seletor e o histórico fica guardado.
 
-### Exportação
-
-```
-📜 Histórico de Atividades → "📥 Exportar CSV"
-→ Arquivo com todos os eventos do período filtrado
-```
-
-O CSV inclui: nome, data, tipo de evento, descrição e valor (quando aplicável).
-
----
-
-### Relação com Outras Abas
-
-- **💰 Histórico Salarial** — gráfico focado especificamente na evolução salarial
-- **⚠️ Ocorrências** — lançamento de advertências e suspensões
-- **🩺 Atestados** — registro de atestados médicos
-- **🦺 EPI** — entrega de equipamentos de proteção
-- **🏖️ Férias** — programação e gozo de férias
-
----
-
-### Perguntas Frequentes
-
-**Por que não aparecem eventos de um colaborador recém-admitido?**  
-Apenas a admissão é gerada automaticamente. Demais eventos (ocorrências, atestados, EPI) precisam ser registrados nos módulos correspondentes.
-
-**Posso ver o histórico de um colaborador demitido?**  
-Sim. O histórico é preservado mesmo após o desligamento — basta selecionar o nome do colaborador no seletor (ex-colaboradores aparecem com indicação de demissão).
-
-**Os eventos aparecem na ordem correta?**  
-Sim. A timeline é sempre ordenada cronologicamente, do evento mais antigo ao mais recente.
+**Diferença para o 📋 (histórico) no cartão do funcionário?** Aquele mostra **alterações do cadastro** (quem mudou qual campo). Este mostra **eventos da vida do funcionário** na empresa.

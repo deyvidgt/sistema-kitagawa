@@ -1,28 +1,27 @@
-# 🏦 GFIP/SEFIP
+# 🏦 GFIP / SEFIP
 
-## O que é
-Geração da **Guia de Recolhimento do FGTS e Informações à Previdência Social** com arquivo `.SEF` para importação no SEFIP.
+> **📌 Em resumo:** calcula, para uma **competência** (mês/ano), o **FGTS (8%)**, o **INSS patronal** e o **RAT** de cada funcionário ativo e o **total a recolher**, gera um **PDF de conferência** e o arquivo **.SEF** no leiaute do antigo programa SEFIP.
+>
+> **Quem usa:** RH / contabilidade. **Onde fica:** menu **🏦 GFIP/SEFIP**.
 
-## O que é gerado
-| Arquivo | Conteúdo |
-|---------|----------|
-| Guia FGTS (PDF) | Valor a recolher por funcionário no mês |
-| INSS Patronal (PDF) | Contribuição patronal (20% do salário bruto) |
-| Arquivo .SEF | Importar no SEFIP da Caixa Econômica Federal |
+<!-- print -->
 
-## Como gerar
-1. Acesse **GFIP/SEFIP**
-2. Selecione **competência** (mês/ano)
-3. Revise a lista de funcionários e valores
-4. Clique em **Gerar GFIP**
-5. Baixe o PDF de guia e o arquivo .SEF
+---
 
-## Alíquotas
-- **FGTS**: 8% do salário bruto por funcionário
-- **INSS patronal**: 20% sobre o total da folha (+ RAT + terceiros, quando aplicável)
+## Passo a passo
 
-## Prazo de recolhimento
-FGTS: até o dia 7 do mês seguinte. INSS: até dia 20 do mês seguinte.
+1. Escolha a **Competência — Mês** e o **Ano**, e informe **Empresa** e **CNPJ**.
+2. Confira os quadros: **👥 Funcionários**, **🏦 FGTS Total**, **🏛️ INSS Patronal** e **💰 Total a Recolher**, e a tabela (salário, FGTS 8%, INSS patronal, RAT, total).
+3. **📄 Gerar PDF GFIP** — resumo para conferência e arquivo.
+4. **📁 Gerar Arquivo SEFIP (.sef)** — se ainda precisar do leiaute antigo.
 
-## Atenção
-O arquivo .SEF gerado deve ser validado no programa SEFIP da CEF antes de transmitir.
+O cálculo usa o **salário base** dos funcionários ativos (sem extras do mês).
+
+---
+
+## Importante — GFIP/SEFIP foram substituídos
+
+- **FGTS**: desde março de 2024 o recolhimento é pelo **FGTS Digital** (guia GFD, gerada a partir do eSocial) — controle as guias em *🏦 Guia do FGTS*.
+- **Contribuições previdenciárias**: declaradas na **DCTFWeb** (a partir do eSocial e da EFD-Reinf).
+
+Use esta tela como **conferência** dos valores do mês; os arquivos oficiais saem do eSocial/FGTS Digital/DCTFWeb.

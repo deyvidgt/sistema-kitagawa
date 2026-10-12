@@ -118,21 +118,67 @@ REDUCAO_ISENCAO_LEI15270:     float = 528.70   # redutor introduzido pela Lei 15
 # Função utilitária: recarregar de tabelas_legais.json se disponível
 # ─────────────────────────────────────────────────────────────────────────────
 
-def carregar_tabelas_do_json() -> dict:
-    """
-    Lê tabelas_legais.json e retorna dict completo.
-    Usado por calculos_trabalhistas.py para manter as tabelas
-    editáveis via interface de Configurações.
-    Retorna {} se o arquivo não for encontrado.
-    """
+def _caminho_tabelas_json() -> Path:
     try:
         from config import Config
-        path = Config.paths.ROOT_DIR / "tabelas_legais.json"
-        with open(path, encoding="utf-8") as f:
+        return Config.paths.ROOT_DIR / "tabelas_legais.json"
+    except Exception:
+        return Path(__file__).parent.parent / "tabelas_legais.json"
+
+
+def carregar_tabelas_do_json(path: Optional[Path] = None) -> dict:
+    """
+    Retorna as tabelas legais vigentes (dict completo).
+    Fonte: as salvas pela interface (banco, chave "tabelas_legais"); senão o
+    tabelas_legais.json do projeto. No Streamlit Cloud o arquivo volta ao
+    original a cada reinício — por isso o que o usuário salva vai para o banco.
+    Retorna {} se nenhuma fonte estiver disponível.
+    """
+    try:
+        try:
+            from utils.db_config import get_json_config
+        except ImportError:
+            from db_config import get_json_config
+        dados = get_json_config("tabelas_legais")
+        if isinstance(dados, dict) and dados:
+            return dados
+    except Exception as e:
+        logger.debug("constantes_trabalhistas: tabelas do banco indisponíveis — %s", e)
+    try:
+        with open(path or _caminho_tabelas_json(), encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
         logger.debug("constantes_trabalhistas: JSON não disponível — %s", e)
         return {}
+
+
+def salvar_tabelas_legais(dados: dict, path: Optional[Path] = None) -> bool:
+    """Grava as tabelas no banco (vale para sempre, inclusive na nuvem) e no
+    tabelas_legais.json (cópia; o anterior fica em .json.bak), e recarrega os
+    cálculos de INSS/IRRF na hora. True se gravou em pelo menos um dos dois."""
+    try:
+        from utils.db_config import set_json_config
+    except ImportError:
+        from db_config import set_json_config
+    ok_banco = set_json_config("tabelas_legais", dados)
+    ok_arquivo = False
+    try:
+        path = path or _caminho_tabelas_json()
+        if path.exists():
+            path.replace(path.with_suffix(".json.bak"))
+        path.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+        ok_arquivo = True
+    except Exception as e:
+        logger.warning("constantes_trabalhistas: não gravou tabelas_legais.json — %s", e)
+    try:
+        try:
+            from utils.calculos_trabalhistas import recarregar_tabelas
+        except ImportError:
+            from calculos_trabalhistas import recarregar_tabelas
+        recarregar_tabelas()
+    except Exception as e:
+        logger.warning("constantes_trabalhistas: não recarregou INSS/IRRF — %s", e)
+    return ok_banco or ok_arquivo
 
 
 def faixas_inss_vigentes() -> tuple[list[tuple[float, float]], float]:

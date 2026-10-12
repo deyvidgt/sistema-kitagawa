@@ -1,91 +1,64 @@
-## Relatórios de Ponto
+# 📄 Relatórios de Ponto
 
-Central de consulta, análise e exportação dos registros de ponto de cada colaborador.
+> **📌 Em resumo:** escolha um funcionário e um mês e veja tudo dele: dias trabalhados, folgas e férias, o **resumo financeiro** (salário, horas extras, DSR, total bruto), os **descontos do mês** (plano de saúde, VT, adiantamento, pensão), o **espelho de ponto** em PDF e a **carta de ponto** para o funcionário assinar.
+>
+> **Quem usa:** RH / departamento pessoal. **Onde fica:** menu **📄 Relatórios de Ponto**.
 
----
-
-### Espelho de Ponto Individual
-
-```
-📄 Relatórios de Ponto
-  1. Selecione o colaborador na lista
-  2. Selecione o mês e ano de referência
-  3. Clique em "🔍 Carregar"
-```
-
-A tabela exibe por dia:
-
-| Coluna | Descrição |
-|--------|-----------|
-| Data | Dia e dia da semana |
-| Entrada / Saída | Horários registrados |
-| Almoço | Intervalo (saída e retorno) |
-| H. Normal | Horas dentro da jornada contratual |
-| Extra 50% | Excedentes em dias úteis e sábados |
-| Extra 100% | Domingos e feriados trabalhados |
-| Noturno | Horas entre 22h e 5h (adicional 20%) |
-| Total | Total de horas do dia |
-| Status | Trabalho / Folga / Férias / Atestado / Feriado |
+<!-- print -->
 
 ---
 
-### Resumo Financeiro do Mês
+## Passo a passo
 
-Exibido abaixo da tabela de ponto:
+1. Em **👤 Selecionar Colaborador**, escolha a pessoa.
+2. Escolha o **📅 Mês** e o **Ano**. A tela carrega sozinha.
+3. Confira os quadros e baixe os documentos (veja abaixo).
 
-| Item | Cálculo |
-|------|---------|
-| Salário Base | Valor fixo do cadastro |
-| Extras 50% | Horas extras × valor/hora × 1,5 |
-| Extras 100% | Horas em dom./feriado × valor/hora × 2,0 |
-| Adicional Noturno | Horas noturnas × valor/hora × 1,2 |
-| DSR | Descanso Semanal Remunerado (Súmula 172 TST) |
-| INSS | Desconto progressivo (Lei 2026) |
-| IRRF | Desconto com redutor Lei 15.270/2025 |
-| **Total Bruto** | Soma de todos os proventos |
-| **Líquido** | Bruto − INSS − IRRF − outros descontos |
+Se o mês não tem lançamentos, aparece: *"O mês de … não possui lançamentos para este colaborador"* — lance em *✏️ Registrar Ponto*.
 
 ---
 
-### Exportar o Espelho
+## O que aparece na tela
 
-```
-📄 Relatórios de Ponto → após carregar os registros:
-  → "📊 Baixar Excel"  — planilha completa com todas as colunas
-  → "📕 Baixar PDF"    — documento formatado para impressão e assinatura
-```
+### Calendário do mês
+**📆 Dias no Mês**, **💼 Trabalhados**, **🏠 Folgas** e **🏖️ Férias**, conforme a escala e as férias cadastradas.
 
----
+### 💰 Resumo Financeiro
+| Quadro | O que é |
+|---|---|
+| 💵 Salário Base | Do cadastro do funcionário |
+| ⏱️ Horas Trabalhadas | Soma do mês |
+| ⏰ Valor Extras | Extras 50% e 100% em reais |
+| 📋 DSR s/ Extras | Descanso semanal remunerado sobre as extras (Súmula 172 do TST): **valor das extras ÷ dias úteis do mês × domingos e feriados do mês** |
+| 💎 Total Bruto | Salário + extras + DSR |
 
-### Relatório Consolidado (Todos os Colaboradores)
+Abra **📊 Detalhamento DSR** para ver, semana a semana, as horas extras, o valor delas e o DSR correspondente.
 
-```
-📄 Relatórios de Ponto → "📋 Relatório Consolidado"
-  → Selecione o mês
-  → Gera uma planilha com resumo de todos os colaboradores:
-     Nome | Horas normais | Extras | Noturno | Total | Custo estimado
-```
+### 🔻 Descontos do Mês
+Em **✏️ Editar descontos deste mês**, informe os valores de **Unimed/Plano de Saúde, Vale-Transporte, Adiantamento, Pensão Alimentícia** e **Outros** (com descrição) e clique em **💾 Salvar Descontos**. Aparecem **Total Bruto**, **Total Descontos** e **✅ Líquido**.
 
----
+> ℹ️ Este líquido considera só os descontos informados aqui. INSS, IRRF e FGTS completos ficam em *💰 Folha Mensal* e *🤖 Assistente de Folha*.
 
-### Importar Ponto via Excel
+### 📋 Espelho de Ponto Mensal
+Tabela dia a dia (entrada, almoço, saída, horas normais, extras 50%/100%, adicional noturno) com o botão **📄 Baixar PDF**.
 
-```
-📄 Relatórios → "📥 Importar Horários"
-  1. Baixe o modelo de planilha
-  2. Preencha: data, entrada, saída, intervalo
-  3. Faça upload → o sistema valida e importa
-```
-
-Colunas reconhecidas: `data`, `entrada`, `saída`, `saida`, `almoço_saída`, `retorno`.
+### 📄 Carta de Ponto para Assinatura
+Clique em **📄 Gerar Carta de Ponto — (nome) (mês)** e depois em **⬇️ Baixar Carta de Ponto (PDF)**. É o documento mensal com todos os registros, para o funcionário conferir e assinar.
 
 ---
 
-### Produtividade por Equipe
+## O que o sistema faz sozinho
 
-```
-📈 Produtividade (menu lateral)
-  → Comparativo de horas por colaborador e equipe
-  → Filtros de período, equipe, turno e Top N
-  → Ranking automático com exportação CSV
-```
+- 🧮 **Recalcula as horas** do mês ao abrir, se algum dia estiver sem cálculo.
+- 📅 Usa a **escala** e as **férias** para separar trabalho, folga e férias.
+- 💾 Guarda os descontos por funcionário e mês (ao voltar, já estão preenchidos).
+
+---
+
+## Perguntas comuns
+
+**As horas aparecem zeradas mesmo depois do recálculo.** Confira no cadastro do funcionário a escala e a *data de início da escala*.
+
+**Quero o relatório de todos de uma vez.** Use *📅 Fechamento de Mês* ou *💰 Folha Mensal*; para comparar equipes, *📈 Produtividade*.
+
+**Como corrijo um dia?** Em *✏️ Registrar Ponto*, lance o mesmo dia de novo com o horário certo — substitui o anterior.

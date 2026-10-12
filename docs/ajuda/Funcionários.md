@@ -1,125 +1,88 @@
-## Gestão de Funcionários
+# 👥 Funcionários
 
-Cadastro completo de todos os colaboradores da empresa, ativos e demitidos.
+> **📌 Em resumo:** é o **cadastro central** de todos os colaboradores — ativos e demitidos. Tudo no sistema (ponto, escala, férias, folha, EPI, cursos, atestados…) usa os dados daqui. Nesta tela você **admite** (ficha de admissão), **edita**, **demite**, **exclui**, gera a **ficha em PDF**, exporta para **Excel** e importa por planilha.
+>
+> **Quem usa:** RH / departamento pessoal. **Onde fica:** menu **👥 Funcionários**.
 
----
-
-### Cadastrar um Novo Funcionário
-
-```
-👥 Funcionários → "➕ Adicionar Novo Funcionário"
-
-Campos obrigatórios:
-  Nome:          JOÃO DA SILVA (sempre maiúsculo)
-  Função:        OPERADOR, TÉCNICO, SUPERVISOR...
-  Turno:         T.A, T.B, T.C, ADM...
-  Escala:        5x2, 6x1, 12x36, ADM...
-  Data Admissão: dia/mês/ano da contratação
-  Salário Base:  valor mensal em R$ (sem centavos se inteiro)
-
-Campos opcionais (mas recomendados):
-  CPF:              armazenado criptografado (LGPD)
-  Matrícula:        código interno da empresa
-  Telefone:         com DDD (ex.: 34 99999-9999)
-  Equipe/Setor:     para agrupamento nos relatórios
-  Tipo de contrato: CLT, PJ, Temporário...
-  Contratado pelo proprietário: SIM/NÃO
-```
+<!-- print -->
 
 ---
 
-### Seção "Documentos e Dados Complementares"
+## As 3 abas
 
-O formulário de edição inclui campos para o **Roteiro de Admissão**:
+| Aba | Para que serve |
+|---|---|
+| 👥 **Cadastro e Gestão** | Admitir, listar, editar, demitir, exportar, importar |
+| 📜 **Histórico de Atividades** | Tudo o que foi alterado em cada cadastro (veja a seção própria) |
+| 💰 **Histórico Salarial** | Reajustes e promoções (veja a seção própria) |
 
-| Grupo | Campos |
-|-------|--------|
-| **CTPS / PIS** | RG, UF do RG, PIS/NIT, CTPS, Série, UF da CTPS |
-| **Documentos** | Título de Eleitor, Zona, Seção |
-| **Perfil** | Grau de Instrução, Estado Civil |
-| **Trabalho** | Endereço, Horário de Trabalho, Sindicato |
-| **Saúde / NR** | Agente Nocivo, qual agente, Dependentes (sal. família) |
-| **Outros** | Reside em propriedade própria/alugada, Tipo de salário |
+No topo aparecem alertas de **contrato de experiência** vencendo nos próximos 7 dias, vencendo hoje ou já vencido.
 
 ---
 
-### Tipos de Escala Disponíveis
+## Admitir um funcionário (passo a passo)
 
-| Escala | Ciclo | Descrição |
-|--------|-------|-----------|
-| **5x2** | 7 dias | Seg.–sex. trabalha, sáb.–dom. folga (mais comum) |
-| **6x1** | 7 dias | 6 dias trabalha, 1 folga |
-| **4x2** | 6 dias | 4 dias trabalha, 2 folga |
-| **12x36** | 2 dias | 12h trabalho, 36h folga |
-| **24x48** | 3 dias | 24h trabalho, 48h folga |
-| **ADM** | Fixo | Seg.–sex. normal, sáb.=H2, dom.=H3 |
+1. Abra **➕ Adicionar Novo Funcionário manualmente**. O formulário segue o **Roteiro para Admissão de Empregados**.
+2. Preencha o **NOME COMPLETO** (obrigatório, como na CTPS) e o **CARGO / FUNÇÃO**.
+3. Preencha documentos (RG/UF, CPF, PIS/NIT, CTPS, título de eleitor/zona/seção), grau de instrução, estado civil, telefone/WhatsApp e endereço.
+4. Em **dados operacionais**: admissão, salário base, equipe, turno, **escala** (5x2, 6x1, 12x36…), data de início da escala e tipo de contrato.
+5. Clique em **✅ Salvar Ficha de Admissão**.
 
----
+O sistema confere os **dígitos do CPF e do PIS** e avisa se estiverem errados. Depois de salvar, oferece **📄 Baixar OS para impressão e assinatura** — a **Ordem de Serviço de segurança (NR-01)**, que o funcionário deve assinar antes de começar.
 
-### Editar um Funcionário
-
-```
-👥 Funcionários → localize o colaborador → "✏️ Editar"
-  Altere os campos desejados → "💾 Salvar Alterações"
-```
-
-> Todas as edições são registradas na **Auditoria** com os valores anteriores e novos.
+> 💡 Admissão de muitos de uma vez: **📥 Importar Funcionários via Planilha Excel** (no fim da tela) ou o menu *📥 Importar Funcionários*.
 
 ---
 
-### Excluir um Funcionário
+## A lista de colaboradores
 
-A exclusão usa **confirmação em 2 passos** para evitar acidentes:
+- Filtre por **🔍 nome**, **Status** (Todos/Ativo/Demitido), **🏘️ Equipe** e **🏷️ Função**. A lista é paginada (12 por página).
+- Cada cartão mostra matrícula, CPF, função, admissão, telefone (com atalho para WhatsApp), equipe, salário, escala, turno e a **situação das férias** (ex.: ⛔ VENCIDAS).
 
-```
-1. Clique no ícone 🗑️ ao lado do colaborador
-2. Aparece confirmação inline: "⚠️ Excluir NOME?"
-3. Clique "✅ Sim, excluir" para confirmar
-   ou "❌ Cancelar" para desistir
-```
-
-> Use **Demitir** (status) em vez de excluir para manter o histórico do colaborador.
-
----
-
-### Demitir (Desativar) um Funcionário
-
-```
-👥 Funcionários → localize o colaborador → "🔴 Demitir"
-  1. Informe a data de demissão
-  2. Confirme a ação
-```
-
-O colaborador passa para o status "Demitido" e:
-- Deixa de aparecer nas listas ativas
-- Mantém todos os registros históricos
-- Pode ser consultado em "Colaboradores Demitidos"
+### Botões de cada cartão
+| Botão | O que faz |
+|---|---|
+| 📁 | Abre a **ficha completa** (Ficha do Funcionário) |
+| 🚗 | **CNH** do funcionário |
+| 📋 | **Ordem de Serviço** dele |
+| 🎓 | **Cursos NR** dele |
+| 📝 **Editar** | Abre o formulário de edição |
+| 📋 (abaixo de Editar) | **Histórico de alterações** daquele cadastro |
+| 🗑️ | Excluir (pede confirmação) |
+| 📄 (rodapé) | Gera a **ficha em PDF** — informe a cidade para a assinatura e clique em **🖨️ Gerar PDF**; 🔄 gera de novo com outra cidade |
 
 ---
 
-### Exportar Lista de Funcionários
+## Editar
 
-```
-Ativos:    👥 Funcionários → "📊 Exportar Ativos (Excel)"
-Demitidos: "📊 Exportar Demitidos (Excel)"
-Fichas:    "📄 Exportar Fichas PDF" → individual ou ZIP com todos
-```
+1. Clique em **📝 Editar** no cartão.
+2. Altere o que precisar: nome, data de nascimento, **foto** (até 2 MB), dados de trabalho e, em **📄 Documentos e Dados Complementares**, endereço, horário, sindicato, se reside na propriedade e tipo de salário.
+3. Salve. Toda alteração vai para o histórico (quem, quando, valor antigo e novo).
 
----
+## Demitir
 
-### Importar via Excel
+1. Em **📝 Editar**, mude o status para **Demitido** e informe a **📅 Data da Demissão**.
+2. Salve. Aparece o aviso *"… marcado como Demitido. Calcule a rescisão trabalhista"* com o botão **🧮 Calcular Rescisão**.
 
-```
-👥 Funcionários → "📥 Importar via Excel"
-  1. Clique em "📋 Baixar Modelo" para obter a planilha formatada
-  2. Preencha com os dados de todos os colaboradores
-  3. Faça upload → "🚀 Importar"
-```
+O demitido **sai das listas ativas** (ponto, escala, QR, módulos de estoque) mas **todo o histórico fica**.
 
-Colunas reconhecidas: nome, funcao, turno, tipo_escala, data_admissao, salario_base, equipe, matricula, telefone, cpf, cargo, salario, admissao (e variações com ou sem acento).
+## Excluir
+
+Clique em **🗑️** e confirme em **✅ Sim, excluir** (ou **❌ Cancelar**). Use só para cadastro feito por engano — para quem saiu da empresa, use **Demitir**.
 
 ---
 
-### Contratos em Experiência
+## Exportar
 
-O sistema alerta automaticamente quando um contrato de experiência está prestes a vencer (padrão: 7 dias antes). O alerta aparece na aba **Funcionários** e no **Dashboard**.
+- **📥 Baixar Excel — Ativos** e a planilha dos demitidos.
+- **🗂️ Gerar ZIP — Todas as Fichas**: todas as fichas em PDF num arquivo só (**🔄 Reger ZIP** refaz depois de mudanças).
+
+---
+
+## Perguntas comuns
+
+**CPF inválido, mas está certo.** O sistema confere os dígitos verificadores; confira se não há um número trocado.
+
+**Mudei a escala e as horas não bateram.** Confira também a *data de início da escala* — ela define em que ponto do ciclo (12x36, 6x1…) o funcionário está.
+
+**Demiti por engano.** Edite de novo e volte o status para **Ativo**.

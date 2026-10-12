@@ -1,28 +1,50 @@
 # 🏆 Cargos e Salários
 
-## O que é
-Plano de cargos com faixas salariais (mín/méd/máx) e cálculo de **compa-ratio** para posicionar cada funcionário na faixa.
+> **📌 Em resumo:** monta o **plano de cargos** da empresa — cada cargo com nível, **faixa salarial (mínimo, médio e máximo)**, CBO e descrição — e mostra **onde cada funcionário está na faixa** do seu cargo: abaixo, na parte de baixo, na parte de cima ou acima, com o **compa-ratio** (salário ÷ médio da faixa).
+>
+> **Quem usa:** RH e direção. **Onde fica:** menu **🏆 Cargos e Salários**.
 
-## Compa-ratio
-```
-compa-ratio = (salário_atual / salário_médio_da_faixa) × 100
-```
-- **< 80%** → abaixo da faixa (risco de perda)
-- **80–120%** → dentro da faixa
-- **> 120%** → acima da faixa (reavaliação necessária)
+<!-- print -->
 
-## Como cadastrar um cargo
-1. Acesse **Cargos e Salários**
-2. Clique em **Novo Cargo**
-3. Preencha: nome do cargo, CBO, faixa mín/méd/máx
-4. Salve
+---
 
-## Visualizar posicionamento
-Na tabela de funcionários, coluna **Compa-ratio** mostra onde cada um está na faixa. Cores: 🔴 abaixo · 🟢 dentro · 🟡 acima.
+## As 3 abas
 
-## Banco de dados
-Tabela `plano_cargos` (migração 4.0): `cargo UNIQUE`, `faixa_min`, `faixa_med`, `faixa_max`, `cbo`.
+| Aba | Para que serve |
+|---|---|
+| 📋 **Plano de Cargos** | Tabela de cargos e faixas |
+| 📊 **Análise de Posição** | Cada funcionário dentro da faixa do seu cargo |
+| ➕ **Cadastrar / Editar** | Incluir, alterar ou remover cargos |
 
-## Integração
-- **Simulador de Reajuste** usa faixas para validar impacto
-- **9-Box Matrix** pode cruzar compa-ratio com desempenho
+---
+
+## Cadastrar um cargo (passo a passo)
+
+1. Aba **➕ Cadastrar / Editar** → **Nome do cargo** (escreva **igual** à função do cadastro dos funcionários, ex.: *Tratorista*).
+2. **Nível**: assistente, analista, especialista, coordenador, gerente, diretor ou operacional.
+3. **Faixa mínima**, **Faixa média** e **Faixa máxima (R$)**.
+4. **CBO** (opcional) e **Descrição / responsabilidades**.
+5. **✅ Salvar Cargo** (salvar de novo um cargo existente atualiza).
+
+Para remover: **Cargo a remover** → **Confirmar remoção** → **🗑️ Remover**.
+
+---
+
+## Análise de posição
+
+| Situação | Significado |
+|---|---|
+| 🔴 **Abaixo** | Salário menor que o mínimo da faixa |
+| 🟢 **Faixa mínima** | Entre o mínimo e o médio |
+| 🟡 **Faixa média/máx** | Entre o médio e o máximo |
+| 🔵 **Acima** | Maior que o máximo |
+| ⚪ **Sem faixa** | O cargo do funcionário não está no plano |
+
+**Compa-ratio** = salário ÷ salário médio da faixa × 100. Perto de 100% = alinhado ao ponto médio; abaixo de 80% merece atenção (risco de perder a pessoa).
+
+---
+
+## Dicas
+
+- Use junto com o *📊 Simulador de Reajuste* e o *📦 9-Box* (desempenho × posição na faixa).
+- Muita gente "Sem faixa"? Os nomes de cargo do plano não batem com a função no cadastro.

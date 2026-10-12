@@ -1,5 +1,18 @@
 # Changelog — Sistema Kitagawa
 
+## Não lançado
+### Alterado
+- **Adicional noturno rural** (`calculos_pagamento.regra_noturno`): a regra virou configuração da empresa (Configurações → ⚖️ Legais → 🌙 Adicional Noturno). Padrão novo: **rural lavoura, 21h–5h, +25%** (Lei 5.889/73); opções rural pecuária (20h–4h, +25%) e urbana (22h–5h, +20%, o cálculo anterior). Vale para o valor nos relatórios de ponto, fechamento, Folha Mensal e Assistente de Folha; o Recálculo em Lote agora também reconta as horas noturnas
+- **DSR sobre horas extras** (`calcular_dsr_mensal`): passa a ser **valor das extras do mês (com 50%/100%) ÷ dias úteis × domingos e feriados do mês**. Antes usava as horas extras × hora normal, sem o adicional, e dava valor menor
+- **Ajustes gravados no banco** em vez de arquivo no servidor (no Streamlit Cloud o disco volta ao original a cada reinício): tabelas legais (`constantes_trabalhistas.salvar_tabelas_legais`), ordem do menu, favoritos e tema padrão. O arquivo continua como cópia e fallback. Tabelas salvas passam a valer **na hora** (antes só depois de reiniciar)
+
+### Corrigido
+- **Limpeza de funcionários/ponto na nuvem apagava os dados reais** com backup só do arquivo local: agora faz backup do Turso antes (e do Drive, se configurado) e **cancela** se ele falhar. Reset total e backup/exportar/restaurar de arquivo ficam ocultos na nuvem (Configurações), com aviso para a guia ☁️ Nuvem
+- **Recuperação de Emergência** avisa na nuvem que trata só do arquivo local
+- **Auditoria**: com a busca vazia, o log de acessos e o log do sistema sumiam
+- **Saúde do Sistema na nuvem**: "Backup recente" olhava a pasta local e acusava falta de backup; agora confere o histórico de backups da nuvem
+- **Ajuda**: as últimas 12 páginas reescritas (grupo Sistema, Primeiros Passos, Tutorial) e as páginas afetadas pelas mudanças acima
+
 ## 2026.10.2 (2026-10-07)
 ### Adicionado
 - **Backup do banco na nuvem dentro do app** (`utils/backup_turso.py`, guia "☁️ Nuvem (dados reais)" em Gerenciar Backups): copia o Turso inteiro para um `.zip` sob demanda (download e/ou Google Drive). Antes o backup do app só copiava o arquivo local, que na nuvem não tem os dados reais

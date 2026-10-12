@@ -389,6 +389,43 @@ def _faixa_alertas() -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# [3.5] ESTOQUE — avisos dos módulos (só para quem acessa cada um)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _faixa_estoque(pode_acessar_fn) -> None:
+    """Peças em falta e insumos acabando/vencendo. Cada módulo lê o próprio banco (cache de 5 min)."""
+    import importlib
+    itens = []
+    for aba, modulo in (("Estoque de Peças", "modulos.mecanica.integracao"),
+                        ("Insumos Agrícolas", "modulos.insumos.integracao")):
+        if not pode_acessar_fn(aba):
+            continue
+        try:
+            r = importlib.import_module(modulo).resumo_alertas()
+        except Exception as e:  # banco do módulo fora do ar não pode travar o Início
+            logger.warning("home: resumo de %s indisponível: %s", aba, e)
+            continue
+        if aba == "Estoque de Peças":
+            partes = ([f"🔴 {r['em_falta']} peça(s) em falta"] if r["em_falta"] else []) + \
+                     ([f"🟡 {r['repor']} a repor"] if r["repor"] else [])
+        else:
+            partes = ([f"📉 {r['estoque']} insumo(s) acabando ou abaixo do mínimo"] if r["estoque"] else []) + \
+                     ([f"⏰ {r['validade']} vencido(s) ou vencendo"] if r["validade"] else []) + \
+                     ([f"🌱 {r['aplicacao']} aplicação(ões) com alerta"] if r["aplicacao"] else [])
+        if partes:
+            itens.append((aba, partes))
+    if not itens:
+        return
+    for col, (aba, partes) in zip(st.columns(len(itens)), itens):
+        with col:
+            with st.container(border=True):
+                st.markdown(f"**{'🔧' if aba == 'Estoque de Peças' else '🌱'} {aba}**  \n" + "  \n".join(partes))
+                if st.button(f"Abrir {aba}", key=f"home_estoque_{aba}"):
+                    st.session_state["_navegar_para_aba"] = aba
+                    st.rerun()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # [4] ACESSO RÁPIDO CATEGORIZADO — tabs com botões por grupo
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -783,6 +820,7 @@ def aba_home_v2() -> None:
             _faixa_alertas()
         else:
             _faixa_alertas_carregando()  # polling até os alertas ficarem prontos
+        _faixa_estoque(pode_acessar_aba)
         st.write("")
 
     # ── Painel operador (aparece ANTES dos atalhos, ocupa largura total) ───────

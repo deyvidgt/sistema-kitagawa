@@ -11,9 +11,9 @@ import uuid
 
 import streamlit as st
 
-from . import configuracoes, estoque, oficina, pedidos
+from . import banco_pedidos, configuracoes, estoque, oficina, pedidos
 from . import database as db
-from .menu import renderizar_cabecalho
+from .menu import _contagem_alertas, renderizar_cabecalho
 from .navegacao import CHAVE_PAGINA, PAGINAS, Pagina
 from .permissoes import pode_abrir
 
@@ -97,8 +97,26 @@ def _usuario_vinculado(login_rh, perfil):
     return {**dados, "Perfil": perfil, "Trocar_Senha": 0}
 
 
+def _ligar_pessoas_rh():
+    """As listas de pessoas (quem retirou/recebeu, mecânico da O.S.) passam a vir do cadastro do RH."""
+    try:
+        from utils.pessoas_rh import pessoas_rh
+    except ImportError:
+        from pessoas_rh import pessoas_rh
+    banco_pedidos.fonte_pessoas_rh = pessoas_rh
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def resumo_alertas() -> dict:
+    """Contagens para o Início do RH: {"em_falta": n, "repor": n}. Só lê o banco da mecânica."""
+    _preparar_banco(db.configuracao_banco(), db.VERSAO_ESQUEMA)
+    em_falta, repor = _contagem_alertas()
+    return {"em_falta": em_falta, "repor": repor}
+
+
 def aba_estoque_pecas():
     _preparar_banco(db.configuracao_banco(), db.VERSAO_ESQUEMA)
+    _ligar_pessoas_rh()
     cfg = db.obter_configuracoes()
     st.markdown(CSS, unsafe_allow_html=True)
 

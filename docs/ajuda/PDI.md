@@ -1,30 +1,34 @@
 # 📋 PDI — Plano de Desenvolvimento Individual
 
-## O que é
-Ferramenta para estruturar o desenvolvimento profissional de cada funcionário com ações, prazos e responsáveis.
+> **📌 Em resumo:** registra o **plano de desenvolvimento** de cada funcionário: um **objetivo geral** (ex.: *preparar para encarregado de frente*), o gestor responsável, prazo e uma lista de **ações** (curso, acompanhar um colega, assumir uma tarefa nova…) com responsável, prazo e status. Mostra os PDIs ativos e o andamento.
+>
+> **Quem usa:** gestores e RH. **Onde fica:** menu **📋 PDI**.
 
-## Estrutura
-- **PDI principal** — funcionário + objetivo geral + prazo
-- **Ações** — etapas concretas com responsável, prazo e status individual
+<!-- print -->
 
-## Status de ação
-`pendente` → `em andamento` → `concluído` / `cancelado`
+---
 
-## Como criar um PDI
-1. Acesse **PDI**
-2. Aba **Novo PDI** → selecione o funcionário
-3. Defina objetivo e prazo final
-4. Adicione ações com responsável e prazo
-5. Salve
+## As 3 abas
 
-## Acompanhamento
-- Lista todos os PDIs ativos com % de conclusão
-- Filtre por funcionário ou prazo
-- Marque ações concluídas para atualizar progresso
+| Aba | Para que serve |
+|---|---|
+| 📋 **PDIs Ativos** | Ver os planos, filtrar por funcionário, mudar status |
+| ➕ **Novo PDI** | Criar o plano |
+| ⚙️ **Ações** | Incluir ações num PDI |
 
-## Banco de dados
-- `pdi` — plano principal
-- `pdi_acoes` — ações com status individual
+---
 
-## Integração
-Crie PDIs baseados nos resultados da **Avaliação 360°** e no plano de **Retenção Proativa**.
+## Passo a passo
+
+1. **➕ Novo PDI** → **Funcionário**, **Gestor responsável**, **Objetivo geral do PDI**, **Ciclo / referência** e **Prazo final** → **✅ Criar PDI**.
+2. **⚙️ Ações** → escolha o **PDI** → **Descrição da ação**, **Responsável** e **Prazo** → **➕ Adicionar Ação**. Repita para cada etapa.
+3. **📋 PDIs Ativos** → abra o plano para acompanhar as ações e mudar o **Status do PDI** (*em andamento, concluído, cancelado, suspenso*) e o status de cada ação (*pendente, em andamento, concluída, cancelada*).
+
+---
+
+## Como montar um bom PDI
+
+- Objetivo **claro e com prazo** (6 a 12 meses).
+- Use a regra **70-20-10**: 70% aprendendo na prática, 20% com outras pessoas (acompanhamento, mentoria), 10% em cursos.
+- Ações pequenas e verificáveis; revise mensalmente com o funcionário.
+- Origem comum: resultado da *⭐ Avaliação 360°*, posição no *📦 9-Box* ou ação de *🎯 Retenção Proativa*.

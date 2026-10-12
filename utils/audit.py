@@ -384,9 +384,14 @@ class AuditLog:
         )
 
         if df.empty:
+            # Sem return: o log de acessos e o log do sistema (abaixo) continuam visíveis.
             st.info("📭 Nenhum evento encontrado com os filtros selecionados.")
-            return
+        else:
+            self._renderizar_eventos(df)
 
+        self._renderizar_logs()
+
+    def _renderizar_eventos(self, df: pd.DataFrame) -> None:
         st.caption(f"Exibindo {len(df)} evento(s)")
 
         # --- Tabela formatada ---
@@ -447,6 +452,7 @@ class AuditLog:
             width="stretch",
         )
 
+    def _renderizar_logs(self) -> None:
         # ── FEATURE 9 — Log de acessos (logins/logouts) ───────────────────────
         st.divider()
         st.write("#### 🔑 Log de Acessos ao Sistema")

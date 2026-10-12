@@ -1,26 +1,46 @@
 # 📊 Relatório Executivo
 
-## O que é
-Geração de relatório PDF mensal com KPIs gerenciais — headcount, folha, alertas e ocorrências SST.
+> **📌 Em resumo:** gera um **PDF de uma página para a direção** com os números do mês: headcount, admissões, demissões, absenteísmo, folha bruta e líquida, horas extras, alertas críticos, funcionários e salário médio por setor, atestados e ocorrências do mês e os **10 alertas mais urgentes**. Dá para ver os indicadores na tela antes de gerar.
+>
+> **Quem usa:** RH para a direção / sócios. **Onde fica:** menu **📊 Relatório Executivo**.
 
-## Conteúdo do PDF
-| Seção | Dados |
-|-------|-------|
-| Cabeçalho | Empresa, mês/ano, data de emissão |
-| 8 KPIs | Headcount, admissões, demissões, absenteísmo, folha bruta/líquida, horas extras, alertas críticos |
-| Headcount por setor | Tabela com distribuição |
-| Ocorrências SST | Acidentes, quase-acidentes do período |
-| Top 10 alertas | Vencimentos críticos (CNH, EPI, NR) |
+<!-- print -->
 
-## Como gerar
-1. Acesse **Relatório Executivo**
-2. Selecione o **mês** e **ano** de competência
-3. Informe o **nome da empresa** (preenche automaticamente se configurado)
-4. Clique em **Gerar PDF**
-5. Baixe o arquivo
+---
 
-## Periodicidade recomendada
-Gerar no primeiro dia útil de cada mês para o mês anterior.
+## Passo a passo
 
-## Configuração
-Nome e CNPJ da empresa: **Configurações → Dados da Empresa**.
+1. Escolha o **Mês** e o **Ano** de competência.
+2. Confira o **Nome da empresa** (sai no cabeçalho).
+3. Clique em **🔍 Preview dos KPIs** para ver os números na tela.
+4. Clique em **📄 Gerar Relatório Executivo PDF** e baixe.
+
+Recomendado: gerar no primeiro dia útil de cada mês, sobre o mês anterior.
+
+---
+
+## O que vem no PDF
+
+| Seção | Conteúdo |
+|---|---|
+| **Indicadores Principais** | Headcount ativo · Admissões no mês · Demissões no mês · Absenteísmo · Folha Bruta (R$) · Folha Líquida (R$) · Horas Extras · Alertas Críticos |
+| **Headcount por Setor** | Funcionários e salário médio de cada setor |
+| **Ocorrências & Saúde do Trabalho** | Atestados médicos e ocorrências registradas no mês |
+| **Alertas Críticos (Top 10)** | Vencimentos mais próximos (CNH, EPI, cursos NR, ASO…) |
+
+---
+
+## De onde vêm os números
+
+- Cadastro de funcionários (headcount, admissões, demissões, setores, salários);
+- Ponto (horas extras);
+- *🩺 Atestados* e *⚠️ Ocorrências*;
+- Alertas do sistema (os mesmos do Início).
+
+---
+
+## Perguntas comuns
+
+**A folha bruta/líquida não bate com a folha paga.** Hoje esses dois números são **estimados** pelo cadastro: *Folha Líquida* = soma dos salários base dos ativos e *Folha Bruta* = essa soma + 30% de encargos. O valor real do mês está em *💰 Folha Mensal*.
+
+**Faltou um setor.** Funcionários sem *Equipe/Setor* no cadastro não entram na divisão por setor.

@@ -1,26 +1,35 @@
 # 🗺️ Heatmap de Absenteísmo
 
-## O que é
-Mapa de calor que mostra concentração de faltas por **dia da semana × semana do mês**, revelando padrões de absenteísmo.
+> **📌 Em resumo:** um **mapa de calor** que mostra **em que dias as faltas se concentram**: cada quadradinho é um dia da semana (segunda a domingo) numa semana do mês (1ª a 5ª); quanto mais escuro, mais faltas. Revela padrões como "segunda e sexta" ou "fim do mês", por setor.
+>
+> **Quem usa:** RH e gestores. **Onde fica:** menu **🗺️ Heatmap Absenteísmo**.
 
-## Como ler o gráfico
-- **Eixo X** — semana do mês (1ª, 2ª, 3ª, 4ª)
-- **Eixo Y** — dia da semana (Seg → Sex)
-- **Cor** — intensidade de faltas (mais escuro = mais faltas)
+<!-- print -->
+
+---
+
+## Passo a passo
+
+1. Ajuste **Meses de histórico** (1 a 24; padrão 6).
+2. Em **Filtrar setores**, escolha um ou mais setores (vazio = todos).
+3. Leia o mapa: linhas = **dia da semana**, colunas = **semana do mês**; passe o mouse para ver o valor de cada célula.
+4. Exporte os dados pelos botões de exportação, se quiser.
+
+---
 
 ## Padrões comuns
-| Padrão | Possível causa |
-|--------|----------------|
-| Segundas e Sextas intensas | "Macarrão" (emenda de feriado ou fim de semana) |
-| Final do mês concentrado | Pagamento / compromissos pessoais |
-| Distribuição uniforme | Causa sistêmica (insatisfação, distância) |
 
-## Filtros disponíveis
-- Período (data início / fim)
-- Setor específico
-- Tipo de ausência (atestado vs falta injustificada)
+| O que aparece | Possível causa |
+|---|---|
+| Segundas e sextas mais escuras | Emenda de fim de semana |
+| Última semana do mês concentrada | Compromissos de fim de mês, pagamento |
+| Tudo parecido | Causa geral (insatisfação, transporte, saúde) |
+| Um setor muito diferente | Problema local (liderança, condições de trabalho) |
 
-## Como usar
-1. Selecione o período no filtro
-2. Analise o heatmap — passe o mouse sobre células para ver total
-3. Use em reuniões de gestão para embasar políticas de presença
+---
+
+## De onde vêm os dados
+
+Registros de ponto e escala: dia de trabalho previsto sem registro conta como falta. Folgas, férias e feriados não contam.
+
+> Use junto com *📉 Absenteísmo* (taxa por pessoa) e *🤖 IA Avançada › Faltas & Atrasos* (padrões individuais).

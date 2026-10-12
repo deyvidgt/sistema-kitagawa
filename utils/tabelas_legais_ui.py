@@ -4,62 +4,32 @@ utils/tabelas_legais_ui.py
 ==========================
 Interface para visualizar e editar as tabelas legais (INSS, IRRF, salário mínimo).
 
-Lê/escreve tabelas_legais.json na raiz do projeto.
-Sem migration — usa o arquivo JSON existente.
+Lê/grava via constantes_trabalhistas: banco (chave "tabelas_legais") + tabelas_legais.json.
 """
 from __future__ import annotations
 
-import json
 import logging
-from pathlib import Path
 
 import streamlit as st
 
 logger = logging.getLogger(__name__)
 
-_JSON_PATH: Path | None = None
-
-
-def _caminho_json() -> Path:
-    global _JSON_PATH
-    if _JSON_PATH and _JSON_PATH.exists():
-        return _JSON_PATH
-    # Estratégia: procura em sys.executable dir (PyInstaller) ou relativo ao módulo
-    import sys, os
-    candidatos = [
-        Path(os.path.abspath(__file__)).parent.parent / "tabelas_legais.json",
-        Path(sys.executable).parent / "tabelas_legais.json" if getattr(sys,"frozen",False) else None,
-    ]
-    for p in candidatos:
-        if p and p.exists():
-            _JSON_PATH = p
-            return p
-    # Fallback: cria na raiz relativa ao módulo
-    fallback = Path(os.path.abspath(__file__)).parent.parent / "tabelas_legais.json"
-    _JSON_PATH = fallback
-    return fallback
-
 
 def _ler_tabelas() -> dict:
     try:
-        return json.loads(_caminho_json().read_text(encoding="utf-8"))
-    except Exception as e:
-        logger.error("tabelas_legais.ler: %s", e)
-        return {}
+        from utils.constantes_trabalhistas import carregar_tabelas_do_json
+    except ImportError:
+        from constantes_trabalhistas import carregar_tabelas_do_json
+    return carregar_tabelas_do_json()
 
 
 def _salvar_tabelas(dados: dict) -> bool:
     try:
-        _caminho_json().write_text(
-            json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        return True
-    except Exception as e:
-        logger.error("tabelas_legais.salvar: %s", e)
-        return False
+        from utils.constantes_trabalhistas import salvar_tabelas_legais
+    except ImportError:
+        from constantes_trabalhistas import salvar_tabelas_legais
+    return salvar_tabelas_legais(dados)
 
-
-# ─── UI ──────────────────────────────────────────────────────────────────────
 
 def _secao_inss(tabelas: dict) -> dict:
     st.markdown("### 📊 Tabela INSS")

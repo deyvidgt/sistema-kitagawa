@@ -1,0 +1,98 @@
+# 🔧 Estoque de Peças — Almoxarifado e Oficina
+
+> **📌 Em resumo:** controla as **peças da oficina da frota**: entradas (com custo médio), saídas (quem retirou, para qual máquina), inventário, transferência entre cidades, **lista de compras** e **pedidos** a fornecedores, **ordens de serviço** (as peças aplicadas saem do estoque sozinhas), pneus e relatórios. Os mecânicos e responsáveis vêm do **cadastro do RH**, e as peças em falta aparecem no **🏠 Início**.
+>
+> **Quem usa:** almoxarifado, mecânicos e gestores. **Onde fica:** menu **🔧 Estoque de Peças** (categoria Estoque).
+
+<!-- print -->
+
+Controle do almoxarifado da oficina da frota: entradas, saídas, inventário, lista de compras,
+fornecedores, pedidos e relatórios, ligado às ordens de serviço da oficina.
+
+> O Estoque de Peças tem **banco de dados próprio**, separado do RH. O login é o mesmo do RH.
+
+---
+
+### Quem pode usar
+
+O acesso vem do **perfil do usuário no RH** (⚙️ Configurações → Usuários & Permissões):
+
+| Perfil no RH | No Estoque de Peças |
+|---|---|
+| Administrador / Gestor | Tudo, inclusive configurações do módulo |
+| 📦 Almoxarifado | Todo o estoque e a oficina, menos configurações |
+| 🔧 Mecânico | Consultar peças, registrar saídas, O.S. e pneus |
+| Outros perfis | Não veem a aba |
+
+---
+
+### Como a tela é organizada
+
+```
+📦 Estoque de Peças (menu lateral, categoria Estoque)
+
+No topo:  📦 Estoque · 📑 Gestão · 🔧 Oficina · ⚙️ Sistema
+Logo abaixo: as telas do grupo escolhido
+Canto direito: resumo "X em falta · Y repor" (clique para ver a lista de compras)
+```
+
+---
+
+### 📦 Estoque
+
+- **Início:** números do dia, botões grandes de ação rápida ("Chegou peça", "Retirar peça", "Procurar uma
+  peça"...), o que precisa de atenção e os últimos lançamentos.
+- **Entrada e Saída:** passo a passo — 1. peça → 2. detalhes → 3. conferir.
+  - Entrada calcula o **custo médio**.
+  - Saída exige **quem retirou**, guarda máquina, fazenda/setor e lote, e **não deixa o saldo ficar negativo**.
+  - **Ajuste de inventário** corrige o saldo pela contagem física.
+  - **🔁 Transferência** leva peças de um almoxarifado (cidade) para outro.
+- **Consultar:** busca sem acento por nome, código, marca, prateleira ou máquina; leitura de código de barras
+  pela câmera; ficha da peça com gráfico do saldo, **onde foi usada** e **quando chegou**.
+- **Reposição:** lista sugerida (em falta, abaixo do mínimo ou que acaba antes da entrega do fornecedor) e
+  pedido por fornecedor com texto pronto e botão de WhatsApp.
+- **Histórico:** todas as movimentações, com filtros, exportação para Excel e **estorno** de lançamento errado.
+- **Cadastrar Peça:** formulário, importação de planilha Excel/CSV e restauração de peças arquivadas.
+
+> Recebimento por planilha: em *Entrada e Saída* ou *Reposição*, baixe o modelo com as peças pedidas,
+> preencha o que chegou (quantidade, custo, NF) e envie — tudo entra de uma vez.
+
+---
+
+### 📑 Gestão
+
+- **Pedidos de Compra:** criar, enviar por WhatsApp/PDF, acompanhar atrasos e receber em partes. Peças já
+  pedidas não voltam a ser sugeridas na reposição.
+- **Fornecedores:** contatos e prazos de entrega.
+- **Relatórios:** relatório em PDF (resumo, posição do estoque, reposição, movimentações, curva ABC e folha de
+  inventário), valor por categoria, consumo, itens parados, giro e exportação completa em Excel.
+
+### 🔧 Oficina
+
+- **Ordem de Serviço:** as peças aplicadas na O.S. **saem do estoque automaticamente**.
+- **Pneus e Lagartas**, **Indicadores**, **Máquinas e Pessoas** (listas usadas nos lançamentos) e **Exportação**.
+
+### ⚙️ Sistema
+
+Regras do estoque (almoxarifados/cidades, reposição), backup e configurações do módulo.
+
+---
+
+### Almoxarifados (cidades)
+
+Cadastre as cidades em *⚙️ Sistema → Configurações → Regras do estoque*. Cada peça passa a ter saldo e
+mínimo em cada local. No topo da tela escolha a cidade ou **📍 Todos** (soma de tudo, com o detalhe por cidade).
+Os lançamentos acontecem no almoxarifado escolhido.
+
+---
+
+### Dúvidas comuns
+
+**A saída não deixa gravar.** O saldo ficaria negativo. Confira a quantidade ou faça antes um ajuste de
+inventário com a contagem real.
+
+**Lancei errado.** Em *Histórico*, use **estorno** no lançamento — o saldo volta e fica registrado quem estornou.
+
+**O nome do mecânico não aparece.** Os funcionários **ativos do RH** entram nas listas sozinhos (e os demitidos saem). Confira se a pessoa está **Ativa** em *👥 Funcionários*. Terceiros (prestador, mecânico de concessionária) são cadastrados em *🔧 Oficina → Máquinas e Pessoas*.
+
+**Onde vejo as peças em falta sem abrir o módulo?** No **🏠 Início** do RH aparece um quadro *🔧 Estoque de Peças* com as peças em falta e a repor (para quem tem acesso ao módulo), com o botão **Abrir Estoque de Peças**.

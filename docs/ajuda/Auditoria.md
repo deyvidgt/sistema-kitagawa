@@ -1,79 +1,53 @@
-## Auditoria — Rastreamento Completo
+# 🔍 Auditoria
 
-O sistema registra **todas as ações críticas** realizadas por qualquer usuário, com data, hora, usuário e valores antes/depois da alteração.
+> **📌 Em resumo:** mostra **quem fez o quê e quando** no sistema: criações, edições e exclusões (com o valor **antes** e **depois**), os **logins** — inclusive tentativas com senha errada — e o **log de erros** do sistema. Serve para descobrir quem alterou um dado, conferir acessos e investigar problemas.
+>
+> **Quem usa:** administrador, gestor e RH Estratégico. **Onde fica:** menu **🔍 Auditoria**.
 
----
-
-### O que é Auditado
-
-| Ação | O que fica registrado |
-|------|----------------------|
-| Cadastro de funcionário | Dados completos e usuário responsável |
-| Edição de funcionário | Campos alterados (antes e depois) |
-| Exclusão de funcionário | Snapshot completo do registro excluído |
-| Inserção de ponto | Horários, colaborador e usuário |
-| Edição de ponto | Horários anteriores e novos |
-| Exclusão de ponto | Registro completo antes da exclusão |
-| Login com sucesso | Usuário, hora e IP |
-| Tentativa de login falha | Usuário, hora e número da tentativa |
-| Logout | Usuário e hora |
-| Restauração de backup | Arquivo usado e responsável |
-| Importação em lote | Quantidade de registros e origem |
-| Alteração de salário | Valor anterior e novo |
-| Alteração de tabelas legais | Valores antes e depois |
-| Mudança de período operacional | Período anterior e novo |
+<!-- print -->
 
 ---
 
-### Como Consultar
+## O que aparece na tela
 
-```
-🔍 Auditoria
-  Filtros disponíveis:
-  → Período (data inicial e final)
-  → Usuário que realizou a ação
-  → Tipo de ação (LOGIN, INSERT, UPDATE, DELETE...)
-  → Tabela afetada (registros, funcionarios, banco_horas...)
-  → Busca por texto livre
-
-  Clique em qualquer linha para expandir e ver:
-  → Valores antes da alteração
-  → Valores depois da alteração
-  → IP / computador de origem (quando disponível)
-```
+1. **Resumo** — total de eventos e quantas **Criações**, **Edições** e **Exclusões** foram registradas.
+2. **Tabela de eventos** — **Data/Hora**, **Op.** (🟢 Criação, 🟡 Edição, 🔴 Exclusão, 🔵 Login, 🟣 Exportação, 🟠 Importação), **Tabela**, **ID Registro** e **Usuário**.
+3. **🔎 Detalhes do Evento** — escolha um ID para ver tudo sobre ele.
+4. **📥 Exportar Auditoria para CSV**.
+5. **🔑 Log de Acessos ao Sistema** — logins, logouts e falhas.
+6. **📋 Log do Sistema** — avisos e erros técnicos.
 
 ---
 
-### Exportar o Log
+## Descobrir quem alterou um dado
 
-```
-🔍 Auditoria → "📥 Exportar CSV"
-  → Baixa o histórico completo com os filtros aplicados
-```
+1. Abra **🔍 Filtros de Pesquisa**.
+2. Escolha a **Tabela** (ex.: *👤 Funcionários*, *🕐 Registros de Ponto*, *🏖️ Férias*) e a **Operação** (ex.: *✏️ Edição*).
+3. Se quiser, filtre por **Usuário** (pode digitar só parte do nome) e por período (**De** / **Até**). Em **Número máximo de registros** escolha quantos mostrar (padrão 100, até 500).
+4. Na tabela, anote o **ID** do evento e escolha-o em **🔎 Detalhes do Evento**.
+5. Abra **📄 Estado Anterior** (como estava) e **📄 Estado Posterior / Diff** — nas edições aparece só o que mudou, no formato `valor antigo → valor novo`.
 
----
-
-### Casos de Uso Práticos
-
-| Situação | Filtro recomendado |
-|----------|-------------------|
-| "Quem excluiu o ponto de João?" | Tabela: registros + Tipo: DELETE |
-| "Quando o salário foi alterado?" | Funcionário: X + Tipo: UPDATE |
-| "Quem fez login hoje?" | Tipo: LOGIN + Data: hoje |
-| "Quem gerou holerite ontem?" | Tipo: HOLERITE + Data: ontem |
-| "Alguém mudou a tabela de INSS?" | Tabela: tabelas_legais |
-| "QR Ponto — quem bateu às 07h?" | Origem: QR Ponto + Hora |
+O que entra na auditoria: cadastro, edição e exclusão de funcionários; lançamentos e correções de ponto; férias; banco de horas; histórico salarial; ocorrências; EPI; uniformes; aprovações; mudanças de período operacional; e cálculos em lote.
 
 ---
 
-### Tempo de Retenção
+## Log de acessos
 
-Os logs de auditoria são mantidos **indefinidamente** no banco de dados. Para arquivamento ou limpeza, exporte o CSV e mantenha localmente.
+Mostra **Logins bem-sucedidos**, **Tentativas falhas** e o total, com data/hora, usuário, nível, **IP** e **máquina** de cada evento (✅ Login, ❌ Falha, 🚪 Logout). Exporte com **📥 Exportar Log de Acessos CSV**.
+
+> 💡 Muitas ❌ **Falhas** seguidas no mesmo usuário podem ser alguém tentando adivinhar a senha — troque a senha dele em **🔐 Usuários & Permissões**.
 
 ---
 
-### Segurança
+## Log do sistema
 
-- O log de auditoria **não pode ser editado** por nenhum usuário — nem pelo admin
-- Tentativas de login falhas ficam registradas mesmo sem acesso ao sistema
-- Todas as sessões têm timestamp e associação ao usuário autenticado
+Últimas linhas de **aviso (WARNING)** e **erro (ERROR)** do arquivo de log técnico. Escolha quantas linhas e o nível mínimo, clique em **🔄 Atualizar** e, se o suporte pedir, use **⬇️ Baixar log completo**.
+
+---
+
+## ❓ Perguntas frequentes
+
+**Dá para apagar um registro da auditoria?**
+Não pela tela — a auditoria existe justamente para não ser alterada.
+
+Suporte: **Deyvid Gustavo — (34) 99774-8166**

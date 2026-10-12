@@ -1,6 +1,18 @@
-## Gestão de EPI — Equipamentos de Proteção Individual
+# 🦺 EPI — Equipamentos de Proteção Individual
 
-Controle completo de EPIs conforme **NR-6** (Portaria MTE 3.214/78).
+> **📌 Em resumo:** controle completo dos EPIs conforme a **NR-6**: catálogo com **CA** e estoque, **entrega** ao funcionário (baixa o estoque), **devolução**, **ficha de EPI em PDF** para assinatura, **alertas** de CA vencendo, estoque baixo e EPI entregue vencendo, e **importação em lote**. Os vencimentos também aparecem nos alertas do Início.
+>
+> **Quem usa:** técnico de segurança, almoxarifado e RH. **Onde fica:** menu **🦺 EPI**.
+
+<!-- print -->
+
+| Aba | Para que serve |
+|---|---|
+| 🛡️ **Catálogo de EPIs** | Cadastrar EPIs com CA, validade do CA e estoque |
+| 📋 **Registrar Entrega** | Entregar e receber de volta |
+| 👤 **Ficha por Funcionário** | Histórico e ficha PDF para assinatura |
+| ⚠️ **Alertas** | CA vencendo, estoque baixo, EPI entregue vencendo |
+| 📦 **Importar em Lote** | Muitas entregas de uma vez |
 
 ---
 
@@ -9,7 +21,7 @@ Controle completo de EPIs conforme **NR-6** (Portaria MTE 3.214/78).
 A NR-6 exige que a empresa:
 - Forneça EPI adequado ao risco, em perfeito estado e funcionamento
 - Registre cada entrega com assinatura do colaborador
-- Conserve os registros por toda a vigência do vínculo e **mínimo 20 anos** após a rescisão (eSocial / PPP)
+- Guarde os registros de entrega (eles também são prova em fiscalização e processos e alimentam o PPP)
 - Substitua o EPI quando danificado, extraviado ou quando o CA vencer
 
 ---
@@ -37,7 +49,8 @@ Cadastrar novo EPI:
 ```
 🦺 EPI → aba "📋 Registrar Entrega"
 
-  Funcionário:           selecione na lista de ativos
+  Funcionário:           selecione na lista de ativos — o botão
+                         "📁 Ver ficha de (nome)" ao lado acompanha a escolha
   EPI:                   selecione do catálogo (mostra estoque atual)
   Tamanho:               PP, P, M, G, GG, XGG ou numeração
   Quantidade:            unidades entregues
@@ -77,13 +90,7 @@ Cadastrar novo EPI:
     • Espaço para assinatura do colaborador e do responsável
 ```
 
-**Salvamento automático:** a ficha PDF gerada é salva automaticamente em:
-
-```
-exports/funcionarios/{Nome}/EPI/ficha_epi_{nome}_{data}.pdf
-```
-
-Não é necessário nenhum passo extra — o arquivo fica disponível para acesso direto pelo Windows Explorer.
+**Salvamento automático:** a ficha PDF gerada vai sozinha para a pasta **EPI** do funcionário (Google Drive na nuvem, ou disco no computador), com o nome `ficha_epi_{nome}_{data}.pdf`. Veja em *📋 Ficha do Funcionário › 💾 Arquivos em Disco*.
 
 ---
 
@@ -107,8 +114,8 @@ Além do painel dedicado, o dashboard principal exibe alertas proativos de EPI c
 | Situação | Severidade |
 |----------|-----------|
 | EPI vencido (validade do item) | 🔴 Crítica |
-| EPI vence em até 7 dias | 🔴 Crítica |
-| EPI vence em até 30 dias | 🟠 Alta |
+| EPI vence em até 30 dias | 🔴 Crítica |
+| EPI vence em até 90 dias | 🟠 Alta |
 
 Esses alertas aparecem automaticamente na **🏠 Página Inicial** e no **📊 Dashboard → Alertas** sem precisar abrir a aba de EPI.
 
@@ -120,10 +127,38 @@ Cada entrega de EPI fica registrada em dois lugares:
 
 | Local | Para que serve |
 |-------|---------------|
-| **Banco de dados** (SQLite) | Consulta online, histórico, alertas |
-| **`exports/funcionarios/{Nome}/EPI/`** | Acesso offline via Explorer, auditoria |
+| **Banco de dados** | Consulta, histórico, alertas |
+| **Pasta EPI do funcionário** | Arquivo da ficha assinada, auditoria |
 
-Para ver todos os EPIs de um colaborador junto com os demais documentos, acesse **📁 Arquivo Digital → selecione o funcionário → aba 🦺 EPI**.
+Para ver todos os EPIs de um colaborador junto com os demais documentos, abra **📋 Ficha do Funcionário → 🗂️ Ficha Detalhada → 🦺 EPI**.
+
+---
+
+### Importar em Lote
+
+```
+🦺 EPI → aba "📦 Importar em Lote"
+
+📊 Via Planilha:
+  1. "⬇️ Modelo Excel" → preencha uma linha por entrega
+  2. "📎 Upload da planilha" → confira quantas linhas foram lidas
+  3. "💾 Importar todos" → mostra quantas entraram e quantas deram erro
+
+📎 Arquivo por Arquivo (fichas antigas escaneadas):
+  1. Envie os PDFs/fotos das fichas
+  2. Para cada uma: funcionário, nome do EPI, nº do CA, data de entrega,
+     validade e quantidade → "💾 Salvar este EPI"
+```
+
+---
+
+### Perguntas comuns
+
+**O EPI não aparece para entrega.** Cadastre-o primeiro no **🛡️ Catálogo de EPIs**.
+
+**O estoque ficou errado.** Ajuste em *Catálogo › Selecione o EPI › 💾 Salvar alterações*.
+
+**Uniforme comum vai aqui?** Não — vestimenta sem CA vai em *🧥 Uniformes*.
 
 ---
 
@@ -135,4 +170,4 @@ Capacete · Luva · Óculos · Protetor Auricular · Máscara / PFF · Bota · C
 
 ### Exportar
 
-Em todas as abas há botão **📥 Exportar Excel** para registros completos de catálogo e fichas individuais.
+O catálogo pode ser baixado em Excel; a ficha de cada funcionário sai em PDF.

@@ -1,34 +1,65 @@
 # ✅ Aprovações
 
-## O que é
-Fluxo de aprovação de solicitações entre funcionário e gestor direto. Solicitações ficam com status **pendente** até o gestor aprovar ou rejeitar.
+> **📌 Em resumo:** é a **fila de pedidos** que precisam de um "sim" ou "não" do gestor: férias, hora extra, abono de falta, troca de escala, documentos e correção de cadastro. Os pedidos chegam do **Portal do Colaborador** ou são abertos aqui pelo RH; o gestor **aprova ou rejeita** com uma observação e tudo fica no histórico.
+>
+> **Quem usa:** RH abre pedidos; **gestor** aprova/rejeita. **Onde fica:** menu **✅ Aprovações**.
 
-## Tipos de Solicitação
-| Tipo | Descrição |
-|------|-----------|
-| `ferias` | Solicitação de férias |
-| `hora_extra` | Autorização de hora extra |
-| `abono_falta` | Justificar falta |
-| `troca_escala` | Trocar turno/escala |
+<!-- print -->
 
-## Como usar
+---
 
-### Criar solicitação
-1. Aba **Nova Solicitação**
-2. Escolha o tipo e preencha os dados
-3. Selecione o gestor responsável
-4. Clique em **Enviar**
+## A tela
 
-### Aprovar/Rejeitar (gestor)
-1. Aba **Pendentes** — filtra automaticamente pelo seu usuário
-2. Clique em **✅ Aprovar** ou **❌ Rejeitar**
-3. Adicione observação (opcional)
+No topo, três quadros: **⏳ Pendentes**, **✅ Aprovadas** e **❌ Rejeitadas**. Abaixo, três abas:
 
-### Histórico
-Aba **Histórico** mostra todas as solicitações com status final e data de resolução.
+| Aba | Para que serve |
+|---|---|
+| 📝 **Nova Solicitação** | Abrir um pedido em nome de um funcionário |
+| ⏳ **Pendentes** | Pedidos aguardando decisão |
+| 📜 **Histórico** | Pedidos já resolvidos, com filtros por status e tipo |
 
-## Banco de Dados
-Tabela `solicitacoes_aprovacao` (migração 3.9). Coluna `gestor_direto` em `funcionarios` vincula automaticamente gestor ao funcionário.
+---
 
-## Dica
-Cadastre o **gestor direto** no perfil do funcionário para que suas solicitações apareçam automaticamente na fila correta.
+## Tipos de pedido
+
+| Tipo | Dados pedidos |
+|---|---|
+| 🌴 Férias | Início e fim |
+| ⏰ Hora Extra | Data e quantidade de horas |
+| 📋 Abono de Falta | Data da falta e motivo |
+| 🔄 Troca de Escala | Data original, nova data e substituto (opcional) |
+| 📄 Documento | Vem do Portal (declarações, comprovantes) |
+| ✏️ Correção Cadastral | Vem do Portal (o que corrigir e o valor certo) |
+
+---
+
+## Abrir um pedido (passo a passo)
+
+1. Aba **📝 Nova Solicitação** → escolha o **Funcionário** e o **Tipo de solicitação**.
+2. Preencha os campos do tipo (datas, horas, motivo…) e, se quiser, uma **Observação**.
+3. Clique em **📤 Enviar Solicitação**. Aparece o número do pedido (*Solicitação #N enviada*).
+
+## Aprovar ou rejeitar (gestor)
+
+1. Aba **⏳ Pendentes** → abra o pedido (mostra tipo, funcionário, data e os dados).
+2. Escreva uma **Observação** se quiser (ex.: *aprovado, combinar a cobertura com o encarregado*).
+3. Clique em **✅ Aprovar** ou **❌ Rejeitar**.
+
+Só usuários com nível **gestor** veem os botões; os demais veem *"Aguardando decisão do gestor"*.
+
+---
+
+## O que o sistema faz sozinho
+
+- 🔍 Registra na **Auditoria** quem decidiu, quando e com qual observação.
+- 📨 Pedidos feitos no **Portal do Colaborador** aparecem aqui automaticamente, e o funcionário vê o resultado no histórico dele.
+
+> ⚠️ Aprovar **não lança** o pedido nas outras telas. Depois de aprovar, faça o lançamento correspondente: férias em *🏖️ Férias*, troca em *📋 Escala*, hora extra/abono no ponto ou banco de horas, correção em *👥 Funcionários*.
+
+---
+
+## Perguntas comuns
+
+**Não aparecem os botões Aprovar/Rejeitar.** Seu usuário não é gestor — peça a um gestor ou ao administrador.
+
+**Aprovei por engano.** A decisão fica registrada; abra um novo pedido corrigindo, ou ajuste diretamente a tela de destino.

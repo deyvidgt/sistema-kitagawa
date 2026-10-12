@@ -1,41 +1,46 @@
-# Assistente de Lançamento de Folha
+# 🤖 Assistente de Folha
 
-O Assistente automatiza o lançamento da folha mensal a partir dos registros de ponto — sem precisar digitar nada manualmente.
+> **📌 Em resumo:** monta a folha do mês **a partir do ponto**: soma as horas normais, extras 50%/100%, noturnas e faltas de cada funcionário, junta com o salário do cadastro, calcula INSS, IRRF, FGTS e líquido, deixa você acrescentar periculosidade, insalubridade, VT e outros valores por pessoa, e **lança tudo na 💰 Folha Mensal** como rascunho.
+>
+> **Quem usa:** RH / departamento pessoal, no fechamento. **Onde fica:** ainda **não aparece no menu lateral** — abra pelo botão **➡️ Ir para: Assistente de Folha** desta página da Ajuda.
 
-## Fluxo em 3 passos
 
-### 1. Selecionar competência
-Escolha o **mês** e o **ano** da folha e clique em **Apurar Ponto**. O sistema lê todos os registros de ponto do período e consolida por funcionário:
-- Horas normais trabalhadas
-- Horas extras 50% e 100%
-- Horas noturnas
-- Faltas (dias sem nenhum registro)
 
-### 2. Revisar e ajustar
-A tabela de prévia mostra os cálculos de cada funcionário. Você pode abrir os **ajustes individuais** de qualquer funcionário e informar:
-- **Periculosidade** (adicional de 30% sobre salário)
-- **Insalubridade** (grau mínimo/médio/máximo)
-- **Vale Transporte** — valor adicional de VT para o mês
-- **Outros** — adicionais ou descontos livres
+---
 
-### 3. Lançar folha
-Marque **Confirmar lançamento** e clique em **🚀 Lançar Folha**. O sistema salva cada funcionário na tabela `folha_mensal` com status **Rascunho**, preservando todos os proventos e descontos calculados.
+## Passo a passo
 
-Após o lançamento, acesse **Folha Mensal** para revisar, imprimir holerites e fechar o mês.
+### 1. Apurar o ponto
+Escolha **Mês** e **Ano** e clique em **📊 Apurar Ponto**. Em **Resumo do Ponto Apurado** aparecem, por funcionário: horas normais, extras 50% e 100%, noturnas, dias no período e **faltas** (dias com registro sem entrada nem saída).
 
-## Cálculos aplicados
+### 2. Ajustar quem precisa
+Abra **Ajustes Individuais (opcional)** e, para cada funcionário que tiver:
+- **Periculosidade (+30%)**;
+- **Insalubridade** (mínimo, médio ou máximo);
+- **VT (R$)** do mês (o desconto é limitado a 6% do salário);
+- **Outros proventos** (prêmios, gratificações…).
 
-| Item | Cálculo |
-|------|---------|
-| Hora extra 50% | valor_hora × 1,5 |
-| Hora extra 100% | valor_hora × 2,0 |
-| Falta | desconto = salário_diário × nº_faltas |
-| INSS | tabela progressiva 2024 (7,5% a 14%) |
-| IRRF | tabela progressiva com dedução por dependente |
-| FGTS | 8% sobre bruto |
+A prévia é recalculada com proventos, descontos, FGTS e líquido.
 
-## Dicas
+### 3. Lançar
+Marque **Confirmar lançamento da folha de (mês/ano)** e clique em **🚀 Lançar Folha**. Tudo vai para a *💰 Folha Mensal* como **Rascunho** — lá você confere, gera o PDF, **fecha** e marca como **paga**.
 
-- Importe as horas extras do ponto pelo **Banco de Horas** antes de usar o assistente para garantir que os dados estejam completos.
-- O status **Rascunho** permite editar a folha em **Folha Mensal** antes de fechar definitivamente.
-- Funcionários sem nenhum registro de ponto no mês não aparecem na prévia — cadastre uma falta manual se necessário.
+---
+
+## O que o sistema faz sozinho
+
+- Lê os registros de ponto do mês (os mesmos de *Relatórios de Ponto*).
+- Usa o **salário base** do cadastro e os **dependentes** para o IRRF.
+- Aplica as tabelas de INSS/IRRF vigentes e as regras da *Folha Mensal* (hora = salário ÷ 220).
+
+> ⚠️ Só entram funcionários que **têm registros de ponto no mês**. Quem não bateu nenhum ponto (ex.: afastado o mês todo) não aparece — trate à parte.
+
+---
+
+## Perguntas comuns
+
+**Apareceu "Nenhum registro de ponto encontrado".** O mês ainda não tem ponto lançado. Lance em *✏️ Registrar Ponto* ou sincronize o app.
+
+**Um funcionário apareceu com salário zero.** O nome no ponto não bate com o nome no cadastro, ou o salário base está vazio. Confira em *👥 Funcionários*.
+
+**Posso lançar de novo depois de corrigir o ponto?** Sim — o novo lançamento **substitui** o do mês. ⚠️ Isso vale **até para folha já 🔒 Fechada ou ✅ Paga** (ela volta a *Rascunho*). Depois de fechar, não lance o mesmo mês de novo sem necessidade.

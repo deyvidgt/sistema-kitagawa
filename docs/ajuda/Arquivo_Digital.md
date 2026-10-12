@@ -1,165 +1,72 @@
-## Pasta Digital do Funcionário
+# 📁 Arquivo Digital — documentos do funcionário
 
-Ficha completa e integrada de cada colaborador — reúne dados cadastrais, ASOs, EPI, cursos NR, ocorrências, documentos pessoais e arquivos em disco em uma única visão. Tudo linkado automaticamente: cada documento salvo em qualquer aba do sistema aparece aqui.
+> **📌 Em resumo:** é o **arquivo de documentos** de cada colaborador: RG, CPF, CTPS, contrato, ASOs, atestados, fichas de EPI, certificados de curso, termos de advertência… Cada documento fica **no banco** (para consulta e alerta de validade) **e na pasta do funcionário** (Google Drive na nuvem, ou disco no computador), organizado por categoria e com nome padronizado.
+>
+> **Quem usa:** RH. **Onde fica:** menu **📋 Ficha do Funcionário**, abas **📤 Upload de Documentos**, **⚠️ Validade Próxima**, **📂 Pastas por Categoria** e **🗄️ Pastas Globais**.
+
+<!-- print -->
 
 ---
 
-### Como Acessar
+## Enviar um documento (passo a passo)
+
+1. Abra **📤 Upload de Documentos**.
+2. Escolha o **Funcionário** e o **Tipo de Documento** — o tipo define a pasta onde o arquivo vai.
+3. Se quiser, escreva uma **Descrição** e a **Validade** (ex.: CNH, ASO, certificado).
+4. Escolha o **Arquivo** (PDF, JPG ou PNG, até 10 MB).
+5. Clique em **📤 Salvar Documento**. A mensagem diz onde foi salvo (banco + Google Drive, ou banco + disco).
+
+Em **📋 N documento(s) já cadastrado(s)** você vê, baixa ou exclui (pede confirmação) os documentos já enviados.
+
+---
+
+## Pastas de cada funcionário
 
 ```
-📁 Arquivo Digital → selecione o colaborador
+funcionarios/
+  NOME DO FUNCIONÁRIO/
+    ASO/                  ← exames ocupacionais (nome padronizado)
+    Atestados Médicos/    ← atestados de afastamento
+    EPI/                  ← fichas de entrega de EPI
+    Cursos NR/            ← certificados
+    Ocorrências/          ← documentos de advertência/suspensão
+    Documentos Pessoais/  ← RG, CTPS, contrato…
+    Histórico/            ← termos formais
 ```
 
-> Ao abrir o módulo, o sistema cria automaticamente a pasta em disco para todos os funcionários cadastrados — não é necessária nenhuma ação manual.
+O sistema cria essas pastas sozinho para todos os cadastrados. Documentos gerados em outras telas (ASO em *Atestados*, ficha em *EPI*, certificado em *Cursos NR*, anexo em *Ocorrências*) vão direto para a pasta certa.
+
+### Nomes padronizados dos ASOs
+| Tipo | Exemplo |
+|---|---|
+| Admissional | `Vitor_ASO_adm.pdf` |
+| Periódico | `Vitor_ASO_per.pdf` |
+| Demissional | `Vitor_ASO_dem.pdf` |
+| Retorno ao Trabalho | `Vitor_ASO_ret.pdf` |
+| Mudança de Função | `Vitor_ASO_mdf.pdf` |
+
+Se já existir um arquivo com o mesmo nome, o novo ganha um número no fim (`_1`, `_2`…) — **nada é sobrescrito**.
 
 ---
 
-### Estrutura da Ficha (7 abas)
+## Validade próxima
 
-| Aba | O que mostra |
-|-----|-------------|
-| **👤 Dados** | Cargo, setor, admissão, CPF, RG, salário e status |
-| **🏥 ASO & Saúde** | ASOs em disco + atestados registrados no banco (total de dias de afastamento) |
-| **🦺 EPI** | Entregas ativas com status de validade (🟢 regular / 🔴 vencido) |
-| **🎓 Cursos NR** | Treinamentos com status de vencimento e carga horária |
-| **⚠️ Ocorrências** | Advertências, suspensões e elogios com gravidade e status |
-| **📁 Documentos** | RG, CTPS, contratos e outros documentos do banco |
-| **💾 Arquivos em Disco** | Todos os arquivos físicos organizados por categoria, com download |
+Em **⚠️ Validade Próxima**, ajuste no controle deslizante quantos dias à frente quer olhar. Aparecem os documentos que vencem nesse prazo (ou *"✅ Nenhum documento vencendo"*).
 
----
+## Pastas globais da empresa
 
-### Estrutura de Pastas em Disco
+Em **🗄️ Pastas Globais** ficam documentos que não são de um funcionário só: 🌿 AMBIENTAL, 🚗 CNH, 🗓️ folha de ponto, 🏦 GUIA DO FGTS, 📋 ORDEM DE SERVIÇO e 🩺 PERIODICOS.
 
-Cada funcionário tem sua pasta em `exports/funcionarios/{Nome}/` com 7 subcategorias:
-
-```
-exports/
-  funcionarios/
-    Vitor Manoel Maciel de Jesus Barbosa/
-      ASO/                → Vitor_ASO_adm.pdf, Vitor_ASO_per.pdf …
-      Atestados Médicos/  → atestados de afastamento
-      EPI/                → ficha_epi_Vitor_2025-09-05.pdf
-      Cursos NR/          → certificados NR-35, NR-31 …
-      Ocorrências/        → documentos de advertência/suspensão
-      Documentos Pessoais/→ RG, CTPS, contrato …
-      Histórico/          → termos de advertência formais
-```
-
-> **Integração automática:** ao registrar um ASO em Atestados, salvar uma ficha de EPI, emitir um certificado em Cursos NR ou anexar um arquivo em Ocorrências, o documento vai automaticamente para a pasta correta do funcionário — sem ação extra.
+1. Escolha a **📁 Pasta** e, se for o caso, o **👤 Funcionário**.
+2. Envie o arquivo, confira o **📝 Nome do arquivo** sugerido e clique em **💾 Salvar em (pasta)**.
+3. A lista mostra o que já está lá; **📂 Abrir no Drive** abre a pasta.
 
 ---
 
-### Padrão de Nomes para ASOs
+## Perguntas comuns
 
-Os ASOs são salvos com nomenclatura padronizada:
+**O limite de 10 MB é por arquivo?** Sim, por arquivo. Não há limite por funcionário.
 
-| Tipo | Nome do arquivo |
-|------|----------------|
-| ASO Admissional | `Vitor_ASO_adm.pdf` |
-| ASO Periódico | `Vitor_ASO_per.pdf` |
-| ASO Demissional | `Vitor_ASO_dem.pdf` |
-| ASO Retorno ao Trabalho | `Vitor_ASO_ret.pdf` |
-| ASO Mudança de Função | `Vitor_ASO_mdf.pdf` |
+**Os documentos entram no backup?** Os que estão no banco, sim (backup da nuvem). Os do Google Drive ficam guardados no próprio Drive.
 
-Conflitos de nome (dois arquivos com o mesmo nome) são resolvidos automaticamente com sufixo numérico: `Vitor_ASO_adm_1.pdf`.
-
----
-
-### Como Adicionar Documentos
-
-**Via upload na aba Pasta Digital:**
-
-1. Acesse **📁 Arquivo Digital → 📤 Upload de Documentos**.
-2. Selecione o colaborador.
-3. Escolha o **tipo de documento** — o sistema inferirá a pasta correta.
-4. Informe descrição e validade opcionais.
-5. Faça o upload do arquivo (PDF, JPG, PNG — máx 10 MB).
-6. Clique em **"📤 Salvar Documento"**.
-
-O arquivo é salvo simultaneamente no banco de dados (para consulta online) e em disco (para acesso via Windows Explorer).
-
-**Via upload direto na ficha (aba ASO & Saúde):**
-
-Na aba 🏥 ASO & Saúde da ficha, há um expander **"➕ Adicionar ASO em disco"** para upload rápido com nomeação automática.
-
----
-
-### Como Baixar Arquivos
-
-- **Da ficha (aba 💾 Arquivos em Disco):** clique em ⬇️ ao lado do arquivo.
-- **Abrindo a pasta:** clique em **"📂 Abrir pasta"** no cabeçalho da ficha — abre o Windows Explorer diretamente na pasta do funcionário.
-- **Via download do banco:** aba 📁 Documentos → botão ⬇️.
-
----
-
-### Tipos de Documento
-
-**ASOs:**  
-ASO Admissional · ASO Periódico · ASO Demissional · ASO Retorno ao Trabalho · ASO Mudança de Função
-
-**Afastamentos:**  
-Médico · Odontológico · Psicológico · Acidente de Trabalho · Maternidade/Paternidade · Acompanhamento Familiar
-
-**Documentos pessoais:**  
-RG / Identidade · CPF · CTPS · Contrato de Trabalho · Declaração de Residência · Outros
-
-**SST:**  
-Ficha de EPI · Certificado de Treinamento · Termo de Advertência
-
-**Formatos aceitos:** PDF, PNG, JPG, JPEG (até 10 MB por arquivo).
-
----
-
-### Armazenamento Duplo
-
-| Local | Finalidade | Backup |
-|-------|-----------|--------|
-| **Banco SQLite** (BLOB) | Acesso online, consulta, alertas de validade | Incluído no backup automático do sistema |
-| **Disco** `exports/funcionarios/` | Acesso direto via Explorer, compartilhamento, auditoria offline | Incluído no backup completo (ZIP com banco + pastas) |
-
-> O backup completo (⚙️ Configurações e Backup → "💾 Criar Backup Agora") inclui tanto o banco quanto as pastas `uploads/` e `exports/funcionarios/`.
-
----
-
-### Alertas de Validade
-
-Documentos com data de validade são monitorados automaticamente:
-
-- 🔴 **Vencido** — data de validade já passou
-- 🟡 **Vence em breve** — dentro de 30 dias
-- 🟢 **Regular** — válido com margem confortável
-
-Acesse **📁 Arquivo Digital → ⚠️ Validade Próxima** para ver todos os documentos vencendo ou vencidos.
-
-> Alertas críticos de EPI e ASO também aparecem na **🏠 Página Inicial** do sistema.
-
----
-
-### Relação com Outras Abas
-
-| Módulo | Integração |
-|--------|-----------|
-| **🏥 Atestados** | ASOs e atestados registrados aparecem na aba ASO & Saúde |
-| **🦺 EPI** | Fichas de EPI geradas são salvas automaticamente na pasta EPI/ |
-| **🎓 Cursos NR** | Certificados anexados vão para Cursos NR/ |
-| **⚠️ Ocorrências** | Documentos anexados vão para Ocorrências/ ou Histórico/ |
-| **⚙️ Backup** | Backup completo inclui banco + todas as pastas de arquivos |
-
----
-
-### Perguntas Frequentes
-
-**O limite de 10 MB é por arquivo ou por funcionário?**  
-Por arquivo individual. Não há limite total por funcionário.
-
-**Os documentos aparecem no backup?**  
-Sim. O backup cobre tanto o banco SQLite (documentos em BLOB) quanto as pastas em disco (`exports/` e `uploads/`).
-
-**Posso substituir um ASO desatualizado?**  
-Sim. Na aba 🏥 ASO & Saúde, faça o upload do novo arquivo com o mesmo tipo — o sistema adiciona sufixo numérico para não sobrescrever. Para substituir completamente, marque **"Sobrescrever"** no upload.
-
-**Como vejo os documentos sem abrir o sistema?**  
-Pelo Windows Explorer, navegue até `[pasta do sistema]/exports/funcionarios/{Nome}/`. A estrutura de pastas reflete exatamente o que está no sistema.
-
-**Os documentos do banco e os do disco ficam sincronizados?**  
-O sistema salva nos dois lugares ao mesmo tempo no upload. Se um arquivo for adicionado manualmente no disco (via Explorer), ele não aparecerá no banco — use sempre o upload pelo sistema para manter a sincronia.
+**Coloquei um arquivo direto no Drive/pasta.** Ele aparece na pasta, mas sem validade cadastrada não entra nos alertas. Prefira enviar pelo sistema.

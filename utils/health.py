@@ -144,8 +144,51 @@ def check_wal_size() -> dict:
     return _check("Arquivo WAL", "ok", f"{mb:.1f} MB")
 
 
+def _avaliar_idade_backup(ultimo_dt: datetime, nome: str) -> dict:
+    horas_atras = (datetime.now() - ultimo_dt).total_seconds() / 3600
+    if horas_atras >= _LIMITE_BACKUP_CRIT_H:
+        return _check("Backup recente", "error",
+                      f"Último backup há {horas_atras:.0f}h — risco alto de perda de dados")
+    if horas_atras >= _LIMITE_BACKUP_HORAS:
+        return _check("Backup recente", "warning",
+                      f"Último backup há {horas_atras:.0f}h ({nome})")
+    return _check("Backup recente", "ok",
+                  f"Último backup há {horas_atras:.0f}h ({nome})")
+
+
+def _check_backup_nuvem() -> dict:
+    """Na nuvem os dados reais estão no Turso: vale o último backup dele
+    (registrado em backup_history pelo backup automático/manual), não a pasta local."""
+    try:
+        from utils.db import get_connection
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT arquivo, criado_em FROM backup_history "
+                "WHERE arquivo LIKE 'backup_turso_%' ORDER BY criado_em DESC LIMIT 1"
+            ).fetchone()
+    except Exception as e:
+        return _check("Backup recente", "warning", f"Histórico de backups indisponível: {e}")
+    if not row:
+        return _check("Backup recente", "warning",
+                      "Nenhum backup da nuvem registrado — veja 💾 Gerenciar Backups → ☁️ Nuvem")
+    try:
+        ultimo_dt = datetime.fromisoformat(str(row[1]))
+    except ValueError:
+        return _check("Backup recente", "warning", f"Data inválida no histórico ({row[1]})")
+    return _avaliar_idade_backup(ultimo_dt, row[0])
+
+
 def check_backup_recente() -> dict:
     """Verifica se existe pelo menos um backup nas últimas N horas."""
+    try:
+        try:
+            from utils import backup_turso as _bt
+        except ImportError:
+            import backup_turso as _bt
+        if _bt.turso_ativo():
+            return _check_backup_nuvem()
+    except Exception:
+        pass
     backup_dir = Config.paths.BACKUP_DIR
     if not backup_dir.exists():
         return _check("Backup recente", "warning", "Pasta de backups não existe")
@@ -154,19 +197,8 @@ def check_backup_recente() -> dict:
     if not backups:
         return _check("Backup recente", "warning", "Nenhum backup encontrado")
 
-    ultimo_mtime = backups[0].stat().st_mtime
-    ultimo_dt    = datetime.fromtimestamp(ultimo_mtime)
-    horas_atras  = (datetime.now() - ultimo_dt).total_seconds() / 3600
-
-    if horas_atras >= _LIMITE_BACKUP_CRIT_H:
-        return _check("Backup recente", "error",
-                      f"Último backup há {horas_atras:.0f}h — risco alto de perda de dados")
-    if horas_atras >= _LIMITE_BACKUP_HORAS:
-        return _check("Backup recente", "warning",
-                      f"Último backup há {horas_atras:.0f}h "
-                      f"({backups[0].name})")
-    return _check("Backup recente", "ok",
-                  f"Último backup há {horas_atras:.0f}h ({backups[0].name})")
+    ultimo_dt = datetime.fromtimestamp(backups[0].stat().st_mtime)
+    return _avaliar_idade_backup(ultimo_dt, backups[0].name)
 
 
 def check_disco() -> dict:

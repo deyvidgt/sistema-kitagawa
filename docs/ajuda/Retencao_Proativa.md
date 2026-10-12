@@ -1,27 +1,37 @@
 # 🎯 Retenção Proativa
 
-## O que é
-Módulo de ações para reter funcionários identificados como risco de saída pelo **Risco de Turnover** (score ≥ 50).
+> **📌 Em resumo:** pega os funcionários com **risco alto ou crítico de pedir demissão** (nota 50 ou mais no *🎯 Risco de Turnover*) e ajuda a **agir antes**: você registra uma ação (PDI, proposta de reajuste, mudança de função, plano de carreira, benefício, reconhecimento…), acompanha o andamento e, ao concluir, informa a nova nota de risco — o sistema mostra se a ação **funcionou**.
+>
+> **Quem usa:** RH e gestores. **Onde fica:** menu **🎯 Retenção Proativa**.
 
-## Como funciona
-O sistema carrega automaticamente os funcionários com score de risco alto e permite criar ações de retenção individualizadas.
+<!-- print -->
 
-## Abas
+---
 
-### Nova Ação
-- Selecione o funcionário em risco
-- Escolha o tipo de ação (conversa, proposta salarial, treinamento, etc.)
-- Defina prazo e responsável
-- Salve
+## As 3 abas
 
-### Acompanhamento
-Lista todas as ações em andamento com status e prazo. Atualiza status para: pendente / em andamento / concluído.
+| Aba | Para que serve |
+|---|---|
+| ➕ **Nova Ação** | Registrar uma ação para um funcionário em risco |
+| 📋 **Acompanhamento** | Ações em aberto; atualizar status e resultado |
+| 📊 **Efetividade** | Quanto o risco caiu nas ações concluídas |
 
-### Efetividade
-Relatório de ações: taxa de conclusão, funcionários retidos vs. demitidos após ação.
+Se ninguém está em risco: *"✅ Nenhum funcionário com risco crítico ou alto no momento."*
 
-## Score de risco
-Calculado em **Risco de Turnover** (score 0–100). Aparece aqui apenas funcionários com score ≥ 50 (risco médio–alto).
+---
 
-## Dica
-Combine com **PDI** para criar plano de desenvolvimento junto com a ação de retenção.
+## Passo a passo
+
+1. **➕ Nova Ação** → escolha o funcionário em risco (aparece o **score atual**, de 0 a 100).
+2. Escolha o **tipo de ação**: 📋 PDI · 💰 Proposta de reajuste salarial · 🔄 Mudança de função/cargo · 🚀 Plano de carreira · 🎁 Benefício adicional · ⭐ Reconhecimento público/prêmio · 📝 Outro.
+3. Descreva a ação, o **prazo para conclusão** e observações internas → **💾 Registrar Ação**.
+4. Em **📋 Acompanhamento**, escolha a ação pelo ID → **✏️ Atualizar status**: 🟡 Pendente · 🔵 Em andamento · ✅ Concluída · ❌ Cancelada.
+5. Ao concluir, informe o **Score de risco APÓS a ação** e o resultado → **💾 Salvar**. O sistema diz se o score **melhorou** ou **piorou**.
+6. **📊 Efetividade** resume as ações concluídas.
+
+---
+
+## Dicas
+
+- Comece por uma **conversa individual** — o motivo real da insatisfação muda a ação certa.
+- Combine com o **📋 PDI** e o **🏆 Cargos e Salários** (para não oferecer algo fora da faixa do cargo).

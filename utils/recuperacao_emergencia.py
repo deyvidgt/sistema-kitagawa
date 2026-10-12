@@ -322,6 +322,18 @@ def aba_recuperacao_emergencia() -> None:
         icone="🚑",
     )
 
+    try:
+        try:
+            from utils import backup_turso as _bt
+        except ImportError:
+            import backup_turso as _bt
+        if _bt.turso_ativo():
+            st.info("☁️ Os dados reais estão no **banco na nuvem**. Esta tela verifica e "
+                    "restaura só o **arquivo local** do servidor. Para voltar os dados da nuvem "
+                    "a um backup, use **💾 Gerenciar Backups → ☁️ Nuvem (dados reais)**.")
+    except Exception:
+        pass
+
     tab_diag, tab_rest, tab_manual = st.tabs([
         "🔍 Diagnóstico",
         "⚡ Restauração Automática",

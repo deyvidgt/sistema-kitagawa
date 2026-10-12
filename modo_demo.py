@@ -132,7 +132,7 @@ def _popular_rh() -> None:
                        created_at, updated_at)
                    VALUES (?, ?, ?, ?, '44h', 'T.A', ?, ?, '5x2', ?, ?, ?, ?, 'CLT', ?, '07:00 as 17:00', ?, ?, ?, ?, ?)""",
                 (nome, cargo, cargo, sal, equipe, escala, adm.isoformat(), adm.isoformat(),
-                 "Desligado" if desligado else "Ativo", f"{1001 + i}", f"{1975 + i * 2}-{mes_n:02d}-{dia_n:02d}",
+                 "Demitido" if desligado else "Ativo", f"{1001 + i}", f"{1975 + i * 2}-{mes_n:02d}-{dia_n:02d}",
                  f"(34) 9{9100 + i:04d}-{1000 + i * 7:04d}",
                  (adm + timedelta(days=90)).isoformat() if meses < 3 else None,
                  (hoje - timedelta(days=20)).isoformat() if desligado else None, agora, agora),

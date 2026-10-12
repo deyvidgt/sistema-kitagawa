@@ -314,28 +314,28 @@ def _secao_nova_ocorrencia() -> None:
         return
 
 
-    # Botão fora do form — st.button não é permitido dentro de st.form
-    _kfa_btn = st.session_state.get("kitagawa_func_ativo")
-    if _kfa_btn:
-        _col_ficha, _ = st.columns([1, 4])
-        with _col_ficha:
-            if st.button(f"📁 Ver ficha de {_kfa_btn}", key="ficha_btn_oc",
-                         type="secondary", width="stretch"):
-                st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
-                st.rerun()
+    # Funcionário e botão da ficha FORA do form (dentro do form a troca só chega ao código no envio)
+    _col_func, _col_ficha = st.columns([3, 2])
+    with _col_func:
+        _kfa_oc = st.session_state.get("kitagawa_func_ativo")
+        _idx_oc = funcionarios.index(_kfa_oc) if _kfa_oc and _kfa_oc in funcionarios else 0
+        nome_sel   = st.selectbox(
+            "👤 Funcionário", funcionarios, index=_idx_oc, key="oc_func",
+            help="Selecione o colaborador a que se refere a ocorrência.",
+        )
+        if nome_sel:
+            st.session_state["kitagawa_func_ativo"] = nome_sel
+    with _col_ficha:
+        st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+        if nome_sel and st.button(f"📁 Ver ficha de {nome_sel}", key="ficha_btn_oc",
+                                  type="secondary", width="stretch"):
+            st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
+            st.rerun()
 
     with st.form("form_nova_ocorrencia", clear_on_submit=True):
         col1, col2 = st.columns(2)
 
         with col1:
-            _kfa_oc = st.session_state.get("kitagawa_func_ativo")
-            _idx_oc = funcionarios.index(_kfa_oc) if _kfa_oc and _kfa_oc in funcionarios else 0
-            nome_sel   = st.selectbox(
-                "👤 Funcionário", funcionarios, index=_idx_oc, key="oc_func",
-                help="Selecione o colaborador a que se refere a ocorrência.",
-            )
-            if nome_sel:
-                st.session_state["kitagawa_func_ativo"] = nome_sel
             tipo_sel   = st.selectbox(
                 "📋 Tipo de Ocorrência", TIPOS_OCORRENCIA, key="oc_tipo",
                 help="Advertência Verbal/Escrita = registro formal. 3 advertências escritas podem embasar justa causa (CLT art. 482 'h'). Suspensão = afastamento sem remuneração (máx. 30 dias).",

@@ -1,7 +1,10 @@
-## Período Operacional
+# 🌾 Período Operacional
 
-Classifica o momento atual da empresa em um dos três ciclos produtivos.
-Essa informação alimenta a análise de **Sazonalidade** na aba IA Avançada.
+> **📌 Em resumo:** diz ao sistema **em que fase do ano a empresa está** — 🌾 **Safra**, 🌿 **Entressafra** ou 🔧 **Manutenção**. A fase ativa aparece no **Início** e no Dashboard, ajuda a ler os números (na safra é normal ter mais extras) e o histórico alimenta a análise de **Sazonalidade** da IA.
+>
+> **Quem usa:** gestor ou RH, quando a fase muda. **Onde fica:** menu **🌾 Período Operacional**.
+
+<!-- print -->
 
 ---
 
@@ -18,14 +21,14 @@ Essa informação alimenta a análise de **Sazonalidade** na aba IA Avançada.
 ### Como Usar
 
 ```
-📅 Período Operacional
-  1. Clique no período atual (Safra, Entressafra ou Manutenção)
-  2. Preencha as datas de início e fim (opcionais)
-  3. Adicione uma observação se quiser (ex: "Colheita cana 2026")
-  4. Clique em "✅ Ativar"
+🌾 Período Operacional
+  1. Clique no botão do novo período (Safra, Entressafra ou Manutenção)
+  2. Escreva uma observação se quiser (ex.: "Colheita cana 2026")
+  3. Preencha "Registrado por" (obrigatório)
+  4. Clique em "Ativar (período)"
 ```
 
-O período ativo aparece em destaque no topo da aba e no histórico.
+O período ativo aparece em destaque no topo da tela (*"Desde dd/mm/aaaa · N dias em andamento"*), no card do **🏠 Início** e no histórico. O período anterior se encerra sozinho quando você ativa outro.
 
 ---
 

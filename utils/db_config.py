@@ -108,6 +108,30 @@ def set_configuracao(chave: str, valor: Any) -> bool:
         return False
 
 
+def get_json_config(chave: str, default: Optional[Any] = None) -> Any:
+    """Lê uma configuração gravada como JSON (vazia ou inválida → default).
+
+    Usada para ajustes que antes ficavam em arquivo no servidor (tabelas legais,
+    ordem do menu, favoritos, tema): no Streamlit Cloud o disco volta ao original
+    a cada reinício, o banco não.
+    """
+    bruto = get_configuracao(chave)
+    if not bruto:
+        return default
+    try:
+        import json
+        return json.loads(bruto)
+    except Exception:
+        logger.warning("Configuração '%s' com JSON inválido — ignorada.", chave)
+        return default
+
+
+def set_json_config(chave: str, valor: Any) -> bool:
+    """Grava `valor` como JSON (None apaga, voltando ao padrão)."""
+    import json
+    return set_configuracao(chave, "" if valor is None else json.dumps(valor, ensure_ascii=False))
+
+
 def get_todas_configuracoes() -> pd.DataFrame:
     """Retorna todas as configurações armazenadas no banco."""
     with get_connection() as conn:

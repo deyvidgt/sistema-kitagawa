@@ -1,34 +1,58 @@
 # 📅 Agenda de Exames
 
-## O que é
-Agendamento de exames ocupacionais (ASO) com geração automática de periódicos por risco NR-7 e lembrete via WhatsApp.
+> **📌 Em resumo:** agenda os **exames ocupacionais** (admissional, periódico, demissional, retorno e mudança de função), mostra os **pendentes e atrasados**, registra o resultado (**Apto / Apto com restrições / Inapto**) e **gera sozinho os periódicos** de quem está sem exame recente, conforme o nível de risco da empresa. Pode montar o lembrete por WhatsApp para o gestor.
+>
+> **Quem usa:** RH e técnico de segurança. **Onde fica:** menu **📅 Agenda de Exames**.
 
-## Tipos de exame
-| Tipo | Quando |
-|------|--------|
-| Admissional | Antes do início das atividades |
-| Periódico | Conforme periodicidade NR-7 |
-| Demissional | Antes do afastamento definitivo |
-| Retorno ao trabalho | Após 30+ dias de afastamento |
-| Mudança de função | Ao trocar cargo com risco diferente |
+<!-- print -->
 
-## Periodicidade NR-7 (geração automática)
-| Risco | Periodicidade |
-|-------|--------------|
-| Baixo | Anual (até 45 anos) / Semestral (acima) |
-| Médio | Semestral |
-| Alto | Trimestral ou conforme PCMSO |
+---
 
-## Como agendar
-1. Acesse **Agenda de Exames**
-2. **Novo Exame** → funcionário, tipo, data, clínica
-3. Salve
+## As 3 abas
 
-## Geração automática de periódicos
-Clique em **Gerar Periódicos** — o sistema cria agendamentos para todos os funcionários com base no risco do cargo (PCMSO).
+| Aba | Para que serve |
+|---|---|
+| 📋 **Agenda** | Lista de exames; marcar como realizado |
+| ➕ **Agendar Exame** | Marcar um exame |
+| ⚙️ **Automático** | Gerar os periódicos de todos |
 
-## Lembrete WhatsApp
-Configure o número da clínica em **Configurações → WhatsApp** para enviar lembretes 7 dias antes do exame.
+---
 
-## Banco de dados
-Tabela `agenda_exames` (migração 4.0). Índices `idx_agenda_func` e `idx_agenda_prev`.
+## Agendar (passo a passo)
+
+1. Aba **➕ Agendar Exame** → **Funcionário** e **Tipo de exame** (*Admissional, Periódico, Demissional, Retorno ao trabalho, Mudança de função*).
+2. **Data prevista** (AAAA-MM-DD) e **Médico / clínica**.
+3. Se quiser lembrete, informe o **Tel. gestor para WhatsApp** (55 + DDD + número) — aparece o link com a mensagem pronta.
+4. **📅 Agendar Exame**.
+
+## Registrar que foi feito
+
+Aba **📋 Agenda** (ligue **Apenas pendentes/atrasados** para filtrar) → escolha o **Exame**, informe a **Data realizado** e o **Resultado** → **✅ Confirmar**.
+
+> Lembre de lançar o **ASO** em *🩺 Atestados* (com o PDF) — é ele que entra no controle de vencimentos de ASO.
+
+## Gerar os periódicos automaticamente
+
+Aba **⚙️ Automático** → escolha o **Nível de risco padrão da empresa (NR-7)**:
+
+| Risco | Intervalo usado |
+|---|---|
+| Baixo | 365 dias (anual) |
+| Médio | 180 dias (semestral) |
+| Alto | 90 dias (trimestral) |
+
+Clique em **⚙️ Gerar Agendamentos**: cria o periódico de quem não tem exame dentro desse intervalo e mostra quantos foram criados.
+
+> O intervalo é **um só para a empresa**. Se o PCMSO define prazos diferentes por função, ajuste as datas dos agendamentos ou siga a planilha de periodicidade em *📋 PGRTR / PCMSO / LTCAT*.
+
+---
+
+## Quando cada exame é exigido (NR-7)
+
+| Exame | Quando |
+|---|---|
+| Admissional | Antes de começar a trabalhar |
+| Periódico | Na periodicidade do PCMSO |
+| Retorno ao trabalho | Antes de voltar de afastamento de 30 dias ou mais por doença/acidente |
+| Mudança de função | Antes de mudar para função com risco diferente |
+| Demissional | Até 10 dias após o término do contrato |

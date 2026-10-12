@@ -1,6 +1,8 @@
-## Alertas de Férias via WhatsApp
+# 💬 Alertas de Férias via WhatsApp
 
-Módulo que detecta automaticamente situações críticas de férias e gera mensagens prontas para envio no WhatsApp — para o gestor e para o próprio colaborador.
+> **📌 Em resumo:** acha sozinho quem está **sem férias há muito tempo** (11, 18 e 23+ meses) e quem tem férias **começando ou terminando** em breve, e monta as **mensagens prontas de WhatsApp** — um resumo para o gestor e um aviso para cada funcionário. Envia com um clique pelo WhatsApp Web ou automaticamente pela API Meta (1× por dia).
+>
+> **Quem usa:** RH. **Onde fica:** **🏖️ Férias**, no fim da tela, seção **💬 Alertas de Férias via WhatsApp**.
 
 ---
 

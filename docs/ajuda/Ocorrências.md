@@ -1,117 +1,108 @@
-## Ocorrências Disciplinares e Boletinho de Acidente
+# ⚠️ Ocorrências Disciplinares e Boletinho de Acidente
 
-Registro formal de eventos disciplinares com geração de documentos e boletinho de acidente fiel ao formulário físico.
+> **📌 Em resumo:** registro formal, com data, de tudo o que acontece com o funcionário: advertências, suspensões, faltas, atrasos, conflitos, danos, acidentes e também **elogios**. Gera o **Termo de Advertência em PDF** para assinatura, avisa quando alguém chega a **3 advertências ativas** (risco de justa causa) e tem o **Boletinho de Acidente** digital, igual ao formulário de papel.
+>
+> **Quem usa:** RH, gestores e encarregados. **Onde fica:** menu **⚠️ Ocorrências**.
 
----
-
-### Por que Registrar Ocorrências
-
-Registros formais e datados têm **valor jurídico** em casos de:
-- Rescisão por justa causa (CLT art. 482)
-- Disputas trabalhistas
-- Progressão disciplinar (verbal → escrita → suspensão)
+<!-- print -->
 
 ---
 
-### Tipos de Ocorrência
+## As 5 abas da tela
 
-| Tipo | Quando usar |
-|------|-------------|
-| **Advertência Verbal** | Primeira orientação informal (registrada no sistema) |
-| **Advertência Escrita** | Registro formal — após a verbal ou em falta grave |
-| **Suspensão** | Afastamento temporário sem remuneração (CLT art. 474) |
-| **Elogio / Reconhecimento** | Reconhecimento formal de desempenho |
-| **Acidente de Trabalho** | Use também o Boletinho de Acidente (ver abaixo) |
-| **Dano ao Patrimônio** | Quebra ou perda de equipamento |
-| **Falta Injustificada** | Ausência sem justificativa |
-| **Outro** | Qualquer evento relevante que precise ser documentado |
+| Aba | Para que serve |
+|---|---|
+| ➕ **Nova Ocorrência** | Registrar um fato (com documento assinado, se tiver) |
+| 🔍 **Consultar / Gerenciar** | Filtrar, gerar o PDF, baixar anexo, mudar status, ver edições, excluir |
+| 📅 **Timeline por Funcionário** | Todo o histórico de uma pessoa em ordem de data |
+| 📊 **Relatório Analítico** | Padrões por equipe, tipo e período; reincidentes do ano |
+| 📋 **Boletinho de Acidente** | Formulário de acidente com PDF pronto para assinar |
 
----
-
-### Registrar uma Ocorrência
-
-```
-⚠️ Ocorrências → aba "➕ Nova Ocorrência"
-  - Funcionário:   selecione na lista
-  - Data:          data exata do evento
-  - Tipo:          escolha na lista
-  - Descrição:     detalhe o ocorrido (seja específico)
-  - Testemunhas:   nomes separados por vírgula
-  - Responsável:   quem registra (gestor / RH)
-  - Ciência:       marque se o colaborador assinou
-  - Anexo:         documento comprobatório (PDF, foto)
-  
-  Clique em "💾 Salvar Ocorrência"
-```
-
-O sistema alerta automaticamente quando um colaborador acumula **3 ou mais advertências ativas**.
+No topo da tela aparece, em vermelho, quem já está na **zona de risco** (3 ou mais advertências ativas).
 
 ---
 
-### Gerar Termo de Ocorrência em PDF
+## Registrar uma ocorrência (passo a passo)
 
-```
-⚠️ Ocorrências → aba "🔍 Consultar / Gerenciar"
-  Localize o registro → "📄 PDF"
-```
+1. Abra **➕ Nova Ocorrência**.
+2. Escolha o **👤 Funcionário**. O botão **📁 Ver ficha de (nome)** ao lado acompanha a escolha.
+3. Escolha o **📋 Tipo** e a **📅 Data**.
+4. Se for suspensão, informe os **⏸️ Dias de Suspensão** (máximo legal: 30 dias — CLT art. 474).
+5. Preencha **📝 Descrição dos fatos** (obrigatória — seja específico: o quê, onde, quando, quem viu).
+6. Opcional: responsável pelo registro, artigo/norma violada, testemunhas, providência/orientação dada e observações.
+7. Marque **✅ Funcionário assinou ciência** se ele já assinou, e anexe o documento assinado (PDF/PNG/JPG até 10 MB).
+8. Clique em **💾 Salvar Ocorrência**.
 
-O documento inclui dados do colaborador, descrição, providência, base legal CLT e espaços para assinatura.
+### Tipos e gravidade (definida automaticamente)
 
----
-
-### Boletinho de Acidente — Formulário Digital
-
-```
-⚠️ Ocorrências → aba "📋 Boletinho de Acidente"
-```
-
-Preenche digitalmente o formulário de boletim de acidente, fiel ao documento físico usado na empresa:
-
-| Campo | Descrição |
-|-------|-----------|
-| **Data / Horário** | Momento exato do acidente |
-| **Setor / Local** | Onde ocorreu (pátio, via pública, armazém...) |
-| **Equipamento** | Veículo ou equipamento envolvido |
-| **Func. responsável pelo equipamento** | Operador habitual |
-| **Nome do causador** | Selecione da lista ou digite manualmente |
-| **Matrícula / Função** | Do colaborador causador |
-| **Frota / KM** | Dados do veículo |
-| **Histórico do acidente** | Descrição completa e detalhada |
-| **Testemunhas** | Até 2 nomes |
-| **Chefia imediata** | Supervisor presente |
-| **Responsável pelo preenchimento** | Quem registrou o boletim |
-
-Ao salvar, o botão **"📄 Baixar Boletinho (PDF)"** aparece imediatamente.  
-O PDF gerado é idêntico ao formulário físico com linhas de preenchimento e campos de assinatura.
-
-Para reemitir um boletinho já salvo:
-```
-⚠️ Ocorrências → "📋 Boletinho de Acidente"
-  → seção "Boletinhos registrados"
-  → Selecione o registro → "📄 Gerar PDF do boletinho selecionado"
-```
+| Tipo | Gravidade | Conta para o limite de 3? |
+|---|---|---|
+| Advertência Verbal | 🟡 Baixa | ✅ |
+| Advertência Escrita | 🟠 Média | ✅ |
+| Suspensão | 🔴 Alta | ✅ |
+| Falta Injustificada | 🟠 Média | ✅ |
+| Atraso Recorrente | 🟡 Baixa | — |
+| Descumprimento de Norma | 🟠 Média | — |
+| Conflito Interpessoal | 🟠 Média | — |
+| Dano ao Patrimônio | 🔴 Alta | — |
+| Acidente de Trabalho | 🔴 Alta | — |
+| Ocorrência Geral | ⚪ Info | — |
+| Elogio / Reconhecimento | 🟢 — | — |
 
 ---
 
-### Consultar Histórico
+## O que o sistema faz sozinho
 
-```
-⚠️ Ocorrências
-  → "🔍 Consultar / Gerenciar"  — lista com filtros por colaborador, tipo e período
-  → "📅 Timeline"               — visualização cronológica por colaborador
-  → "📊 Relatório Analítico"    — padrões disciplinares por equipe e período
-  → Exportar Excel
-```
+- 🚨 Ao salvar, **avisa se a pessoa chegou a 3 advertências/suspensões ativas** (risco de justa causa — CLT art. 482).
+- ⏸️ Em suspensão, mostra quantos dias foram registrados.
+- 🕐 Guarda o **histórico de edições** de cada registro (quem mudou, quando e o quê).
+- 📊 Alimenta a Timeline, o Relatório Analítico e a ficha do funcionário.
 
 ---
 
-### Progressão Disciplinar
+## Consultar e gerenciar
 
-| Etapa | Situação |
-|-------|----------|
-| 1ª ocorrência | Advertência Verbal |
-| 2ª ocorrência | Advertência Escrita |
-| 3ª ocorrência | Suspensão (1 a 30 dias) |
-| Reincidência | Rescisão por Justa Causa |
+Na aba **🔍 Consultar / Gerenciar**, filtre por funcionário, tipo, ano, mês, gravidade, status ou responsável. Abaixo da tabela:
 
-> ⚠️ 3 faltas **consecutivas** podem configurar abandono de emprego. Registre cada falta no mesmo dia que ocorrer.
+- **📄 Gerar Termo de Advertência PDF** — escolha o ID e clique em **📄 Gerar PDF**. Sai com dados do funcionário, descrição, providência, base legal e campos de assinatura.
+- **📎 Baixar Documento Anexado** — baixa o arquivo assinado que foi anexado.
+- **✏️ Atualizar Status** — marque como *Cumprido* (suspensão encerrada) ou *Cancelado* (registro errado), com motivo.
+- **🕐 Histórico de Edições** — trilha completa de alterações.
+- **🗑️ Excluir Ocorrência** — digite o ID, marque a confirmação e clique em **❌ Excluir**. É permanente; prefira *Cancelado* para manter o histórico.
+
+---
+
+## Boletinho de Acidente
+
+1. Abra **📋 Boletinho de Acidente**.
+2. Preencha **data** (obrigatória), horário, setor, local, equipamento e o funcionário responsável pelo equipamento.
+3. Em **causador**, selecione da lista ou digite **nome** (obrigatório), matrícula e função.
+4. Escreva o **📝 Histórico do Acidente** (obrigatório), testemunhas e chefia.
+5. Clique em **💾 Salvar e Gerar PDF do Boletinho** e depois em **📄 Baixar Boletinho de Ocorrência (PDF)**.
+
+Para imprimir de novo um boletinho antigo: em **📁 Boletinhos registrados**, selecione o registro e clique em **📄 Gerar PDF do boletinho selecionado**.
+
+> 💡 Acidente com afastamento ou lesão: emita também a **CAT** (menu 📋 CAT).
+
+---
+
+## Progressão disciplinar (referência)
+
+| Etapa | Medida comum |
+|---|---|
+| 1ª falta leve | Advertência verbal |
+| Reincidência | Advertência escrita |
+| Nova reincidência | Suspensão (1 a 30 dias) |
+| Falta grave ou reincidência após suspensão | Pode embasar justa causa (CLT art. 482) |
+
+> ⚠️ Abandono de emprego normalmente exige **30 dias** de faltas seguidas (Súmula 32 do TST). Registre cada falta no dia em que ocorrer.
+
+---
+
+## Perguntas comuns
+
+**O botão "Ver ficha de…" não mudou de pessoa.** Ele acompanha o campo Funcionário ao lado; escolha a pessoa e clique.
+
+**Registrei errado.** Use *✏️ Atualizar Status → Cancelado* (fica no histórico) ou exclua pelo ID.
+
+**Elogio conta como advertência?** Não. Só advertências verbais/escritas, suspensões e faltas injustificadas contam para o limite de 3.

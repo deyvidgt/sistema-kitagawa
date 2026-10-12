@@ -1,33 +1,46 @@
-# Transporte Rural
+# 🚐 Transporte Rural (NR-31)
 
-Gerencia a frota de veículos que transporta trabalhadores rurais, conforme exigências da **NR-31**.
+> **📌 Em resumo:** controla os **veículos que levam os trabalhadores** (ônibus rural, van, caminhonete): cadastro com capacidade, motorista e **vistoria**, registro de **cada viagem** com rota, horário e **lista de passageiros**, e a aba de **compliance** que avisa vistorias vencidas ou vencendo em 30 dias (também nos alertas do Início).
+>
+> **Quem usa:** encarregado de transporte e técnico de segurança. **Onde fica:** menu **🚐 Transporte Rural**.
 
-## Cadastro de veículos
+<!-- print -->
 
-1. Acesse **Transporte Rural** → aba **Veículos**
-2. Clique em **Novo veículo**
-3. Preencha: placa, tipo (ônibus rural, caminhonete, van), capacidade, motorista responsável
-4. Informe a **data de vistoria** e **validade da vistoria** — o sistema alertará quando estiver vencendo
+---
 
-## Registro de viagens
+## As 3 abas
 
-Na aba **Viagens**, registre cada trajeto:
-- Data e rota (origem → destino)
-- Veículo e motorista
-- Lista de passageiros (selecione da lista de funcionários ativos)
-- Horário de saída e retorno
-- Quilometragem inicial e final
+| Aba | Para que serve |
+|---|---|
+| 🚌 **Frota** | Cadastrar e desativar veículos |
+| 📋 **Viagens** | Registrar viagens e ver o histórico |
+| ✅ **Compliance** | Vistorias vencidas ou vencendo |
 
-## Alertas de vistoria
+---
 
-O sistema emite alertas automáticos quando a vistoria de um veículo está:
-- **≤ 30 dias** para vencer: alerta amarelo
-- **Vencida**: alerta vermelho no Dashboard e na aba Compliance SST
+## Cadastrar um veículo
 
-## Relatório de viagens
+**🚌 Frota › ➕ Cadastrar veículo**: **Placa**, **Tipo**, **Marca / Modelo**, **Capacidade (passageiros)**, **Motorista responsável**, **Data da última vistoria**, **Validade da vistoria** e observações → **💾 Salvar veículo**.
 
-A aba **Relatórios** permite filtrar viagens por período, veículo ou funcionário e exportar para Excel.
+Para tirar de uso: **🗑️ Desativar veículo** → escolha → marque a confirmação → **🗑️ Desativar** (não tem volta).
 
-## Base legal
+## Registrar uma viagem
 
-NR-31, item 31.13 — Transporte de trabalhadores: veículo deve ter vistoria anual, extintor de incêndio, kit de primeiros socorros e cobertura adequada contra intempéries.
+**📋 Viagens › ➕ Nova viagem**: **Data**, **Veículo**, **Motorista**, **Origem** (ex.: *Alojamento Norte*), **Destino** (ex.: *Frente B7*), **Horário de saída**, **Passageiros** (escolha os funcionários) e observações → **💾 Registrar viagem**.
+
+Em **Histórico de Viagens**, escolha o **Período** para ver as viagens registradas.
+
+## Compliance
+
+A aba **✅ Compliance** mostra *"✅ Todas as vistorias estão em dia"* ou a lista de veículos com vistoria **vencida** ou que **vence em até 30 dias**. Esses avisos também entram na **🚨 Central de Alertas**.
+
+---
+
+## Regras da NR-31 para transporte de trabalhadores (resumo)
+
+- Veículo com **autorização/vistoria** da autoridade de trânsito, em bom estado;
+- Passageiros **sentados**, dentro da capacidade, com cinto quando exigido;
+- **Proibido** transportar pessoas em carroceria aberta ou junto com ferramentas soltas, produtos químicos ou cargas;
+- Motorista **habilitado** na categoria certa (confira em *🚗 CNH*).
+
+Consulte o texto vigente da NR-31 para a lista completa.

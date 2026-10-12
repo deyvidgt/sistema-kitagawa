@@ -1,39 +1,32 @@
-# EFD-Reinf
+# 📋 EFD-Reinf
 
-Gera os eventos da Escrituração Fiscal Digital de Retenções e Outras Informações Fiscais, obrigatória para empresas que contratam serviços com retenção de INSS ou IRRF.
+> **📌 Em resumo:** gera os **XMLs da EFD-Reinf** para os **serviços tomados com retenção de INSS** (ex.: empresa terceirizada que presta serviço na fazenda, com 11% retido na nota): **R-1000** (cadastro da sua empresa), **R-2010** (cada prestador no mês, com valor bruto, base, INSS retido e SENAR) e **R-9001** (fechamento do mês).
+>
+> **Quem usa:** contabilidade / financeiro. **Onde fica:** menu **📋 EFD-Reinf**.
 
-## Eventos suportados
+<!-- print -->
 
-| Evento | Conteúdo |
-|--------|----------|
-| **R-1000** | Informações do contribuinte (cadastro da empresa) |
-| **R-2010** | Serviços tomados com retenção (NFs de serviços contratados) |
-| **R-9001** | Fechamento do período de apuração |
+---
 
-## Como gerar
+## Antes de tudo
 
-1. Acesse **EFD-Reinf**
-2. Selecione o **período de apuração** (competência mês/ano)
-3. Selecione o evento desejado
-4. Clique em **📄 Gerar XML** — o arquivo XML é criado no formato exigido pela Receita Federal
-5. Transmita o XML via **e-CAC** ou pelo sistema do contador
+Escolha o **Ambiente** (testes ou produção) e informe **CNPJ da empresa (contratante)** e **Razão social**.
 
-## R-1000 (Contribuinte)
+## As 3 abas
 
-Enviado apenas na abertura da empresa no e-Social/EFD-Reinf e sempre que houver alteração cadastral. Inclui CNPJ, razão social, regime tributário e indicador de optante pelo Simples.
+### 📋 R-1000 Contribuinte
+Cadastro da empresa na EFD-Reinf — **uma vez** e quando algo mudar. Informe a **Competência (AAAA-MM)** de início e a **Classificação tributária** (*01 Empresa em geral, 07 MEI, 22 Entidade imune/isenta, 99 Outras*) → **⚙️ Gerar R-1000**.
 
-## R-2010 (Serviços tomados)
+### 🔧 R-2010 Serviços Tomados
+**Um evento por prestador por mês.** Informe **CNPJ** e **nome do prestador**, **Competência**, **CNAE do serviço** (7 dígitos), **Valor bruto da NF**, **Base de cálculo do INSS**, **INSS retido** e, em atividade agropecuária, o **SENAR** → **⚙️ Gerar R-2010**.
 
-Informar NFs de prestadores de serviços sujeitos à retenção de INSS (11% ou 3,5%) ou IRRF. Cada NF vira um registro com CNPJ do prestador, valor bruto e valor retido.
+### 🔒 R-9001 Fechamento
+Depois de todos os R-2010 do mês: **Competência** e **Total de INSS retido no período** → **⚙️ Gerar R-9001**.
 
-## R-9001 (Fechamento)
+---
 
-Fecha o período declarado. Após o envio, nenhum evento do mês pode ser alterado sem retificação.
+## Envio
 
-## Periodicidade
+O sistema **gera** os XMLs; a transmissão é feita com **certificado digital** pelo programa do contador ou pelos canais da Receita (e-CAC / SPED). Prazo: até o **dia 15 do mês seguinte**. Os valores declarados aqui alimentam a **DCTFWeb**.
 
-Mensal, até o dia **15** do mês seguinte ao da apuração.
-
-## Dica
-
-A EFD-Reinf substitui a GFIP para empresas com serviços com retenção de INSS. Se a empresa só recolhe FGTS e INSS patronal da própria folha, continue usando GFIP/SEFIP.
+> Atividade rural: verifique com a contabilidade a incidência de **SENAR** e **GILRAT (RAT × FAP)**.

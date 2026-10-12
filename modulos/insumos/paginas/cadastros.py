@@ -5,6 +5,7 @@ import streamlit as st
 
 from .. import auth
 from .. import db
+from .. import sincronia_rh
 from .. import ui
 from ..utils import CLASSES, CLASSES_TOXICOLOGICAS, DOSE_UNIDADES, EMBALAGENS, UNIDADES, chave
 
@@ -26,6 +27,8 @@ def pagina():
     with abas[2]:
         simples("fazendas", "Destinos das saídas de produto.")
     with abas[3]:
+        if auth.eh_admin():
+            sincronia_rh.tela()
         simples("funcionarios", "Quem retira / transporta os produtos.")
     with abas[4]:
         mesclar()

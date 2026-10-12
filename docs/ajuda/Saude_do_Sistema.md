@@ -1,100 +1,64 @@
-## Saúde do Sistema
+# ❤️ Saúde do Sistema
 
-Monitoramento em tempo real do estado do banco de dados, uso de disco, integridade dos arquivos e versão do schema.
+> **📌 Em resumo:** um **check-up** do sistema com um clique: verifica o banco (existe? está íntegro? responde rápido?), o tamanho dos arquivos, o backup mais recente, o espaço em disco, os pacotes instalados e as tabelas legais. Mostra também os **endereços de acesso** e mede a **latência** do banco.
+>
+> **Quem usa:** administrador / gestor, quando o sistema está lento ou estranho, ou de vez em quando para prevenção. **Onde fica:** menu **❤️ Saúde do Sistema**.
 
----
-
-### Acessar
-
-```
-⚙️ Sistema → "Saúde do Sistema"
-(somente admin e gestor)
-```
+<!-- print -->
 
 ---
 
-### Indicadores Monitorados
+## Como usar
 
-#### Banco de Dados
-
-| Indicador | O que significa |
-|-----------|----------------|
-| **Tamanho do banco** | Tamanho atual do arquivo `kitagawa.db` em MB |
-| **WAL mode** | Write-Ahead Logging ativo (previne corrupção em múltiplos acessos) |
-| **Integridade** | `PRAGMA integrity_check` — verifica consistência interna |
-| **Foreign keys** | `PRAGMA foreign_keys = ON` ativo em todas as conexões |
-| **Versão do schema** | Versão atual das migrações (ex: `4.4`) |
-
-#### Sistema de Arquivos
-
-| Indicador | O que significa |
-|-----------|----------------|
-| **Espaço livre** | Disco disponível para banco e backups |
-| **Pasta exports/** | Tamanho total dos arquivos exportados (PDFs, Excel, etc.) |
-| **Pasta backups/** | Número e tamanho dos backups disponíveis |
-| **Último backup** | Data e hora do backup automático mais recente |
-
-#### Aplicação
-
-| Indicador | O que significa |
-|-----------|----------------|
-| **Versão do sistema** | Versão atual do Kitagawa |
-| **Uptime** | Tempo desde o último restart do servidor |
-| **Usuários ativos** | Sessões abertas no momento |
-| **Python / Streamlit** | Versões dos componentes internos |
+1. Clique em **🔄 Verificar agora**.
+2. Veja o resultado geral no topo: **✅ Sistema saudável**, **⚠️ Atenção necessária** ou **❌ Problemas críticos detectados**.
+3. Abaixo, cada verificação aparece com ✅, ⚠️ ou ❌ e uma explicação. Em **📋 problema(s) detalhados** ficam só os itens com aviso ou erro.
 
 ---
 
-### Diagnóstico de Banco
+## O que é verificado
 
-```
-Saúde do Sistema → aba "🔍 Diagnóstico"
+| Verificação | ⚠️ Atenção quando… | ❌ Problema quando… |
+|---|---|---|
+| **Banco de dados** | — | o arquivo do banco não existe |
+| **Integridade do banco** | — | o teste do banco encontra dano |
+| **Estrutura do banco** | falta alguma tabela esperada | erro ao ler a estrutura |
+| **Latência do banco** | uma consulta simples leva mais de **500 ms** | o banco não responde |
+| **Tamanho do banco** | passa de **100 MB** | passa de **500 MB** |
+| **Arquivo WAL** | passa de **50 MB** | — |
+| **Backup recente** | último backup há mais de **24 h** (ou nenhum) | mais de **72 h** |
+| **Espaço em disco** | menos de **2 GB** livres | menos de **0,5 GB** |
+| **Dependências** | — | falta um pacote essencial |
+| **Dados iniciais** | nenhum funcionário cadastrado | erro ao consultar |
+| **Tabelas Legais** | arquivo das tabelas ausente ou sem INSS/IRRF | arquivo ilegível |
 
-  → Executar VACUUM    — compacta o banco (recupera espaço)
-  → Executar ANALYZE   — atualiza estatísticas do SQLite
-  → Verificar integridade — "ok" = banco íntegro
-```
-
-> Execute VACUUM mensalmente se o banco crescer muito após deletar registros antigos.
-
----
-
-### Migrações Pendentes
-
-```
-Saúde do Sistema → aba "🔄 Migrações"
-
-  Lista de migrações:
-    ✅ Aplicada  — versão já no banco
-    ⏳ Pendente  — será aplicada na próxima inicialização
-  
-  Versão atual do banco vs versão do código
-```
-
-As migrações são aplicadas automaticamente na inicialização — não é necessário executar manualmente.
+> ☁️ **Sistema na nuvem:** o *Backup recente* confere o último backup dos **dados da nuvem** (o automático do Google Drive ou um feito em **💾 Gerenciar Backups → ☁️ Nuvem**). Já *Banco de dados*, *Tamanho* e *Arquivo WAL* olham o arquivo local do servidor.
 
 ---
 
-### Logs do Sistema
+## 🌐 Acesso à Rede
 
-```
-Saúde do Sistema → aba "📋 Logs"
-
-  Filtros: nível (INFO / WARNING / ERROR), módulo, período
-  → Últimas 500 entradas de log
-  → Exportar .txt para suporte técnico
-```
+Mostra os dois endereços do sistema instalado: **localhost:8501** (no próprio computador) e **IP:8501** (para outros computadores e celulares do mesmo Wi-Fi). No sistema na nuvem, use o endereço da nuvem de sempre.
 
 ---
 
-### Quando Acionar Suporte
+## ⏱️ Latência do banco
 
-| Sintoma | Ação |
-|---------|------|
-| Integridade: resultado diferente de "ok" | Restaurar backup imediatamente |
-| Banco > 500 MB | Execute VACUUM + revisar exports |
-| Disco < 500 MB livre | Mover exports antigos para outro local |
-| Migração pendente há mais de 1 dia | Verificar logs de inicialização |
-| Erro "database is locked" | Reiniciar o servidor |
+**📡 Medir latência** faz 5 consultas e mostra **Mediana**, **Mínimo** e **Máximo** em milissegundos. Cada tela faz várias consultas, então:
 
-📞 **Suporte:** Deyvid Gustavo — (34) 99774-8166
+- até ~**50 ms**: ótimo;
+- acima de **50 ms**: o banco provavelmente está numa região longe do servidor — as telas ficam mais lentas.
+
+---
+
+## O que fazer em cada problema
+
+| Aviso | O que fazer |
+|---|---|
+| Integridade ❌ | **⚙️ Configurações → 🚑 Recuperação de Emergência** |
+| Backup recente ⚠️/❌ | Faça um backup em **💾 Gerenciar Backups** |
+| Espaço em disco ⚠️/❌ | Libere espaço; em **💾 Gerenciar Backups → 🧹 Limpar Antigos** apague backups velhos |
+| Tabelas Legais ⚠️ | Atualize em **📋 Tabelas Legais** |
+| Latência ⚠️ | Feche e abra o sistema; se continuar, chame o suporte |
+
+Suporte: **Deyvid Gustavo — (34) 99774-8166**

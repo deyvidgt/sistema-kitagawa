@@ -502,6 +502,13 @@ def _salvar_tema_em_config(tema: str) -> None:
     if tema not in _TEMA_CONFIG_MAP:
         st.error(f"Tema '{tema}' não encontrado.")
         return
+    # Banco: vale para todas as sessões e sobrevive ao reinício do servidor
+    # (no Streamlit Cloud o config.toml volta ao original). Lido no boot do app.py.
+    try:
+        from utils.db_config import set_configuracao
+    except ImportError:
+        from db_config import set_configuracao
+    set_configuracao("tema_padrao", tema)
     base, primary, bg, bg2, text = _TEMA_CONFIG_MAP[tema]
     conteudo = _CONFIG_TOML_TEMPLATE.format(
         base=base, primary=primary, bg=bg, bg2=bg2, text=text
@@ -591,8 +598,8 @@ def _secao_aparencia() -> None:
             if st.button("💾 Salvar tema como padrão", width="stretch"):
                 _salvar_tema_em_config(st.session_state.get("_tema_kitagawa", "🌞 Claro"))
         with col_info:
-            st.info("Ao salvar, o `.streamlit/config.toml` é atualizado. "
-                    "O Streamlit aplica o novo tema automaticamente no próximo rerun.")
+            st.info("Ao salvar, o tema vira o padrão de quem abrir o sistema "
+                    "(fica gravado no banco e no `.streamlit/config.toml`).")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

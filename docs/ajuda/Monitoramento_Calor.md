@@ -1,93 +1,57 @@
-## Monitoramento de Calor — WBGT e NR-15
+# 🌡️ Monitoramento de Calor (WBGT / IBUTG)
 
-Avaliação da exposição ao calor com cálculo automático do **Índice WBGT** (Wet Bulb Globe Temperature) conforme **NR-15 Anexo 3** e **ISO 7243**.
+> **📌 Em resumo:** registra as **medições de calor** de cada frente de trabalho, calcula o **WBGT/IBUTG** sozinho a partir das temperaturas do termômetro e diz se o trabalho pode ser **contínuo** ou se precisa de **pausas** (45/15, 30/30, 15/45 minutos), conforme o tipo de esforço. Guarda o histórico e mostra a tabela de limites.
+>
+> **Quem usa:** técnico de segurança e encarregados. **Onde fica:** menu **🌡️ Monitoramento de Calor**.
 
----
-
-### O que é o WBGT
-
-O WBGT é o índice padrão internacional para avaliar estresse térmico no trabalho. Considera:
-
-- **TBU** — Temperatura de Bulbo Úmido (umidade do ar)
-- **TG** — Temperatura de Globo Negro (calor radiante)
-- **TBS** — Temperatura de Bulbo Seco (temperatura ambiente)
-
-**Fórmulas:**
-- Com sol: `WBGT = 0,7 × TBU + 0,2 × TG + 0,1 × TBS`
-- Sem sol: `WBGT = 0,7 × TBU + 0,3 × TG`
+<!-- print -->
 
 ---
 
-### Registrar Medição
+## As 3 abas
 
-```
-🌡️ Monitoramento de Calor → aba "➕ Nova Medição"
-
-  Data / Hora:   quando foi medido
-  Local / Frente: identificação do local
-  Responsável:   técnico ou encarregado que mediu
-
-  — Medições —
-  TBU (°C):    temperatura de bulbo úmido
-  TG (°C):     temperatura de globo negro
-  TBS (°C):    temperatura de bulbo seco (opcional)
-  Com sol?:    Sim / Não (altera a fórmula)
-
-  → Preview automático: WBGT calculado + avaliação NR-15
-
-  Clique em "💾 Salvar Medição"
-```
+| Aba | Para que serve |
+|---|---|
+| 🌡️ **Lançar Leitura** | Registrar uma medição |
+| 📊 **Histórico** | Medições dos últimos N dias |
+| 📖 **Tabela NR-15** | Os limites usados pelo sistema |
 
 ---
 
-### Limites NR-15 Quadro 3
+## Lançar uma leitura (passo a passo)
 
-| WBGT | Trabalho Leve | Trabalho Moderado | Trabalho Pesado |
-|------|-------------|-------------------|-----------------|
-| ≤ 26,7 | ✅ Trabalho contínuo | ✅ Trabalho contínuo | ✅ Trabalho contínuo |
-| 26,8–28,0 | ✅ Contínuo | ✅ Contínuo | ⚠️ 45min/15min descanso |
-| 28,1–29,4 | ✅ Contínuo | ⚠️ 45min/15min | ⚠️ 30min/30min |
-| 29,5–31,1 | ✅ Contínuo | ⚠️ 30min/30min | 🔴 15min/45min |
-| 31,2–32,2 | ⚠️ 45min/15min | 🔴 15min/45min | ❌ Não recomendado |
-| > 32,2 | 🔴 Pausa | ❌ Não recomendado | ❌ Não recomendado |
+1. **Data**, **Local / Frente** e **Medido por**.
+2. **Regime de trabalho**: *Leve* (sentado, movimentos leves), *Moderado* (em pé, caminhada, máquinas leves) ou *Pesado* (corte de cana, carga pesada).
+3. Marque **Com radiação solar (campo aberto)** se for ao ar livre.
+4. Informe **Bulbo Úmido (°C)**, **Globo Negro (°C)** e **Bulbo Seco (°C)** do termômetro de globo.
+5. O sistema mostra na hora: ✅ **OK** (contínuo permitido) ou ⚠️ **ALERTA** com o regime de pausas recomendado.
+6. **💾 Registrar Leitura**.
 
-> **Corte de cana-de-açúcar = Trabalho Pesado** (metabolismo ~400-600 kcal/h).
+### Fórmulas
+- Com sol (campo aberto): **WBGT = 0,7 × bulbo úmido + 0,2 × globo + 0,1 × bulbo seco**
+- Sem sol (ambiente coberto): **WBGT = 0,7 × bulbo úmido + 0,3 × globo**
 
----
+### Limites usados (°C)
+| Regime | Contínuo | 45/15 | 30/30 | 15/45 |
+|---|---|---|---|---|
+| Leve | 30,5 | 31,4 | 32,2 | 33,0 |
+| Moderado | 26,7 | 28,0 | 29,0 | 30,0 |
+| Pesado | 25,0 | 25,9 | 27,9 | 30,0 |
 
-### Classificação do Sistema
+(minutos de trabalho / minutos de descanso por hora)
 
-Ao salvar, o sistema exibe:
-
-| Status | Significado | Ação |
-|--------|------------|------|
-| ✅ Dentro do limite | Trabalho normal | Nenhuma |
-| ⚠️ Atenção | Perto do limite | Monitorar, aumentar pausas |
-| 🔴 Acima do limite | Exposição excessiva | Pausas obrigatórias |
-| ❌ Proibido | Risco grave | Paralisar a atividade |
+> ℹ️ O sistema usa a tabela clássica do Anexo 3 da NR-15 (leve/moderado/pesado). Desde 2019 o Anexo 3 avalia pela **taxa metabólica** da atividade — confirme os limites com o responsável técnico (PGR/PGRTR) para laudos oficiais.
 
 ---
 
-### Histórico de Medições
+## Histórico
 
-```
-🌡️ Monitoramento de Calor → aba "📋 Histórico"
-
-  Filtros: local/frente, período, status
-  Gráfico de linha: WBGT ao longo do tempo
-  → Exportar Excel / PDF para PPRA e fiscalização NR-15
-```
+Ajuste o **Período (dias)** para ver as medições, com WBGT, regime e status de cada uma.
 
 ---
 
-### Obrigações Legais
+## No dia a dia
 
-- **NR-15 Anexo 3**: limite de tolerância para exposição ao calor (base legal das tabelas acima)
-- **NR-31**: exige pausas para repouso em trabalho rural sob calor
-- **NR-9 / PGR**: monitoramento quantitativo de calor deve constar no PPRA/PGR como agente físico
-
----
-
-### Integração com NR-31
-
-O resultado da medição WBGT determina automaticamente o **regime de trabalho recomendado** (minutos trabalhando / minutos descansando) que deve ser informado no **DDS** e no **Checklist NR-31** da frente de trabalho.
+- Meça nos **horários mais quentes** e quando o tempo mudar.
+- Com ⚠️ ALERTA: organize as pausas, reforce **água** e sombra, e fale do assunto no **💬 DDS** do dia.
+- Registre no **🌾 NR-31 Rural** a disponibilidade de água e pausas.

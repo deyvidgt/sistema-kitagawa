@@ -1,156 +1,118 @@
-## Regras de Cálculo — Sistema Kitagawa
+# 🧮 Regras de Cálculo
 
-Como o sistema classifica os dias, calcula horas e apura valores trabalhistas.
-
----
-
-### Tipos de Dia
-
-| Tipo | Quando ocorre | Regra de cálculo |
-|------|---------------|-----------------|
-| **H1** | Dias úteis (seg.–sex.) | Até 8h = horas normais · Acima de 8h = extras 50% |
-| **H2** | Sábado | Primeiras 2h = extras 50% · Acima = extras 100% |
-| **H3** | Domingo ou Feriado | Todas as horas = extras 100% (×2,0) |
+> **📌 Em resumo:** explica **como o sistema transforma as batidas de ponto em horas e dinheiro**: o que é hora normal, extra 50% e extra 100%, como funciona o sábado, o domingo e o feriado, o desconto do almoço, o adicional noturno (regra rural), o DSR e o valor da hora. Use para conferir um cálculo ou explicar um holerite ao funcionário.
+>
+> **Quem usa:** RH, financeiro e contabilidade. **Onde fica:** só aqui na Ajuda (não é uma tela do menu).
 
 ---
 
-### Multiplicadores
+## 1. Valor da hora
 
-| Tipo de hora | Multiplicador | Exemplo (salário R$ 3.000 ÷ 220h = R$ 13,64/h) |
-|-------------|--------------|-----------------------------------------------|
-| Normal | ×1,0 | R$ 13,64/h |
-| Extra 50% | ×1,5 | R$ 20,45/h |
-| Extra 100% | ×2,0 | R$ 27,27/h |
-| Noturno (22h–5h) | +20% sobre a hora | R$ 16,36/h |
+**Valor da hora = salário-base ÷ 220**
 
-> **Valor da hora** = Salário base ÷ 220h (jornada mensal padrão CLT)
-
----
-
-### Adicional Noturno
-
-Horas trabalhadas entre **22h00 e 05h00** recebem adicional de **20%** sobre o valor da hora normal.  
-Pode ser acumulado com horas extras.
-
-**Exemplo:** Trabalhou das 22h às 24h em dia útil (10h totais no dia):
-- 8h normais = ×1,0
-- 2h extras 50% = ×1,5
-- Adicional noturno sobre as 2h (22h–24h) = +20%
+| Tipo de hora | Quanto vale | Exemplo (salário R$ 2.200 → hora R$ 10,00) |
+|---|---|---|
+| Normal | × 1,0 | R$ 10,00 |
+| Extra 50% | × 1,5 | R$ 15,00 |
+| Extra 100% | × 2,0 | R$ 20,00 |
+| Adicional noturno (rural) | + 25% da hora | + R$ 2,50 por hora noturna |
 
 ---
 
-### DSR — Descanso Semanal Remunerado
+## 2. Tipo de dia
 
-**Base legal:** CLT art. 7º + Súmula 172 TST
+Cada dia de ponto recebe um tipo, que decide como as horas são divididas:
 
-Quando há horas extras na semana, o valor do dia de descanso (domingo) é majorado proporcionalmente. O sistema calcula o DSR automaticamente semana a semana.
+| Tipo | Quando | Como as horas viram pagamento |
+|---|---|---|
+| **H1 — dia útil** | Dia de trabalho da escala | Até **8 h** = normais; o que passar = **extra 50%** |
+| **H2 — sábado** | Sábado, **só nas escalas 5x2 e ADM** | **Todas** são extras: as 2 primeiras = **50%**, o resto = **100%** |
+| **H3 — domingo, feriado ou folga** | Domingo (5x2/ADM), **feriado** (qualquer escala) ou **dia de folga** da escala | **Todas** = **extra 100%** |
 
-**Fórmula (Súmula 172 TST):**
-```
-DSR da semana = (valor das extras da semana) ÷ (dias úteis trabalhados na semana)
-DSR mensal   = soma dos DSRs de cada semana
-```
+**Escalas com ciclo** (6x1, 5x1, 4x2, 4x3, 3x3, 2x2, 12x36, 24x48): o sistema conta os dias a partir da **data de início da escala** no cadastro. Dia de trabalho do ciclo = H1; dia de folga trabalhado = H3. Nessas escalas o sábado não é especial. **Sem data de início**, todo dia é tratado como H1 — mantenha esse campo preenchido.
 
----
-
-### Intervalo de Almoço
-
-| Situação | Comportamento |
-|----------|--------------|
-| Batida de almoço informada | Desconto exato conforme horários registrados |
-| Sem batida, jornada ≥ 4h | Desconto automático de **1 hora** |
-| Sem batida, jornada < 4h | Sem desconto |
+**Turno que passa da meia-noite** para um dia de outro tipo (ex.: sábado 22h → domingo 6h): as horas são divididas e cada parte segue a regra do seu dia.
 
 ---
 
-### Escalas de Ciclo
+## 3. Intervalo de almoço
 
-O sistema determina se um dia é Trabalho ou Folga com base na escala e na **data de início do ciclo**:
+| Situação | O que o sistema desconta |
+|---|---|
+| Almoço batido (ida e volta) | O tempo real entre as duas batidas |
+| Ida e volta no **mesmo horário**, ou intervalo de **mais de 4 h** | Entende como erro de digitação e desconta **1 h** |
+| **Sem** batida de almoço, dia de **4 h ou mais** | Desconta **1 h** automaticamente |
+| Sem batida de almoço, dia de menos de 4 h | Nada |
 
-| Escala | Ciclo | Dias de trabalho | Dias de folga |
-|--------|-------|-----------------|--------------|
-| 5×2 | 7 dias | 5 | 2 |
-| 6×1 | 7 dias | 6 | 1 |
-| 12×36 | 48h | 12h de trabalho | 36h de folga |
-| 4×3 | 7 dias | 4 | 3 |
-
----
-
-### Cálculo de INSS (Progressivo 2026)
-
-Alíquotas progressivas — cada trecho do salário paga a alíquota da sua faixa:
-
-```
-Faixa 1: até R$ 1.621,00       →  7,5%
-Faixa 2: até R$ 2.902,84       →  9,0%
-Faixa 3: até R$ 4.354,27       → 12,0%
-Faixa 4: até R$ 8.475,55       → 14,0%
-Teto de contribuição: R$ 988,09
-```
+> ⚠️ Um sábado das 7h às 11h **sem** batida de almoço vira 3 h (4 h − 1 h automática). Sempre lance os horários reais do intervalo que houve.
 
 ---
 
-### Cálculo de IRRF (2026 com Lei 15.270/2025)
+## 4. Exemplos (calculados pelo sistema)
 
-**Passo 1 — Base tributável:**
-```
-Base = Salário bruto − INSS − (dependentes × R$ 189,59) − outras deduções
-```
-
-**Passo 2 — Tabela progressiva (Lei 15.191/2025, mantida em 2026):**
-```
-Até R$ 2.428,80        → isento
-R$ 2.428,81–R$ 2.826,65 →  7,5% − R$ 182,16
-R$ 2.826,66–R$ 3.751,05 → 15,0% − R$ 394,16
-R$ 3.751,06–R$ 4.664,68 → 22,5% − R$ 675,49
-Acima de R$ 4.664,68    → 27,5% − R$ 908,73
-```
-
-**Passo 3 — Redutor Lei 15.270/2025 (aplicado sobre o salário bruto):**
-```
-Bruto ≤ R$ 5.000,00              → IRRF = R$ 0,00 (isenção total)
-R$ 5.000,01 a R$ 7.350,00       → Redutor = R$ 978,62 − (0,133145 × bruto)
-Bruto > R$ 7.350,00              → sem redutor — tabela tradicional integral
-```
-
-**IRRF final** = max(0, IRRF_tabela − Redutor)
+| Dia | Batidas | Resultado |
+|---|---|---|
+| Quarta (5x2) | 07:00 – 11:00 / 12:00 – 18:00 | 10 h: **8 h normais + 2 h extra 50%** |
+| Sábado (5x2) | 07:00 – 11:00 / 11:15 – 13:00 | 5h45: **2 h extra 50% + 3h45 extra 100%** |
+| Sábado (5x2) | 07:00 – 11:00, sem almoço | 3 h (1 h descontada): **2 h extra 50% + 1 h extra 100%** |
+| Domingo (5x2) | 07:00 – 09:00 / 09:15 – 11:00 | 3h45: **tudo extra 100%** |
+| Quarta (5x2) | 14:00 – 18:00 / 19:00 – 23:30 | 8h30: **8 h normais + 0h30 extra 50%** e **2h30 de adicional noturno** (das 21h às 23h30) |
 
 ---
 
-### Cálculo Completo — Exemplo Prático
+## 5. Adicional noturno
 
-**Dados:** Colaborador com salário R$ 2.200, jornada 8h/dia, escala 5×2, sem dependentes.
+As horas dentro do horário noturno recebem um adicional sobre o valor da hora, somado ao que já se paga por elas (normal ou extra). O sistema conta as horas de relógio — no trabalho rural não existe "hora reduzida".
 
-**Registros do mês:**
-- 22 dias úteis · 3h extras 50% · 1 domingo trabalhado (8h) · 4h noturnas
+| Regra (*⚙️ Configurações → ⚖️ Legais → 🌙 Adicional Noturno*) | Horário | Adicional |
+|---|---|---|
+| 🌾 **Rural — lavoura** (padrão) | 21:00 às 05:00 | **+25%** |
+| 🐄 Rural — pecuária | 20:00 às 04:00 | +25% |
+| 🏙️ Urbana | 22:00 às 05:00 | +20% |
 
-```
-Valor/hora = R$ 2.200 ÷ 220h = R$ 10,00/h
+Base legal: Lei 5.889/73, art. 7º (rural) e CLT, art. 73 (urbana). A regra vale para todos os funcionários.
 
-Salário base:              R$ 2.200,00
-Extras 50%  (3h × R$15):  R$    45,00
-Extras 100% (8h × R$20):  R$   160,00
-Noturno     (4h × R$ 2):  R$     8,00
-DSR sobre extras:          R$    17,58
-──────────────────────────────────────
-Total Bruto:               R$ 2.430,58
-
-INSS:  R$ 194,44
-IRRF:  R$   0,00  ← bruto ≤ R$ 5.000 → isenção Lei 15.270/2025
-──────────────────────────────────────
-Líquido:                   R$ 2.236,14
-```
+> ℹ️ Ao trocar a regra, o **percentual** muda na hora em todos os cálculos de valores. As **horas noturnas** já lançadas no ponto só são recontadas pelo **🔄 Recálculo em Lote** (mesma aba), mês a mês.
 
 ---
 
-### Rescisão — Multa FGTS
+## 6. DSR sobre horas extras
 
-| Tipo de desligamento | Multa sobre saldo FGTS |
-|----------------------|----------------------|
-| Sem justa causa (empresa demite) | 40% |
-| Acordo mútuo — Lei 13.467/2017 | 20% |
-| Culpa recíproca — CLT art. 484 | 20% |
-| Pedido de demissão | Sem multa |
-| Justa causa | Sem multa |
+Quando há horas extras no mês, o sistema soma o **DSR** (descanso semanal remunerado) à folha (Lei 605/49 e Súmula 172 do TST):
 
-> ⚠️ O campo **"FGTS Acumulado"** na aba de Rescisão vem pré-preenchido com uma estimativa (8% × salário × meses). Confirme com o extrato real da conta FGTS do colaborador.
+**DSR = valor das extras do mês (já com 50%/100%) ÷ dias úteis do mês × domingos e feriados do mês**
+
+Dias úteis = dias do mês − domingos − feriados (o sábado conta como dia útil).
+
+**Exemplo** — outubro/2026 (4 domingos + feriado de 12/10 = 5 dias de descanso; 26 dias úteis), salário R$ 2.200 (hora R$ 10):
+2 h extra 50% (R$ 30) + 4 h extra 100% (R$ 80) = R$ 110 de extras → DSR = 110 ÷ 26 × 5 = **R$ 21,15**.
+
+---
+
+## 7. INSS, IRRF e FGTS
+
+- **INSS** e **IRRF**: tabelas e exemplos em **📋 Tabelas INSS e IRRF**. O IR desconta antes o INSS e R$ 189,59 por dependente, e aplica o redutor da Lei 15.270/2025 (quem ganha até R$ 5.000 não paga).
+- **FGTS**: **8%** da remuneração, pago pela empresa (não sai do salário).
+
+**Multa do FGTS na rescisão:**
+
+| Tipo de saída | Multa sobre o saldo |
+|---|---|
+| Dispensa sem justa causa | 40% |
+| Acordo entre as partes (art. 484-A da CLT) | 20% |
+| Culpa recíproca | 20% |
+| Pedido de demissão / justa causa | sem multa |
+
+> ⚠️ Na **📋 Rescisão Contratual**, o saldo do FGTS vem **estimado** (8% × salário × meses). Use o valor do extrato real da conta do funcionário.
+
+---
+
+## ❓ Perguntas frequentes
+
+**Por que o sábado inteiro saiu como hora extra?**
+Na escala 5x2 o sábado não faz parte da jornada, então todas as horas trabalhadas nele são extras (2 h a 50% e o resto a 100%).
+
+**Trabalhou num dia de folga da 12x36 e saiu 100%.**
+Correto: folga trabalhada é H3 (100%). Se não era folga, confira a **data de início da escala** no cadastro do funcionário.
+
+Suporte: **Deyvid Gustavo — (34) 99774-8166**

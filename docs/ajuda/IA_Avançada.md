@@ -1,9 +1,20 @@
-## IA Avançada — Analytics & Inteligência Artificial
+# 🤖 IA Avançada — Analytics & Inteligência Artificial
 
-Módulo unificado de análise preditiva com **quatro painéis integrados**, combinando modelos estatísticos e linguagem natural via Claude (Anthropic).
+> **📌 Em resumo:** análises que **olham para a frente** a partir do histórico de ponto, atestados, ocorrências e banco de horas: **padrões de faltas e atrasos** (e previsão de quem vai faltar), **risco de turnover** (quem pode pedir demissão), **sazonalidade** (safra × entressafra), **absenteísmo por CID** e a **🤖 Previsão ML**. Gráficos e tabelas funcionam sempre; os textos de análise escritos pela IA precisam de uma chave de IA configurada.
+>
+> **Quem usa:** RH e direção. **Onde fica:** menu **🤖 IA Avançada**.
 
-> **Requisito para análise textual:** chave `ANTHROPIC_API_KEY` em `⚙️ Configurações → IA`.  
-> Sem a chave, gráficos e tabelas funcionam normalmente — apenas o texto analítico da IA fica indisponível.
+<!-- print -->
+
+| Aba | Para que serve |
+|---|---|
+| 📊 **Faltas & Atrasos** | Padrões de atraso e falta; previsão de faltas com IA |
+| 📉 **Risco de Turnover** | Probabilidade de desligamento por funcionário |
+| 📅 **Sazonalidade** | Como horas e ausências variam ao longo do ano |
+| 🩺 **Absenteísmo por CID** | Doenças que mais afastam; análise de saúde ocupacional |
+| 🤖 **Previsão ML** | Probabilidade de falta nos próximos dias (veja a seção própria) |
+
+> **Para os textos da IA:** é preciso a chave `GROQ_API_KEY` (gratuita) ou `ANTHROPIC_API_KEY` (Claude) nos *Secrets* do sistema — veja o status em **⚙️ Configurações › aba 🤖 IA**. Sem chave, só o texto analítico fica indisponível.
 
 ---
 
@@ -89,27 +100,18 @@ O módulo identifica automaticamente quando um CID recorrente é relacionado a r
 
 ### Integração com Alertas
 
-Os modelos de IA são consultados automaticamente na abertura do sistema. Quando detectam risco elevado, disparam alertas na **🏠 Página Inicial**:
-
-| Evento | Tipo de alerta |
-|--------|---------------|
-| Colaborador com score de turnover > 70 | 🔴 Crítico |
-| Padrão de falta confirmado (≥3x dia da semana) | 🟠 Alto |
-| CID recorrente possivelmente ocupacional | 🟡 Médio |
+Funcionários com **probabilidade de falta acima de 70%** na *🤖 Previsão ML* entram na **🚨 Central de Alertas**. As demais análises ficam só nesta tela.
 
 ---
 
 ### Configurar a Chave de API
 
-```
-⚙️ Configurações → seção "🤖 IA / Anthropic"
-  Cole a chave ANTHROPIC_API_KEY → Salvar
-```
-
-Ou edite `.streamlit/secrets.toml`:
+As chaves ficam nos **Secrets** do sistema (no Streamlit Cloud: *Settings › Secrets*; no computador: `.streamlit/secrets.toml`) — normalmente feito pelo suporte:
 ```toml
-ANTHROPIC_API_KEY = "sk-ant-..."
+GROQ_API_KEY = "gsk_..."          # gratuita: console.groq.com
+ANTHROPIC_API_KEY = "sk-ant-..."  # opcional
 ```
+Em **⚙️ Configurações › aba 🤖 IA** você vê se cada chave está configurada (🟢/⚪) e pode **▶️ Testar Groq agora**.
 
 A mesma chave é usada pelo **💬 Chatbot RH** (autoatendimento dos funcionários).
 
@@ -117,11 +119,11 @@ A mesma chave é usada pelo **💬 Chatbot RH** (autoatendimento dos funcionári
 
 ### Perguntas Frequentes
 
-**A IA tem acesso a dados de outros clientes?**  
-Não. Cada análise usa apenas os dados do banco local da Fazenda. Nada é armazenado pela Anthropic além da janela da conversa.
+**Que dados vão para a IA?**  
+Só o resumo necessário para o texto da análise é enviado ao serviço de IA escolhido (Groq ou Anthropic), no momento em que você clica para gerar. Gráficos e tabelas são calculados no próprio sistema.
 
 **Funciona sem internet?**  
-Gráficos e tabelas funcionam completamente offline. O texto analítico da IA requer conexão com a API da Anthropic.
+Gráficos, tabelas e a Previsão ML, sim. O texto analítico da IA precisa de conexão.
 
 **Com quantos meses de histórico a previsão é confiável?**  
 Recomendamos mínimo de 3 meses. Com 6+ meses o modelo de turnover e sazonalidade tem precisão muito maior.

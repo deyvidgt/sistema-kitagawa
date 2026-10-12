@@ -1,33 +1,47 @@
 # 📈 Previsão de Folha
 
-## O que é
-Previsão do custo de folha para os próximos meses usando **Machine Learning** (Ridge Regression com 7 features).
+> **📌 Em resumo:** projeta o **custo da folha dos próximos 1 a 6 meses** com um modelo de aprendizado de máquina (regressão Ridge) que considera tendência, sazonalidade do ano e tamanho da equipe. Mostra o valor previsto mês a mês, um **cenário otimista e um pessimista** (±7%) e o total do período. Serve para **planejar orçamento**, não como valor exato.
+>
+> **Quem usa:** financeiro e direção. **Onde fica:** menu **📈 Previsão de Folha**.
 
-## Como funciona
-O modelo treina com os fechamentos mensais históricos e projeta os próximos meses com intervalo de confiança de ±7%.
+<!-- print -->
 
-### Features usadas
-- Índice temporal (`idx`)
-- Sazonalidade (`mes_seno`, `mes_cos`)
-- Headcount e variação de headcount
-- Folha do mês anterior (`folha_lag1`, `folha_lag2`)
+---
 
-## Interpretar resultados
-- **Linha central** — previsão pontual
-- **Faixa sombreada** — IC ±7% (mín/máx esperado)
-- Quanto mais histórico disponível, mais precisa a previsão
+## Passo a passo
 
-## Requisitos
-- Mínimo de **3 meses** de folha fechada para treinar o modelo
-- Sem histórico: sistema usa estimativa `salários × 1,30` (encargos fixos)
+1. Abra **📈 Previsão de Folha**.
+2. Ajuste o **Horizonte de previsão (meses)** — de 1 a 6 (padrão: 3).
+3. Leia os quadros: **📅 Próximo mês**, **📈 Tendência** (% de variação prevista) e **💰 Total previsto** no período.
+4. Veja o gráfico: o histórico, a linha da previsão e a faixa entre o cenário otimista e o pessimista.
+5. Na tabela: **Competência**, **Previsão (R$)**, **Cenário Otimista**, **Cenário Pessimista** e a fonte do dado.
 
-## Fontes de dados
-1. Tabela `folha_mensal` (fechamentos reais)
-2. Fallback: `SUM(salario_base) × 1.30` dos funcionários ativos
+---
 
-## Como usar
-1. Acesse **Previsão de Folha**
-2. Selecione quantos meses projetar (1–12)
-3. Analise o gráfico e a tabela de valores
+## De onde vêm os dados
 
-> **Atenção:** IA/ML são estimativas. Use para planejamento orçamentário, não como valor definitivo.
+O modelo aprende com o histórico mês a mês de **folha bruta** e **número de funcionários**.
+
+> ℹ️ Hoje o histórico é **estimado** a partir do cadastro: para cada mês, funcionários admitidos até ali × salário médio × **1,30** (30% de encargos). A tela avisa isso com *"Sem histórico de folha fechada…"*. Por isso a previsão acompanha bem **admissões e salários**, mas não horas extras ou faltas.
+
+O que o modelo considera:
+- a **tendência** ao longo do tempo;
+- a **sazonalidade** (época do ano — safra, entressafra);
+- o **headcount** e a variação dele;
+- a folha dos **dois meses anteriores**.
+
+---
+
+## Como usar bem
+
+- Use o **cenário pessimista** para reservar caixa e o **otimista** como meta.
+- Quanto mais meses de histórico, mais estável a previsão.
+- Para o custo real já realizado, veja *📊 Comparativo de Folha* e *💰 Folha Mensal*.
+
+---
+
+## Perguntas comuns
+
+**A previsão deu zero.** Não há funcionários com salário e data de admissão no cadastro.
+
+**Por que não bate com a folha paga?** É uma estimativa estatística com encargos fixos de 30%; a folha real tem extras, faltas e adicionais.

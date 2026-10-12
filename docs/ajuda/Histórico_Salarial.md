@@ -1,57 +1,51 @@
-## Histórico Salarial
+# 💰 Histórico Salarial
 
-Registro e rastreamento de todos os reajustes salariais de cada colaborador, com exportação em PDF e Excel.
+> **📌 Em resumo:** guarda **cada reajuste** de cada funcionário — dissídio, promoção, mérito, equiparação… — com salário anterior, novo, percentual, data, motivo e quem registrou. Mostra o **gráfico de evolução** de uma pessoa e uma **visão geral** de todos os reajustes do ano, com exportação CSV.
+>
+> **Quem usa:** RH. **Onde fica:** **👥 Funcionários › aba 💰 Histórico Salarial** (também no menu **💰 Histórico Salarial**).
 
----
-
-### Como Acessar
-
-```
-💰 Histórico Salarial (menu lateral)
-```
+<!-- print -->
 
 ---
 
-### Registrar um Reajuste
+## As 3 abas
 
-```
-1. Selecione o colaborador
-2. Informe o novo salário e a data de vigência
-3. Escolha o motivo (Promoção, Dissídio, Mérito, Acordo coletivo, Outros)
-4. Adicione uma observação opcional
-5. Clique em "💾 Salvar"
-```
-
-O sistema registra automaticamente o salário anterior como histórico e atualiza o cadastro do funcionário com o novo valor.
+| Aba | Para que serve |
+|---|---|
+| 🔍 **Consultar histórico** | Salário atual, gráfico e lista de reajustes de uma pessoa |
+| ➕ **Registrar reajuste** | Lançar um novo reajuste |
+| 📋 **Visão geral** | Todos os reajustes de um ano, com **📥 Exportar CSV** |
 
 ---
 
-### Visualizar Histórico
+## Registrar um reajuste (passo a passo)
 
-A tela exibe uma linha do tempo com todos os reajustes:
+1. Abra **➕ Registrar reajuste** e escolha o **Funcionário**. Aparece o *salário atual no cadastro*.
+2. Informe o **Novo salário (R$)** e a **Data do reajuste**.
+3. Escolha o **Motivo**: Dissídio coletivo, Promoção de cargo, Mérito / desempenho, Equiparação salarial, Negociação individual, Reajuste de mercado, Admissão (salário inicial) ou Outro.
+4. Preencha **Registrado por** e, se quiser, uma observação (ex.: *Dissídio 2026 — convenção da categoria*).
+5. Confira o **Reajuste calculado** (valor e %) e clique em **💾 Salvar reajuste**.
 
-| Data | Salário anterior | Novo salário | Variação | Motivo |
-|------|-----------------|-------------|---------|--------|
-| 01/01/2026 | R$ 2.200,00 | R$ 2.400,00 | +9,1% | Dissídio |
-| 01/07/2025 | R$ 2.000,00 | R$ 2.200,00 | +10,0% | Mérito |
+> ⚠️ **Importante:** o registro aqui **não muda o salário do cadastro**. Depois de salvar, atualize o **Salário Base** em *👥 Funcionários › 📝 Editar* — é ele que a folha, a rescisão e os relatórios usam. (Para reajustar muitos de uma vez, use *📊 Simulador de Reajuste*.)
 
----
-
-### Exportação
-
-| Formato | Conteúdo |
-|---------|---------|
-| **PDF** | Histórico formatado para arquivamento, com logo e assinatura |
-| **Excel** | Planilha com todos os registros para análise |
-
-```
-📊 Histórico Salarial → selecione colaborador → "📄 Exportar PDF" ou "📊 Exportar Excel"
-```
+Se o novo valor for igual ao atual, nada é registrado.
 
 ---
 
-### Relação com Outras Funcionalidades
+## Consultar
 
-- **💰 Pagamentos e Trabalhistas** — o salário mais recente do histórico é usado automaticamente nos cálculos de holerite
-- **📊 IA Avançada** — o histórico de salários alimenta a análise de custo de mão de obra
-- **🔍 Auditoria** — todas as alterações ficam registradas com o usuário e o timestamp
+Em **🔍 Consultar histórico**, escolha o funcionário: aparecem o **Salário atual**, o **gráfico de evolução** e a tabela (data, anterior, novo, %, motivo).
+
+Para apagar um lançamento errado: **🗑️ Remover registro incorreto** → escolha o registro → marque a confirmação → **🗑️ Remover este registro**. Não tem volta.
+
+## Visão geral
+
+Escolha o **Ano** no controle deslizante: lista todos os reajustes do ano e o total. **📥 Exportar CSV** baixa a lista.
+
+---
+
+## Perguntas comuns
+
+**Salvei o reajuste e o holerite continua com o salário antigo.** Atualize o *Salário Base* no cadastro (veja o aviso acima).
+
+**Os reajustes aparecem em outro lugar?** Sim, na linha do tempo (*📜 Histórico de Atividades*) e na *Ficha do Funcionário*.

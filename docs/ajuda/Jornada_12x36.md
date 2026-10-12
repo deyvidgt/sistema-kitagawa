@@ -1,26 +1,35 @@
 # ⏰ Jornada 12x36
 
-## O que é
-Controle e validação de jornada em escala 12×36 (12 horas de trabalho, 36 horas de folga) com conformidade CLT.
+> **📌 Em resumo:** monta a **escala de plantões 12x36** do mês (12 horas de trabalho e 36 de descanso) para os funcionários escolhidos, alternando os plantonistas, **confere os limites** (descanso mínimo entre plantões e horas no mês) e, se você confirmar, **lança os plantões no ponto**.
+>
+> **Quem usa:** RH e encarregados de vigilância/plantão. **Onde fica:** menu **⏰ Jornada 12x36**.
 
-## Regras CLT validadas automaticamente
-| Regra | Limite |
-|-------|--------|
-| Horas mensais | Máximo 180h/mês |
-| Folga mínima entre jornadas | 36 horas |
-| Intervalo intrajornada | Mínimo 1 hora (em jornada > 6h) |
+<!-- print -->
 
-## Como usar
-1. Acesse **Jornada 12x36**
-2. Selecione o funcionário e o mês
-3. Visualize a grade de turnos gerada
-4. Alertas aparecem em vermelho para violações
+---
 
-## Gerar escala automática
-Clique em **Gerar Escala** — o sistema monta os dias de trabalho/folga respeitando as restrições CLT.
+## Passo a passo
 
-## Exportar
-Escala exportável em PDF (carta ponto) para assinatura do funcionário.
+1. Em **Funcionários (escala 12x36)**, escolha quem faz plantão.
+2. Escolha **Mês**, **Ano** e o **Horário de início do plantão** (ex.: `07:00` ou `19:00`).
+3. Clique em **⚙️ Gerar Escala 12x36** e confira a grade.
+4. Leia a validação:
+   - ✅ *"Escala dentro dos limites legais da CLT"*; ou
+   - ❌ intervalo entre plantões **abaixo de 36h**; ⚠️ mais de **180 h no mês**.
+5. Se estiver certo, marque **Confirmar importação da escala para o banco de ponto** e clique em **💾 Salvar Escala no Banco**. Cada plantão vira um registro de ponto de **12 horas**. Dias que já tinham registro **não são alterados**.
 
-## Integração
-Turnos gerados são sincronizados com o módulo de **Escala** e aparecem no painel do funcionário em **Registrar Ponto**.
+---
+
+## Regras da 12x36
+
+- Prevista na CLT (art. 59-A) por **acordo individual escrito, convenção ou acordo coletivo**.
+- 12 horas seguidas de trabalho e 36 de descanso; o intervalo para refeição pode ser usufruído ou indenizado.
+- A remuneração mensal já cobre o descanso semanal e os feriados (art. 59-A, parágrafo único), salvo regra diferente na convenção.
+
+---
+
+## Perguntas comuns
+
+**Preciso usar esta tela para todo plantonista?** Não. O funcionário com escala *12x36* no cadastro já tem as folgas calculadas na *📋 Escala* e no gerador do mês em *✏️ Registrar Ponto*. Esta tela é útil para montar o revezamento de vários plantonistas de uma vez.
+
+**Salvei e quero desfazer.** Corrija os dias em *✏️ Registrar Ponto* (lançar de novo o dia substitui o registro).

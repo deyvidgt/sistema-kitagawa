@@ -1,88 +1,66 @@
-## Advertências
+# 📋 Advertências e Suspensões
 
-Registro formal de advertências disciplinares com geração de documento para assinatura do colaborador.
+> **📌 Em resumo:** registro formal de **advertências** (verbal ou escrita) e **suspensões**, com motivo padronizado, descrição dos fatos e o **documento em PDF** pronto para o funcionário assinar. Mostra o histórico, permite reemitir o PDF e marcar a advertência como *cumprida* ou *cancelada*, e tem um painel com os totais.
+>
+> **Quem usa:** RH e gestores. **Onde fica:** menu **📋 Advertências**.
 
----
-
-### Quando Usar
-
-Advertências são registros disciplinares formais, distintos das ocorrências gerais:
-
-| Situação | Use |
-|----------|-----|
-| Atraso reincidente | Advertência Escrita |
-| Descumprimento de norma | Advertência Escrita |
-| Falta injustificada | Advertência Escrita |
-| Comportamento inadequado | Advertência Escrita |
-| Insubordinação | Advertência Escrita ou Suspensão |
-
-> Para acidentes de trabalho ou ocorrências não disciplinares, use **⚠️ Ocorrências**.
+<!-- print -->
 
 ---
 
-### Registrar Advertência
+## As 3 abas
 
-```
-📋 Advertências → aba "➕ Nova Advertência"
-
-  Funcionário:   selecione na lista de ativos
-  Data:          data do evento (não da lavratura)
-  Tipo:          Verbal / Escrita / Suspensão
-  Motivo:        descreva objetivamente o fato
-  Base legal:    CLT art. 482 / Regulamento Interno / NR aplicável
-  Testemunhas:   nomes de quem presenciou ou registrou
-  Responsável:   gestor ou RH que aplica a advertência
-
-  Clique em "💾 Salvar Advertência"
-```
+| Aba | Para que serve |
+|---|---|
+| ➕ **Nova** | Registrar e gerar o PDF |
+| 📋 **Histórico** | Consultar, reemitir PDF, mudar status |
+| 📊 **Painel** | Totais: registros, ativas, suspensões |
 
 ---
 
-### Gerar Documento PDF
+## Registrar (passo a passo)
 
-```
-📋 Advertências → aba "🔍 Consultar"
-  Localize o registro → "📄 Gerar PDF"
-```
+1. Aba **➕ Nova** → **Funcionário**, **Tipo** (*Advertência Verbal (registro)*, *Advertência Escrita* ou *Suspensão*) e **Data da ocorrência**.
+2. **Motivo**: Atraso reiterado · Falta injustificada · Descumprimento de normas internas · Comportamento inadequado · Descuido com EPIs/equipamentos · Desobediência a ordens do superior · Uso indevido de celular/recursos da empresa · Outro (especifique).
+3. **Descrição detalhada dos fatos** (obrigatória): o quê, quando, onde, quem presenciou.
+4. Se for suspensão: **Dias de suspensão** (máximo **30 dias** — CLT art. 474).
+5. Se quiser, **Observações internas** (não saem no documento).
+6. **💾 Registrar e Gerar PDF** → baixe, imprima e colha a assinatura. Aparece o número do registro (ID).
 
-O documento gerado inclui:
-- Dados completos do colaborador (nome, função, matrícula, setor)
-- Data e descrição do fato
-- Base legal
-- Espaço para assinatura do colaborador e de testemunhas
-- Campo para recusa de assinatura (com data e testemunha)
+> Se o funcionário se recusar a assinar, peça a duas testemunhas que assinem declarando a recusa.
 
 ---
 
-### Progressão Disciplinar
+## Histórico e status
 
-| Etapa | Instrumento | Observação |
-|-------|-------------|-----------|
-| 1ª falta leve | Advertência Verbal | Registre mesmo sendo verbal |
-| 2ª falta ou falta grave | Advertência Escrita | Documento obrigatório |
-| Reincidência ou falta gravíssima | Suspensão até 30 dias | CLT art. 474 |
-| Falta grave após suspensão | Justa Causa | CLT art. 482 |
-
-> **Regra prática:** 3 advertências escritas sobre o mesmo motivo fundamentam demissão por justa causa em muitas jurisprudências. Documente sempre.
+Na aba **📋 Histórico**, escolha o registro em **Selecionar ID para ações**:
+- **📄 Reemitir PDF**;
+- **✏️ Alterar status**: ✅ *Ativa* · 🔒 *Cumprida* (suspensão já cumprida) · 🚫 *Cancelada* (registro indevido).
 
 ---
 
-### Consultar Histórico
+## Progressão disciplinar (referência)
 
-```
-📋 Advertências → aba "🔍 Consultar"
+| Etapa | Medida |
+|---|---|
+| Falta leve | Advertência verbal (registrada) |
+| Reincidência | Advertência escrita |
+| Nova reincidência ou falta mais séria | Suspensão de 1 a 30 dias |
+| Falta grave (CLT art. 482) | Pode justificar justa causa |
 
-  Filtros: funcionário, tipo, período, status (Ativa / Cumprida / Cancelada)
-  → Exportar Excel
-  → Mudar status: Ativa → Cumprida (quando sancionada) ou Cancelada
-```
+A punição deve ser **imediata** (logo após saber do fato), **proporcional** e **uma só por fato**.
 
 ---
 
-### Integração
+## Advertências × Ocorrências
 
-| Módulo | Integração |
-|--------|-----------|
-| **Ocorrências** | Advertências aparecem também no histórico disciplinar |
-| **Rescisão** | Justa causa requer advertências documentadas como prova |
-| **Auditoria** | Todo registro logado com usuário, IP e data/hora |
+- **📋 Advertências** (aqui): o documento disciplinar formal, com PDF para assinatura.
+- **⚠️ Ocorrências**: registro mais amplo (elogios, acidentes, conflitos, danos), com o alerta de **3 advertências ativas** e o Boletinho de Acidente.
+
+Use as duas de forma combinada conforme a rotina da empresa.
+
+---
+
+## Perguntas comuns
+
+**Registrei para a pessoa errada.** Mude o status para **🚫 Cancelada** e registre de novo.

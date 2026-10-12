@@ -159,6 +159,8 @@ def ultimas_leituras_horimetro() -> list[dict]:
 
 def buscar_do_sheets(csv_url: str) -> "pd.DataFrame":
     import pandas as pd
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return pd.DataFrame()  # modo demonstração: nunca lê a planilha real (traria nomes de funcionários reais)
     try:
         df = pd.read_csv(csv_url, dtype=str).fillna("")
         # Normaliza nomes de colunas (lowercase, sem espaços)
@@ -225,6 +227,8 @@ def importar_do_sheets(csv_url: str) -> tuple[int, int]:
 
 def exportar_para_sheets(gas_url: str, registros: list[dict]) -> tuple[int, int]:
     """Envia registros para o Google Apps Script (POST). Retorna (ok, erros)."""
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return 0, 0  # modo demonstração: nunca escreve na planilha real
     import urllib.request, json as _json
     ok = erros = 0
     for reg in registros:

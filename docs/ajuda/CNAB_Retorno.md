@@ -1,32 +1,27 @@
-# CNAB Retorno
+# 🔁 CNAB Retorno — Resultado dos Pagamentos
 
-Processa o arquivo de retorno bancário (CNAB 240) enviado pelo banco após o pagamento da folha, confirmando quais créditos foram efetuados com sucesso.
+> **📌 Em resumo:** lê o **arquivo de retorno** que o banco devolve depois da remessa CNAB 240 e mostra, funcionário por funcionário, **quais créditos de salário foram pagos** e **quais deram erro** (conta inválida, CPF divergente, agência encerrada…), com o valor de cada um.
+>
+> **Quem usa:** financeiro / RH. **Onde fica:** menu **🔁 CNAB Retorno**.
 
-## O que é o arquivo de retorno
+<!-- print -->
 
-Após você enviar a remessa CNAB para o banco, o banco processa os pagamentos e devolve um arquivo `.ret` com o status de cada lançamento:
-- **Crédito efetuado** (código 00) — pagamento realizado
-- **Conta inválida** / **CPF divergente** — pagamento rejeitado
-- **Agência encerrada** — dado bancário desatualizado
+---
 
-## Como processar
+## Passo a passo
 
-1. Acesse **CNAB Retorno**
-2. Clique em **📂 Carregar arquivo** e selecione o `.ret` enviado pelo banco
-3. O sistema lê e exibe um resumo: total processado, aprovados, rejeitados
-4. Os registros rejeitados ficam destacados em vermelho com o motivo
+1. Baixe no internet banking o **arquivo de retorno** da remessa (.ret ou .txt).
+2. Em **📤 Carregue o arquivo de retorno CNAB 240**, envie o arquivo.
+3. Aparece *"✅ Arquivo processado — (banco) — (data)"* e a lista de pagamentos.
+4. Use **Filtrar**: *Todos*, *✅ Sucesso* ou *❌ Erros*.
+5. Abra **⚠️ N pagamento(s) com erro ou pendência** para ver quem não recebeu e o motivo.
 
-## Ações para rejeições
+---
 
-Para cada pagamento rejeitado:
-1. Acesse a **Ficha do Funcionário** e corrija os dados bancários
-2. Gere uma nova remessa CNAB apenas com os funcionários pendentes
-3. Envie ao banco e repita o processo
+## O que fazer com os erros
 
-## Bancos suportados
+1. Corrija o dado bancário do funcionário (banco/agência/conta/CPF).
+2. Pague essas pessoas por outro meio **ou** gere uma nova remessa só com elas.
+3. Leia o novo retorno para confirmar.
 
-BB (Banco do Brasil), Caixa Econômica Federal, Bradesco, Itaú — layout CNAB 240 padrão FEBRABAN.
-
-## Dica
-
-Guarde os arquivos de retorno por pelo menos 5 anos — são exigidos em auditorias trabalhistas para comprovar que os salários foram pagos.
+Se aparecer *"Nenhum registro de crédito (segmento A) encontrado"*, o arquivo não é um retorno de pagamento de salários (ou é de outro tipo de serviço do banco).

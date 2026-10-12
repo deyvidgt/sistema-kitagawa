@@ -1,6 +1,10 @@
-## Custo por Equipe — Relatório Comparativo
+# 🏭 Custo por Equipe
 
-Painel que compara folha, horas extras e absenteísmo entre as equipes da empresa, com gráficos interativos e exportação Excel.
+> **📌 Em resumo:** compara as **equipes entre si**: folha (salário + extras), **custo por colaborador**, horas normais/extras/noturnas e **absenteísmo** (atestados e faltas). Mostra quem está acima ou abaixo da média da empresa em tabela, barras, radar, gráfico custo × absenteísmo e evolução mês a mês, com exportação **Excel** e **PDF executivo**.
+>
+> **Quem usa:** RH, financeiro e gestores. **Onde fica:** menu **🏭 Custo por Equipe** ou *📊 Comparativo de Folha › 🏭 Por Equipe*.
+
+<!-- print -->
 
 ---
 
@@ -88,15 +92,12 @@ No topo do relatório, 5 cards mostram imediatamente:
 
 ---
 
-### Exportação Excel
+### Exportação
 
-```
-🏭 Custo por Equipe → "📥 Gerar Excel completo" → "⬇️ Baixar Excel"
-```
+- **📊 Gerar Excel** — planilha com o resumo por equipe e a evolução mensal.
+- **📄 Gerar PDF executivo** — relatório pronto para apresentar à direção.
 
-O arquivo contém duas abas:
-- **Resumo por Equipe** — todas as métricas em uma tabela formatada
-- **Evolução Mensal** — série temporal dos últimos 6 meses
+Escolha o **Período de análise** no topo: *Último mês* ou *Últimos 3, 6 ou 12 meses*.
 
 ---
 

@@ -112,6 +112,7 @@ def recalcular_horas_dia(id_registro: int) -> Optional[dict]:
             # ── Classificação H1/H2/H3 via calcular_detalhes_kitagawa ──────────
             extra_50  = 0.0
             extra_100 = 0.0
+            noturno   = None
             normal    = round(min(total, JORNADA_PADRAO), 2)
 
             data_str      = row[4]
@@ -152,6 +153,7 @@ def recalcular_horas_dia(id_registro: int) -> Optional[dict]:
                 extra_50  = det["h_extra_50"]
                 extra_100 = det["h_extra_100"]
                 total     = det["total_liquido"]
+                noturno   = det["adicional_noturno"]
 
             except Exception as _e_det:
                 # Fallback seguro: tudo como H1 (comportamento anterior)
@@ -168,6 +170,9 @@ def recalcular_horas_dia(id_registro: int) -> Optional[dict]:
                    WHERE id=?""",
                 (round(total, 2), round(normal, 2), round(extra_50, 2), round(extra_100, 2), id_registro),
             )
+            if noturno is not None:
+                conn.execute("UPDATE registros SET adicional_noturno=? WHERE id=?",
+                             (round(noturno, 2), id_registro))
             # commit automático via get_connection()
 
             return {

@@ -1,82 +1,57 @@
-## Controle de Uniformes
+# 🧥 Uniformes
 
-Gestão do ciclo completo de uniformes: catálogo, entrega, devolução e histórico por colaborador.
+> **📌 Em resumo:** controle dos uniformes da empresa: **catálogo** de peças com estoque e vida útil, **entrega** ao funcionário (desconta do estoque), **devolução** (volta ao estoque), **ficha por funcionário** e **alertas** de peças para renovar e de estoque abaixo do mínimo.
+>
+> **Quem usa:** RH / almoxarifado. **Onde fica:** menu **🧥 Uniformes**.
 
----
-
-### Catálogo de Uniformes
-
-```
-🧥 Uniformes → aba "📋 Catálogo"
-
-Cadastrar item:
-  Nome:      ex: Camisa manga longa azul
-  Tipo:      Camisa, Calça, Bota, Cinto, Boné...
-  Tamanho:   PP / P / M / G / GG / XGG ou numeração
-  Cor:       descrição da cor padrão da empresa
-  Custo:     valor unitário (R$) para controle de despesas
-  Ativo:     marque para manter no catálogo ativo
-```
-
-> Itens inativos ficam ocultos na lista de entrega mas preservam o histórico.
+<!-- print -->
 
 ---
 
-### Registrar Entrega
+## As 4 abas
 
-```
-🧥 Uniformes → aba "📦 Entregas"
-
-  Funcionário:      selecione na lista de ativos
-  Uniforme:         selecione do catálogo
-  Quantidade:       número de peças entregues
-  Data de entrega:  data da entrega ao colaborador
-  Condição:         Novo / Usado / Devolvido recondicionado
-  Observações:      campo livre (ex: "substituição por desgaste")
-
-  Clique em "💾 Registrar Entrega"
-```
+| Aba | Para que serve |
+|---|---|
+| 👕 **Catálogo** | Cadastrar peças e ajustar estoque/mínimo |
+| 📋 **Registrar Entrega** | Entregar peças a um funcionário |
+| 👤 **Ficha por Funcionário** | O que cada pessoa recebeu e registrar devolução |
+| ⚠️ **Alertas** | Renovações vencidas e estoque baixo |
 
 ---
 
-### Registrar Devolução
+## 1. Cadastrar uma peça
 
-```
-🧥 Uniformes → aba "📦 Entregas" → seção "↩️ Devoluções"
+1. Em **👕 Catálogo**, abra **➕ Cadastrar nova peça**.
+2. Preencha **🏷️ Nome / Descrição** (obrigatório) e o **📂 Tipo**: Camisa/Camiseta, Calça/Bermuda, Bota/Sapato, Boné/Chapéu, Macacão/Avental, Colete, Jaqueta/Casaco, Meias ou Outros.
+3. Informe **📦 Estoque inicial**, **⚠️ Estoque mínimo** e **⏳ Vida útil (meses)** — a vida útil define quando a peça deve ser trocada.
+4. Clique em **💾 Cadastrar**.
 
-  Selecione o registro de entrega em aberto
-  Informe a data de devolução e condição (Bom / Desgastado / Danificado)
-  → Status atualizado automaticamente para "Devolvido"
-```
+Para corrigir estoque ou mínimo de uma peça já cadastrada: escolha em **Selecione**, ajuste **Novo estoque**/**Novo mínimo** e **💾 Salvar**.
 
----
+## 2. Registrar uma entrega
 
-### Histórico por Funcionário
+1. Em **📋 Registrar Entrega**, escolha **👤 Funcionário** e **👕 Uniforme**.
+2. Escolha o **📏 Tamanho** (PP a XGG, 34 a 46 ou Único), a **📦 Quantidade** e a **📅 Data de Entrega**.
+3. Opcional: **👔 Responsável** e **💬 Observação** (ex.: troca por desgaste).
+4. Clique em **💾 Registrar Entrega**. A quantidade sai do estoque.
 
-```
-🧥 Uniformes → aba "👤 Por Funcionário"
+## 3. Registrar devolução
 
-  Selecione o colaborador
-  Visualize todas as entregas e devoluções com datas, quantidade e condição
-  → Exportar Excel para relatório individual
-```
-
----
-
-### Relatório de Estoque
-
-A tela de Catálogo exibe automaticamente:
-
-| Coluna | Significado |
-|--------|-------------|
-| **Total entregues** | Soma de todas as entregas ativas |
-| **Custo total** | Custo unitário × total entregues |
-| **Devoluções** | Itens já devolvidos |
+1. Em **👤 Ficha por Funcionário**, escolha a pessoa — aparecem todas as peças que ela recebeu.
+2. Escolha o **Item**, escreva o **Motivo** (ex.: desligamento) e clique em **↩️ Confirmar Devolução**. A peça volta ao estoque.
 
 ---
 
-### Boas Práticas
+## O que o sistema faz sozinho
 
-- Registre devoluções na rescisão — alimenta o campo "Condição" do PPP
-- Use o campo Custo para controle de orçamento anual de uniformes
-- O histórico é preservado mesmo após demissão do colaborador
+- 📦 Baixa o estoque na entrega e devolve na devolução.
+- ⏳ Calcula a **data de renovação** de cada entrega (data da entrega + vida útil).
+- ⚠️ Em **Alertas**, lista as **renovações pendentes** e as peças com **estoque abaixo do mínimo** (ou confirma ✅ que está tudo em dia).
+
+---
+
+## Perguntas comuns
+
+**Uniforme é EPI?** Não. Bota de segurança, luva, óculos etc. com CA são **EPI** e vão no menu *🦺 EPI* (com ficha assinada). Aqui é vestimenta comum.
+
+**Funcionário saiu da empresa.** Registre a devolução das peças na ficha dele antes de fechar a rescisão.

@@ -59,6 +59,8 @@ def _obter_url_planilha() -> str:
     Chamada em tempo de execução (não no import) para garantir que
     st.secrets já esteja completamente carregado.
     """
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return ""  # modo demonstração: nunca lê a planilha real de ponto
     # 1. st.secrets (Streamlit Cloud ou secrets.toml local)
     try:
         import streamlit as st

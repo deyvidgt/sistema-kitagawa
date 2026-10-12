@@ -1,28 +1,44 @@
 # 🔄 Gestão de Contratos
 
-## O que é
-Cadastro e monitoramento de contratos de trabalho com alertas automáticos de vencimento em 30, 60 e 90 dias.
+> **📌 Em resumo:** controla os **contratos com prazo** — experiência, prazo determinado, temporário, prestação de serviços (PJ), estágio e jovem aprendiz — com início, fim, valor e objeto, e **avisa os que vencem nos próximos 90 dias** para você decidir a tempo entre renovar, efetivar ou encerrar.
+>
+> **Quem usa:** RH. **Onde fica:** menu **🔄 Gestão de Contratos**.
 
-## Tipos de contrato suportados
-- CLT Experiência (45 + 45 dias)
-- CLT Determinado
-- CLT Indeterminado
-- PJ / Prestação de Serviços
+<!-- print -->
 
-## Alertas de vencimento
-| Prazo | Cor |
-|-------|-----|
-| ≤ 30 dias | 🔴 Crítico |
-| 31–60 dias | 🟡 Atenção |
-| 61–90 dias | 🔵 Aviso |
+---
 
-## Como cadastrar
-1. Acesse **Gestão de Contratos**
-2. **Novo Contrato** → funcionário, tipo, data início/fim
-3. Salve — alertas são gerados automaticamente
+## As 3 abas
 
-## Renovação automática
-Ao renovar um contrato de experiência (de 45 para 90 dias), o sistema cria novo registro e arquiva o anterior.
+| Aba | Para que serve |
+|---|---|
+| 📋 **Contratos Ativos** | Lista (com **Mostrar apenas ativos**) e encerramento |
+| 🔔 **Alertas de Vencimento** | Contratos que vencem em até 90 dias, com dias restantes |
+| ➕ **Novo Contrato** | Cadastrar um contrato |
 
-## Banco de dados
-Tabela `contratos_rh` (migração 4.0). Índices `idx_contratos_func` e `idx_contratos_venc` para consultas rápidas.
+---
+
+## Cadastrar (passo a passo)
+
+1. **➕ Novo Contrato** → **Funcionário** e **Tipo**: *CLT — Experiência*, *CLT — Prazo Determinado*, *CLT — Temporário*, *Prestação de Serviços (PJ)*, *Estágio* ou *Jovem Aprendiz*.
+2. **Data início** e **Data fim** (AAAA-MM-DD; vazio = indeterminado), **Valor mensal** e **Objeto / função**.
+3. Marque **Renovação automática ao vencer** se o contrato prevê isso, e observações → **✅ Salvar Contrato**.
+
+> ℹ️ A marca de renovação automática fica **registrada no contrato**, mas o sistema não prorroga sozinho: quando vencer, cadastre o novo período.
+
+## Encerrar
+
+**📋 Contratos Ativos** → **Encerrar contrato** → **Motivo do encerramento** → **Confirmar encerramento** → **❌ Encerrar**.
+
+---
+
+## Lembretes legais
+
+| Tipo | Limite |
+|---|---|
+| Experiência | até **90 dias** no total, com **uma** prorrogação (CLT art. 445) |
+| Prazo determinado | até **2 anos**, com uma prorrogação (art. 445/451) |
+| Temporário (Lei 6.019) | até 180 dias + 90 de prorrogação |
+| Estágio | até 2 anos na mesma empresa (Lei 11.788) |
+
+Os contratos de **experiência** também geram alerta na tela de *👥 Funcionários* e na *🚨 Central de Alertas* (7 dias antes).

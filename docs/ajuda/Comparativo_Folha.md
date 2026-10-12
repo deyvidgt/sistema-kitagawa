@@ -1,98 +1,41 @@
-## Comparativo de Folha — Evolução Mensal do Custo de Pessoal
+# 📊 Comparativo de Folha — evolução mês a mês
 
-Painel que consolida e compara a folha de pagamento mês a mês, destacando variações significativas e identificando automaticamente as causas (horas extras, admissões, demissões, reajustes).
+> **📌 Em resumo:** mostra **quanto a folha custou em cada mês** (salários + horas extras), quantas pessoas havia, e **explica a variação** de um mês para o outro: admissões, desligamentos, mudança de quadro ou aumento/queda de horas extras. Tem gráfico, detalhamento mês a mês e exportação para Excel. A aba **🏭 Por Equipe** compara as equipes entre si.
+>
+> **Quem usa:** RH, financeiro e direção. **Onde fica:** menu **📊 Comparativo de Folha** ou *💰 Pagamentos e Trabalhistas › 📊 Comparativo de Folha*.
 
----
-
-### Como Acessar
-
-```
-💰 Pagamentos e Trabalhistas → sub-aba "📊 Comparativo de Folha"
-```
+<!-- print -->
 
 ---
 
-### Indicadores por Mês
+## Passo a passo (aba 📅 Mês a Mês)
 
-Para cada mês exibido, o sistema calcula:
+1. Ajuste **Meses de histórico** (3 a 24; padrão 12).
+2. Se quiser, filtre equipes em **Filtrar equipes** (vazio = todas).
+3. Leia os quadros do último mês: **Folha bruta**, **💸 Custo Extras**, **👥 Headcount** e **💳 Folha Líquida (est.)**, cada um com a variação em relação ao mês anterior.
+4. Veja o gráfico **Evolução da Folha de Pagamento**: barras de **Salários Base** + **Horas Extras** empilhadas e a linha do **Total Bruto**.
+5. Em **📋 Detalhamento Mensal**, cada mês mostra: total bruto, variação (📈 subiu mais de 3% · 📉 caiu mais de 3% · ➡️ estável), headcount e **as causas**.
+6. **📥 Exportar Excel** → **⬇️ Baixar Excel** (mês, headcount, salários, extras, bruto, líquido estimado, admissões e demissões).
 
-| Coluna | Descrição |
-|--------|-----------|
-| **Headcount** | Número de colaboradores ativos no mês |
-| **Total Salários** | Soma dos salários base do período |
-| **Total Extras** | Horas extras (50% e 100%) acumuladas |
-| **Total Bruto** | Salários + extras + outros adicionais |
-| **Total INSS** | Contribuição previdenciária descontada |
-| **Total Líquido** | Custo líquido estimado da folha |
-| **Admissões** | Colaboradores admitidos no mês |
-| **Demissões** | Colaboradores desligados no mês |
-
----
-
-### Período de Análise
-
-- Por padrão exibe os **últimos 12 meses**.
-- Ajustável para períodos de **3, 6, 12 ou 24 meses** no seletor.
+### Causas que o sistema aponta
+- ➕ **admissões** e ➖ **desligamentos** no mês;
+- 👥 **mudança no headcount** sem admissão/desligamento registrado;
+- ⏱️ **extras** que subiram ou caíram mais de R$ 500;
+- se nada disso aconteceu: *"Variação nos salários base"* (reajustes).
 
 ---
 
-### Alertas de Variação
+## De onde vêm os números
 
-O sistema sinaliza automaticamente variações acima do limite configurável (padrão: **±10%** mês a mês):
-
-| Sinal | Significado |
-|-------|-------------|
-| 🔴 Alta | Aumento superior ao limite |
-| 🟢 Baixa | Redução superior ao limite |
-| ⚪ Estável | Variação dentro do esperado |
-
-Ao clicar em uma variação sinalizada, o sistema exibe as **causas prováveis**: admissões, demissões, horas extras acumuladas ou reajustes salariais no período.
+- **Salários**: salário base do cadastro dos funcionários ativos no mês.
+- **Extras**: horas extras 50%/100% registradas no **ponto** do mês.
+- **Admissões/demissões**: datas de admissão e demissão do cadastro.
+- **Líquido**: estimativa (descontando o INSS do empregado). Encargos da empresa (FGTS, INSS patronal) ficam em *Provisões da Equipe* e *🏭 Custo por Equipe*.
 
 ---
 
-### Gráficos Disponíveis
+## Perguntas comuns
 
-| Gráfico | O que mostra |
-|---------|-------------|
-| **Linha — Evolução da Folha** | Custo bruto total ao longo dos meses |
-| **Barras empilhadas** | Composição: salários + extras + outros |
-| **Linha — Headcount** | Evolução do número de colaboradores |
-| **Barras — Admissões vs Demissões** | Movimentação de pessoal por mês |
-| **Variação % mês a mês** | Destaca picos e quedas percentuais |
+**Um mês aparece zerado.** Não há ponto lançado naquele mês.
 
----
-
-### Exportação
-
-```
-📊 Comparativo de Folha → "📥 Exportar Excel"
-→ Planilha com a tabela completa de evolução mensal
-
-📊 Comparativo de Folha → "📥 Exportar CSV"
-→ Arquivo CSV para análise em outras ferramentas
-```
-
----
-
-### Relação com Outras Abas
-
-- **💰 Pagamentos e Trabalhistas** — fechamento individual de holerites
-- **🏭 Custo por Equipe** — comparativo segmentado por equipe/setor
-- **⏱️ Banco de Horas** — saldo de horas que impacta o custo de extras
-- **📅 Fechamento de Mês** — origem dos dados de salários e extras
-
----
-
-### Perguntas Frequentes
-
-**Por que o custo de um mês parece mais alto do que o esperado?**  
-Verifique a coluna "Extras" — horas extras acumuladas são a principal causa de variações inesperadas. Também confira se houve admissões ou rescisões no período.
-
-**Os valores incluem encargos (FGTS, INSS patronal)?**  
-O comparativo exibe o INSS descontado do colaborador (parte empregado). Para análise completa de encargos patronais, utilize o módulo **🏭 Custo por Equipe**.
-
-**O comparativo considera colaboradores afastados?**  
-Colaboradores em afastamento (INSS, férias) aparecem no headcount mas com os valores ajustados conforme o período trabalhado.
-
-**Por que alguns meses aparecem com headcount zero?**  
-Isso indica que não há registros de ponto lançados para aquele mês. Verifique o **📅 Fechamento de Mês** para garantir que o período foi processado corretamente.
+**O valor é diferente da folha paga.** Aqui é uma **estimativa** pelo ponto e salário base; a folha oficial do mês está em *💰 Folha Mensal*.

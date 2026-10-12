@@ -1,6 +1,7 @@
 """Banco: pedidos de compra, fornecedores e funções usadas pela oficina (O.S.)."""
 import math
 import re
+import unicodedata
 import uuid
 
 import pandas as pd
@@ -515,10 +516,38 @@ def excluir_fornecedor(id_fornecedor):
 # Funções usadas pela parte de oficina (O.S.)
 # ---------------------------------------------------------------------------
 
+# Pessoas do cadastro do RH. Dentro do RH, o integracao.py liga aqui uma função sem
+# argumentos que devolve {"ativos": [...], "demitidos": [...]}; sozinho, fica None.
+fonte_pessoas_rh = None
+
+
+def _chave_pessoa(nome):
+    texto = unicodedata.normalize("NFKD", str(nome or ""))
+    return re.sub(r"[^A-Z0-9]", "", "".join(c for c in texto if not unicodedata.combining(c)).upper())
+
+
+def mesclar_pessoas(rh, extras):
+    """Funcionários ativos do RH + nomes da lista do módulo que não são do RH (terceiros).
+
+    Quem está no RH aparece com o nome do RH (sem duplicar grafias diferentes) e quem foi
+    demitido no RH sai da lista. O histórico guarda o nome como texto e não muda.
+    """
+    ativos = [str(n) for n in rh.get("ativos") or []]
+    do_rh = {_chave_pessoa(n) for n in ativos} | {_chave_pessoa(n) for n in rh.get("demitidos") or []}
+    terceiros = [str(n) for n in extras if _chave_pessoa(n) and _chave_pessoa(n) not in do_rh]
+    return sorted(set(ativos) | set(terceiros), key=_chave_pessoa)
+
+
 def obter_lista(tipo):
     if tipo == "mecanicos":
         df = ler_df("SELECT Nome FROM lista_mecanicos ORDER BY Nome")
-        return df["Nome"].astype(str).tolist()
+        extras = df["Nome"].astype(str).tolist()
+        if fonte_pessoas_rh is None:
+            return extras
+        try:
+            return mesclar_pessoas(fonte_pessoas_rh(), extras)
+        except Exception:  # RH indisponível: segue só com a lista do módulo
+            return extras
     elif tipo == "maquinas":
         df = ler_df("SELECT Maquina FROM lista_maquinas ORDER BY Maquina")
         return df["Maquina"].astype(str).tolist()

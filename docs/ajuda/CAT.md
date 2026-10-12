@@ -1,94 +1,60 @@
-## CAT — Comunicação de Acidente de Trabalho
+# 📋 CAT — Comunicação de Acidente de Trabalho
 
-Emissão e controle da CAT conforme **Lei 8.213/91 art. 22** e **Decreto 3.048/99**.
+> **📌 Em resumo:** registra o **acidente de trabalho** (típico, de trajeto ou doença ocupacional) com todos os dados que a CAT exige — acidentado, data/hora, local, parte do corpo, agente causador, afastamento, CID e médico — gera o **PDF da CAT**, leva ao **XML S-2210 do eSocial** e controla se ela já foi **comunicada ao INSS** (prazo: 1º dia útil seguinte; morte: imediato).
+>
+> **Quem usa:** técnico de segurança e RH. **Onde fica:** menu **📋 CAT**.
 
----
-
-### O que é a CAT
-
-A CAT é o documento que comunica ao **INSS** a ocorrência de acidente de trabalho ou doença ocupacional. É obrigatória para qualquer acidente que cause:
-- Morte
-- Incapacidade permanente (parcial ou total)
-- Incapacidade temporária (afastamento ≥ 1 dia além do dia do acidente)
+<!-- print -->
 
 ---
 
-### Prazo de Emissão
+## As 3 abas
 
-| Situação | Prazo |
-|----------|-------|
-| Acidente com morte | **Imediato** (mesmo dia) |
-| Demais acidentes | **Até o 1º dia útil** após o acidente |
-| Doença ocupacional | Até o 1º dia útil após o diagnóstico |
-
-> Atraso ou omissão: multa entre **R$ 2.437,00 e R$ 243.750,00** (valores reajustados anualmente).
+| Aba | Para que serve |
+|---|---|
+| ➕ **Nova CAT** | Registrar o acidente |
+| 📋 **Histórico** | PDF, XML S-2210, status e nº da CAT no INSS |
+| 📊 **Painel** | Números de acidentes e aviso das CATs **não comunicadas** |
 
 ---
 
-### Registrar CAT
+## Registrar (passo a passo)
 
-```
-📋 CAT → aba "➕ Nova CAT"
+1. **Tipo de CAT**: *Inicial* (primeiro registro), *Reabertura* (agravamento/recidiva) ou *Comunicação de Óbito*.
+2. **Funcionário Acidentado** — em **Dados do acidentado** vêm cargo, setor, PIS e admissão do cadastro (confira).
+3. **Tipo de Acidente**: *Típico* (no trabalho), *Trajeto* (casa ↔ trabalho) ou *Doença Ocupacional*.
+4. **Data do Acidente**, **Hora** e **Local** (ex.: *Galpão 2 – setor colheita*).
+5. **Descrição do Acidente** (obrigatória): o que a pessoa fazia, o que aconteceu, como.
+6. **Parte do Corpo Atingida** e **Agente Causador**.
+7. Marque **Houve afastamento?** (informe início e dias) e **Houve óbito?**, se for o caso.
+8. Dados médicos: **CID**, **médico**, **CRM**, **local de atendimento** e **diagnóstico**.
+9. **💾 Registrar CAT** — aparece o ID interno.
 
-  — Dados do acidentado —
-  Funcionário:      selecione na lista
-  Data/hora do acidente
-  Local do acidente: (pátio, estrada, lavoura, escritório...)
-  Houve morte?      Sim/Não
+## Depois de registrar
 
-  — Dados do acidente —
-  Tipo:             Típico / Trajeto / Doença ocupacional
-  Descrição:        o que aconteceu (seja específico)
-  Parte do corpo atingida: (coluna, mão direita, olho esquerdo...)
-  Agente causador:  (máquina, produto químico, esforço físico...)
+Na aba **📋 Histórico**, escolha a CAT pelo ID:
+- **📄 Gerar PDF** — para arquivo e assinatura;
+- **🏛️ XML S-2210 (e-Social)** — abre o eSocial na aba do evento S-2210 para gerar o XML;
+- **✏️ Atualizar status / N° INSS** — mude para *✅ Comunicada ao INSS* e informe o **número da CAT**; ao final, *🔒 Encerrada*.
 
-  — Dados médicos —
-  CID-10:           diagnóstico médico
-  Unidade de saúde: onde foi atendido
-  Médico atendente
-
-  Clique em "💾 Registrar CAT"
-```
+O **📊 Painel** avisa quantas CATs ainda não foram comunicadas ao INSS.
 
 ---
 
-### Tipos de CAT
+## Regras importantes
 
-| Tipo | Quando emitir |
-|------|--------------|
-| **Inicial** | Primeiro registro do acidente |
-| **Reabertura** | Recidiva ou agravamento após alta |
-| **Óbito** | Falecimento do acidentado (após CAT Inicial) |
-
----
-
-### Acompanhar Comunicações
-
-```
-📋 CAT → aba "🔍 Histórico"
-
-  Filtros: funcionário, tipo, período, status
-  Status: Aberto / Encaminhado ao INSS / Fechado / Óbito
-  → Exportar Excel
-  → Gerar PDF da CAT para protocolo
-```
+| Item | Regra |
+|---|---|
+| Prazo | Até o **1º dia útil** após o acidente; **imediato** em caso de morte (Lei 8.213/91, art. 22) |
+| Quem emite | A empresa; se não emitir, podem emitir o próprio acidentado, dependentes, sindicato, médico ou autoridade |
+| Envio | Pelo **eSocial** (evento S-2210) |
+| Estabilidade | 12 meses após o retorno de afastamento acidentário com auxílio do INSS (art. 118) |
 
 ---
 
-### Integração com Afastamentos
+## Ligações com outras telas
 
-Após registrar a CAT, acesse **📋 Afastamentos → Nova Afastamento** para registrar o período de ausência e o número do benefício INSS (quando concedido).
-
----
-
-### Obrigatoriedades Adicionais
-
-- Empresa deve manter **cópia da CAT** por no mínimo **5 anos**
-- O acidentado tem direito a **estabilidade de 12 meses** após o retorno ao trabalho (Lei 8.213/91 art. 118)
-- Em caso de acidente com terceiros (fornecedores, visitantes), emitir **Declaração de Acidente** e encaminhar ao responsável legal
-
----
-
-### Contato INSS
-
-CAT pode ser enviada pelo **canal.mps.gov.br** ou presencialmente em qualquer Agência da Previdência Social.
+- **⚠️ Ocorrências › 📋 Boletinho de Acidente** — o relatório interno do acidente;
+- **📋 Afastamentos** — registre o afastamento (B91) após a CAT;
+- **🏛️ e-Social XML** — evento S-2210;
+- **🩺 Atestados** — ASO de retorno ao trabalho.
