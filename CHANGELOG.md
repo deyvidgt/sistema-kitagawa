@@ -1,6 +1,6 @@
 # Changelog — Sistema Kitagawa
 
-## Não lançado
+## 2026.10.3 (2026-10-12)
 ### Alterado
 - **Adicional noturno rural** (`calculos_pagamento.regra_noturno`): a regra virou configuração da empresa (Configurações → ⚖️ Legais → 🌙 Adicional Noturno). Padrão novo: **rural lavoura, 21h–5h, +25%** (Lei 5.889/73); opções rural pecuária (20h–4h, +25%) e urbana (22h–5h, +20%, o cálculo anterior). Vale para o valor nos relatórios de ponto, fechamento, Folha Mensal e Assistente de Folha; o Recálculo em Lote agora também reconta as horas noturnas
 - **DSR sobre horas extras** (`calcular_dsr_mensal`): passa a ser **valor das extras do mês (com 50%/100%) ÷ dias úteis × domingos e feriados do mês**. Antes usava as horas extras × hora normal, sem o adicional, e dava valor menor
