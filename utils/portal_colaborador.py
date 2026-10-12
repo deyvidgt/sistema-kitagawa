@@ -504,7 +504,7 @@ def _painel_colaborador(nome: str) -> None:
 
     abas = st.tabs([
         "📄 Holerite", "🕓 Espelho", "📅 Apontamento", "💰 Benefícios",
-        "📊 Saldos", "📢 Comunicados", "📝 Solicitar", "👤 Meus Dados"])
+        "📊 Saldos", "📁 Documentos", "📢 Comunicados", "📝 Solicitar", "👤 Meus Dados"])
 
     hoje = date.today()
     with abas[0]:
@@ -518,10 +518,12 @@ def _painel_colaborador(nome: str) -> None:
     with abas[4]:
         _tab_saldos(nome)
     with abas[5]:
-        _tab_comunicados()
+        _tab_documentos(nome, hoje)
     with abas[6]:
-        _tab_solicitar(nome)
+        _tab_comunicados()
     with abas[7]:
+        _tab_solicitar(nome)
+    with abas[8]:
         _tab_meus_dados(nome)
 
 
@@ -782,6 +784,66 @@ def _tab_espelho(nome: str, hoje: date) -> None:
     cols = [c for c in ["data", "entrada", "almoco_ida", "almoco_retorno",
                         "saida", "total_horas"] if c in df.columns]
     st.dataframe(df[cols] if cols else df, width="stretch", hide_index=True)
+
+
+def _tab_documentos(nome: str, hoje: date) -> None:
+    """Documentos para baixar sem precisar pedir ao RH."""
+    import streamlit as st
+    try:
+        from utils import documentos_rh as dr
+    except ImportError:
+        import documentos_rh as dr
+    base = "".join(c if c.isalnum() else "_" for c in nome.strip()).strip("_")
+
+    def _gerar_e_baixar(rotulo: str, chave: str, gerar, arquivo: str) -> None:
+        """Gera só ao tocar (o informe varre a folha do ano) e oferece o download."""
+        if st.button(f"Gerar {rotulo}", key=f"portal_doc_gerar_{chave}"):
+            try:
+                st.session_state[f"_portal_doc_{chave}"] = gerar()
+            except Exception as e:
+                st.session_state[f"_portal_doc_{chave}"] = None
+                st.error(f"Não foi possível gerar. Motivo: {e}")
+            if not st.session_state.get(f"_portal_doc_{chave}"):
+                st.warning("Ainda não há dados para este documento. Fale com o RH.")
+        pdf = st.session_state.get(f"_portal_doc_{chave}")
+        if pdf:
+            st.download_button(f"⬇️ Baixar {rotulo}", data=pdf, file_name=arquivo, mime="application/pdf",
+                               key=f"portal_doc_baixar_{chave}", width="stretch")
+
+    with st.container(border=True):
+        st.markdown("**💰 Informe de rendimentos** (para o Imposto de Renda)")
+        ano_ir = st.selectbox("Ano-calendário", list(range(hoje.year - 1, hoje.year - 6, -1)),
+                              key="portal_doc_ano_ir")
+        _gerar_e_baixar(f"informe {ano_ir}", f"ir_{ano_ir}", lambda: dr.comprovante_rendimentos(nome, ano_ir),
+                        f"informe_rendimentos_{ano_ir}_{base}.pdf")
+
+    with st.container(border=True):
+        st.markdown("**🎄 13º salário** — demonstrativo do cálculo")
+        ano_13 = st.selectbox("Ano", list(range(hoje.year, hoje.year - 5, -1)), key="portal_doc_ano_13")
+        _gerar_e_baixar(f"13º {ano_13}", f"13_{ano_13}", lambda: dr.demonstrativo_decimo(nome, ano_13),
+                        f"13_salario_{ano_13}_{base}.pdf")
+
+    with st.container(border=True):
+        st.markdown("**🏖️ Férias** — comprovante de cada período")
+        df = _ferias_do_funcionario(nome)
+        if df is None or df.empty:
+            st.caption("Nenhum período de férias registrado.")
+        else:
+            for _, r in df.head(10).iterrows():
+                ini, fim = r.get("data_inicio"), r.get("data_fim")
+                st.download_button(
+                    f"⬇️ {_fmt_data(ini)} a {_fmt_data(fim)}",
+                    data=dr.comprovante_ferias(nome, ini, fim, r.get("periodo_numero")),
+                    file_name=f"comprovante_ferias_{str(ini)[:10]}_{base}.pdf", mime="application/pdf",
+                    key=f"portal_doc_ferias_{r.get('id', ini)}", width="stretch")
+
+    with st.container(border=True):
+        st.markdown("**📄 Documentos entregues pelo RH** (pedidos aprovados)")
+        df_sol = _solicitacoes_do_funcionario(nome)
+        if df_sol is None or df_sol.empty:
+            st.caption("Nenhum documento entregue ainda. Peça na aba Solicitar.")
+        else:
+            _baixar_documentos(df_sol)
 
 
 def _tab_saldos(nome: str) -> None:

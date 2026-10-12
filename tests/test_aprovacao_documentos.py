@@ -384,3 +384,39 @@ class TestAjustePonto:
         sid = criar_solicitacao("ajuste_ponto", "ANA PAULA FERREIRA", dados)
         assert not aprovar_ajuste_ponto(sid, "ANA PAULA FERREIRA", dados)
         assert ponto.execute("SELECT status FROM solicitacoes_aprovacao WHERE id=?", (sid,)).fetchone()[0] == "pendente"
+
+
+# ═══ Portal → aba Documentos: férias e 13º sem precisar pedir ════════════════
+
+class TestDocumentosDiretos:
+    def test_comprovante_ferias_gozadas_e_programadas(self, banco):
+        from documentos_rh import comprovante_ferias
+        hoje = date(2026, 10, 12)
+        txt = _texto(comprovante_ferias("ANA PAULA FERREIRA", "2026-01-05", "2026-02-03", 2, hoje=hoje))
+        assert "gozou férias" in txt and "05/01/2026 a 03/02/2026 (30 dias)" in txt and "2º período" in txt
+        txt = _texto(comprovante_ferias("ANA PAULA FERREIRA", "2026-12-01", "2026-12-20", hoje=hoje))
+        assert "tem programadas férias" in txt and "(20 dias)" in txt
+
+    def test_demonstrativo_13(self, banco, monkeypatch):
+        import documentos_rh
+        monkeypatch.setattr(documentos_rh, "_dados_funcionario", lambda nome: {
+            "nome": nome, "data_admissao": "2023-06-27", "salario_base": 2300.0, "funcao": "Auxiliar"})
+        pdf = documentos_rh.demonstrativo_decimo("ANA PAULA FERREIRA", 2026)
+        assert pdf and pdf[:4] == b"%PDF"
+
+    def test_13_sem_salario_devolve_none(self, banco, monkeypatch):
+        import documentos_rh
+        monkeypatch.setattr(documentos_rh, "_dados_funcionario", lambda nome: {"nome": nome})
+        assert documentos_rh.demonstrativo_decimo("ANA PAULA FERREIRA", 2026) is None
+
+    def test_aba_documentos_lista_ferias_para_baixar(self, banco, monkeypatch):
+        import streamlit as st
+        import portal_colaborador
+        monkeypatch.setattr(portal_colaborador, "_ferias_do_funcionario", lambda nome: pd.DataFrame([
+            {"id": 1, "data_inicio": "2026-01-05", "data_fim": "2026-02-03", "periodo_numero": 2}]))
+        monkeypatch.setattr(portal_colaborador, "_solicitacoes_do_funcionario", lambda nome: pd.DataFrame())
+        st.button.return_value = False
+        st.selectbox.side_effect = lambda label, opcoes, **kw: opcoes[0]
+        portal_colaborador._tab_documentos("ANA PAULA FERREIRA", date(2026, 10, 12))
+        ferias = [c for c in st.download_button.call_args_list if "ferias" in c.kwargs.get("key", "")]
+        assert len(ferias) == 1 and ferias[0].kwargs["data"][:4] == b"%PDF"

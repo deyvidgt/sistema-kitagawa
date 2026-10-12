@@ -213,6 +213,39 @@ def comprovante_rendimentos(nome: str, ano: int) -> bytes | None:
     )
 
 
+def comprovante_ferias(nome: str, inicio, fim, periodo: int | None = None, hoje: date | None = None) -> bytes:
+    """Comprovante das férias de um período (datas e dias), com linha para assinatura do RH."""
+    hoje = hoje or date.today()
+    f = _dados_funcionario(nome) or {"nome": nome}
+    empresa = _dados_empresa()
+    d_ini, d_fim = _data(inicio), _data(fim)
+    dias = (d_fim - d_ini).days + 1 if d_ini and d_fim else None
+    gozou = bool(d_fim and d_fim < hoje)
+    periodo_txt = f", referentes ao {periodo}º período aquisitivo" if periodo else ""
+    texto = (f"{_identificacao(f, empresa)}, {'gozou' if gozou else 'tem programadas'} férias no período "
+             f"de {_data_br(inicio) or '___/___/____'} a {_data_br(fim) or '___/___/____'}"
+             f"{f' ({dias} dias)' if dias else ''}{periodo_txt}.")
+    paragrafos = [texto, "Por ser expressão da verdade, firmamos o presente comprovante."]
+    return _declaracao("Comprovante de férias", paragrafos, empresa, hoje)
+
+
+def demonstrativo_decimo(nome: str, ano: int) -> bytes | None:
+    """Demonstrativo do 13º do ano (mesmo cálculo/PDF da aba 13º Salário). None sem salário/admissão."""
+    try:
+        from utils.calculos_trabalhistas import calcular_decimo_terceiro
+        from utils.decimo_pdf import _gerar_pdf_decimo
+    except ImportError:
+        from calculos_trabalhistas import calcular_decimo_terceiro
+        from decimo_pdf import _gerar_pdf_decimo
+    f = _dados_funcionario(nome)
+    admissao = _data(f.get("data_admissao")) if f else None
+    salario = float((f or {}).get("salario_base") or 0)
+    if not admissao or salario <= 0:
+        return None
+    dec = calcular_decimo_terceiro(salario, admissao, referencia=date(int(ano), 12, 1), ano=int(ano))
+    return _gerar_pdf_decimo(f, dec)
+
+
 def gerar_documento(documento: str, nome: str, ano: int | None = None) -> tuple[bytes, str] | None:
     """Gera o documento pedido. Devolve (bytes do PDF, nome do arquivo) ou None se não tiver modelo/dados."""
     base = "".join(c if c.isalnum() else "_" for c in nome.strip()).strip("_")
