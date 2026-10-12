@@ -113,3 +113,32 @@ class TestLembrar:
         import portal_acesso as pa
         assert not pa.aparelho_lembrado(NOME, "")
         assert not pa.aparelho_lembrado(NOME, "lixo.1.2")
+
+
+class TestCiencia:
+    def test_registrar_e_consultar(self, banco):
+        import portal_acesso as pa
+        assert pa.ciencia_em(NOME, "comunicado", "7") == ""
+        pa.registrar_ciencia(NOME, "comunicado", "7")
+        primeira = pa.ciencia_em(NOME, "comunicado", "7")
+        assert primeira
+        banco.execute("UPDATE portal_ciencias SET registrado_em = '2026-10-01 08:30:00'")
+        pa.registrar_ciencia(NOME, "comunicado", "7")                       # repetir não muda a data
+        assert pa.ciencia_em(NOME, "comunicado", "7") == "2026-10-01 08:30:00"
+        pa.registrar_ciencia(NOME, "holerite", "2026-09")
+        assert pa.listar_ciencias("comunicado", "7") == {NOME: "2026-10-01 08:30:00"}
+        assert list(pa.listar_ciencias("holerite", "2026-09")) == [NOME]
+        assert pa.listar_ciencias("holerite", "2026-08") == {}
+
+    def test_botao_do_portal_some_depois_de_ciente(self, banco, monkeypatch):
+        import sys
+        from unittest.mock import MagicMock
+        st = MagicMock()
+        monkeypatch.setitem(sys.modules, "streamlit", st)
+        import portal_colaborador
+        st.button.return_value = True
+        portal_colaborador._ciencia(NOME, "holerite", "2026-09", "Li e estou ciente")
+        assert st.rerun.called
+        st.reset_mock()
+        portal_colaborador._ciencia(NOME, "holerite", "2026-09", "Li e estou ciente")
+        assert not st.button.called and "Ciente em" in st.caption.call_args.args[0]

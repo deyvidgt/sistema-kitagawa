@@ -11,7 +11,9 @@ O link pessoal (token HMAC) sozinho não basta: quem pegasse o celular abria hol
   • Lembrar o aparelho por 30 dias: cookie assinado que deixa de valer se a versão do link
     mudar ou o PIN for trocado/resetado.
 
-Tabela portal_acesso (migração 4.13).
+  • Ciência: "Li e estou ciente" de comunicados e holerites, com data e hora (o RH consulta).
+
+Tabelas portal_acesso e portal_ciencias (migração 4.13).
 """
 from __future__ import annotations
 
@@ -204,6 +206,43 @@ def situacao(nome: str) -> dict:
     ate = bloqueado_ate(nome)
     return {"versao": versao(nome), "tem_pin": tem_pin(nome),
             "bloqueado_ate": ate.strftime("%d/%m %H:%M") if ate else ""}
+
+
+# ─── Ciência ─────────────────────────────────────────────────────────────────
+
+def registrar_ciencia(nome: str, tipo: str, referencia: str) -> None:
+    """Grava o "Li e estou ciente" (a primeira data vale; repetir não muda)."""
+    with get_connection() as conn:
+        conn.execute("INSERT OR IGNORE INTO portal_ciencias (funcionario, tipo, referencia) VALUES (?, ?, ?)",
+                     (_norm(nome), tipo, str(referencia)))
+
+
+def ciencia_em(nome: str, tipo: str, referencia: str) -> str:
+    """Data/hora da ciência ('' se ainda não deu ciência ou a tabela não existe)."""
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT registrado_em FROM portal_ciencias WHERE funcionario = ? AND tipo = ? AND referencia = ?",
+                (_norm(nome), tipo, str(referencia)),
+            ).fetchone()
+    except Exception as e:
+        logger.debug("ciencia_em: %s", e)
+        return ""
+    return str(row[0]) if row else ""
+
+
+def listar_ciencias(tipo: str, referencia: str) -> dict[str, str]:
+    """RH: {funcionário: data/hora} de quem deu ciência naquele comunicado/holerite."""
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT funcionario, registrado_em FROM portal_ciencias WHERE tipo = ? AND referencia = ?",
+                (tipo, str(referencia)),
+            ).fetchall()
+    except Exception as e:
+        logger.error("listar_ciencias: %s", e)
+        return {}
+    return {r[0]: str(r[1]) for r in rows}
 
 
 # ─── Lembrar o aparelho ──────────────────────────────────────────────────────

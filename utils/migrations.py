@@ -2303,7 +2303,10 @@ def migrar_para_4_12(conn: sqlite3.Connection) -> None:
 
 
 def migrar_para_4_13(conn: sqlite3.Connection) -> None:
-    """Cria portal_acesso — PIN do funcionário e versão do link pessoal do Portal (utils/portal_acesso.py)."""
+    """Portal do Colaborador (utils/portal_acesso.py):
+    • portal_acesso   — PIN do funcionário e versão do link pessoal
+    • portal_ciencias — "Li e estou ciente" de comunicados e holerites, com data e hora
+    """
     versao_atual = obter_versao_atual(conn)
     if _versao_tuple(versao_atual) >= _versao_tuple("4.13"):
         return
@@ -2323,6 +2326,20 @@ def migrar_para_4_13(conn: sqlite3.Connection) -> None:
     except Exception as e:
         logger.warning("migrar_para_4_13: não foi possível criar portal_acesso: %s", e)
 
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS portal_ciencias (
+                id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                funcionario    TEXT    NOT NULL,
+                tipo           TEXT    NOT NULL,
+                referencia     TEXT    NOT NULL,
+                registrado_em  TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
+                UNIQUE (funcionario, tipo, referencia)
+            )
+        """)
+    except Exception as e:
+        logger.warning("migrar_para_4_13: não foi possível criar portal_ciencias: %s", e)
+
     _salvar_versao(conn, "4.13")
-    logger.info("✓ Migração 4.13 concluída (portal_acesso).")
+    logger.info("✓ Migração 4.13 concluída (portal_acesso, portal_ciencias).")
 

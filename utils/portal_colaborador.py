@@ -520,7 +520,7 @@ def _painel_colaborador(nome: str) -> None:
     with abas[5]:
         _tab_documentos(nome, hoje)
     with abas[6]:
-        _tab_comunicados()
+        _tab_comunicados(nome)
     with abas[7]:
         _tab_solicitar(nome)
     with abas[8]:
@@ -718,6 +718,7 @@ def _tab_holerite(nome: str, hoje: date) -> None:
 
     comp = st.selectbox("Competência", comps, format_func=_rotulo, key="portal_hol_comp")
     ano, mes = int(comp[:4]), int(comp[5:7])
+    _ciencia(nome, "holerite", comp, f"Li e estou ciente do holerite de {_rotulo(comp)}")
 
     if not st.button("Gerar holerite", type="primary", key="portal_hol_btn"):
         return
@@ -784,6 +785,25 @@ def _tab_espelho(nome: str, hoje: date) -> None:
     cols = [c for c in ["data", "entrada", "almoco_ida", "almoco_retorno",
                         "saida", "total_horas"] if c in df.columns]
     st.dataframe(df[cols] if cols else df, width="stretch", hide_index=True)
+
+
+def _ciencia(nome: str, tipo: str, referencia: str, rotulo: str) -> None:
+    """Botão "Li e estou ciente" — depois de confirmado mostra a data e a hora."""
+    import streamlit as st
+    try:
+        from utils.portal_acesso import ciencia_em, registrar_ciencia
+    except ImportError:
+        from portal_acesso import ciencia_em, registrar_ciencia
+    quando = ciencia_em(nome, tipo, referencia)
+    if quando:
+        st.caption(f"✅ Ciente em {_fmt_data(quando)} às {quando[11:16]}")
+        return
+    if st.button(f"✍️ {rotulo}", key=f"portal_ciencia_{tipo}_{referencia}"):
+        try:
+            registrar_ciencia(nome, tipo, referencia)
+            st.rerun()
+        except Exception as e:
+            st.error(f"Não foi possível registrar. Motivo: {e}")
 
 
 def _tab_documentos(nome: str, hoje: date) -> None:
@@ -1045,7 +1065,7 @@ def _tab_beneficios(nome: str) -> None:
     st.dataframe(vis, width="stretch", hide_index=True)
 
 
-def _tab_comunicados() -> None:
+def _tab_comunicados(nome: str = "") -> None:
     import streamlit as st
     df = listar_comunicados_ativos()
     if df is None or df.empty:
@@ -1057,6 +1077,8 @@ def _tab_comunicados() -> None:
             st.markdown(f"{icone} **{r['titulo']}**")
             st.write(r["mensagem"])
             st.caption(f"Publicado em {_fmt_data(r.get('criado_em', ''))}")
+            if nome:
+                _ciencia(nome, "comunicado", str(r["id"]), "Li e estou ciente")
 
 
 def _tab_meus_dados(nome: str) -> None:
@@ -1338,6 +1360,43 @@ def aba_portal_colaborador() -> None:
 
     st.divider()
     _admin_comunicados()
+    st.divider()
+    _admin_ciencias()
+
+
+def _admin_ciencias() -> None:
+    """RH: quem deu "Li e estou ciente" em cada comunicado / holerite, com data e hora."""
+    import streamlit as st
+    try:
+        from utils.portal_acesso import listar_ciencias
+        from utils.cache import listar_nomes_funcionarios_ativos
+    except ImportError:
+        from portal_acesso import listar_ciencias
+        from cache import listar_nomes_funcionarios_ativos
+    st.markdown("### ✅ Ciência dos colaboradores")
+    tipo = st.radio("Ciência de", ["Comunicado", "Holerite"], horizontal=True, key="portal_admin_ciencia_tipo")
+    if tipo == "Comunicado":
+        df = listar_comunicados_ativos()
+        if df is None or df.empty:
+            st.caption("Nenhum comunicado ativo.")
+            return
+        rotulos = {str(r["id"]): r["titulo"] for _, r in df.iterrows()}
+        ref = st.selectbox("Comunicado", list(rotulos), format_func=lambda i: rotulos[i],
+                           key="portal_admin_ciencia_com")
+        chave = "comunicado"
+    else:
+        hoje = date.today()
+        meses = [f"{(hoje.year * 12 + hoje.month - 1 - i) // 12}-{(hoje.month - 1 - i) % 12 + 1:02d}"
+                 for i in range(12)]
+        ref = st.selectbox("Competência", meses, format_func=lambda c: f"{c[5:7]}/{c[:4]}",
+                           key="portal_admin_ciencia_hol")
+        chave = "holerite"
+    cientes = listar_ciencias(chave, ref)
+    linhas = [{"Funcionário": n,
+               "Ciente em": (f"{_fmt_data(cientes[n])} {cientes[n][11:16]}" if n in cientes else "—")}
+              for n in sorted(set(listar_nomes_funcionarios_ativos()) | set(cientes))]
+    st.caption(f"{len(cientes)} de {len(linhas)} deram ciência.")
+    st.dataframe(pd.DataFrame(linhas), width="stretch", hide_index=True)
 
 
 def _admin_acesso(nome: str) -> None:
