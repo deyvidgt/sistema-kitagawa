@@ -306,3 +306,81 @@ def test_portal_espelho_tem_botao_de_pdf(monkeypatch):
     portal_colaborador._tab_espelho("ANA PAULA FERREIRA", date(2026, 10, 12))
     kw = st.download_button.call_args.kwargs
     assert kw["data"][:4] == b"%PDF" and kw["file_name"] == "espelho_2026_10.pdf"
+
+
+# ═══ Ajuste de ponto: grava no ponto e recalcula ao aprovar ══════════════════
+
+@pytest.fixture
+def ponto(banco, monkeypatch):
+    for t in ("registros", "registros_ponto"):
+        banco.execute(f"""CREATE TABLE {t} (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, data TEXT NOT NULL,
+            entrada TEXT, saida TEXT, almoco_ida TEXT, almoco_retorno TEXT,
+            normal REAL DEFAULT 0, extra_50 REAL DEFAULT 0, extra_100 REAL DEFAULT 0,
+            adicional_noturno REAL DEFAULT 0, total_horas REAL DEFAULT 0, intervalo REAL DEFAULT 0,
+            observacao TEXT DEFAULT '', created_at TEXT, updated_at TEXT, UNIQUE(nome, data))""")
+    banco.execute("ALTER TABLE funcionarios ADD COLUMN data_inicio_escala TEXT")
+    banco.execute("INSERT INTO registros (nome, data, entrada, almoco_ida, almoco_retorno) "
+                  "VALUES ('ANA PAULA FERREIRA', '2026-10-07', '07:00', '11:00', '12:00')")
+    banco.execute("INSERT INTO registros_ponto (nome, data, entrada, almoco_ida, almoco_retorno) "
+                  "VALUES ('ANA PAULA FERREIRA', '2026-10-07', '07:00', '11:00', '12:00')")
+    import utils.db_registros as dbr
+    import utils.calculos_lote as cl
+
+    @contextmanager
+    def _fake():
+        yield banco
+        banco.commit()
+    monkeypatch.setattr(dbr, "get_connection", _fake)
+    monkeypatch.setattr(cl, "get_connection", _fake)
+    return banco
+
+
+class TestAjustePonto:
+    def _dados(self, **horarios):
+        base = {"entrada": "07:00", "almoco_ida": "11:00", "almoco_retorno": "12:00", "saida": ""}
+        return {"data": "2026-10-07", "atual": dict(base), "horarios": {**base, **horarios},
+                "motivo": "Esqueci de bater a saída"}
+
+    def test_batidas_do_dia(self, ponto):
+        from aprovacao import batidas_do_dia
+        assert batidas_do_dia("ANA PAULA FERREIRA", "2026-10-07") == {
+            "entrada": "07:00", "almoco_ida": "11:00", "almoco_retorno": "12:00", "saida": ""}
+        assert batidas_do_dia("ANA PAULA FERREIRA", "2026-10-08")["entrada"] == ""
+
+    def test_validacao(self):
+        from aprovacao import validar_ajuste_ponto
+        assert "HH:MM" in validar_ajuste_ponto(self._dados(saida="25:00"))
+        assert "entrada e a saída" in validar_ajuste_ponto(self._dados())
+        igual = {"entrada": "07:00", "almoco_ida": "11:00", "almoco_retorno": "12:00", "saida": "16:00"}
+        assert "Nenhum horário mudou" in validar_ajuste_ponto({**self._dados(), "horarios": dict(igual),
+                                                              "atual": dict(igual)})
+        assert "motivo" in validar_ajuste_ponto({**self._dados(saida="16:00"), "motivo": ""})
+        assert validar_ajuste_ponto(self._dados(saida="16:00")) == ""
+
+    def test_aprovar_grava_nas_duas_tabelas_e_recalcula(self, ponto):
+        from aprovacao import aprovar_ajuste_ponto, criar_solicitacao
+        dados = self._dados(saida="16:00")
+        sid = criar_solicitacao("ajuste_ponto", "ANA PAULA FERREIRA", dados)
+        assert aprovar_ajuste_ponto(sid, "ANA PAULA FERREIRA", dados)
+        for t in ("registros", "registros_ponto"):
+            saida, = ponto.execute(f"SELECT saida FROM {t} WHERE data='2026-10-07'").fetchone()
+            assert saida == "16:00"
+        total, = ponto.execute("SELECT total_horas FROM registros WHERE data='2026-10-07'").fetchone()
+        assert total == pytest.approx(8.0)                    # 07–16 com 1h de almoço
+        assert ponto.execute("SELECT status FROM solicitacoes_aprovacao WHERE id=?", (sid,)).fetchone()[0] == "aprovado"
+
+    def test_dia_sem_registro_cria_o_registro(self, ponto):
+        from aprovacao import aplicar_ajuste_ponto
+        dados = {"data": "2026-10-08", "atual": {}, "horarios": {"entrada": "07:00", "almoco_ida": "",
+                 "almoco_retorno": "", "saida": "15:00"}, "motivo": "Esqueci de bater o dia todo"}
+        aplicar_ajuste_ponto("ANA PAULA FERREIRA", dados)
+        row = ponto.execute("SELECT entrada, saida, total_horas FROM registros WHERE data='2026-10-08'").fetchone()
+        assert row[:2] == ("07:00", "15:00") and row[2] == pytest.approx(7.0)   # almoço automático de 1h
+
+    def test_horario_invalido_nao_aprova(self, ponto):
+        from aprovacao import aprovar_ajuste_ponto, criar_solicitacao
+        dados = self._dados(saida="99:99")
+        sid = criar_solicitacao("ajuste_ponto", "ANA PAULA FERREIRA", dados)
+        assert not aprovar_ajuste_ponto(sid, "ANA PAULA FERREIRA", dados)
+        assert ponto.execute("SELECT status FROM solicitacoes_aprovacao WHERE id=?", (sid,)).fetchone()[0] == "pendente"

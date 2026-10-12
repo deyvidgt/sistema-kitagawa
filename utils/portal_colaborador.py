@@ -621,6 +621,8 @@ def _resumo_solicitacao(tipo: str, dados: dict) -> str:
     """Texto curto do pedido para o aviso: qual documento, que período, que data."""
     if tipo == "documento":
         return dados.get("documento", "")
+    if tipo == "ajuste_ponto":
+        return _fmt_data(dados.get("data"))
     if tipo == "correcao_cadastral":
         rotulos = [c.get("rotulo") or c.get("campo", "") for c in dados.get("correcoes") or []]
         return ", ".join(rotulos) or dados.get("campo", "")
@@ -1143,8 +1145,31 @@ def _tab_solicitar(nome: str) -> None:
     _historico_solicitacoes(nome)
 
     st.markdown("**Nova solicitação**")
-    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Documento"],
+    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Ajuste de ponto", "Documento"],
                         horizontal=True, key="portal_sol_tipo")
+
+    if tipo_lbl == "Ajuste de ponto":
+        try:
+            from utils.aprovacao import formulario_ajuste_ponto, validar_ajuste_ponto
+        except ImportError:
+            from aprovacao import formulario_ajuste_ponto, validar_ajuste_ponto
+        st.caption("Esqueceu de bater ou o horário ficou errado? Corrija os horários do dia — "
+                   "quando o gestor aprovar, o ponto é ajustado.")
+        dados = formulario_ajuste_ponto(nome, "portal_ap")
+        if st.button("Pedir ajuste", type="primary", key="portal_ap_btn"):
+            erro = validar_ajuste_ponto(dados)
+            if erro:
+                st.error(erro)
+                return
+            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            try:
+                criar_solicitacao("ajuste_ponto", nome, {**dados, "origem": "portal_colaborador"}, gestor)
+            except Exception as e:
+                st.error(f"Não foi possível enviar. Motivo: {e}")
+                return
+            limpar_formulario(("portal_ap_motivo",),
+                              "✅ Pedido de ajuste enviado! A resposta aparece aqui no Portal.")
+        return
 
     if tipo_lbl == "Documento":
         try:
