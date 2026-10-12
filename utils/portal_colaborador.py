@@ -504,7 +504,8 @@ def _painel_colaborador(nome: str) -> None:
 
     abas = st.tabs([
         "📄 Holerite", "🕓 Espelho", "📅 Apontamento", "💰 Benefícios",
-        "📊 Saldos", "📁 Documentos", "📢 Comunicados", "📝 Solicitar", "👤 Meus Dados"])
+        "📊 Saldos", "📁 Documentos", "🦺 Saúde e Segurança", "📢 Comunicados", "📝 Solicitar",
+        "👤 Meus Dados"])
 
     hoje = date.today()
     with abas[0]:
@@ -520,10 +521,12 @@ def _painel_colaborador(nome: str) -> None:
     with abas[5]:
         _tab_documentos(nome, hoje)
     with abas[6]:
-        _tab_comunicados(nome)
+        _tab_saude(nome, hoje)
     with abas[7]:
-        _tab_solicitar(nome)
+        _tab_comunicados(nome)
     with abas[8]:
+        _tab_solicitar(nome)
+    with abas[9]:
         _tab_meus_dados(nome)
 
 
@@ -864,6 +867,91 @@ def _tab_documentos(nome: str, hoje: date) -> None:
             st.caption("Nenhum documento entregue ainda. Peça na aba Solicitar.")
         else:
             _baixar_documentos(df_sol)
+
+
+def _consulta(sql: str, params: list) -> pd.DataFrame:
+    """SELECT → DataFrame (via cursor.description: libsql não tem row_factory); vazio se a tabela não existir."""
+    try:
+        with get_connection() as conn:
+            cur = conn.execute(sql, params)
+            cols = [d[0] for d in cur.description] if cur.description else []
+            return pd.DataFrame(cur.fetchall(), columns=cols)
+    except Exception:
+        return pd.DataFrame()
+
+
+def _prazo(data_txt, hoje: date) -> str:
+    """'🔴 vencido há 3 dias' / '🟡 vence em 20 dias' / '🟢 em dia' / '' sem data."""
+    try:
+        d = pd.to_datetime(str(data_txt)[:10], errors="coerce")
+        if pd.isna(d):
+            return ""
+        dias = (d.date() - hoje).days
+    except Exception:
+        return ""
+    if dias < 0:
+        return f"🔴 vencido há {-dias} dia{'s' if dias != -1 else ''}"
+    if dias <= 30:
+        return "🟡 vence hoje" if dias == 0 else f"🟡 vence em {dias} dia{'s' if dias != 1 else ''}"
+    return "🟢 em dia"
+
+
+def _tab_saude(nome: str, hoje: date) -> None:
+    """Próximos exames (ASO), cursos NR e EPIs recebidos — só leitura."""
+    import streamlit as st
+
+    with st.container(border=True):
+        st.markdown("**🩺 Exames (ASO)**")
+        df = _consulta(
+            "SELECT tipo_exame, data_prevista, data_realizado, status FROM agenda_exames "
+            "WHERE UPPER(TRIM(funcionario)) = UPPER(TRIM(?)) ORDER BY data_prevista DESC", [nome])
+        if df.empty:
+            st.caption("Nenhum exame agendado.")
+        else:
+            pend = df[df["data_realizado"].isna() | (df["data_realizado"].astype(str).str.strip() == "")]
+            feitos = df.drop(pend.index)
+            for _, r in pend.sort_values("data_prevista").iterrows():
+                st.write(f"**{r['tipo_exame']}** — previsto para {_fmt_data(r['data_prevista'])} · "
+                         f"{_prazo(r['data_prevista'], hoje)}")
+            if not feitos.empty:
+                r = feitos.iloc[0]
+                st.caption(f"Último realizado: {r['tipo_exame']} em {_fmt_data(r['data_realizado'])}")
+
+    with st.container(border=True):
+        st.markdown("**🎓 Cursos e treinamentos (NR)**")
+        df = _consulta(
+            "SELECT nr_codigo, nr_nome, data_realizacao, data_vencimento FROM cursos_nr "
+            "WHERE UPPER(TRIM(nome_funcionario)) = UPPER(TRIM(?)) AND COALESCE(ativo, 1) = 1 "
+            "ORDER BY data_vencimento", [nome])
+        if df.empty:
+            st.caption("Nenhum curso registrado.")
+        else:
+            for _, r in df.iterrows():
+                titulo = " — ".join(str(x) for x in (r["nr_codigo"], r["nr_nome"]) if x)
+                venc = (f"vence {_fmt_data(r['data_vencimento'])} · {_prazo(r['data_vencimento'], hoje)}"
+                        if r["data_vencimento"] else "sem vencimento")
+                st.write(f"**{titulo}** — feito em {_fmt_data(r['data_realizacao'])} · {venc}")
+
+    with st.container(border=True):
+        st.markdown("**🦺 EPIs recebidos**")
+        df = _consulta(
+            "SELECT COALESCE(e.nome, 'EPI') AS epi, e.ca_numero, x.quantidade, x.tamanho, "
+            "x.data_entrega, x.data_validade FROM entrega_epi x LEFT JOIN epis e ON e.id = x.epi_id "
+            "WHERE UPPER(TRIM(x.funcionario)) = UPPER(TRIM(?)) AND COALESCE(x.devolvido, 0) = 0 "
+            "ORDER BY x.data_entrega DESC", [nome])
+        if df.empty:
+            st.caption("Nenhum EPI registrado.")
+        else:
+            for _, r in df.iterrows():
+                extra = " · ".join(x for x in (
+                    f"CA {r['ca_numero']}" if r["ca_numero"] else "",
+                    f"tam. {r['tamanho']}" if r["tamanho"] else "",
+                    f"{int(r['quantidade'])} un." if pd.notna(r["quantidade"]) and r["quantidade"] else "",
+                ) if x)
+                troca = (f" · troca {_fmt_data(r['data_validade'])} {_prazo(r['data_validade'], hoje)}"
+                         if r["data_validade"] else "")
+                st.write(f"**{r['epi']}** — recebido em {_fmt_data(r['data_entrega'])}"
+                         f"{' · ' + extra if extra else ''}{troca}")
 
 
 def _tab_saldos(nome: str) -> None:

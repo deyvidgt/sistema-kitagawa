@@ -420,3 +420,47 @@ class TestDocumentosDiretos:
         portal_colaborador._tab_documentos("ANA PAULA FERREIRA", date(2026, 10, 12))
         ferias = [c for c in st.download_button.call_args_list if "ferias" in c.kwargs.get("key", "")]
         assert len(ferias) == 1 and ferias[0].kwargs["data"][:4] == b"%PDF"
+
+
+# ═══ Portal → Saúde e Segurança ══════════════════════════════════════════════
+
+def test_prazo():
+    import portal_colaborador as pc
+    hoje = date(2026, 10, 12)
+    assert pc._prazo("2026-10-09", hoje) == "🔴 vencido há 3 dias"
+    assert pc._prazo("2026-10-12", hoje) == "🟡 vence hoje"
+    assert pc._prazo("2026-10-22", hoje) == "🟡 vence em 10 dias"
+    assert pc._prazo("2027-03-01", hoje) == "🟢 em dia"
+    assert pc._prazo(None, hoje) == "" and pc._prazo("lixo", hoje) == ""
+
+
+def test_aba_saude_mostra_exame_curso_e_epi(banco, monkeypatch):
+    import streamlit as st
+    import portal_colaborador
+    banco.executescript("""
+        CREATE TABLE agenda_exames (id INTEGER PRIMARY KEY, funcionario TEXT, tipo_exame TEXT,
+            data_prevista TEXT, data_realizado TEXT, status TEXT);
+        INSERT INTO agenda_exames (funcionario, tipo_exame, data_prevista, data_realizado)
+            VALUES ('ANA PAULA FERREIRA', 'Periódico', '2026-10-22', NULL),
+                   ('ANA PAULA FERREIRA', 'Admissional', '2023-06-20', '2023-06-21');
+        CREATE TABLE cursos_nr (id INTEGER PRIMARY KEY, nome_funcionario TEXT, nr_codigo TEXT, nr_nome TEXT,
+            data_realizacao TEXT, data_vencimento TEXT, ativo INTEGER);
+        INSERT INTO cursos_nr VALUES (1, 'ANA PAULA FERREIRA', 'NR-31', 'Segurança rural', '2025-01-10', '2026-01-10', 1);
+        CREATE TABLE epis (id INTEGER PRIMARY KEY, nome TEXT, ca_numero TEXT);
+        INSERT INTO epis VALUES (1, 'Botina', '12345');
+        CREATE TABLE entrega_epi (id INTEGER PRIMARY KEY, funcionario TEXT, epi_id INTEGER, tamanho TEXT,
+            quantidade INTEGER, data_entrega TEXT, data_validade TEXT, devolvido INTEGER);
+        INSERT INTO entrega_epi VALUES (1, 'ANA PAULA FERREIRA', 1, '40', 1, '2026-03-01', NULL, 0);
+    """)
+
+    @contextmanager
+    def _fake():
+        yield banco
+    monkeypatch.setattr(portal_colaborador, "get_connection", _fake)
+    st.reset_mock()
+    portal_colaborador._tab_saude("ANA PAULA FERREIRA", date(2026, 10, 12))
+    escrito = " | ".join(c.args[0] for c in st.write.call_args_list)
+    assert "Periódico** — previsto para 22-10-2026 · 🟡 vence em 10 dias" in escrito
+    assert "NR-31 — Segurança rural" in escrito and "🔴 vencido" in escrito
+    assert "Botina** — recebido em 01-03-2026 · CA 12345 · tam. 40 · 1 un." in escrito
+    assert any("Admissional em 21-06-2023" in c.args[0] for c in st.caption.call_args_list)
