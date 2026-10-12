@@ -324,4 +324,4 @@ def _aba_sobre(cfg):
     colunas = st.columns(3)
     for indice, (nome, total) in enumerate(resumo.items()):
         colunas[indice % 3].metric(nome, total)
-    st.caption("Novidades de cada versão: veja o arquivo CHANGELOG.md na pasta do sistema.")
+    st.caption("Novidades de cada versão: menu 📋 Changelog.")

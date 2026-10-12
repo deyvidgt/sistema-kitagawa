@@ -55,49 +55,49 @@ class TestDashboardDados:
     def _patch(self, monkeypatch, mem_conn):
         @contextmanager
         def _fake(): yield mem_conn
-        monkeypatch.setattr("utils.dashboard_dados.get_connection", _fake)
+        monkeypatch.setattr("abas.dashboard_dados.get_connection", _fake)
 
     def test_dados_funcionarios_retorna_df(self, mem_conn, monkeypatch):
-        from dashboard_dados import _dados_funcionarios
+        from abas.dashboard_dados import _dados_funcionarios
         self._patch(monkeypatch, mem_conn)
         df = _dados_funcionarios()
         assert isinstance(df, pd.DataFrame)
 
     def test_dados_funcionarios_tem_ativos(self, mem_conn, monkeypatch):
-        from dashboard_dados import _dados_funcionarios
+        from abas.dashboard_dados import _dados_funcionarios
         self._patch(monkeypatch, mem_conn)
         df = _dados_funcionarios()
         if not df.empty:
             assert "ANA LIMA" in df["nome"].values or len(df) >= 1
 
     def test_dados_registros_retorna_df(self, mem_conn, monkeypatch):
-        from dashboard_dados import _dados_registros
+        from abas.dashboard_dados import _dados_registros
         self._patch(monkeypatch, mem_conn)
         df = _dados_registros(dias=30)
         assert isinstance(df, pd.DataFrame)
 
     def test_dados_registros_tem_colunas_data(self, mem_conn, monkeypatch):
-        from dashboard_dados import _dados_registros
+        from abas.dashboard_dados import _dados_registros
         self._patch(monkeypatch, mem_conn)
         df = _dados_registros(dias=30)
         if not df.empty:
             assert "data" in df.columns or "nome" in df.columns
 
     def test_dados_banco_horas_retorna_df(self, mem_conn, monkeypatch):
-        from dashboard_dados import _dados_banco_horas
+        from abas.dashboard_dados import _dados_banco_horas
         self._patch(monkeypatch, mem_conn)
         df = _dados_banco_horas()
         assert isinstance(df, pd.DataFrame)
 
     def test_dados_banco_horas_tem_saldo(self, mem_conn, monkeypatch):
-        from dashboard_dados import _dados_banco_horas
+        from abas.dashboard_dados import _dados_banco_horas
         self._patch(monkeypatch, mem_conn)
         df = _dados_banco_horas()
         if not df.empty:
             assert "saldo_horas" in df.columns
 
     def test_dados_historico_12m_retorna_df(self, mem_conn, monkeypatch):
-        from dashboard_dados import _dados_historico_12m
+        from abas.dashboard_dados import _dados_historico_12m
         self._patch(monkeypatch, mem_conn)
         df = _dados_historico_12m()
         assert isinstance(df, pd.DataFrame)

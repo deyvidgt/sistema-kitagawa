@@ -1,6 +1,6 @@
 # Sistema Kitagawa · Controle de Insumos
 
-**Versão atual: 1.13.1** — veja o que mudou em [CHANGELOG.md](CHANGELOG.md).
+**Versão atual: 1.13.1** — veja o que mudou em [CHANGELOG.md](../../CHANGELOG.md).
 
 Controle de estoque de herbicidas, inseticidas, fungicidas, fertilizantes e biológicos.
 
@@ -23,7 +23,6 @@ PostgreSQL local igual ao Supabase). Rode antes de publicar uma versão nova: de
 - **Supabase (PostgreSQL)**: quando houver `[banco] url` em `streamlit/.streamlit/secrets.toml` (ou a variável
   `DATABASE_URL`). É o modo para usar em vários computadores e no Streamlit Cloud.
 - **SQLite local** (`streamlit/kitagawa_insumos.db`): quando não houver URL configurada.
-- 👉 Passo a passo do Supabase e da publicação no Streamlit Cloud: **[PUBLICAR.md](PUBLICAR.md)**.
 
 ## O que o sistema faz
 | Tela | Para quê |

@@ -6,7 +6,7 @@ Gera todos os principais .xlsx do sistema com dados fake e salva em
 ``_excel_teste/`` para conferência de abas/colunas/formatação.
 
 Uso:
-    python gerar_excel_teste.py
+    python tests/gerar_excel_teste.py
 
 O que faz:
   • roda cada gerador de Excel com dados representativos (normais + vazios);
@@ -33,7 +33,10 @@ except Exception:
 
 import pandas as pd
 
-SAIDA = Path(sys.argv[1]) if len(sys.argv) > 1 else (Path(__file__).parent / "_excel_teste")
+RAIZ = Path(__file__).resolve().parent.parent  # este script fica em tests/
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+SAIDA = Path(sys.argv[1]) if len(sys.argv) > 1 else (RAIZ / "_excel_teste")
 SAIDA.mkdir(parents=True, exist_ok=True)
 
 _ok = 0

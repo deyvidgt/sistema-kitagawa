@@ -4,9 +4,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-# O sistema agora é o pacote modulos.insumos dentro do sistema RH (pasta "programa")
-PASTA_SISTEMA = Path(__file__).resolve().parent.parent
-PROGRAMA = PASTA_SISTEMA.parent.parent
+# O sistema é o pacote modulos.insumos dentro do sistema RH (pasta "programa"); este arquivo fica em
+# programa/tests/modulos/insumos/
+PROGRAMA = Path(__file__).resolve().parents[3]
+PASTA_SISTEMA = PROGRAMA / "modulos" / "insumos"
 falhas: list[str] = []
 
 

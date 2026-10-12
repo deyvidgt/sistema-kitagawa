@@ -161,7 +161,7 @@ class TestDashboardDados:
 
     def test_dados_funcionarios_retorna_df(self, monkeypatch):
         conn, ctx = self._setup_db()
-        import dashboard_dados as dd
+        import abas.dashboard_dados as dd
         monkeypatch.setattr(dd, "get_connection", ctx)
         df = dd._dados_funcionarios()
         assert isinstance(df, pd.DataFrame)
@@ -173,7 +173,7 @@ class TestDashboardDados:
             ("ANA", "Ativo", "GERAL", "T.A", "Aux", "5X2")
         )
         conn.commit()
-        import dashboard_dados as dd
+        import abas.dashboard_dados as dd
         monkeypatch.setattr(dd, "get_connection", ctx)
         df = dd._dados_funcionarios()
         # Função usa UPPER(TRIM(status))='ATIVO' — retorna apenas ativos
@@ -181,14 +181,14 @@ class TestDashboardDados:
 
     def test_dados_registros_retorna_df(self, monkeypatch):
         conn, ctx = self._setup_db()
-        import dashboard_dados as dd
+        import abas.dashboard_dados as dd
         monkeypatch.setattr(dd, "get_connection", ctx)
         df = dd._dados_registros(dias=30)
         assert isinstance(df, pd.DataFrame)
 
     def test_dados_banco_horas_retorna_df(self, monkeypatch):
         conn, ctx = self._setup_db()
-        import dashboard_dados as dd
+        import abas.dashboard_dados as dd
         monkeypatch.setattr(dd, "get_connection", ctx)
         df = dd._dados_banco_horas()
         assert isinstance(df, pd.DataFrame)

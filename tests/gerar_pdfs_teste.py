@@ -6,7 +6,7 @@ Gera todos os principais PDFs do sistema com dados fake e salva em
 ``_pdfs_teste/`` para conferência de paginação/espaçamento/acentos.
 
 Uso:
-    python gerar_pdfs_teste.py
+    python tests/gerar_pdfs_teste.py
 
 O que faz:
   • roda cada gerador com dados NORMAIS e de STRESS (nome enorme, 31 linhas
@@ -34,7 +34,10 @@ except Exception:
 import pandas as pd
 
 # Pasta de saída: 1º argumento da linha de comando, ou _pdfs_teste/ por padrão.
-SAIDA = Path(sys.argv[1]) if len(sys.argv) > 1 else (Path(__file__).parent / "_pdfs_teste")
+RAIZ = Path(__file__).resolve().parent.parent  # este script fica em tests/
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+SAIDA = Path(sys.argv[1]) if len(sys.argv) > 1 else (RAIZ / "_pdfs_teste")
 SAIDA.mkdir(parents=True, exist_ok=True)
 
 _ok = 0

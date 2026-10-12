@@ -1,6 +1,6 @@
 # Abre a aba Abastecimento do RH no modo demonstração (sem banco) e passa por
 # todas as telas, como um usuário faria. Falha se alguma tela der erro.
-# Rode na pasta do RH:  pytest modulos/abastecimento/tests
+# Rode na pasta do RH:  pytest tests/modulos/abastecimento
 import pytest
 from streamlit.testing.v1 import AppTest
 

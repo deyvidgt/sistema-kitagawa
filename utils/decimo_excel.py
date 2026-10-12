@@ -55,7 +55,7 @@ def gerar_excel_dre_provisoes(
     mes_nome = _MESES_IDX[mes] if 1 <= mes <= 12 else str(mes)
 
     # ── Logo Kitagawa ─────────────────────────────────────────────────────────
-    _logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
+    _logo_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logo.png")
 
     # ── Estilos ────────────────────────────────────────────────────────────────
     def _fill(hex_cor: str) -> PatternFill:
