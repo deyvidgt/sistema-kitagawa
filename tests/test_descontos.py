@@ -44,7 +44,7 @@ _ROOT = Path(__file__).parent  # flat: test_descontos.py está na raiz do projet
 sys.path.insert(0, str(_ROOT))
 
 # ─── Carrega tabelas do JSON ─────────────────────────────────────────────────
-_TABELAS_PATH = _ROOT / "tabelas_legais.json"
+_TABELAS_PATH = _ROOT.parent / "tabelas_legais.json"  # o da raiz, o mesmo que o sistema usa
 with open(_TABELAS_PATH, encoding="utf-8") as _f:
     _TABELAS = json.load(_f)
 

@@ -96,14 +96,10 @@ Indicadores, Máquinas e Pessoas, Exportação.
 ## Testes
 
 ```
+# na pasta do sistema RH (programa/)
 pip install -r requirements-dev.txt
-python -m pytest tests                     # testes rápidos (banco, regras e telas)
-
-python -m playwright install chromium      # uma vez só
-RODAR_NAVEGADOR=1 python -m pytest tests/navegador   # testes num navegador de verdade
+python -m pytest tests/modulos/mecanica    # banco, regras e telas
 ```
-
-No GitHub, os testes rodam sozinhos a cada envio (aba **Actions**), inclusive os de navegador.
 
 ## Histórico de versões
 

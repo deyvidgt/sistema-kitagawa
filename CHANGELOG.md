@@ -9,6 +9,7 @@
 ### Alterado
 - **Changelog único**: os históricos de Estoque de Peças, Insumos e Abastecimento (apps separados) foram juntados no fim deste arquivo; as telas desses módulos apontam para o menu 📋 Changelog
 - **Logo única** (`logo.png` na raiz): removidas as 4 cópias idênticas em `utils/` e nos módulos
+- **Limpeza de arquivos repetidos**: removidos `utils/dashboard_dados.py` (cópia velha de `abas/dashboard_dados.py` — os testes do dashboard testavam ela, agora testam o arquivo real), `_gitignore`, `tests/tabelas_legais.json` (o teste de descontos passa a conferir o da raiz), `LICENSE.txt` vazio, `estrutura do programa.txt` (desatualizado desde 2026-07) e o atalho `KITAGAWA.lnk` do git; `gerar_excel_teste.py`/`gerar_pdfs_teste.py` foram para `tests/`; `modulos/mecanica/requirements-dev.txt` (quebrado) juntado ao `requirements-dev.txt` da raiz
 
 ### Corrigido
 - **Login**: o texto digitado nos campos ficava invisível (branco sobre fundo claro na 1.65); com senha errada, usuário e senha agora voltam vazios

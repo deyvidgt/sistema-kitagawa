@@ -91,6 +91,9 @@ backups/
 *.exe
 _pdfs_teste/
 _excel_teste/
+# Gerados localmente: GERAR_INSTALLER.bat cria o LICENSE.txt; atalho do Windows
+LICENSE.txt
+KITAGAWA.lnk
 # ── Módulos Estoque de Peças / Insumos (modulos/) ────────────
 # Bancos locais (*.db já ignorado acima) e cache de imagens das peças
 modulos/mecanica/dados/

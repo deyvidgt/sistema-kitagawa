@@ -25,3 +25,6 @@ mypy==1.10.0               # type checking estático
 ipython==8.25.0            # REPL interativo para explorar o banco e testar funções
 plotly>=5.24.1              # gráficos interativos — obrigatório para testes de dashboard
 reportlab
+pymupdf                    # testes de PDF (mecânica e RH)
+pyflakes                   # checagem rápida de nomes/imports (suíte da mecânica)
+playwright                 # conferir CSS/JS no navegador: python -m playwright install chromium
