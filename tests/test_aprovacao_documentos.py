@@ -227,3 +227,15 @@ class TestAvisos:
         st.button.return_value = True                                  # "Ok, entendi"
         portal_colaborador._avisos_respostas("ANA PAULA FERREIRA")
         assert respostas_nao_vistas("ANA PAULA FERREIRA").empty
+
+
+def test_icones_do_portal_instalavel_sao_leves():
+    """Os ícones vão embutidos no manifest do Portal a cada render: precisam ser pequenos."""
+    import base64
+    import portal_colaborador
+    portal_colaborador._icones_pwa.cache_clear()
+    ico192, ico512 = portal_colaborador._icones_pwa()
+    for ico in (ico192, ico512):
+        assert ico.startswith("data:image/png;base64,")
+        assert base64.b64decode(ico.split(",", 1)[1])[:8] == b"\x89PNG\r\n\x1a\n"
+    assert len(ico192) + len(ico512) < 60_000

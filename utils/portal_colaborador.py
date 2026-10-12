@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import base64
 import calendar
+import functools
 import hashlib
 import hmac
+import io
 from datetime import date
 from typing import Optional
 
@@ -378,7 +380,8 @@ def _painel_colaborador(nome: str) -> None:
             st.query_params.clear()
             st.rerun()
 
-    # Respostas novas do RH e comunicado em destaque aparecem no topo, antes das abas
+    # Convite para instalar no celular; respostas novas do RH e comunicado em destaque no topo
+    _convite_instalar()
     _avisos_respostas(nome)
     _destaque_comunicado()
 
@@ -403,6 +406,98 @@ def _painel_colaborador(nome: str) -> None:
         _tab_solicitar(nome)
     with abas[7]:
         _tab_meus_dados(nome)
+
+
+@functools.lru_cache(maxsize=1)
+def _icones_pwa() -> tuple[str, str]:
+    """Ícones 192/512 do app em data: URL, compactados (64 cores) para não pesar no celular."""
+    from pathlib import Path
+    from PIL import Image
+    pasta = Path(__file__).resolve().parent.parent / "pwa"
+    saida = []
+    for arq, lado in (("icon-192.png", 192), ("icon-512.png", 512)):
+        img = Image.open(pasta / arq).convert("RGBA").resize((lado, lado))
+        buf = io.BytesIO()
+        img.quantize(colors=64, method=Image.Quantize.FASTOCTREE).save(buf, "PNG", optimize=True)
+        saida.append("data:image/png;base64," + base64.b64encode(buf.getvalue()).decode())
+    return saida[0], saida[1]
+
+
+def _convite_instalar() -> None:
+    """📲 Instalar o Portal como app no celular.
+
+    O Portal abre antes do main() do app.py, então não recebe o manifest do sistema: injeta um
+    próprio com start_url = este link pessoal (com o token), para o ícone abrir direto no Portal.
+    Android/Chrome: botão chama o prompt nativo (beforeinstallprompt). iPhone: Safari não tem
+    prompt — mostra o passo a passo. Já instalado (display-mode standalone): o convite some.
+    """
+    import json
+    import streamlit as st
+    try:
+        ico192, ico512 = _icones_pwa()
+    except Exception:
+        return
+    icones = json.dumps([
+        {"src": ico192, "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": ico512, "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+    ])
+    st.iframe(f"""
+<div id="kit-instalar" style="display:none;font-family:sans-serif;border:1px solid #c9d6e8;
+     border-radius:10px;padding:10px 12px;background:#f4f8fd;color:#1a3550">
+  <div style="display:flex;align-items:center;gap:10px;justify-content:space-between">
+    <span style="font-size:.9rem"><b>📲 Instale o Portal no celular</b><br>
+      <span style="font-size:.8rem;opacity:.8">Abra direto pela tela inicial, como um app.</span></span>
+    <button id="kit-btn" style="border:0;border-radius:8px;background:#1e5099;color:#fff;
+            padding:8px 14px;font-size:.85rem;cursor:pointer;white-space:nowrap">Instalar</button>
+  </div>
+  <div id="kit-passos" style="display:none;font-size:.82rem;margin-top:8px;line-height:1.45"></div>
+</div>
+<script>
+(function() {{
+  var w = window.parent, d = w.document;
+  var caixa = document.getElementById('kit-instalar');
+  var passos = document.getElementById('kit-passos');
+  if (w.matchMedia('(display-mode: standalone)').matches || w.navigator.standalone) return;
+  caixa.style.display = 'block';
+  if (!w.__kitPortalPwa) {{
+    w.__kitPortalPwa = true;
+    d.querySelectorAll('link[rel="manifest"]').forEach(function(l) {{ l.remove(); }});
+    var man = {{
+      name: 'Meu Portal · Kitagawa', short_name: 'Meu Portal',
+      start_url: w.location.href, scope: w.location.origin + '/',
+      display: 'standalone', background_color: '#ffffff', theme_color: '#1e5099',
+      lang: 'pt-BR', icons: {icones}
+    }};
+    var blob = new Blob([JSON.stringify(man)], {{type: 'application/manifest+json'}});
+    var link = d.createElement('link'); link.rel = 'manifest'; link.href = URL.createObjectURL(blob);
+    d.head.appendChild(link);
+    var apple = d.createElement('link'); apple.rel = 'apple-touch-icon'; apple.href = man.icons[0].src;
+    d.head.appendChild(apple);
+    [['apple-mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'Meu Portal'],
+     ['theme-color', '#1e5099']].forEach(function(m) {{
+      var t = d.createElement('meta'); t.name = m[0]; t.content = m[1]; d.head.appendChild(t);
+    }});
+    w.addEventListener('beforeinstallprompt', function(e) {{ e.preventDefault(); w.__kitInstalar = e; }});
+    w.addEventListener('appinstalled', function() {{ w.__kitInstalado = true; }});
+  }}
+  document.getElementById('kit-btn').onclick = function() {{
+    var ev = w.__kitInstalar;
+    if (ev) {{
+      ev.prompt();
+      ev.userChoice.then(function(r) {{ if (r.outcome === 'accepted') caixa.style.display = 'none'; }});
+      w.__kitInstalar = null;
+      return;
+    }}
+    var ios = /iphone|ipad|ipod/i.test(w.navigator.userAgent);
+    passos.innerHTML = ios
+      ? 'No <b>Safari</b>: toque em <b>Compartilhar</b> (quadrado com seta ↑) e depois em ' +
+        '<b>Adicionar à Tela de Início</b>.'
+      : 'No <b>Chrome</b>: toque nos <b>três pontinhos ⋮</b> (canto de cima) e depois em ' +
+        '<b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.';
+    passos.style.display = 'block';
+  }};
+}})();
+</script>""", height="content")
 
 
 def _resumo_solicitacao(tipo: str, dados: dict) -> str:
