@@ -59,9 +59,36 @@ try:
 except ImportError:
     from documentos_rh import DOCUMENTOS, GERAVEIS, DOC_RENDIMENTOS, gerar_documento
 
+try:
+    from utils.db import _validar_identificador
+except ImportError:
+    from db import _validar_identificador
+
 logger = logging.getLogger(__name__)
 
 _ANEXO_MAX_MB = 5
+
+# Correção cadastral: coluna do cadastro → rótulo. Ao aprovar, o valor novo é gravado no cadastro.
+# Nome e CPF ficam de fora de propósito: mudam só pelo cadastro, conferindo o documento.
+CAMPOS_CORRECAO: dict[str, str] = {
+    "telefone": "Telefone",
+    "endereco": "Endereço",
+    "estado_civil": "Estado civil",
+    "grau_instrucao": "Escolaridade",
+    "rg": "RG",
+    "rg_uf": "RG — UF",
+    "pis": "PIS",
+    "ctps": "CTPS — número",
+    "ctps_serie": "CTPS — série",
+    "ctps_uf": "CTPS — UF",
+    "titulo_eleitor": "Título de eleitor",
+    "zona_eleitoral": "Zona eleitoral",
+    "secao_eleitoral": "Seção eleitoral",
+    "banco_codigo": "Banco (código)",
+    "agencia_banco": "Agência",
+    "conta_banco": "Conta bancária",
+    "dependentes_salario_familia": "Dependentes (salário-família)",
+}
 
 _TIPOS: dict[str, str] = {
     "ferias":       "🌴 Férias",
@@ -272,6 +299,140 @@ def marcar_vistas(funcionario: str, ids) -> None:
         )
 
 
+def valores_atuais(funcionario: str) -> dict:
+    """Valores de hoje no cadastro para os campos corrigíveis que existem na tabela."""
+    try:
+        with get_connection() as conn:
+            existentes = {r[1] for r in conn.execute("PRAGMA table_info(funcionarios)").fetchall()}
+            cols = [c for c in CAMPOS_CORRECAO if c in existentes]
+            if not cols:
+                return {}
+            for c in cols:
+                _validar_identificador(c, "valores_atuais")
+            row = conn.execute(
+                f"SELECT {', '.join(cols)} FROM funcionarios WHERE UPPER(TRIM(nome)) = UPPER(TRIM(?)) LIMIT 1",
+                (funcionario,),
+            ).fetchone()
+    except Exception as e:
+        logger.error("valores_atuais: %s", e)
+        return {}
+    if not row:
+        return {}
+    return {c: ("" if v is None else str(v)) for c, v in zip(cols, row)}
+
+
+def aplicar_correcoes(funcionario: str, correcoes: list[dict], usuario: str | None = None) -> None:
+    """Grava no cadastro os valores novos (só campos de CAMPOS_CORRECAO). Levanta erro se falhar."""
+    validas = [c for c in correcoes if c.get("campo") in CAMPOS_CORRECAO]
+    if not validas:
+        raise ValueError("Nenhum campo corrigível nesta solicitação.")
+    with get_connection() as conn:
+        existentes = {r[1] for r in conn.execute("PRAGMA table_info(funcionarios)").fetchall()}
+        faltando = [c["campo"] for c in validas if c["campo"] not in existentes]
+        if faltando:
+            raise ValueError(f"Campo(s) inexistente(s) no cadastro: {', '.join(faltando)}")
+        for c in validas:
+            _validar_identificador(c["campo"], "aplicar_correcoes")
+        sets = ", ".join(f"{c['campo']} = ?" for c in validas)
+        cur = conn.execute(
+            f"UPDATE funcionarios SET {sets} WHERE UPPER(TRIM(nome)) = UPPER(TRIM(?))",
+            [str(c.get("novo", "")).strip() for c in validas] + [funcionario],
+        )
+        if getattr(cur, "rowcount", 1) == 0:
+            raise ValueError(f"Funcionário não encontrado: {funcionario}")
+    try:
+        if _audit:
+            _audit.registrar_edicao(
+                "funcionarios", 0,
+                {c["campo"]: c.get("atual", "") for c in validas},
+                {c["campo"]: c.get("novo", "") for c in validas},
+                usuario,
+            )
+    except Exception:
+        pass
+    try:
+        from utils.cache import invalidar
+    except ImportError:
+        try:
+            from cache import invalidar
+        except ImportError:
+            invalidar = None
+    if invalidar:
+        try:
+            invalidar("funcionarios")
+        except Exception:
+            pass
+
+
+def aprovar_correcao(id_: int, funcionario: str, correcoes: list[dict],
+                     usuario: str | None = None, observacao: str = "") -> bool:
+    """Grava as correções no cadastro e aprova. Se a gravação falhar, a solicitação continua pendente."""
+    try:
+        aplicar_correcoes(funcionario, correcoes, usuario)
+    except Exception as e:
+        logger.error("aprovar_correcao: %s", e)
+        return False
+    return resolver_solicitacao(id_, "aprovado", observacao)
+
+
+def formulario_correcoes(funcionario: str, prefixo: str) -> list[dict]:
+    """Escolhe um ou mais campos e informa o valor correto. Devolve só o que mudou de verdade."""
+    atuais = valores_atuais(funcionario)
+    disponiveis = [c for c in CAMPOS_CORRECAO if c in atuais] or list(CAMPOS_CORRECAO)
+    escolhidos = st.multiselect(
+        "O que precisa corrigir?", disponiveis, format_func=lambda c: CAMPOS_CORRECAO[c],
+        key=f"{prefixo}_campos", placeholder="Escolha um ou mais dados",
+    )
+    correcoes = []
+    for campo in escolhidos:
+        atual = atuais.get(campo, "")
+        novo = st.text_input(
+            f"{CAMPOS_CORRECAO[campo]} — valor correto",
+            key=f"{prefixo}_novo_{campo}",
+            help=f"Hoje no cadastro: {atual or '(vazio)'}",
+            placeholder=f"Hoje: {atual}" if atual else "Hoje: (vazio)",
+        )
+        if novo.strip() and novo.strip() != atual.strip():
+            correcoes.append({"campo": campo, "rotulo": CAMPOS_CORRECAO[campo],
+                              "atual": atual, "novo": novo.strip()})
+    return correcoes
+
+
+def limpar_formulario(prefixos: tuple[str, ...], mensagem: str) -> None:
+    """Pede para esvaziar os campos (chaves que começam com os prefixos) e guarda a mensagem de
+    sucesso para depois do rerun — sem isso a observação continuava escrita depois de enviar.
+    A limpeza é feita por mostrar_aviso_envio(), ANTES de os campos serem desenhados."""
+    st.session_state["_limpar_campos"] = tuple(prefixos)
+    st.session_state["_aviso_envio"] = mensagem
+    st.rerun()
+
+
+def mostrar_aviso_envio() -> None:
+    """Esvazia os campos pedidos por limpar_formulario() e mostra (uma vez) a confirmação.
+    Chamar no topo do formulário, antes dos widgets: só apagar a chave não basta (o navegador
+    devolve o texto antigo); atribuir o valor vazio antes do widget existir, sim."""
+    prefixos = st.session_state.pop("_limpar_campos", None)
+    if prefixos:
+        for chave in [k for k in list(st.session_state.keys()) if str(k).startswith(prefixos)]:
+            valor = st.session_state[chave]
+            if isinstance(valor, str):
+                st.session_state[chave] = ""
+            elif isinstance(valor, list):
+                st.session_state[chave] = []
+            elif isinstance(valor, date):
+                st.session_state[chave] = date.today()
+            else:
+                del st.session_state[chave]
+    msg = st.session_state.pop("_aviso_envio", None)
+    if msg:
+        st.success(msg)
+
+
+def correcoes_da_solicitacao(dados: dict) -> list[dict]:
+    """Lista de correções do pedido (formato novo) ou [] (pedido antigo, de um campo em texto livre)."""
+    return [c for c in dados.get("correcoes") or [] if isinstance(c, dict)]
+
+
 def _contar_pendentes() -> int:
     try:
         with get_connection() as conn:
@@ -288,6 +449,7 @@ def _contar_pendentes() -> int:
 def _secao_nova_solicitacao(usuario: str) -> None:
     with st.container(border=True):
         st.markdown("#### 📝 Nova Solicitação")
+        mostrar_aviso_envio()
         nomes = listar_nomes_funcionarios_ativos()
         if not nomes:
             st.info("Nenhum funcionário ativo encontrado.")
@@ -344,12 +506,7 @@ def _secao_nova_solicitacao(usuario: str) -> None:
             dados["documento"] = st.selectbox("Documento desejado", DOCUMENTOS, key="aprov_doc_tipo")
 
         elif tipo_key == "correcao_cadastral":
-            c3, c4 = st.columns(2)
-            with c3:
-                dados["campo"] = st.text_input("Campo a corrigir", placeholder="Ex.: telefone, endereço",
-                                               key="aprov_cc_campo")
-            with c4:
-                dados["valor_correto"] = st.text_input("Valor correto", key="aprov_cc_valor")
+            dados["correcoes"] = formulario_correcoes(func, "aprov_cc")
 
         observacao = st.text_area("Observação (opcional)", height=68, key="aprov_obs")
         if observacao:
@@ -357,12 +514,16 @@ def _secao_nova_solicitacao(usuario: str) -> None:
 
         if st.button("📤 Enviar Solicitação", type="primary", width="stretch",
                      key="aprov_btn_enviar"):
+            if tipo_key == "correcao_cadastral" and not dados.get("correcoes"):
+                st.error("Informe ao menos um valor correto diferente do atual.")
+                return
             try:
                 novo_id = criar_solicitacao(tipo_key, func, dados)
-                st.success(f"✅ Solicitação #{novo_id} enviada. Aguardando aprovação do gestor.")
-                st.rerun()
             except Exception as e:
                 _exibir_erro(e, "enviar a solicitação")
+                return
+            limpar_formulario(("aprov_obs", "aprov_ab_motivo", "aprov_te_sub", "aprov_cc_"),
+                              f"✅ Solicitação #{novo_id} enviada. Aguardando aprovação do gestor.")
 
 
 def _secao_pendentes(is_gestor: bool) -> None:
@@ -399,13 +560,22 @@ def _secao_pendentes(is_gestor: bool) -> None:
                     if dados.get("motivo"):
                         st.write(f"**Observação:** {dados['motivo']}")
                 elif row["tipo"] == "correcao_cadastral":
-                    st.write(f"**Campo:** {dados.get('campo', '—')} · "
-                             f"**Valor correto:** {dados.get('valor_correto', '—')}")
+                    _corr = correcoes_da_solicitacao(dados)
+                    for c in _corr:
+                        st.write(f"**{c.get('rotulo') or c.get('campo')}:** {c.get('atual') or '(vazio)'} "
+                                 f"→ **{c.get('novo')}**")
+                    if not _corr:  # pedido antigo (texto livre): corrigir à mão no cadastro
+                        st.write(f"**Campo:** {dados.get('campo', '—')} · "
+                                 f"**Valor correto:** {dados.get('valor_correto', '—')}")
+                        if is_gestor:
+                            st.caption("Pedido antigo: aprovar não altera o cadastro — corrija em Funcionários.")
                 if dados.get("observacao_solicitante"):
                     st.caption(f"💬 {dados['observacao_solicitante']}")
 
                 if is_gestor and row["tipo"] == "documento":
                     _acoes_documento(row, dados)
+                elif is_gestor and row["tipo"] == "correcao_cadastral" and correcoes_da_solicitacao(dados):
+                    _acoes_correcao(row, dados)
                 elif is_gestor:
                     obs = st.text_input("Observação (opcional)", key=f"aprov_obs_{row['id']}")
                     c_ap, c_rej = st.columns(2)
@@ -490,6 +660,32 @@ def _acoes_documento(row, dados: dict) -> None:
                 st.rerun()
             else:
                 st.error("Não foi possível gravar o documento. A solicitação continua pendente.")
+    with c_rej:
+        if st.button("❌ Rejeitar", key=f"aprov_rej_{sid}", width="stretch"):
+            if resolver_solicitacao(sid, "rejeitado", obs):
+                st.warning("Rejeitado.")
+                st.rerun()
+
+
+def _acoes_correcao(row, dados: dict) -> None:
+    """Gestor: aprovar grava os valores novos no cadastro; rejeitar não muda nada."""
+    sid = int(row["id"])
+    st.caption("Ao aprovar, os valores novos são gravados no cadastro do funcionário.")
+    obs = st.text_input("Observação (opcional)", key=f"aprov_obs_{sid}")
+    c_ap, c_rej = st.columns(2)
+    with c_ap:
+        if st.button("✅ Aprovar e atualizar cadastro", key=f"aprov_ok_{sid}", type="primary",
+                     width="stretch"):
+            try:
+                from utils.auth import usuario_logado
+            except ImportError:
+                from auth import usuario_logado
+            if aprovar_correcao(sid, row["funcionario"], correcoes_da_solicitacao(dados),
+                                usuario_logado(), obs):
+                st.success("Aprovado. O cadastro foi atualizado.")
+                st.rerun()
+            else:
+                st.error("Não foi possível atualizar o cadastro. A solicitação continua pendente.")
     with c_rej:
         if st.button("❌ Rejeitar", key=f"aprov_rej_{sid}", width="stretch"):
             if resolver_solicitacao(sid, "rejeitado", obs):

@@ -504,6 +504,9 @@ def _resumo_solicitacao(tipo: str, dados: dict) -> str:
     """Texto curto do pedido para o aviso: qual documento, que período, que data."""
     if tipo == "documento":
         return dados.get("documento", "")
+    if tipo == "correcao_cadastral":
+        rotulos = [c.get("rotulo") or c.get("campo", "") for c in dados.get("correcoes") or []]
+        return ", ".join(rotulos) or dados.get("campo", "")
     ini = dados.get("data_inicio") or dados.get("inicio") or dados.get("data_original") or dados.get("data")
     fim = dados.get("data_fim") or dados.get("fim") or dados.get("data_nova")
     if ini and fim and fim != ini:
@@ -638,6 +641,21 @@ def _tab_espelho(nome: str, hoje: date) -> None:
     if df is None or df.empty:
         st.info("Nenhum registro de ponto neste mês.")
         return
+
+    # PDF com os registros originais (antes de formatar a data para a tela)
+    try:
+        try:
+            from utils.pdf_folha import gerar_espelho_ponto
+            from abas.tab_holerite import _dados_cadastrais
+        except ImportError:
+            from pdf_folha import gerar_espelho_ponto
+            from tab_holerite import _dados_cadastrais
+        pdf = gerar_espelho_ponto(df, _dados_cadastrais(nome) or {"nome": nome}, mes, ano)
+        st.download_button("📄 Baixar espelho em PDF", data=pdf,
+                           file_name=f"espelho_{ano}_{mes:02d}.pdf", mime="application/pdf",
+                           key="portal_esp_pdf", width="stretch")
+    except Exception as e:
+        st.caption(f"PDF indisponível no momento ({e}).")
 
     if "data" in df.columns:
         df = df.copy()
@@ -901,31 +919,31 @@ def _tab_meus_dados(nome: str) -> None:
 
     st.divider()
     with st.expander("✏️ Solicitar correção de dados"):
-        st.caption("Encontrou algo errado? Descreva a correção e o RH será avisado.")
-        campo = st.selectbox(
-            "O que precisa corrigir?",
-            ["Telefone", "E-mail", "Endereço", "Nome", "Outro"],
-            key="portal_corr_campo")
-        novo = st.text_input("Valor correto", key="portal_corr_valor",
-                             placeholder="Ex.: (11) 99999-0000")
+        st.caption("Encontrou algo errado? Escolha um ou mais dados e informe o valor correto. "
+                   "Quando o RH aprovar, o cadastro é atualizado. Nome e CPF: fale com o RH.")
+        try:
+            from utils.aprovacao import (criar_solicitacao, formulario_correcoes,
+                                         limpar_formulario, mostrar_aviso_envio)
+        except ImportError:
+            from aprovacao import (criar_solicitacao, formulario_correcoes,
+                                   limpar_formulario, mostrar_aviso_envio)
+        mostrar_aviso_envio()
+        correcoes = formulario_correcoes(nome, "portal_corr")
         if st.button("Enviar correção", type="primary", key="portal_corr_btn"):
-            if not novo.strip():
-                st.error("Informe o valor correto.")
+            if not correcoes:
+                st.error("Informe ao menos um valor correto diferente do atual.")
                 return
             try:
-                try:
-                    from utils.aprovacao import criar_solicitacao
-                except ImportError:
-                    from aprovacao import criar_solicitacao
                 criar_solicitacao(
                     "correcao_cadastral", nome,
-                    {"campo": campo, "valor_correto": novo.strip(),
-                     "origem": "portal_colaborador"},
+                    {"correcoes": correcoes, "origem": "portal_colaborador"},
                     dados.get("gestor_direto") or None,
                 )
-                st.success("✅ Pedido de correção enviado ao RH!")
             except Exception as e:
                 st.error(f"Não foi possível enviar. Motivo: {e}")
+                return
+            limpar_formulario(("portal_corr_",),
+                              "✅ Pedido de correção enviado ao RH! A resposta aparece aqui no Portal.")
 
 
 _STATUS_LABEL = {
@@ -1000,6 +1018,11 @@ def _tab_solicitar(nome: str) -> None:
         st.error(f"Solicitações indisponíveis: {e}")
         return
 
+    try:
+        from utils.aprovacao import limpar_formulario, mostrar_aviso_envio
+    except ImportError:
+        from aprovacao import limpar_formulario, mostrar_aviso_envio
+    mostrar_aviso_envio()
     _historico_solicitacoes(nome)
 
     st.markdown("**Nova solicitação**")
@@ -1018,10 +1041,12 @@ def _tab_solicitar(nome: str) -> None:
             dados = {"documento": doc, "motivo": obs_doc.strip(), "origem": "portal_colaborador"}
             try:
                 criar_solicitacao("documento", nome, dados, gestor)
-                st.success("✅ Pedido de documento enviado! Quando o RH aprovar, ele aparece "
-                           "para baixar em **Minhas solicitações**.")
             except Exception as e:
                 st.error(f"Não foi possível enviar. Motivo: {e}")
+                return
+            limpar_formulario(("portal_sol_doc_obs",),
+                              "✅ Pedido de documento enviado! Quando o RH aprovar, ele aparece "
+                              "para baixar aqui no Portal.")
         return
 
     c1, c2 = st.columns(2)
@@ -1046,9 +1071,11 @@ def _tab_solicitar(nome: str) -> None:
         }
         try:
             criar_solicitacao(tipo, nome, dados, gestor)
-            st.success("✅ Solicitação enviada! O RH/gestor irá avaliar.")
         except Exception as e:
             st.error(f"Não foi possível enviar. Motivo: {e}")
+            return
+        limpar_formulario(("portal_sol_ini", "portal_sol_fim", "portal_sol_obs"),
+                          "✅ Solicitação enviada! O RH/gestor irá avaliar.")
 
 
 # ── Aba admin (menu) — gera os links pessoais ────────────────────────────────
