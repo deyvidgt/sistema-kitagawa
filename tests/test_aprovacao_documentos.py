@@ -306,3 +306,199 @@ def test_portal_espelho_tem_botao_de_pdf(monkeypatch):
     portal_colaborador._tab_espelho("ANA PAULA FERREIRA", date(2026, 10, 12))
     kw = st.download_button.call_args.kwargs
     assert kw["data"][:4] == b"%PDF" and kw["file_name"] == "espelho_2026_10.pdf"
+
+
+# ═══ Ajuste de ponto: grava no ponto e recalcula ao aprovar ══════════════════
+
+@pytest.fixture
+def ponto(banco, monkeypatch):
+    for t in ("registros", "registros_ponto"):
+        banco.execute(f"""CREATE TABLE {t} (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, data TEXT NOT NULL,
+            entrada TEXT, saida TEXT, almoco_ida TEXT, almoco_retorno TEXT,
+            normal REAL DEFAULT 0, extra_50 REAL DEFAULT 0, extra_100 REAL DEFAULT 0,
+            adicional_noturno REAL DEFAULT 0, total_horas REAL DEFAULT 0, intervalo REAL DEFAULT 0,
+            observacao TEXT DEFAULT '', created_at TEXT, updated_at TEXT, UNIQUE(nome, data))""")
+    banco.execute("ALTER TABLE funcionarios ADD COLUMN data_inicio_escala TEXT")
+    banco.execute("INSERT INTO registros (nome, data, entrada, almoco_ida, almoco_retorno) "
+                  "VALUES ('ANA PAULA FERREIRA', '2026-10-07', '07:00', '11:00', '12:00')")
+    banco.execute("INSERT INTO registros_ponto (nome, data, entrada, almoco_ida, almoco_retorno) "
+                  "VALUES ('ANA PAULA FERREIRA', '2026-10-07', '07:00', '11:00', '12:00')")
+    import utils.db_registros as dbr
+    import utils.calculos_lote as cl
+
+    @contextmanager
+    def _fake():
+        yield banco
+        banco.commit()
+    monkeypatch.setattr(dbr, "get_connection", _fake)
+    monkeypatch.setattr(cl, "get_connection", _fake)
+    return banco
+
+
+class TestAjustePonto:
+    def _dados(self, **horarios):
+        base = {"entrada": "07:00", "almoco_ida": "11:00", "almoco_retorno": "12:00", "saida": ""}
+        return {"data": "2026-10-07", "atual": dict(base), "horarios": {**base, **horarios},
+                "motivo": "Esqueci de bater a saída"}
+
+    def test_batidas_do_dia(self, ponto):
+        from aprovacao import batidas_do_dia
+        assert batidas_do_dia("ANA PAULA FERREIRA", "2026-10-07") == {
+            "entrada": "07:00", "almoco_ida": "11:00", "almoco_retorno": "12:00", "saida": ""}
+        assert batidas_do_dia("ANA PAULA FERREIRA", "2026-10-08")["entrada"] == ""
+
+    def test_validacao(self):
+        from aprovacao import validar_ajuste_ponto
+        assert "HH:MM" in validar_ajuste_ponto(self._dados(saida="25:00"))
+        assert "entrada e a saída" in validar_ajuste_ponto(self._dados())
+        igual = {"entrada": "07:00", "almoco_ida": "11:00", "almoco_retorno": "12:00", "saida": "16:00"}
+        assert "Nenhum horário mudou" in validar_ajuste_ponto({**self._dados(), "horarios": dict(igual),
+                                                              "atual": dict(igual)})
+        assert "motivo" in validar_ajuste_ponto({**self._dados(saida="16:00"), "motivo": ""})
+        assert validar_ajuste_ponto(self._dados(saida="16:00")) == ""
+
+    def test_aprovar_grava_nas_duas_tabelas_e_recalcula(self, ponto):
+        from aprovacao import aprovar_ajuste_ponto, criar_solicitacao
+        dados = self._dados(saida="16:00")
+        sid = criar_solicitacao("ajuste_ponto", "ANA PAULA FERREIRA", dados)
+        assert aprovar_ajuste_ponto(sid, "ANA PAULA FERREIRA", dados)
+        for t in ("registros", "registros_ponto"):
+            saida, = ponto.execute(f"SELECT saida FROM {t} WHERE data='2026-10-07'").fetchone()
+            assert saida == "16:00"
+        total, = ponto.execute("SELECT total_horas FROM registros WHERE data='2026-10-07'").fetchone()
+        assert total == pytest.approx(8.0)                    # 07–16 com 1h de almoço
+        assert ponto.execute("SELECT status FROM solicitacoes_aprovacao WHERE id=?", (sid,)).fetchone()[0] == "aprovado"
+
+    def test_dia_sem_registro_cria_o_registro(self, ponto):
+        from aprovacao import aplicar_ajuste_ponto
+        dados = {"data": "2026-10-08", "atual": {}, "horarios": {"entrada": "07:00", "almoco_ida": "",
+                 "almoco_retorno": "", "saida": "15:00"}, "motivo": "Esqueci de bater o dia todo"}
+        aplicar_ajuste_ponto("ANA PAULA FERREIRA", dados)
+        row = ponto.execute("SELECT entrada, saida, total_horas FROM registros WHERE data='2026-10-08'").fetchone()
+        assert row[:2] == ("07:00", "15:00") and row[2] == pytest.approx(7.0)   # almoço automático de 1h
+
+    def test_horario_invalido_nao_aprova(self, ponto):
+        from aprovacao import aprovar_ajuste_ponto, criar_solicitacao
+        dados = self._dados(saida="99:99")
+        sid = criar_solicitacao("ajuste_ponto", "ANA PAULA FERREIRA", dados)
+        assert not aprovar_ajuste_ponto(sid, "ANA PAULA FERREIRA", dados)
+        assert ponto.execute("SELECT status FROM solicitacoes_aprovacao WHERE id=?", (sid,)).fetchone()[0] == "pendente"
+
+
+# ═══ Portal → aba Documentos: férias e 13º sem precisar pedir ════════════════
+
+class TestDocumentosDiretos:
+    def test_comprovante_ferias_gozadas_e_programadas(self, banco):
+        from documentos_rh import comprovante_ferias
+        hoje = date(2026, 10, 12)
+        txt = _texto(comprovante_ferias("ANA PAULA FERREIRA", "2026-01-05", "2026-02-03", 2, hoje=hoje))
+        assert "gozou férias" in txt and "05/01/2026 a 03/02/2026 (30 dias)" in txt and "2º período" in txt
+        txt = _texto(comprovante_ferias("ANA PAULA FERREIRA", "2026-12-01", "2026-12-20", hoje=hoje))
+        assert "tem programadas férias" in txt and "(20 dias)" in txt
+
+    def test_demonstrativo_13(self, banco, monkeypatch):
+        import documentos_rh
+        monkeypatch.setattr(documentos_rh, "_dados_funcionario", lambda nome: {
+            "nome": nome, "data_admissao": "2023-06-27", "salario_base": 2300.0, "funcao": "Auxiliar"})
+        pdf = documentos_rh.demonstrativo_decimo("ANA PAULA FERREIRA", 2026)
+        assert pdf and pdf[:4] == b"%PDF"
+
+    def test_13_sem_salario_devolve_none(self, banco, monkeypatch):
+        import documentos_rh
+        monkeypatch.setattr(documentos_rh, "_dados_funcionario", lambda nome: {"nome": nome})
+        assert documentos_rh.demonstrativo_decimo("ANA PAULA FERREIRA", 2026) is None
+
+    def test_aba_documentos_lista_ferias_para_baixar(self, banco, monkeypatch):
+        import streamlit as st
+        import portal_colaborador
+        monkeypatch.setattr(portal_colaborador, "_ferias_do_funcionario", lambda nome: pd.DataFrame([
+            {"id": 1, "data_inicio": "2026-01-05", "data_fim": "2026-02-03", "periodo_numero": 2}]))
+        monkeypatch.setattr(portal_colaborador, "_solicitacoes_do_funcionario", lambda nome: pd.DataFrame())
+        st.button.return_value = False
+        st.selectbox.side_effect = lambda label, opcoes, **kw: opcoes[0]
+        portal_colaborador._tab_documentos("ANA PAULA FERREIRA", date(2026, 10, 12))
+        ferias = [c for c in st.download_button.call_args_list if "ferias" in c.kwargs.get("key", "")]
+        assert len(ferias) == 1 and ferias[0].kwargs["data"][:4] == b"%PDF"
+
+
+# ═══ Portal → Saúde e Segurança ══════════════════════════════════════════════
+
+def test_prazo():
+    import portal_colaborador as pc
+    hoje = date(2026, 10, 12)
+    assert pc._prazo("2026-10-09", hoje) == "🔴 vencido há 3 dias"
+    assert pc._prazo("2026-10-12", hoje) == "🟡 vence hoje"
+    assert pc._prazo("2026-10-22", hoje) == "🟡 vence em 10 dias"
+    assert pc._prazo("2027-03-01", hoje) == "🟢 em dia"
+    assert pc._prazo(None, hoje) == "" and pc._prazo("lixo", hoje) == ""
+
+
+def test_aba_saude_mostra_exame_curso_e_epi(banco, monkeypatch):
+    import streamlit as st
+    import portal_colaborador
+    banco.executescript("""
+        CREATE TABLE agenda_exames (id INTEGER PRIMARY KEY, funcionario TEXT, tipo_exame TEXT,
+            data_prevista TEXT, data_realizado TEXT, status TEXT);
+        INSERT INTO agenda_exames (funcionario, tipo_exame, data_prevista, data_realizado)
+            VALUES ('ANA PAULA FERREIRA', 'Periódico', '2026-10-22', NULL),
+                   ('ANA PAULA FERREIRA', 'Admissional', '2023-06-20', '2023-06-21');
+        CREATE TABLE cursos_nr (id INTEGER PRIMARY KEY, nome_funcionario TEXT, nr_codigo TEXT, nr_nome TEXT,
+            data_realizacao TEXT, data_vencimento TEXT, ativo INTEGER);
+        INSERT INTO cursos_nr VALUES (1, 'ANA PAULA FERREIRA', 'NR-31', 'Segurança rural', '2025-01-10', '2026-01-10', 1);
+        CREATE TABLE epis (id INTEGER PRIMARY KEY, nome TEXT, ca_numero TEXT);
+        INSERT INTO epis VALUES (1, 'Botina', '12345');
+        CREATE TABLE entrega_epi (id INTEGER PRIMARY KEY, funcionario TEXT, epi_id INTEGER, tamanho TEXT,
+            quantidade INTEGER, data_entrega TEXT, data_validade TEXT, devolvido INTEGER);
+        INSERT INTO entrega_epi VALUES (1, 'ANA PAULA FERREIRA', 1, '40', 1, '2026-03-01', NULL, 0);
+    """)
+
+    @contextmanager
+    def _fake():
+        yield banco
+    monkeypatch.setattr(portal_colaborador, "get_connection", _fake)
+    st.reset_mock()
+    portal_colaborador._tab_saude("ANA PAULA FERREIRA", date(2026, 10, 12))
+    escrito = " | ".join(c.args[0] for c in st.write.call_args_list)
+    assert "Periódico** — previsto para 22-10-2026 · 🟡 vence em 10 dias" in escrito
+    assert "NR-31 — Segurança rural" in escrito and "🔴 vencido" in escrito
+    assert "Botina** — recebido em 01-03-2026 · CA 12345 · tam. 40 · 1 un." in escrito
+    assert any("Admissional em 21-06-2023" in c.args[0] for c in st.caption.call_args_list)
+
+
+# ═══ Portal → Apontamento: hoje, feriados, PDF e PNG ═════════════════════════
+
+def test_apontamento_marca_hoje_e_feriado_e_baixa_pdf_png(banco, monkeypatch):
+    import streamlit as st
+    import portal_colaborador as pc
+    banco.executescript("""
+        CREATE TABLE feriados (id INTEGER PRIMARY KEY, data TEXT UNIQUE, descricao TEXT, tipo TEXT);
+        INSERT INTO feriados (data, descricao) VALUES ('2026-10-12', 'Nossa Senhora Aparecida'),
+                                                      ('2026-11-02', 'Finados');
+    """)
+
+    @contextmanager
+    def _fake():
+        yield banco
+    monkeypatch.setattr(pc, "get_connection", _fake)
+    assert pc._feriados_do_mes(2026, 10) == {12: "Nossa Senhora Aparecida"}
+
+    monkeypatch.setattr(pc, "_seletor_competencia", lambda pref, hoje: (10, 2026))
+    monkeypatch.setattr(pc, "_escala_do_mes", lambda nome, ano, mes: {d: "Trabalho" for d in range(1, 32)})
+    monkeypatch.setattr(pc, "_gerar_ics_escala", lambda *a: b"ics")
+    st.reset_mock()
+    st.columns.side_effect = lambda n, **kw: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
+    pc._tab_apontamento("ANA PAULA FERREIRA", date(2026, 10, 12))
+    calendario = next(c.args[0] for c in st.markdown.call_args_list if "<table" in c.args[0])
+    assert calendario.count("box-shadow:0 0 0 3px") == 1                  # só hoje contornado
+    assert "<b>12</b>🎉" in calendario and "Feriado: Nossa Senhora Aparecida" in calendario
+    baixar = {c.kwargs["key"]: c.kwargs["data"] for c in st.download_button.call_args_list}
+    assert baixar["portal_apt_pdf"][:4] == b"%PDF"
+    assert baixar["portal_apt_png"][:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_apontamento_de_outro_mes_nao_marca_hoje():
+    import portal_colaborador as pc
+    png_hoje = pc._calendario_png("ANA", 2026, 10, {1: "Folga"}, {}, 1)
+    png_sem = pc._calendario_png("ANA", 2026, 10, {1: "Folga"}, {}, None)
+    assert png_hoje != png_sem

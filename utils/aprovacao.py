@@ -10,6 +10,7 @@ Tipos:
     abono_falta   — Abono de falta justificada
     troca_escala  — Troca de turno / escala
     documento     — Declaração / comprovante (entregue em PDF ao aprovar)
+    ajuste_ponto  — Esqueci de bater / horário errado (ao aprovar grava no ponto e recalcula)
     correcao_cadastral — Correção de dado do cadastro
 
 Ciclo: pendente → aprovado | rejeitado
@@ -97,6 +98,7 @@ _TIPOS: dict[str, str] = {
     "troca_escala": "🔄 Troca de Escala",
     "documento":    "📄 Documento",
     "correcao_cadastral": "✏️ Correção Cadastral",
+    "ajuste_ponto": "🕓 Ajuste de Ponto",
 }
 
 _STATUS_LABEL: dict[str, str] = {
@@ -428,6 +430,117 @@ def mostrar_aviso_envio() -> None:
         st.success(msg)
 
 
+# ─── Ajuste de ponto ─────────────────────────────────────────────────────────
+
+HORARIOS_PONTO: tuple[tuple[str, str], ...] = (
+    ("entrada", "Entrada"), ("almoco_ida", "Saída p/ almoço"),
+    ("almoco_retorno", "Volta do almoço"), ("saida", "Saída"),
+)
+
+
+def _hora_ok(valor: str) -> bool:
+    import re
+    return not valor or bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", valor))
+
+
+def batidas_do_dia(funcionario: str, data_iso: str) -> dict:
+    """Horários gravados no ponto daquele dia ({campo: 'HH:MM' ou ''})."""
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT entrada, almoco_ida, almoco_retorno, saida FROM registros "
+                "WHERE UPPER(TRIM(nome)) = UPPER(TRIM(?)) AND data = ? LIMIT 1",
+                (funcionario, data_iso),
+            ).fetchone()
+    except Exception as e:
+        logger.error("batidas_do_dia: %s", e)
+        row = None
+    return {c: (str(row[i])[:5] if row and row[i] else "") for i, (c, _) in enumerate(HORARIOS_PONTO)}
+
+
+def formulario_ajuste_ponto(funcionario: str, prefixo: str) -> dict | None:
+    """Dia + horários corretos (já preenchidos com o que está no ponto) + motivo.
+    Devolve os dados do pedido, ou None se faltar algo (mostrando o erro)."""
+    dia = st.date_input("Dia do ajuste", value=date.today(), max_value=date.today(),
+                        format="DD/MM/YYYY", key=f"{prefixo}_dia")
+    data_iso = dia.isoformat()
+    atual = batidas_do_dia(funcionario, data_iso)
+    st.caption("No ponto hoje: " + " · ".join(f"{rot} {atual[c] or '—'}" for c, rot in HORARIOS_PONTO))
+    cols = st.columns(2)
+    novos = {}
+    for i, (campo, rotulo) in enumerate(HORARIOS_PONTO):
+        with cols[i % 2]:
+            novos[campo] = st.text_input(rotulo, value=atual[campo], placeholder="HH:MM", max_chars=5,
+                                         key=f"{prefixo}_{campo}_{data_iso}").strip()
+    motivo = st.text_input("Motivo", placeholder="Ex.: esqueci de bater a saída",
+                           key=f"{prefixo}_motivo")
+    return {"data": data_iso, "atual": atual, "horarios": novos, "motivo": motivo.strip()}
+
+
+def validar_ajuste_ponto(dados: dict) -> str:
+    """'' se o pedido está ok; senão a mensagem do problema."""
+    novos, atual = dados.get("horarios") or {}, dados.get("atual") or {}
+    ruins = [rot for c, rot in HORARIOS_PONTO if not _hora_ok(novos.get(c, ""))]
+    if ruins:
+        return f"Use o formato HH:MM em: {', '.join(ruins)}."
+    if not (novos.get("entrada") and novos.get("saida")):
+        return "Informe ao menos a entrada e a saída do dia."
+    if all(novos.get(c, "") == atual.get(c, "") for c, _ in HORARIOS_PONTO):
+        return "Nenhum horário mudou."
+    if not dados.get("motivo"):
+        return "Informe o motivo do ajuste."
+    return ""
+
+
+def aplicar_ajuste_ponto(funcionario: str, dados: dict) -> dict:
+    """Grava os horários no ponto (registros e registros_ponto) e recalcula as horas do dia.
+    Levanta erro se não conseguir; devolve as horas recalculadas."""
+    erro = validar_ajuste_ponto({**dados, "motivo": dados.get("motivo") or "-"})
+    if erro and erro != "Nenhum horário mudou.":
+        raise ValueError(erro)
+    try:
+        from utils.db_registros import inserir_registro
+        from utils.calculos_lote import recalcular_horas_dia
+    except ImportError:
+        from db_registros import inserir_registro
+        from calculos_lote import recalcular_horas_dia
+    horarios = {c: (dados["horarios"].get(c) or None) for c, _ in HORARIOS_PONTO}
+    with get_connection() as conn:
+        if not inserir_registro(conn, {"nome": funcionario, "data": dados["data"], **horarios}):
+            raise ValueError("Não foi possível gravar os horários no ponto.")
+    with get_connection() as conn:
+        row = conn.execute("SELECT id FROM registros WHERE nome = ? AND data = ?",
+                           (funcionario, dados["data"])).fetchone()
+    if not row:
+        raise ValueError("Registro de ponto não encontrado depois de gravar.")
+    horas = recalcular_horas_dia(int(row[0]))
+    if horas is None:
+        raise ValueError("Não foi possível recalcular as horas do dia.")
+    try:
+        from utils.cache import invalidar
+    except ImportError:
+        try:
+            from cache import invalidar
+        except ImportError:
+            invalidar = None
+    if invalidar:
+        try:
+            invalidar("registros")
+        except Exception:
+            pass
+    return horas
+
+
+def aprovar_ajuste_ponto(id_: int, funcionario: str, dados: dict, observacao: str = "") -> bool:
+    """Grava o ajuste no ponto, recalcula e aprova. Se a gravação falhar, continua pendente."""
+    try:
+        aplicar_ajuste_ponto(funcionario, dados)
+    except Exception as e:
+        logger.error("aprovar_ajuste_ponto: %s", e)
+        return False
+    return resolver_solicitacao(id_, "aprovado", observacao)
+
+
 def correcoes_da_solicitacao(dados: dict) -> list[dict]:
     """Lista de correções do pedido (formato novo) ou [] (pedido antigo, de um campo em texto livre)."""
     return [c for c in dados.get("correcoes") or [] if isinstance(c, dict)]
@@ -508,6 +621,9 @@ def _secao_nova_solicitacao(usuario: str) -> None:
         elif tipo_key == "correcao_cadastral":
             dados["correcoes"] = formulario_correcoes(func, "aprov_cc")
 
+        elif tipo_key == "ajuste_ponto":
+            dados.update(formulario_ajuste_ponto(func, "aprov_ap"))
+
         observacao = st.text_area("Observação (opcional)", height=68, key="aprov_obs")
         if observacao:
             dados["observacao_solicitante"] = observacao
@@ -517,12 +633,15 @@ def _secao_nova_solicitacao(usuario: str) -> None:
             if tipo_key == "correcao_cadastral" and not dados.get("correcoes"):
                 st.error("Informe ao menos um valor correto diferente do atual.")
                 return
+            if tipo_key == "ajuste_ponto" and validar_ajuste_ponto(dados):
+                st.error(validar_ajuste_ponto(dados))
+                return
             try:
                 novo_id = criar_solicitacao(tipo_key, func, dados)
             except Exception as e:
                 _exibir_erro(e, "enviar a solicitação")
                 return
-            limpar_formulario(("aprov_obs", "aprov_ab_motivo", "aprov_te_sub", "aprov_cc_"),
+            limpar_formulario(("aprov_obs", "aprov_ab_motivo", "aprov_te_sub", "aprov_cc_", "aprov_ap_motivo"),
                               f"✅ Solicitação #{novo_id} enviada. Aguardando aprovação do gestor.")
 
 
@@ -559,6 +678,15 @@ def _secao_pendentes(is_gestor: bool) -> None:
                     st.write(f"**Documento:** {dados.get('documento', '—')}")
                     if dados.get("motivo"):
                         st.write(f"**Observação:** {dados['motivo']}")
+                elif row["tipo"] == "ajuste_ponto":
+                    _dia = dados.get("data", "")
+                    st.write(f"**Dia:** {_dia[8:10]}/{_dia[5:7]}/{_dia[:4]}" if len(_dia) == 10 else f"**Dia:** {_dia}")
+                    for _c, _rot in HORARIOS_PONTO:
+                        _a = (dados.get("atual") or {}).get(_c, "") or "—"
+                        _n = (dados.get("horarios") or {}).get(_c, "") or "—"
+                        st.write(f"{_rot}: {_a} → **{_n}**" if _a != _n else f"{_rot}: {_n}")
+                    if dados.get("motivo"):
+                        st.write(f"**Motivo:** {dados['motivo']}")
                 elif row["tipo"] == "correcao_cadastral":
                     _corr = correcoes_da_solicitacao(dados)
                     for c in _corr:
@@ -576,6 +704,8 @@ def _secao_pendentes(is_gestor: bool) -> None:
                     _acoes_documento(row, dados)
                 elif is_gestor and row["tipo"] == "correcao_cadastral" and correcoes_da_solicitacao(dados):
                     _acoes_correcao(row, dados)
+                elif is_gestor and row["tipo"] == "ajuste_ponto" and dados.get("horarios"):
+                    _acoes_ajuste_ponto(row, dados)
                 elif is_gestor:
                     obs = st.text_input("Observação (opcional)", key=f"aprov_obs_{row['id']}")
                     c_ap, c_rej = st.columns(2)
@@ -660,6 +790,26 @@ def _acoes_documento(row, dados: dict) -> None:
                 st.rerun()
             else:
                 st.error("Não foi possível gravar o documento. A solicitação continua pendente.")
+    with c_rej:
+        if st.button("❌ Rejeitar", key=f"aprov_rej_{sid}", width="stretch"):
+            if resolver_solicitacao(sid, "rejeitado", obs):
+                st.warning("Rejeitado.")
+                st.rerun()
+
+
+def _acoes_ajuste_ponto(row, dados: dict) -> None:
+    """Gestor: aprovar grava os horários no ponto do dia e recalcula as horas."""
+    sid = int(row["id"])
+    st.caption("Ao aprovar, os horários são gravados no ponto do dia e as horas são recalculadas.")
+    obs = st.text_input("Observação (opcional)", key=f"aprov_obs_{sid}")
+    c_ap, c_rej = st.columns(2)
+    with c_ap:
+        if st.button("✅ Aprovar e ajustar ponto", key=f"aprov_ok_{sid}", type="primary", width="stretch"):
+            if aprovar_ajuste_ponto(sid, row["funcionario"], dados, obs):
+                st.success("Aprovado. O ponto foi ajustado e recalculado.")
+                st.rerun()
+            else:
+                st.error("Não foi possível ajustar o ponto. A solicitação continua pendente.")
     with c_rej:
         if st.button("❌ Rejeitar", key=f"aprov_rej_{sid}", width="stretch"):
             if resolver_solicitacao(sid, "rejeitado", obs):

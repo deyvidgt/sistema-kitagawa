@@ -23,6 +23,8 @@ import functools
 import hashlib
 import hmac
 import io
+import os
+from html import escape as html_escape
 from datetime import date
 from typing import Optional
 
@@ -69,16 +71,26 @@ def _chave() -> bytes:
     return hashlib.sha256(b"kitagawa-portal-" + socket.gethostname().encode()).digest()[:32]
 
 
-def _assinatura(nome_norm: str) -> str:
-    return hmac.new(_chave(), nome_norm.encode("utf-8"),
-                    hashlib.sha256).hexdigest()[:32]
+def _assinatura(nome_norm: str, versao: int = 1) -> str:
+    """Versão 1 = assinatura original (links já distribuídos continuam valendo);
+    a partir da 2 ("Gerar link novo" no RH) a versão entra na assinatura e o link antigo morre."""
+    msg = nome_norm if versao <= 1 else f"{nome_norm}|v{versao}"
+    return hmac.new(_chave(), msg.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+
+def _versao_link(nome_norm: str) -> int:
+    try:
+        from utils.portal_acesso import versao
+    except ImportError:
+        from portal_acesso import versao
+    return versao(nome_norm)
 
 
 def gerar_token_portal(nome: str) -> str:
-    """Token = base64url(nome) + '.' + HMAC-SHA256(chave, nome)[:32]."""
+    """Token = base64url(nome) + '.' + HMAC-SHA256(chave, nome[+versão])[:32]."""
     nome_norm = nome.strip()
     corpo = base64.urlsafe_b64encode(nome_norm.encode("utf-8")).decode().rstrip("=")
-    return f"{corpo}.{_assinatura(nome_norm)}"
+    return f"{corpo}.{_assinatura(nome_norm, _versao_link(nome_norm))}"
 
 
 def validar_token_portal(token: str) -> Optional[str]:
@@ -91,7 +103,7 @@ def validar_token_portal(token: str) -> Optional[str]:
         nome = base64.urlsafe_b64decode(pad.encode()).decode("utf-8")
     except Exception:
         return None
-    if hmac.compare_digest(sig, _assinatura(nome.strip())):
+    if hmac.compare_digest(sig, _assinatura(nome.strip(), _versao_link(nome.strip()))):
         return nome
     return None
 
@@ -134,20 +146,128 @@ def processar_portal_se_presente() -> bool:
     """Se houver token de portal válido (URL ou sessão), renderiza o portal e para."""
     import streamlit as st
 
-    nome = st.session_state.get("_portal_nome")
+    tok = st.query_params.get("portal") or st.session_state.get("_portal_token")
+    if not tok:
+        return False
+    # Revalida a cada execução: "Gerar link novo" no RH derruba quem estiver com o link antigo.
+    nome = validar_token_portal(tok)
     if not nome:
-        tok = st.query_params.get("portal")
-        if not tok:
-            return False
-        nome = validar_token_portal(tok)
-        if not nome:
-            st.query_params.clear()
-            st.error("🔒 Link de portal inválido ou expirado.")
+        for k in ("_portal_nome", "_portal_token", "_portal_liberado"):
+            st.session_state.pop(k, None)
+        st.query_params.clear()
+        st.error("🔒 Link de portal inválido ou cancelado. Peça um link novo ao RH.")
+        st.stop()
+    st.session_state["_portal_nome"] = nome
+    st.session_state["_portal_token"] = tok
+
+    if st.session_state.get("_portal_liberado") != nome:
+        if not st.session_state.get("_portal_saiu") and _aparelho_lembrado(nome):
+            st.session_state["_portal_liberado"] = nome
+        else:
+            _tela_pin(nome)
             st.stop()
-        st.session_state["_portal_nome"] = nome
 
     _painel_colaborador(nome)
+    _gravar_cookie_pendente()
     st.stop()
+
+
+def _cookie_js(valor: str, max_age: int) -> None:
+    """Grava/apaga o cookie de "lembrar este aparelho" (lido no servidor por st.context.cookies)."""
+    import json
+    import streamlit as st
+    try:
+        from utils.portal_acesso import COOKIE_LEMBRAR
+    except ImportError:
+        from portal_acesso import COOKIE_LEMBRAR
+    st.iframe(f"""<script>
+    (function() {{
+      var sec = window.parent.location.protocol === 'https:' ? '; Secure' : '';
+      window.parent.document.cookie = {json.dumps(COOKIE_LEMBRAR)} + '=' + {json.dumps(valor)} +
+          '; path=/; max-age={int(max_age)}; SameSite=Lax' + sec;
+    }})();
+    </script>""", height=1, alt="kit-script")
+
+
+def _aparelho_lembrado(nome: str) -> bool:
+    import streamlit as st
+    try:
+        from utils.portal_acesso import COOKIE_LEMBRAR, aparelho_lembrado
+    except ImportError:
+        from portal_acesso import COOKIE_LEMBRAR, aparelho_lembrado
+    try:
+        cookie = st.context.cookies.get(COOKIE_LEMBRAR, "") or ""
+    except Exception:
+        cookie = ""
+    return bool(cookie) and aparelho_lembrado(nome, cookie)
+
+
+def _gravar_cookie_pendente() -> None:
+    """Grava o cookie só depois do painel (no mesmo render do st.rerun() o script se perdia)."""
+    import streamlit as st
+    valor = st.session_state.pop("_portal_cookie_pendente", None)
+    if valor:
+        try:
+            from utils.portal_acesso import LEMBRAR_DIAS
+        except ImportError:
+            from portal_acesso import LEMBRAR_DIAS
+        _cookie_js(valor, LEMBRAR_DIAS * 86400)
+
+
+def _tela_pin(nome: str) -> None:
+    """Pede o PIN (ou cria no 1º acesso, conferindo os 4 últimos do CPF) antes de abrir o Portal."""
+    import streamlit as st
+    try:
+        from utils import portal_acesso as pa
+    except ImportError:
+        import portal_acesso as pa
+
+    st.markdown("<meta name='viewport' content='width=device-width,initial-scale=1'>",
+                unsafe_allow_html=True)
+    if st.session_state.pop("_portal_saiu_agora", False):
+        _cookie_js("", 0)  # Sair: este aparelho deixa de ser lembrado
+    primeiro = (nome.split() or [nome])[0].title()
+    st.subheader(f"🔒 Olá, {primeiro}")
+    st.caption("Portal do Colaborador — Sistema Kitagawa")
+
+    ate = pa.bloqueado_ate(nome)
+    if ate:
+        st.error(f"Muitas tentativas erradas. Tente de novo às {ate.strftime('%H:%M')}.")
+        return
+    if os.environ.get("KITAGAWA_DEMO") == "1" and not pa.tem_pin(nome):
+        st.info(f"🧪 Modo demonstração: os 4 últimos dígitos do CPF de exemplo são **{pa._cpf_final(nome)}**.")
+
+    def _entrou(lembrar: bool) -> None:
+        st.session_state["_portal_liberado"] = nome
+        st.session_state.pop("_portal_saiu", None)
+        if lembrar:
+            st.session_state["_portal_cookie_pendente"] = pa.token_lembrar(nome)
+        st.rerun()
+
+    if not pa.tem_pin(nome):
+        st.info(f"**Primeiro acesso:** crie um PIN de {pa.PIN_MIN} a {pa.PIN_MAX} números. "
+                "Ele protege seu holerite se alguém pegar seu celular.")
+        with st.form("portal_criar_pin"):
+            cpf4 = st.text_input("4 últimos dígitos do seu CPF", max_chars=4, type="password")
+            pin = st.text_input("Novo PIN", max_chars=pa.PIN_MAX, type="password")
+            pin2 = st.text_input("Repita o PIN", max_chars=pa.PIN_MAX, type="password")
+            lembrar = st.checkbox(f"Lembrar este aparelho por {pa.LEMBRAR_DIAS} dias", value=True)
+            if st.form_submit_button("Criar PIN e entrar", type="primary", width="stretch"):
+                ok, msg = pa.criar_pin(nome, cpf4, pin, pin2)
+                if ok:
+                    _entrou(lembrar)
+                st.error(msg)
+        return
+
+    with st.form("portal_entrar_pin"):
+        pin = st.text_input("Seu PIN", max_chars=pa.PIN_MAX, type="password")
+        lembrar = st.checkbox(f"Lembrar este aparelho por {pa.LEMBRAR_DIAS} dias", value=True)
+        if st.form_submit_button("Entrar", type="primary", width="stretch"):
+            ok, msg = pa.conferir_pin(nome, pin)
+            if ok:
+                _entrou(lembrar)
+            st.error(msg)
+    st.caption("Esqueceu o PIN? Peça ao RH para resetar — você cria outro no próximo acesso.")
 
 
 # ── Dados (escopados ao nome validado) ───────────────────────────────────────
@@ -376,8 +496,9 @@ def _painel_colaborador(nome: str) -> None:
         st.caption("Portal do Colaborador — Sistema Kitagawa")
     with c_top2:
         if st.button("Sair", key="portal_sair", width="stretch"):
-            st.session_state.pop("_portal_nome", None)
-            st.query_params.clear()
+            st.session_state.pop("_portal_liberado", None)
+            st.session_state["_portal_saiu"] = True        # não reentra pelo cookie
+            st.session_state["_portal_saiu_agora"] = True  # a tela de PIN apaga o cookie
             st.rerun()
 
     # Convite para instalar no celular; respostas novas do RH e comunicado em destaque no topo
@@ -387,7 +508,8 @@ def _painel_colaborador(nome: str) -> None:
 
     abas = st.tabs([
         "📄 Holerite", "🕓 Espelho", "📅 Apontamento", "💰 Benefícios",
-        "📊 Saldos", "📢 Comunicados", "📝 Solicitar", "👤 Meus Dados"])
+        "📊 Saldos", "📁 Documentos", "🦺 Saúde e Segurança", "📢 Comunicados", "📝 Solicitar",
+        "👤 Meus Dados"])
 
     hoje = date.today()
     with abas[0]:
@@ -401,10 +523,14 @@ def _painel_colaborador(nome: str) -> None:
     with abas[4]:
         _tab_saldos(nome)
     with abas[5]:
-        _tab_comunicados()
+        _tab_documentos(nome, hoje)
     with abas[6]:
-        _tab_solicitar(nome)
+        _tab_saude(nome, hoje)
     with abas[7]:
+        _tab_comunicados(nome)
+    with abas[8]:
+        _tab_solicitar(nome)
+    with abas[9]:
         _tab_meus_dados(nome)
 
 
@@ -504,6 +630,8 @@ def _resumo_solicitacao(tipo: str, dados: dict) -> str:
     """Texto curto do pedido para o aviso: qual documento, que período, que data."""
     if tipo == "documento":
         return dados.get("documento", "")
+    if tipo == "ajuste_ponto":
+        return _fmt_data(dados.get("data"))
     if tipo == "correcao_cadastral":
         rotulos = [c.get("rotulo") or c.get("campo", "") for c in dados.get("correcoes") or []]
         return ", ".join(rotulos) or dados.get("campo", "")
@@ -597,6 +725,7 @@ def _tab_holerite(nome: str, hoje: date) -> None:
 
     comp = st.selectbox("Competência", comps, format_func=_rotulo, key="portal_hol_comp")
     ano, mes = int(comp[:4]), int(comp[5:7])
+    _ciencia(nome, "holerite", comp, f"Li e estou ciente do holerite de {_rotulo(comp)}")
 
     if not st.button("Gerar holerite", type="primary", key="portal_hol_btn"):
         return
@@ -663,6 +792,170 @@ def _tab_espelho(nome: str, hoje: date) -> None:
     cols = [c for c in ["data", "entrada", "almoco_ida", "almoco_retorno",
                         "saida", "total_horas"] if c in df.columns]
     st.dataframe(df[cols] if cols else df, width="stretch", hide_index=True)
+
+
+def _ciencia(nome: str, tipo: str, referencia: str, rotulo: str) -> None:
+    """Botão "Li e estou ciente" — depois de confirmado mostra a data e a hora."""
+    import streamlit as st
+    try:
+        from utils.portal_acesso import ciencia_em, registrar_ciencia
+    except ImportError:
+        from portal_acesso import ciencia_em, registrar_ciencia
+    quando = ciencia_em(nome, tipo, referencia)
+    if quando:
+        st.caption(f"✅ Ciente em {_fmt_data(quando)} às {quando[11:16]}")
+        return
+    if st.button(f"✍️ {rotulo}", key=f"portal_ciencia_{tipo}_{referencia}"):
+        try:
+            registrar_ciencia(nome, tipo, referencia)
+            st.rerun()
+        except Exception as e:
+            st.error(f"Não foi possível registrar. Motivo: {e}")
+
+
+def _tab_documentos(nome: str, hoje: date) -> None:
+    """Documentos para baixar sem precisar pedir ao RH."""
+    import streamlit as st
+    try:
+        from utils import documentos_rh as dr
+    except ImportError:
+        import documentos_rh as dr
+    base = "".join(c if c.isalnum() else "_" for c in nome.strip()).strip("_")
+
+    def _gerar_e_baixar(rotulo: str, chave: str, gerar, arquivo: str) -> None:
+        """Gera só ao tocar (o informe varre a folha do ano) e oferece o download."""
+        if st.button(f"Gerar {rotulo}", key=f"portal_doc_gerar_{chave}"):
+            try:
+                st.session_state[f"_portal_doc_{chave}"] = gerar()
+            except Exception as e:
+                st.session_state[f"_portal_doc_{chave}"] = None
+                st.error(f"Não foi possível gerar. Motivo: {e}")
+            if not st.session_state.get(f"_portal_doc_{chave}"):
+                st.warning("Ainda não há dados para este documento. Fale com o RH.")
+        pdf = st.session_state.get(f"_portal_doc_{chave}")
+        if pdf:
+            st.download_button(f"⬇️ Baixar {rotulo}", data=pdf, file_name=arquivo, mime="application/pdf",
+                               key=f"portal_doc_baixar_{chave}", width="stretch")
+
+    with st.container(border=True):
+        st.markdown("**💰 Informe de rendimentos** (para o Imposto de Renda)")
+        ano_ir = st.selectbox("Ano-calendário", list(range(hoje.year - 1, hoje.year - 6, -1)),
+                              key="portal_doc_ano_ir")
+        _gerar_e_baixar(f"informe {ano_ir}", f"ir_{ano_ir}", lambda: dr.comprovante_rendimentos(nome, ano_ir),
+                        f"informe_rendimentos_{ano_ir}_{base}.pdf")
+
+    with st.container(border=True):
+        st.markdown("**🎄 13º salário** — demonstrativo do cálculo")
+        ano_13 = st.selectbox("Ano", list(range(hoje.year, hoje.year - 5, -1)), key="portal_doc_ano_13")
+        _gerar_e_baixar(f"13º {ano_13}", f"13_{ano_13}", lambda: dr.demonstrativo_decimo(nome, ano_13),
+                        f"13_salario_{ano_13}_{base}.pdf")
+
+    with st.container(border=True):
+        st.markdown("**🏖️ Férias** — comprovante de cada período")
+        df = _ferias_do_funcionario(nome)
+        if df is None or df.empty:
+            st.caption("Nenhum período de férias registrado.")
+        else:
+            for _, r in df.head(10).iterrows():
+                ini, fim = r.get("data_inicio"), r.get("data_fim")
+                st.download_button(
+                    f"⬇️ {_fmt_data(ini)} a {_fmt_data(fim)}",
+                    data=dr.comprovante_ferias(nome, ini, fim, r.get("periodo_numero")),
+                    file_name=f"comprovante_ferias_{str(ini)[:10]}_{base}.pdf", mime="application/pdf",
+                    key=f"portal_doc_ferias_{r.get('id', ini)}", width="stretch")
+
+    with st.container(border=True):
+        st.markdown("**📄 Documentos entregues pelo RH** (pedidos aprovados)")
+        df_sol = _solicitacoes_do_funcionario(nome)
+        if df_sol is None or df_sol.empty:
+            st.caption("Nenhum documento entregue ainda. Peça na aba Solicitar.")
+        else:
+            _baixar_documentos(df_sol)
+
+
+def _consulta(sql: str, params: list) -> pd.DataFrame:
+    """SELECT → DataFrame (via cursor.description: libsql não tem row_factory); vazio se a tabela não existir."""
+    try:
+        with get_connection() as conn:
+            cur = conn.execute(sql, params)
+            cols = [d[0] for d in cur.description] if cur.description else []
+            return pd.DataFrame(cur.fetchall(), columns=cols)
+    except Exception:
+        return pd.DataFrame()
+
+
+def _prazo(data_txt, hoje: date) -> str:
+    """'🔴 vencido há 3 dias' / '🟡 vence em 20 dias' / '🟢 em dia' / '' sem data."""
+    try:
+        d = pd.to_datetime(str(data_txt)[:10], errors="coerce")
+        if pd.isna(d):
+            return ""
+        dias = (d.date() - hoje).days
+    except Exception:
+        return ""
+    if dias < 0:
+        return f"🔴 vencido há {-dias} dia{'s' if dias != -1 else ''}"
+    if dias <= 30:
+        return "🟡 vence hoje" if dias == 0 else f"🟡 vence em {dias} dia{'s' if dias != 1 else ''}"
+    return "🟢 em dia"
+
+
+def _tab_saude(nome: str, hoje: date) -> None:
+    """Próximos exames (ASO), cursos NR e EPIs recebidos — só leitura."""
+    import streamlit as st
+
+    with st.container(border=True):
+        st.markdown("**🩺 Exames (ASO)**")
+        df = _consulta(
+            "SELECT tipo_exame, data_prevista, data_realizado, status FROM agenda_exames "
+            "WHERE UPPER(TRIM(funcionario)) = UPPER(TRIM(?)) ORDER BY data_prevista DESC", [nome])
+        if df.empty:
+            st.caption("Nenhum exame agendado.")
+        else:
+            pend = df[df["data_realizado"].isna() | (df["data_realizado"].astype(str).str.strip() == "")]
+            feitos = df.drop(pend.index)
+            for _, r in pend.sort_values("data_prevista").iterrows():
+                st.write(f"**{r['tipo_exame']}** — previsto para {_fmt_data(r['data_prevista'])} · "
+                         f"{_prazo(r['data_prevista'], hoje)}")
+            if not feitos.empty:
+                r = feitos.iloc[0]
+                st.caption(f"Último realizado: {r['tipo_exame']} em {_fmt_data(r['data_realizado'])}")
+
+    with st.container(border=True):
+        st.markdown("**🎓 Cursos e treinamentos (NR)**")
+        df = _consulta(
+            "SELECT nr_codigo, nr_nome, data_realizacao, data_vencimento FROM cursos_nr "
+            "WHERE UPPER(TRIM(nome_funcionario)) = UPPER(TRIM(?)) AND COALESCE(ativo, 1) = 1 "
+            "ORDER BY data_vencimento", [nome])
+        if df.empty:
+            st.caption("Nenhum curso registrado.")
+        else:
+            for _, r in df.iterrows():
+                titulo = " — ".join(str(x) for x in (r["nr_codigo"], r["nr_nome"]) if x)
+                venc = (f"vence {_fmt_data(r['data_vencimento'])} · {_prazo(r['data_vencimento'], hoje)}"
+                        if r["data_vencimento"] else "sem vencimento")
+                st.write(f"**{titulo}** — feito em {_fmt_data(r['data_realizacao'])} · {venc}")
+
+    with st.container(border=True):
+        st.markdown("**🦺 EPIs recebidos**")
+        df = _consulta(
+            "SELECT COALESCE(e.nome, 'EPI') AS epi, e.ca_numero, x.quantidade, x.tamanho, "
+            "x.data_entrega, x.data_validade FROM entrega_epi x LEFT JOIN epis e ON e.id = x.epi_id "
+            "WHERE UPPER(TRIM(x.funcionario)) = UPPER(TRIM(?)) AND COALESCE(x.devolvido, 0) = 0 "
+            "ORDER BY x.data_entrega DESC", [nome])
+        if df.empty:
+            st.caption("Nenhum EPI registrado.")
+        else:
+            for _, r in df.iterrows():
+                extra = " · ".join(x for x in (
+                    f"CA {r['ca_numero']}" if r["ca_numero"] else "",
+                    f"tam. {r['tamanho']}" if r["tamanho"] else "",
+                    f"{int(r['quantidade'])} un." if pd.notna(r["quantidade"]) and r["quantidade"] else "",
+                ) if x)
+                troca = (f" · troca {_fmt_data(r['data_validade'])} {_prazo(r['data_validade'], hoje)}"
+                         if r["data_validade"] else "")
+                st.write(f"**{r['epi']}** — recebido em {_fmt_data(r['data_entrega'])}"
+                         f"{' · ' + extra if extra else ''}{troca}")
 
 
 def _tab_saldos(nome: str) -> None:
@@ -737,6 +1030,105 @@ _STATUS_CORES = {
 }
 
 
+def _feriados_do_mes(ano: int, mes: int) -> dict[int, str]:
+    """{dia: nome do feriado} cadastrados na aba Feriados para o mês."""
+    df = _consulta("SELECT data, descricao FROM feriados WHERE data LIKE ?", [f"{ano}-{mes:02d}%"])
+    out = {}
+    for _, r in df.iterrows():
+        try:
+            out[int(str(r["data"])[8:10])] = str(r["descricao"] or "Feriado")
+        except (ValueError, TypeError):
+            continue
+    return out
+
+
+_MESES_NOME = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
+               "Setembro", "Outubro", "Novembro", "Dezembro"]
+
+
+def _fonte_png(tamanho: int, negrito: bool = False):
+    """Fonte TrueType com acentos (a padrão do Pillow não tem "á", "é"...): Vera do reportlab,
+    DejaVu do matplotlib ou, em último caso, a padrão."""
+    from pathlib import Path
+    from PIL import ImageFont
+    candidatos = []
+    try:
+        import reportlab
+        pasta = Path(reportlab.__file__).parent / "fonts"
+        candidatos.append(pasta / ("VeraBd.ttf" if negrito else "Vera.ttf"))
+    except Exception:
+        pass
+    try:
+        import matplotlib
+        pasta = Path(matplotlib.__file__).parent / "mpl-data" / "fonts" / "ttf"
+        candidatos.append(pasta / ("DejaVuSans-Bold.ttf" if negrito else "DejaVuSans.ttf"))
+    except Exception:
+        pass
+    for arq in candidatos:
+        if arq.is_file():
+            return ImageFont.truetype(str(arq), tamanho)
+    return ImageFont.load_default(size=tamanho)
+
+
+def _calendario_png(nome: str, ano: int, mes: int, escala: dict[int, str],
+                    feriados: dict[int, str], dia_hoje: int | None) -> bytes:
+    """Calendário do mês em PNG (mesmas cores da tela; hoje contornado; feriados marcados)."""
+    from PIL import Image, ImageDraw, ImageFont
+    cel_w, cel_h, marg, topo = 130, 96, 24, 118
+    semanas = calendar.monthcalendar(ano, mes)
+    larg = marg * 2 + cel_w * 7
+    alt = topo + cel_h * len(semanas) + 70
+    img = Image.new("RGB", (larg, alt), "#ffffff")
+    d = ImageDraw.Draw(img)
+    f_tit, f_sub, f_dia, f_txt, f_peq = (_fonte_png(s, s in (26, 22)) for s in (26, 16, 22, 14, 12))
+
+    d.text((marg, 18), f"Apontamento — {_MESES_NOME[mes - 1]}/{ano}", font=f_tit, fill="#1a3550")
+    d.text((marg, 54), nome.title(), font=f_sub, fill="#4b5563")
+    for i, sem in enumerate(["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]):
+        d.text((marg + i * cel_w + cel_w / 2, topo - 18), sem, font=f_txt, fill="#6b7280", anchor="mm")
+
+    for li, semana in enumerate(semanas):
+        for ci, dia in enumerate(semana):
+            if not dia:
+                continue
+            x0, y0 = marg + ci * cel_w + 4, topo + li * cel_h + 4
+            x1, y1 = x0 + cel_w - 8, y0 + cel_h - 8
+            status = escala.get(dia, "")
+            bg, fg = _STATUS_CORES.get(status.lower(), ("#f3f4f6", "#111827")) if status else ("#f9fafb", "#9ca3af")
+            hoje_cel = dia == dia_hoje
+            d.rounded_rectangle((x0, y0, x1, y1), radius=10, fill=bg,
+                                outline="#1e5099" if hoje_cel else "#e5e7eb", width=4 if hoje_cel else 1)
+            d.text((x0 + 10, y0 + 8), str(dia), font=f_dia, fill=fg)
+            if status:
+                d.text(((x0 + x1) / 2, y0 + 50), status[:12], font=f_txt, fill=fg, anchor="mm")
+            if dia in feriados:
+                d.text(((x0 + x1) / 2, y1 - 14), feriados[dia][:16], font=f_peq, fill="#b91c1c", anchor="mm")
+            if hoje_cel:
+                d.text((x1 - 10, y0 + 10), "HOJE", font=f_peq, fill="#1e5099", anchor="ra")
+
+    d.text((marg, alt - 44), "Folga (azul) · Trabalho (cinza) · Férias (amarelo) · Atestado (laranja) · "
+                             "Falta (vermelho) · nome em vermelho = feriado · contorno azul = hoje",
+           font=f_peq, fill="#6b7280")
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _calendario_pdf(nome: str, ano: int, mes: int, png: bytes) -> bytes:
+    """O mesmo calendário do PNG numa página A4 deitada, com o cabeçalho padrão do sistema."""
+    try:
+        from utils.pdf_base import KitagawaPDF
+    except ImportError:
+        from pdf_base import KitagawaPDF
+    pdf = KitagawaPDF(titulo=f"APONTAMENTO — {_MESES_NOME[mes - 1].upper()}/{ano}", subtitulo=nome.title())
+    pdf.orientacao = "L"
+    pdf.alias_nb_pages()
+    pdf.add_page(orientation="L")
+    largura = pdf.w - 2 * pdf.margem
+    pdf.image(io.BytesIO(png), x=pdf.margem, y=pdf.get_y() + 2, w=largura)
+    return bytes(pdf.output())
+
+
 def _gerar_ics_escala(nome: str, ano: int, mes: int, escala: dict[int, str]) -> bytes:
     """Gera um .ics (iCalendar) com a escala do mês como eventos de dia inteiro.
 
@@ -790,6 +1182,8 @@ def _tab_apontamento(nome: str, hoje: date) -> None:
 
     total_folgas = sum(1 for s in escala.values() if s.lower() in ("folga", "f"))
     st.metric("🖖 Folgas no mês", total_folgas)
+    feriados = _feriados_do_mes(ano, mes)
+    dia_hoje = hoje.day if (hoje.year, hoje.month) == (ano, mes) else None
 
     dias_semana = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
     html = ["<table style='width:100%;border-collapse:collapse;text-align:center;"
@@ -809,17 +1203,37 @@ def _tab_apontamento(nome: str, hoje: date) -> None:
                 titulo = status
             else:
                 bg, fg, titulo = "transparent", "#9ca3af", ""
+            feriado = feriados.get(dia, "")
+            dica = " · ".join(x for x in (titulo, f"Feriado: {feriado}" if feriado else "",
+                                          "Hoje" if dia == dia_hoje else "") if x)
+            contorno = "box-shadow:0 0 0 3px #1e5099;" if dia == dia_hoje else ""
+            marca = "🎉" if feriado else ""
+            rodape = "hoje" if dia == dia_hoje else titulo[:4]
             html.append(
-                f"<td style='padding:2px'>"
-                f"<div title='{titulo}' style='background:{bg};color:{fg};"
+                f"<td style='padding:3px'>"
+                f"<div title='{html_escape(dica)}' style='background:{bg};color:{fg};{contorno}"
                 f"border-radius:8px;padding:8px 2px;min-height:38px'>"
-                f"<b>{dia}</b><br><span style='font-size:10px'>{titulo[:4]}</span>"
+                f"<b>{dia}</b>{marca}<br><span style='font-size:10px'>{rodape}</span>"
                 f"</div></td>"
             )
         html.append("</tr>")
     html.append("</table>")
     st.markdown("".join(html), unsafe_allow_html=True)
-    st.caption("🔵 Folga · ⬜ Trabalho · 🟡 Férias · 🟠 Atestado · 🔴 Falta · ⚪ Dispensa")
+    st.caption("🔵 Folga · ⬜ Trabalho · 🟡 Férias · 🟠 Atestado · 🔴 Falta · ⚪ Dispensa · "
+               "🎉 Feriado · contorno azul = hoje")
+    if feriados:
+        st.caption("Feriados do mês: " + " · ".join(f"{d:02d}/{mes:02d} {n}" for d, n in sorted(feriados.items())))
+
+    png = _calendario_png(nome, ano, mes, escala, feriados, dia_hoje)
+    base = f"Apontamento_{nome.replace(' ', '_')}_{mes:02d}-{ano}"
+    c_pdf, c_png = st.columns(2)
+    with c_pdf:
+        st.download_button("📄 Baixar PDF", data=_calendario_pdf(nome, ano, mes, png),
+                           file_name=f"{base}.pdf", mime="application/pdf", key="portal_apt_pdf",
+                           width="stretch")
+    with c_png:
+        st.download_button("🖼️ Baixar imagem (PNG)", data=png, file_name=f"{base}.png",
+                           mime="image/png", key="portal_apt_png", width="stretch")
 
     st.divider()
     ics = _gerar_ics_escala(nome, ano, mes, escala)
@@ -864,7 +1278,7 @@ def _tab_beneficios(nome: str) -> None:
     st.dataframe(vis, width="stretch", hide_index=True)
 
 
-def _tab_comunicados() -> None:
+def _tab_comunicados(nome: str = "") -> None:
     import streamlit as st
     df = listar_comunicados_ativos()
     if df is None or df.empty:
@@ -876,6 +1290,8 @@ def _tab_comunicados() -> None:
             st.markdown(f"{icone} **{r['titulo']}**")
             st.write(r["mensagem"])
             st.caption(f"Publicado em {_fmt_data(r.get('criado_em', ''))}")
+            if nome:
+                _ciencia(nome, "comunicado", str(r["id"]), "Li e estou ciente")
 
 
 def _tab_meus_dados(nome: str) -> None:
@@ -1026,8 +1442,31 @@ def _tab_solicitar(nome: str) -> None:
     _historico_solicitacoes(nome)
 
     st.markdown("**Nova solicitação**")
-    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Documento"],
+    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Ajuste de ponto", "Documento"],
                         horizontal=True, key="portal_sol_tipo")
+
+    if tipo_lbl == "Ajuste de ponto":
+        try:
+            from utils.aprovacao import formulario_ajuste_ponto, validar_ajuste_ponto
+        except ImportError:
+            from aprovacao import formulario_ajuste_ponto, validar_ajuste_ponto
+        st.caption("Esqueceu de bater ou o horário ficou errado? Corrija os horários do dia — "
+                   "quando o gestor aprovar, o ponto é ajustado.")
+        dados = formulario_ajuste_ponto(nome, "portal_ap")
+        if st.button("Pedir ajuste", type="primary", key="portal_ap_btn"):
+            erro = validar_ajuste_ponto(dados)
+            if erro:
+                st.error(erro)
+                return
+            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            try:
+                criar_solicitacao("ajuste_ponto", nome, {**dados, "origem": "portal_colaborador"}, gestor)
+            except Exception as e:
+                st.error(f"Não foi possível enviar. Motivo: {e}")
+                return
+            limpar_formulario(("portal_ap_motivo",),
+                              "✅ Pedido de ajuste enviado! A resposta aparece aqui no Portal.")
+        return
 
     if tipo_lbl == "Documento":
         try:
@@ -1095,10 +1534,9 @@ def aba_portal_colaborador() -> None:
     )
 
     st.info(
-        "🔒 O link é pessoal e funciona **sem senha** — quem tiver o link acessa o "
-        "portal daquele funcionário (holerite, espelho, apontamento, benefícios, "
-        "saldos, comunicados e solicitações). "
-        "Distribua com cuidado."
+        "🔒 O link é pessoal. No primeiro acesso o funcionário cria um **PIN** (confirmando os "
+        "4 últimos dígitos do CPF) e depois entra com ele — o aparelho pode ficar lembrado por "
+        "30 dias. Se o link vazar ou o celular for perdido, use **Gerar link novo** abaixo."
     )
 
     try:
@@ -1118,7 +1556,10 @@ def aba_portal_colaborador() -> None:
 
         col_link, col_qr = st.columns([3, 1])
         with col_link:
-            st.text_input("Link pessoal", value=link, key="portal_admin_link")
+            # chave muda com o link: com chave fixa a caixa seguia mostrando o link anterior
+            # (de outro funcionário ou já cancelado por "Gerar link novo")
+            st.text_input("Link pessoal", value=link,
+                          key=f"portal_admin_link_{hashlib.sha1(link.encode()).hexdigest()[:10]}")
             if any(h in link for h in ("://localhost", "://127.0.0.1")):
                 st.warning("📱 Este endereço só abre neste computador. Para o QR funcionar no celular, abra o "
                            "sistema pelo endereço da rede (ex.: `http://192.168.x.x:8501`) ou configure "
@@ -1130,9 +1571,88 @@ def aba_portal_colaborador() -> None:
         with col_qr:
             if png:
                 st.image(png, caption="Aponte a câmera do celular", width=200)
+        _admin_acesso(nome)
 
     st.divider()
     _admin_comunicados()
+    st.divider()
+    _admin_ciencias()
+
+
+def _admin_ciencias() -> None:
+    """RH: quem deu "Li e estou ciente" em cada comunicado / holerite, com data e hora."""
+    import streamlit as st
+    try:
+        from utils.portal_acesso import listar_ciencias
+        from utils.cache import listar_nomes_funcionarios_ativos
+    except ImportError:
+        from portal_acesso import listar_ciencias
+        from cache import listar_nomes_funcionarios_ativos
+    st.markdown("### ✅ Ciência dos colaboradores")
+    tipo = st.radio("Ciência de", ["Comunicado", "Holerite"], horizontal=True, key="portal_admin_ciencia_tipo")
+    if tipo == "Comunicado":
+        df = listar_comunicados_ativos()
+        if df is None or df.empty:
+            st.caption("Nenhum comunicado ativo.")
+            return
+        rotulos = {str(r["id"]): r["titulo"] for _, r in df.iterrows()}
+        ref = st.selectbox("Comunicado", list(rotulos), format_func=lambda i: rotulos[i],
+                           key="portal_admin_ciencia_com")
+        chave = "comunicado"
+    else:
+        hoje = date.today()
+        meses = [f"{(hoje.year * 12 + hoje.month - 1 - i) // 12}-{(hoje.month - 1 - i) % 12 + 1:02d}"
+                 for i in range(12)]
+        ref = st.selectbox("Competência", meses, format_func=lambda c: f"{c[5:7]}/{c[:4]}",
+                           key="portal_admin_ciencia_hol")
+        chave = "holerite"
+    cientes = listar_ciencias(chave, ref)
+    linhas = [{"Funcionário": n,
+               "Ciente em": (f"{_fmt_data(cientes[n])} {cientes[n][11:16]}" if n in cientes else "—")}
+              for n in sorted(set(listar_nomes_funcionarios_ativos()) | set(cientes))]
+    st.caption(f"{len(cientes)} de {len(linhas)} deram ciência.")
+    st.dataframe(pd.DataFrame(linhas), width="stretch", hide_index=True)
+
+
+def _admin_acesso(nome: str) -> None:
+    """RH: situação do PIN e ações de segurança do link pessoal."""
+    import streamlit as st
+    try:
+        from utils import portal_acesso as pa
+    except ImportError:
+        import portal_acesso as pa
+    sit = pa.situacao(nome)
+    estado = "✅ PIN criado" if sit["tem_pin"] else "⏳ ainda não criou o PIN (pede no 1º acesso)"
+    if sit["bloqueado_ate"]:
+        estado += f" · 🔒 bloqueado até {sit['bloqueado_ate']}"
+    st.caption(f"**Acesso:** {estado} · link versão {sit['versao']}")
+
+    # toggle (não expander): marcar a confirmação recarrega a tela e o expander fechava sozinho
+    if st.toggle("🔐 Mostrar opções de segurança do acesso", key="portal_admin_seg"):
+        st.markdown("**Gerar link novo** — use se o funcionário perdeu o celular ou o link vazou. "
+                    "O link e o QR antigos param de funcionar e os aparelhos lembrados saem.")
+        st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+        conf_link = st.checkbox("Confirmar: cancelar o link atual", key="portal_admin_conf_link")
+        if st.button("🔄 Gerar link novo", key="portal_admin_link_novo", type="secondary",
+                     disabled=not conf_link):
+            try:
+                v = pa.gerar_link_novo(nome)
+                st.success(f"Link novo gerado (versão {v}). Entregue o link/QR acima ao funcionário.")
+                st.rerun()
+            except Exception as e:
+                st.error(f"Não foi possível gerar o link novo. Motivo: {e}")
+        st.divider()
+        st.markdown("**Resetar PIN** — o funcionário cria um PIN novo no próximo acesso "
+                    "(confirmando os 4 últimos dígitos do CPF).")
+        conf_pin = st.checkbox("Confirmar: apagar o PIN atual", key="portal_admin_conf_pin")
+        if st.button("🔑 Resetar PIN", key="portal_admin_reset_pin", type="secondary",
+                     disabled=not conf_pin):
+            try:
+                pa.resetar_pin(nome)
+                st.success("PIN resetado.")
+                st.rerun()
+            except Exception as e:
+                st.error(f"Não foi possível resetar o PIN. Motivo: {e}")
 
 
 def _admin_comunicados() -> None:
