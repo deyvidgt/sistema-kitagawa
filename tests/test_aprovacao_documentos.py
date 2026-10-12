@@ -464,3 +464,41 @@ def test_aba_saude_mostra_exame_curso_e_epi(banco, monkeypatch):
     assert "NR-31 — Segurança rural" in escrito and "🔴 vencido" in escrito
     assert "Botina** — recebido em 01-03-2026 · CA 12345 · tam. 40 · 1 un." in escrito
     assert any("Admissional em 21-06-2023" in c.args[0] for c in st.caption.call_args_list)
+
+
+# ═══ Portal → Apontamento: hoje, feriados, PDF e PNG ═════════════════════════
+
+def test_apontamento_marca_hoje_e_feriado_e_baixa_pdf_png(banco, monkeypatch):
+    import streamlit as st
+    import portal_colaborador as pc
+    banco.executescript("""
+        CREATE TABLE feriados (id INTEGER PRIMARY KEY, data TEXT UNIQUE, descricao TEXT, tipo TEXT);
+        INSERT INTO feriados (data, descricao) VALUES ('2026-10-12', 'Nossa Senhora Aparecida'),
+                                                      ('2026-11-02', 'Finados');
+    """)
+
+    @contextmanager
+    def _fake():
+        yield banco
+    monkeypatch.setattr(pc, "get_connection", _fake)
+    assert pc._feriados_do_mes(2026, 10) == {12: "Nossa Senhora Aparecida"}
+
+    monkeypatch.setattr(pc, "_seletor_competencia", lambda pref, hoje: (10, 2026))
+    monkeypatch.setattr(pc, "_escala_do_mes", lambda nome, ano, mes: {d: "Trabalho" for d in range(1, 32)})
+    monkeypatch.setattr(pc, "_gerar_ics_escala", lambda *a: b"ics")
+    st.reset_mock()
+    st.columns.side_effect = lambda n, **kw: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
+    pc._tab_apontamento("ANA PAULA FERREIRA", date(2026, 10, 12))
+    calendario = next(c.args[0] for c in st.markdown.call_args_list if "<table" in c.args[0])
+    assert calendario.count("box-shadow:0 0 0 3px") == 1                  # só hoje contornado
+    assert "<b>12</b>🎉" in calendario and "Feriado: Nossa Senhora Aparecida" in calendario
+    baixar = {c.kwargs["key"]: c.kwargs["data"] for c in st.download_button.call_args_list}
+    assert baixar["portal_apt_pdf"][:4] == b"%PDF"
+    assert baixar["portal_apt_png"][:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_apontamento_de_outro_mes_nao_marca_hoje():
+    import portal_colaborador as pc
+    png_hoje = pc._calendario_png("ANA", 2026, 10, {1: "Folga"}, {}, 1)
+    png_sem = pc._calendario_png("ANA", 2026, 10, {1: "Folga"}, {}, None)
+    assert png_hoje != png_sem

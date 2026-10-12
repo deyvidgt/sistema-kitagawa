@@ -23,6 +23,7 @@ import functools
 import hashlib
 import hmac
 import io
+from html import escape as html_escape
 from datetime import date
 from typing import Optional
 
@@ -1026,6 +1027,105 @@ _STATUS_CORES = {
 }
 
 
+def _feriados_do_mes(ano: int, mes: int) -> dict[int, str]:
+    """{dia: nome do feriado} cadastrados na aba Feriados para o mês."""
+    df = _consulta("SELECT data, descricao FROM feriados WHERE data LIKE ?", [f"{ano}-{mes:02d}%"])
+    out = {}
+    for _, r in df.iterrows():
+        try:
+            out[int(str(r["data"])[8:10])] = str(r["descricao"] or "Feriado")
+        except (ValueError, TypeError):
+            continue
+    return out
+
+
+_MESES_NOME = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
+               "Setembro", "Outubro", "Novembro", "Dezembro"]
+
+
+def _fonte_png(tamanho: int, negrito: bool = False):
+    """Fonte TrueType com acentos (a padrão do Pillow não tem "á", "é"...): Vera do reportlab,
+    DejaVu do matplotlib ou, em último caso, a padrão."""
+    from pathlib import Path
+    from PIL import ImageFont
+    candidatos = []
+    try:
+        import reportlab
+        pasta = Path(reportlab.__file__).parent / "fonts"
+        candidatos.append(pasta / ("VeraBd.ttf" if negrito else "Vera.ttf"))
+    except Exception:
+        pass
+    try:
+        import matplotlib
+        pasta = Path(matplotlib.__file__).parent / "mpl-data" / "fonts" / "ttf"
+        candidatos.append(pasta / ("DejaVuSans-Bold.ttf" if negrito else "DejaVuSans.ttf"))
+    except Exception:
+        pass
+    for arq in candidatos:
+        if arq.is_file():
+            return ImageFont.truetype(str(arq), tamanho)
+    return ImageFont.load_default(size=tamanho)
+
+
+def _calendario_png(nome: str, ano: int, mes: int, escala: dict[int, str],
+                    feriados: dict[int, str], dia_hoje: int | None) -> bytes:
+    """Calendário do mês em PNG (mesmas cores da tela; hoje contornado; feriados marcados)."""
+    from PIL import Image, ImageDraw, ImageFont
+    cel_w, cel_h, marg, topo = 130, 96, 24, 118
+    semanas = calendar.monthcalendar(ano, mes)
+    larg = marg * 2 + cel_w * 7
+    alt = topo + cel_h * len(semanas) + 70
+    img = Image.new("RGB", (larg, alt), "#ffffff")
+    d = ImageDraw.Draw(img)
+    f_tit, f_sub, f_dia, f_txt, f_peq = (_fonte_png(s, s in (26, 22)) for s in (26, 16, 22, 14, 12))
+
+    d.text((marg, 18), f"Apontamento — {_MESES_NOME[mes - 1]}/{ano}", font=f_tit, fill="#1a3550")
+    d.text((marg, 54), nome.title(), font=f_sub, fill="#4b5563")
+    for i, sem in enumerate(["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]):
+        d.text((marg + i * cel_w + cel_w / 2, topo - 18), sem, font=f_txt, fill="#6b7280", anchor="mm")
+
+    for li, semana in enumerate(semanas):
+        for ci, dia in enumerate(semana):
+            if not dia:
+                continue
+            x0, y0 = marg + ci * cel_w + 4, topo + li * cel_h + 4
+            x1, y1 = x0 + cel_w - 8, y0 + cel_h - 8
+            status = escala.get(dia, "")
+            bg, fg = _STATUS_CORES.get(status.lower(), ("#f3f4f6", "#111827")) if status else ("#f9fafb", "#9ca3af")
+            hoje_cel = dia == dia_hoje
+            d.rounded_rectangle((x0, y0, x1, y1), radius=10, fill=bg,
+                                outline="#1e5099" if hoje_cel else "#e5e7eb", width=4 if hoje_cel else 1)
+            d.text((x0 + 10, y0 + 8), str(dia), font=f_dia, fill=fg)
+            if status:
+                d.text(((x0 + x1) / 2, y0 + 50), status[:12], font=f_txt, fill=fg, anchor="mm")
+            if dia in feriados:
+                d.text(((x0 + x1) / 2, y1 - 14), feriados[dia][:16], font=f_peq, fill="#b91c1c", anchor="mm")
+            if hoje_cel:
+                d.text((x1 - 10, y0 + 10), "HOJE", font=f_peq, fill="#1e5099", anchor="ra")
+
+    d.text((marg, alt - 44), "Folga (azul) · Trabalho (cinza) · Férias (amarelo) · Atestado (laranja) · "
+                             "Falta (vermelho) · nome em vermelho = feriado · contorno azul = hoje",
+           font=f_peq, fill="#6b7280")
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _calendario_pdf(nome: str, ano: int, mes: int, png: bytes) -> bytes:
+    """O mesmo calendário do PNG numa página A4 deitada, com o cabeçalho padrão do sistema."""
+    try:
+        from utils.pdf_base import KitagawaPDF
+    except ImportError:
+        from pdf_base import KitagawaPDF
+    pdf = KitagawaPDF(titulo=f"APONTAMENTO — {_MESES_NOME[mes - 1].upper()}/{ano}", subtitulo=nome.title())
+    pdf.orientacao = "L"
+    pdf.alias_nb_pages()
+    pdf.add_page(orientation="L")
+    largura = pdf.w - 2 * pdf.margem
+    pdf.image(io.BytesIO(png), x=pdf.margem, y=pdf.get_y() + 2, w=largura)
+    return bytes(pdf.output())
+
+
 def _gerar_ics_escala(nome: str, ano: int, mes: int, escala: dict[int, str]) -> bytes:
     """Gera um .ics (iCalendar) com a escala do mês como eventos de dia inteiro.
 
@@ -1079,6 +1179,8 @@ def _tab_apontamento(nome: str, hoje: date) -> None:
 
     total_folgas = sum(1 for s in escala.values() if s.lower() in ("folga", "f"))
     st.metric("🖖 Folgas no mês", total_folgas)
+    feriados = _feriados_do_mes(ano, mes)
+    dia_hoje = hoje.day if (hoje.year, hoje.month) == (ano, mes) else None
 
     dias_semana = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
     html = ["<table style='width:100%;border-collapse:collapse;text-align:center;"
@@ -1098,17 +1200,37 @@ def _tab_apontamento(nome: str, hoje: date) -> None:
                 titulo = status
             else:
                 bg, fg, titulo = "transparent", "#9ca3af", ""
+            feriado = feriados.get(dia, "")
+            dica = " · ".join(x for x in (titulo, f"Feriado: {feriado}" if feriado else "",
+                                          "Hoje" if dia == dia_hoje else "") if x)
+            contorno = "box-shadow:0 0 0 3px #1e5099;" if dia == dia_hoje else ""
+            marca = "🎉" if feriado else ""
+            rodape = "hoje" if dia == dia_hoje else titulo[:4]
             html.append(
-                f"<td style='padding:2px'>"
-                f"<div title='{titulo}' style='background:{bg};color:{fg};"
+                f"<td style='padding:3px'>"
+                f"<div title='{html_escape(dica)}' style='background:{bg};color:{fg};{contorno}"
                 f"border-radius:8px;padding:8px 2px;min-height:38px'>"
-                f"<b>{dia}</b><br><span style='font-size:10px'>{titulo[:4]}</span>"
+                f"<b>{dia}</b>{marca}<br><span style='font-size:10px'>{rodape}</span>"
                 f"</div></td>"
             )
         html.append("</tr>")
     html.append("</table>")
     st.markdown("".join(html), unsafe_allow_html=True)
-    st.caption("🔵 Folga · ⬜ Trabalho · 🟡 Férias · 🟠 Atestado · 🔴 Falta · ⚪ Dispensa")
+    st.caption("🔵 Folga · ⬜ Trabalho · 🟡 Férias · 🟠 Atestado · 🔴 Falta · ⚪ Dispensa · "
+               "🎉 Feriado · contorno azul = hoje")
+    if feriados:
+        st.caption("Feriados do mês: " + " · ".join(f"{d:02d}/{mes:02d} {n}" for d, n in sorted(feriados.items())))
+
+    png = _calendario_png(nome, ano, mes, escala, feriados, dia_hoje)
+    base = f"Apontamento_{nome.replace(' ', '_')}_{mes:02d}-{ano}"
+    c_pdf, c_png = st.columns(2)
+    with c_pdf:
+        st.download_button("📄 Baixar PDF", data=_calendario_pdf(nome, ano, mes, png),
+                           file_name=f"{base}.pdf", mime="application/pdf", key="portal_apt_pdf",
+                           width="stretch")
+    with c_png:
+        st.download_button("🖼️ Baixar imagem (PNG)", data=png, file_name=f"{base}.png",
+                           mime="image/png", key="portal_apt_png", width="stretch")
 
     st.divider()
     ics = _gerar_ics_escala(nome, ano, mes, escala)
