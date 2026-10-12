@@ -23,6 +23,7 @@ import functools
 import hashlib
 import hmac
 import io
+import os
 from html import escape as html_escape
 from datetime import date
 from typing import Optional
@@ -233,6 +234,8 @@ def _tela_pin(nome: str) -> None:
     if ate:
         st.error(f"Muitas tentativas erradas. Tente de novo às {ate.strftime('%H:%M')}.")
         return
+    if os.environ.get("KITAGAWA_DEMO") == "1" and not pa.tem_pin(nome):
+        st.info(f"🧪 Modo demonstração: os 4 últimos dígitos do CPF de exemplo são **{pa._cpf_final(nome)}**.")
 
     def _entrou(lembrar: bool) -> None:
         st.session_state["_portal_liberado"] = nome
@@ -1531,10 +1534,9 @@ def aba_portal_colaborador() -> None:
     )
 
     st.info(
-        "🔒 O link é pessoal e funciona **sem senha** — quem tiver o link acessa o "
-        "portal daquele funcionário (holerite, espelho, apontamento, benefícios, "
-        "saldos, comunicados e solicitações). "
-        "Distribua com cuidado."
+        "🔒 O link é pessoal. No primeiro acesso o funcionário cria um **PIN** (confirmando os "
+        "4 últimos dígitos do CPF) e depois entra com ele — o aparelho pode ficar lembrado por "
+        "30 dias. Se o link vazar ou o celular for perdido, use **Gerar link novo** abaixo."
     )
 
     try:
@@ -1554,7 +1556,10 @@ def aba_portal_colaborador() -> None:
 
         col_link, col_qr = st.columns([3, 1])
         with col_link:
-            st.text_input("Link pessoal", value=link, key="portal_admin_link")
+            # chave muda com o link: com chave fixa a caixa seguia mostrando o link anterior
+            # (de outro funcionário ou já cancelado por "Gerar link novo")
+            st.text_input("Link pessoal", value=link,
+                          key=f"portal_admin_link_{hashlib.sha1(link.encode()).hexdigest()[:10]}")
             if any(h in link for h in ("://localhost", "://127.0.0.1")):
                 st.warning("📱 Este endereço só abre neste computador. Para o QR funcionar no celular, abra o "
                            "sistema pelo endereço da rede (ex.: `http://192.168.x.x:8501`) ou configure "
@@ -1622,7 +1627,8 @@ def _admin_acesso(nome: str) -> None:
         estado += f" · 🔒 bloqueado até {sit['bloqueado_ate']}"
     st.caption(f"**Acesso:** {estado} · link versão {sit['versao']}")
 
-    with st.expander("🔐 Segurança do acesso"):
+    # toggle (não expander): marcar a confirmação recarrega a tela e o expander fechava sozinho
+    if st.toggle("🔐 Mostrar opções de segurança do acesso", key="portal_admin_seg"):
         st.markdown("**Gerar link novo** — use se o funcionário perdeu o celular ou o link vazou. "
                     "O link e o QR antigos param de funcionar e os aparelhos lembrados saem.")
         st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")

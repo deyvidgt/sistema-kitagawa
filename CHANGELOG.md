@@ -2,6 +2,12 @@
 
 ## Não lançado
 ### Adicionado
+- **Portal do Colaborador protegido por PIN**: no 1º acesso o funcionário cria um PIN (confirmando os 4 últimos dígitos do CPF); 5 erros bloqueiam por 15 min; o aparelho pode ficar lembrado por 30 dias; *Sair* esquece o aparelho. No RH (aba Portal do Colaborador): situação do PIN, **Gerar link novo** (o link/QR antigo para de funcionar) e **Resetar PIN**. Links já distribuídos continuam valendo até gerar um novo (migração 4.13, `portal_acesso`)
+- **Ajuste de ponto** pelo Portal e na aba Aprovações (esqueci de bater / horário errado): ao aprovar, os horários são gravados no ponto do dia e as horas recalculadas
+- **Portal → Documentos**: informe de rendimentos por ano, demonstrativo do 13º, comprovante de cada período de férias e os documentos entregues pelo RH — sem precisar pedir
+- **Portal → "Li e estou ciente"** em comunicados e no holerite de cada mês, com data e hora; o RH vê quem deu ciência e quem falta (`portal_ciencias`)
+- **Portal → Saúde e Segurança**: próximos exames (ASO), cursos NR com vencimento e EPIs recebidos
+- **Portal → Apontamento**: dia de hoje contornado, feriados marcados (🎉 + lista do mês) e download em **PDF** e **PNG**
 - **Correção de dados pelo Portal** (e na aba Aprovações): escolhe um ou mais dados reais do cadastro (telefone, endereço, estado civil, escolaridade, RG, PIS, CTPS, título, dados bancários, dependentes), vê o valor atual e informa o correto; ao aprovar, o RH clica em *Aprovar e atualizar cadastro* e os valores são gravados no cadastro (com auditoria). Nome e CPF continuam só pelo cadastro
 - **Espelho de ponto em PDF no Portal do Colaborador** (aba Espelho → *Baixar espelho em PDF*)
 - **Portal do Colaborador instalável no celular**: convite *📲 Instalar* no topo do Portal. No Android/Chrome abre a instalação nativa (manifest próprio com o link pessoal como `start_url`, então o ícone abre direto no Portal); no iPhone mostra o passo a passo do Safari (*Compartilhar → Adicionar à Tela de Início*). Some quando o Portal já está aberto como app
@@ -23,6 +29,7 @@
 - **Início em largura total**: sem a coluna da direita; alertas críticos e avisos de estoque numa grade única de 3 colunas; Período Operacional, Aniversários e Sazonalidade lado a lado; Acesso Rápido na largura toda
 
 ### Corrigido
+- **Portal do Colaborador (RH)**: a caixa "Link pessoal" continuava mostrando o link anterior ao trocar de funcionário (o QR estava certo)
 - **Migração nova não rodava na nuvem depois de publicar**: a inicialização do banco ficava em cache por processo (`_boot_banco_uma_vez`) e o Streamlit Cloud nem sempre reinicia o processo ao publicar — a 4.12 (`solicitacoes_anexos`, `visto_portal`) só rodaria com *Reboot*. O cache agora depende da versão do schema
 - **Solicitações**: depois de enviar, a observação (e os demais campos) continuava escrita — no Portal e na aba Aprovações
 - **Aprovações**: o formulário de *Documento* não perguntava qual documento (o pedido aparecia como "Documento: —") e o de *Correção Cadastral* não perguntava campo e valor

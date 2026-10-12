@@ -96,6 +96,15 @@ FUNCIONARIOS = [
 DESLIGADO = ("PATRICIA SOUZA", "Auxiliar de Campo", 1900.0, "CAMPO", "5X2", 12, (3, 3))
 
 
+def _cpf_exemplo(i: int) -> str:
+    """CPF fictício mas válido (dígitos verificadores certos) — o PIN do Portal confere os 4 últimos."""
+    base = [int(c) for c in f"{(123456780 + i * 1117) % 10**9:09d}"]
+    for peso in (10, 11):
+        resto = sum(d * (peso - k) for k, d in enumerate(base)) % 11
+        base.append(0 if resto < 2 else 11 - resto)
+    return "".join(map(str, base))
+
+
 def _popular_rh() -> None:
     sys.path[:0] = [str(RAIZ), str(RAIZ / "utils")]
     from utils.db import init_db, migrar_banco, get_connection
@@ -121,6 +130,7 @@ def _popular_rh() -> None:
     set_configuracao("wizard_concluido", "1")
     set_configuracao("empresa_nome", "Fazenda Exemplo Ltda (demonstração)")
 
+    from utils.cpf_cripto import cifrar_cpf
     with get_connection() as conn:
         for i, (nome, cargo, sal, equipe, escala, meses, (mes_n, dia_n)) in enumerate(FUNCIONARIOS + [DESLIGADO]):
             adm = hoje - timedelta(days=meses * 30 + 3)
@@ -129,13 +139,14 @@ def _popular_rh() -> None:
                 """INSERT INTO funcionarios (nome, cargo, funcao, salario_base, carga_horaria, turno, equipe,
                        tipo_escala, escala, data_admissao, data_inicio_escala, status, matricula, tipo_contrato,
                        data_nascimento, horario_trabalho, telefone, data_fim_experiencia, data_demissao,
-                       created_at, updated_at)
-                   VALUES (?, ?, ?, ?, '44h', 'T.A', ?, ?, '5x2', ?, ?, ?, ?, 'CLT', ?, '07:00 as 17:00', ?, ?, ?, ?, ?)""",
+                       created_at, updated_at, cpf)
+                   VALUES (?, ?, ?, ?, '44h', 'T.A', ?, ?, '5x2', ?, ?, ?, ?, 'CLT', ?, '07:00 as 17:00', ?, ?, ?, ?, ?, ?)""",
                 (nome, cargo, cargo, sal, equipe, escala, adm.isoformat(), adm.isoformat(),
                  "Demitido" if desligado else "Ativo", f"{1001 + i}", f"{1975 + i * 2}-{mes_n:02d}-{dia_n:02d}",
                  f"(34) 9{9100 + i:04d}-{1000 + i * 7:04d}",
                  (adm + timedelta(days=90)).isoformat() if meses < 3 else None,
-                 (hoje - timedelta(days=20)).isoformat() if desligado else None, agora, agora),
+                 (hoje - timedelta(days=20)).isoformat() if desligado else None, agora, agora,
+                 cifrar_cpf(_cpf_exemplo(i))),
             )
 
         # Afastamentos e férias (dias sem ponto)
