@@ -156,12 +156,12 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Organograma":               "Funcionários",
     "Onboarding":                "Funcionários",
     "Portal do Colaborador":     "Funcionários",
-    "Atestados":                 "Gestão",
-    "Ocorrências":               "Gestão",
-    "CAGED":                     "Gestão",
-    "WhatsApp":                  "Gestão",
-    "Advertências":              "Gestão",
-    "Afastamentos":              "Gestão",
+    "Atestados":                 "Funcionários",
+    "Ocorrências":               "Funcionários",
+    "CAGED":                     "Obrigações Legais",
+    "WhatsApp":                  "Funcionários",
+    "Advertências":              "Funcionários",
+    "Afastamentos":              "Funcionários",
     "CNH":                       "SST / Compliance",
     "EPI":                       "SST / Compliance",
     "Cursos NR":                 "SST / Compliance",
@@ -249,18 +249,40 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Abastecimento":             "Estoque",
 }
 
-# Ordem de exibição das categorias e seus ícones
+# Ordem de exibição das categorias e seus ícones (emoji — usado fora do menu lateral)
 CATEGORIAS_MENU: list[tuple[str, str]] = [
     ("Funcionários",           "🧑‍💼"),
-    ("Gestão",                 "📋"),
-    ("SST / Compliance",       "🦺"),
-    ("Folha & Cálculos",      "💰"),
     ("Ponto & Escala",        "⏱️"),
-    ("Relatórios & Análises", "📊"),
+    ("Folha & Cálculos",      "💰"),
+    ("SST / Compliance",       "🦺"),
     ("RH Estratégico",        "🚀"),
+    ("Relatórios & Análises", "📊"),
     ("Obrigações Legais",     "⚖️"),
     ("Estoque",                "📦"),
     ("Sistema",                "⚙️"),
+]
+
+# Menu lateral: ícones Material (traço fino, cor do tema) de cada categoria
+ICONES_CATEGORIA: dict[str, str] = {
+    "Funcionários":          ":material/group:",
+    "Ponto & Escala":        ":material/schedule:",
+    "Folha & Cálculos":      ":material/payments:",
+    "SST / Compliance":      ":material/health_and_safety:",
+    "RH Estratégico":        ":material/insights:",
+    "Relatórios & Análises": ":material/analytics:",
+    "Obrigações Legais":     ":material/gavel:",
+    "Estoque":               ":material/inventory_2:",
+    "Sistema":               ":material/settings:",
+    "Outros":                ":material/more_horiz:",
+}
+
+# Menu lateral: seções que agrupam as categorias (na ordem de CATEGORIAS_MENU).
+# "Início" fica fixo no topo da primeira seção.
+SECOES_MENU: list[tuple[str, list[str]]] = [
+    ("Pessoas & RH",        ["Funcionários", "Ponto & Escala", "Folha & Cálculos", "SST / Compliance"]),
+    ("Gestão & Estratégia", ["RH Estratégico", "Relatórios & Análises", "Obrigações Legais"]),
+    ("Operacional",         ["Estoque"]),
+    ("Configurações",       ["Sistema", "Outros"]),
 ]
 
 

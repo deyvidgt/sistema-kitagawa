@@ -114,6 +114,8 @@ div[data-testid="stButton"] > button:hover {
     margin-bottom: 7px;
     border-left: 4px solid;
     font-size: .84rem;
+    min-height: 112px;
+    box-sizing: border-box;
 }
 /* ── KPI bar ─────────────────────────────────────────────────────────── */
 .kpi-box {
@@ -301,7 +303,7 @@ def _kpi_bar() -> None:
         (_crit_txt,             "🔴 Alertas Críticos", cor_crit),
         (f"{extras_hoje:.0f}h", "⏱️ Extras Hoje",      "#ea580c"),
     ]
-    cols = st.columns(3)
+    cols = st.columns(len(k), gap="small")
     for col, (num, lbl, cor) in zip(cols, k):
         with col:
             st.markdown(
@@ -328,10 +330,21 @@ def _faixa_alertas_carregando() -> None:
     st.caption("🔄 Carregando alertas de RH em segundo plano…")
 
 
-def _faixa_alertas() -> None:
+def _grade(cartoes: list, por_linha: int = 3) -> None:
+    """Desenha cartões (funções sem argumento) numa grade de colunas iguais."""
+    for ini in range(0, len(cartoes), por_linha):
+        cols = st.columns(por_linha, gap="small")
+        for col, desenhar in zip(cols, cartoes[ini:ini + por_linha]):
+            with col:
+                desenhar()
+
+
+def _faixa_alertas(pode_acessar_fn=None) -> None:
+    """Alertas CRÍTICA/ALTA (até 6) e avisos dos módulos de estoque numa grade única de 3 colunas."""
     _, alertas = _alertas_estado()
 
     urgentes = [a for a in alertas if a.severidade in ("CRÍTICA", "ALTA")]
+    cartoes = []
 
     if not alertas:
         st.markdown(
@@ -340,9 +353,7 @@ def _faixa_alertas() -> None:
             "✅ Sistema saudável — nenhum alerta pendente</div>",
             unsafe_allow_html=True,
         )
-        return
-
-    if not urgentes:
+    elif not urgentes:
         medios = sum(1 for a in alertas if a.severidade == "MÉDIA")
         baixos = sum(1 for a in alertas if a.severidade == "BAIXA")
         st.markdown(
@@ -352,48 +363,49 @@ def _faixa_alertas() -> None:
             f"<a href='#' style='color:#1565c0'>Ver todos →</a></div>",
             unsafe_allow_html=True,
         )
-        return
 
     _CORES = {
         "CRÍTICA": ("#fdecea", "#c62828", "🔴"),
         "ALTA":    ("#fff3e0", "#e65100", "🟠"),
     }
 
-    POR_LINHA = 3
-    for row_start in range(0, min(len(urgentes), 6), POR_LINHA):
-        chunk = urgentes[row_start:row_start + POR_LINHA]
-        cols  = st.columns(POR_LINHA)
-        for col, alerta in zip(cols, chunk):
-            bg, borda, emoji = _CORES.get(alerta.severidade, ("#f5f5f5", "#9e9e9e", "⚪"))
-            acao = alerta.acao_sugerida or ""
-            with col:
-                st.markdown(
-                    f"<div style='background:{bg};border-left:4px solid {borda};"
-                    f"border-radius:8px;padding:9px 12px;color:#1a2035'>"  # cartão claro em qualquer tema
-                    f"<div style='font-size:.72rem;font-weight:700;color:{borda};"
-                    f"letter-spacing:.4px'>{emoji} {alerta.severidade} · {alerta.tipo}</div>"
-                    f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>"
-                    f"{alerta.funcionario}</div>"
-                    f"<div style='font-size:.8rem;color:#444'>{alerta.mensagem}</div>"
-                    f"{'<div style=font-size:.75rem;color:' + borda + ';margin-top:4px>💡 ' + acao + '</div>' if acao else ''}"
-                    f"</div>",
-                    unsafe_allow_html=True,
-                )
+    def _cartao_alerta(alerta) -> None:
+        bg, borda, emoji = _CORES.get(alerta.severidade, ("#f5f5f5", "#9e9e9e", "⚪"))
+        acao = alerta.acao_sugerida or ""
+        st.markdown(
+            f"<div class='alerta-card' style='background:{bg};border-left-color:{borda};"
+            f"color:#1a2035'>"  # cartão claro em qualquer tema
+            f"<div style='font-size:.72rem;font-weight:700;color:{borda};"
+            f"letter-spacing:.4px'>{emoji} {alerta.severidade} · {alerta.tipo}</div>"
+            f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>"
+            f"{alerta.funcionario}</div>"
+            f"<div style='font-size:.8rem;color:#444'>{alerta.mensagem}</div>"
+            f"{'<div style=font-size:.75rem;color:' + borda + ';margin-top:4px>💡 ' + acao + '</div>' if acao else ''}"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
 
-    total  = len(alertas)
-    outros = total - min(len(urgentes), 6)
-    label  = f"🚨 Ver todos os {total} alertas" + (f" (+{outros} outros)" if outros > 0 else "")
-    if st.button(label, key="home_v2_btn_alertas"):
-        st.session_state["_navegar_para_aba"] = "Alertas"
-        st.rerun()
+    cartoes += [lambda a=a: _cartao_alerta(a) for a in urgentes[:6]]
+    if pode_acessar_fn is not None:
+        cartoes += _cartoes_estoque(pode_acessar_fn)
+    _grade(cartoes)
+
+    if urgentes:
+        total  = len(alertas)
+        outros = total - min(len(urgentes), 6)
+        label  = f"🚨 Ver todos os {total} alertas" + (f" (+{outros} outros)" if outros > 0 else "")
+        if st.button(label, key="home_v2_btn_alertas"):
+            st.session_state["_navegar_para_aba"] = "Alertas"
+            st.rerun()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # [3.5] ESTOQUE — avisos dos módulos (só para quem acessa cada um)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _faixa_estoque(pode_acessar_fn) -> None:
-    """Peças em falta e insumos acabando/vencendo. Cada módulo lê o próprio banco (cache de 5 min)."""
+def _cartoes_estoque(pode_acessar_fn) -> list:
+    """Peças em falta e insumos acabando/vencendo, como cartões da grade de alertas.
+    Cada módulo lê o próprio banco (cache de 5 min)."""
     import importlib
     itens = []
     for aba, modulo in (("Estoque de Peças", "modulos.mecanica.integracao"),
@@ -414,15 +426,29 @@ def _faixa_estoque(pode_acessar_fn) -> None:
                      ([f"🌱 {r['aplicacao']} aplicação(ões) com alerta"] if r["aplicacao"] else [])
         if partes:
             itens.append((aba, partes))
-    if not itens:
-        return
-    for col, (aba, partes) in zip(st.columns(len(itens)), itens):
-        with col:
-            with st.container(border=True):
-                st.markdown(f"**{'🔧' if aba == 'Estoque de Peças' else '🌱'} {aba}**  \n" + "  \n".join(partes))
-                if st.button(f"Abrir {aba}", key=f"home_estoque_{aba}"):
-                    st.session_state["_navegar_para_aba"] = aba
-                    st.rerun()
+
+    def _cartao(aba: str, partes: list) -> None:
+        icone = "🔧" if aba == "Estoque de Peças" else "🌱"
+        linhas = "".join(f"<div style='font-size:.8rem;color:#444'>{p}</div>" for p in partes)
+        st.markdown(
+            f"<div class='alerta-card' style='background:#eef4fb;border-left-color:#2E75B6;"
+            f"color:#1a2035'>"
+            f"<div style='font-size:.72rem;font-weight:700;color:#2E75B6;letter-spacing:.4px'>"
+            f"{icone} ESTOQUE</div>"
+            f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>{aba}</div>"
+            f"{linhas}</div>",
+            unsafe_allow_html=True,
+        )
+        if st.button(f"Abrir {aba}", key=f"home_estoque_{aba}"):
+            st.session_state["_navegar_para_aba"] = aba
+            st.rerun()
+
+    return [lambda aba=aba, partes=partes: _cartao(aba, partes) for aba, partes in itens]
+
+
+def _faixa_estoque(pode_acessar_fn) -> None:
+    """Só os cartões de estoque (usado enquanto os alertas de RH ainda carregam)."""
+    _grade(_cartoes_estoque(pode_acessar_fn))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -771,7 +797,7 @@ def aba_home_v2() -> None:
             "grade_atalhos": True,
         }
     with st.sidebar:
-        with st.expander("🎛️ Personalizar Início", expanded=False):
+        with st.expander("Personalizar Início", expanded=False, icon=":material/tune:"):
             st.caption("Seções visíveis:")
             for _wk, _wlbl in [
                 ("alertas",               "🚨 Alertas"),
@@ -813,14 +839,14 @@ def aba_home_v2() -> None:
 
     st.write("")  # espaçamento
 
-    # ── [3] Faixa de alertas ──────────────────────────────────────────────────
+    # ── [3] Alertas críticos + estoque numa grade única de 3 colunas ─────────
     if _w.get("alertas", True):
         _pronto_faixa, _ = _alertas_estado()
         if _pronto_faixa:
-            _faixa_alertas()
+            _faixa_alertas(pode_acessar_aba)
         else:
             _faixa_alertas_carregando()  # polling até os alertas ficarem prontos
-        _faixa_estoque(pode_acessar_aba)
+            _faixa_estoque(pode_acessar_aba)
         st.write("")
 
     # ── Painel operador (aparece ANTES dos atalhos, ocupa largura total) ───────
@@ -828,25 +854,18 @@ def aba_home_v2() -> None:
         _painel_colaborador(usuario)
         st.divider()
 
-    # ── Layout em duas colunas ────────────────────────────────────────────────
-    col_esq, col_dir = st.columns([5, 3], gap="medium")
+    # ── [4] Período, aniversários e sazonalidade lado a lado, em colunas iguais ─
+    _cartoes_info = [fn for chave, fn in (
+        ("periodo_operacional",   _card_periodo_mini),
+        ("aniversarios",          _mini_aniversarios),
+        ("insights_sazonalidade", _insight_mini),
+    ) if _w.get(chave, True)]
+    if _cartoes_info:
+        for col, desenhar in zip(st.columns(len(_cartoes_info), gap="medium"), _cartoes_info):
+            with col:
+                desenhar()
+        st.write("")
 
-    with col_esq:
-        # [4] Acesso rápido categorizado
-        if _w.get("grade_atalhos", True):
-            _acesso_rapido(pode_acessar_aba)
-
-    with col_dir:
-        # [5a] Período Operacional
-        if _w.get("periodo_operacional", True):
-            _card_periodo_mini()
-            st.write("")
-
-        # [5b] Aniversários compactos
-        if _w.get("aniversarios", True):
-            _mini_aniversarios()
-            st.write("")
-
-        # [5c] Insight de sazonalidade mini
-        if _w.get("insights_sazonalidade", True):
-            _insight_mini()
+    # ── [5] Acesso rápido categorizado (largura total) ───────────────────────
+    if _w.get("grade_atalhos", True):
+        _acesso_rapido(pode_acessar_aba)
