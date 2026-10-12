@@ -369,7 +369,7 @@ def _faixa_alertas() -> None:
             with col:
                 st.markdown(
                     f"<div style='background:{bg};border-left:4px solid {borda};"
-                    f"border-radius:8px;padding:9px 12px;'>"
+                    f"border-radius:8px;padding:9px 12px;color:#1a2035'>"  # cartão claro em qualquer tema
                     f"<div style='font-size:.72rem;font-weight:700;color:{borda};"
                     f"letter-spacing:.4px'>{emoji} {alerta.severidade} · {alerta.tipo}</div>"
                     f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>"
@@ -568,8 +568,8 @@ def _mini_aniversarios() -> None:
         quando = "amanhã" if dias_f == 1 else f"em {dias_f}d"
         prims  = p["nome"].split()[0]
         st.markdown(
-            f"<div style='font-size:.82rem;color:#444;padding:4px 0;"
-            f"border-bottom:1px solid #eee'>"
+            f"<div style='font-size:.82rem;color:var(--text-primary, #444);padding:4px 0;"
+            f"border-bottom:1px solid var(--border, #eee)'>"
             f"🎂 <b>{prims}</b> — dia {p['dia']:02d} ({quando})</div>",
             unsafe_allow_html=True,
         )
