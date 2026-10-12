@@ -266,7 +266,8 @@ def _injetar_fundo_login() -> None:
           font-size: .92rem !important;
       }}
       [data-baseweb="input"],
-      [data-baseweb="base-input"] {{
+      [data-baseweb="base-input"],
+      [data-testid="stTextInputRootElement"] {{  /* 1.65: o fundo claro do tema fica aqui */
           background: rgba(255,255,255,0.08) !important;
           border-radius: 10px !important;
       }}
