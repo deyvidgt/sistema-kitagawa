@@ -378,7 +378,8 @@ def _painel_colaborador(nome: str) -> None:
             st.query_params.clear()
             st.rerun()
 
-    # Comunicado em destaque aparece no topo, antes das abas
+    # Respostas novas do RH e comunicado em destaque aparecem no topo, antes das abas
+    _avisos_respostas(nome)
     _destaque_comunicado()
 
     abas = st.tabs([
@@ -402,6 +403,52 @@ def _painel_colaborador(nome: str) -> None:
         _tab_solicitar(nome)
     with abas[7]:
         _tab_meus_dados(nome)
+
+
+def _resumo_solicitacao(tipo: str, dados: dict) -> str:
+    """Texto curto do pedido para o aviso: qual documento, que período, que data."""
+    if tipo == "documento":
+        return dados.get("documento", "")
+    ini = dados.get("data_inicio") or dados.get("inicio") or dados.get("data_original") or dados.get("data")
+    fim = dados.get("data_fim") or dados.get("fim") or dados.get("data_nova")
+    if ini and fim and fim != ini:
+        return f"{_fmt_data(ini)} a {_fmt_data(fim)}"
+    return _fmt_data(ini) if ini else ""
+
+
+def _avisos_respostas(nome: str) -> None:
+    """🔔 Pedidos aprovados/negados que o colaborador ainda não viu (some ao clicar em Ok)."""
+    import json
+    import streamlit as st
+    try:
+        from utils.aprovacao import respostas_nao_vistas, marcar_vistas, obter_anexo, _TIPOS
+    except ImportError:
+        from aprovacao import respostas_nao_vistas, marcar_vistas, obter_anexo, _TIPOS
+    df = respostas_nao_vistas(nome)
+    if df is None or df.empty:
+        return
+    with st.container(border=True):
+        n = len(df)
+        st.markdown(f"🔔 **{n} resposta{'s' if n > 1 else ''} nova{'s' if n > 1 else ''} do RH**")
+        for _, r in df.iterrows():
+            dados = json.loads(r.get("dados_json") or "{}")
+            aprovado = r["status"] == "aprovado"
+            tipo = _TIPOS.get(r["tipo"], r["tipo"])
+            resumo = _resumo_solicitacao(r["tipo"], dados)
+            linha = (f"{'✅ **Aprovado**' if aprovado else '❌ **Negado**'} — {tipo}"
+                     f"{' · ' + resumo if resumo else ''} ({_fmt_data(r.get('resolvido_em'))})")
+            if r.get("observacao"):
+                linha += f"  \n💬 {r['observacao']}"
+            (st.success if aprovado else st.error)(linha)
+            if aprovado and r["tipo"] == "documento":
+                anexo = obter_anexo(int(r["id"]))
+                if anexo:
+                    st.download_button(f"⬇️ Baixar {dados.get('documento', 'documento')}",
+                                       data=anexo["conteudo"], file_name=anexo["nome_arquivo"],
+                                       mime=anexo["mime"], key=f"portal_aviso_doc_{int(r['id'])}")
+        if st.button("Ok, entendi", key="portal_avisos_ok", type="primary"):
+            marcar_vistas(nome, df["id"])
+            st.rerun()
 
 
 def _destaque_comunicado() -> None:
@@ -815,6 +862,32 @@ def _historico_solicitacoes(nome: str) -> None:
         cols = [c for c in ["tipo", "status", "criado_em", "observacao"] if c in vis.columns]
         st.dataframe(vis[cols] if cols else vis,
                      width="stretch", hide_index=True)
+        _baixar_documentos(df)
+
+
+def _baixar_documentos(df: pd.DataFrame) -> None:
+    """Botão de baixar para cada documento aprovado que o RH entregou."""
+    import json
+    import streamlit as st
+    if df is None or df.empty or "id" not in df.columns:
+        return
+    try:
+        from utils.aprovacao import ids_com_anexo, obter_anexo
+    except ImportError:
+        from aprovacao import ids_com_anexo, obter_anexo
+    aprovados = df[df["status"] == "aprovado"] if "status" in df.columns else df
+    com_doc = ids_com_anexo(aprovados["id"])
+    for _, r in aprovados.iterrows():
+        sid = int(r["id"])
+        if sid not in com_doc:
+            continue
+        anexo = obter_anexo(sid)
+        if not anexo:
+            continue
+        doc = json.loads(r.get("dados_json") or "{}").get("documento", "Documento")
+        st.download_button(f"⬇️ {doc} ({_fmt_data(r.get('resolvido_em'))})", data=anexo["conteudo"],
+                           file_name=anexo["nome_arquivo"], mime=anexo["mime"],
+                           key=f"portal_doc_{sid}", width="stretch")
 
 
 def _tab_solicitar(nome: str) -> None:
@@ -839,12 +912,10 @@ def _tab_solicitar(nome: str) -> None:
                         horizontal=True, key="portal_sol_tipo")
 
     if tipo_lbl == "Documento":
-        _docs = [
-            "Declaração de vínculo empregatício",
-            "Comprovante de rendimentos",
-            "Declaração de horário de trabalho",
-            "Nada consta / Outros",
-        ]
+        try:
+            from utils.documentos_rh import DOCUMENTOS as _docs
+        except ImportError:
+            from documentos_rh import DOCUMENTOS as _docs
         doc = st.selectbox("Documento desejado", _docs, key="portal_sol_doc")
         obs_doc = st.text_area("Observação", key="portal_sol_doc_obs", placeholder="Opcional")
         if st.button("Solicitar documento", type="primary", key="portal_sol_doc_btn"):
@@ -852,7 +923,8 @@ def _tab_solicitar(nome: str) -> None:
             dados = {"documento": doc, "motivo": obs_doc.strip(), "origem": "portal_colaborador"}
             try:
                 criar_solicitacao("documento", nome, dados, gestor)
-                st.success("✅ Pedido de documento enviado! O RH irá providenciar.")
+                st.success("✅ Pedido de documento enviado! Quando o RH aprovar, ele aparece "
+                           "para baixar em **Minhas solicitações**.")
             except Exception as e:
                 st.error(f"Não foi possível enviar. Motivo: {e}")
         return

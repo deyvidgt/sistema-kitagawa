@@ -429,8 +429,6 @@ def secao_custo_por_setor() -> None:
 
 def secao_qr_dashboard_pessoal() -> None:
     """Gera QR Code para o funcionário acessar seu histórico de ponto pelo celular."""
-    import base64
-
     st.subheader("📱 QR Code — Acesso Pessoal")
     st.caption(
         "Gere um QR Code para que o funcionário acesse seus dados de ponto, "
@@ -448,13 +446,12 @@ def secao_qr_dashboard_pessoal() -> None:
         return
 
     try:
-        from utils.qrponto import _ip_local, PORTA_STREAMLIT, _qr_html
+        from utils.qrponto import _ip_local, PORTA_STREAMLIT, _qr_html, links_do_funcionario
     except ImportError:
-        from qrponto import _ip_local, PORTA_STREAMLIT, _qr_html
+        from qrponto import _ip_local, PORTA_STREAMLIT, _qr_html, links_do_funcionario
 
     ip = _ip_local()
-    nome_b64 = base64.urlsafe_b64encode(nome_sel.encode()).rstrip(b"=").decode()
-    url = f"http://{ip}:{PORTA_STREAMLIT}/?historico={nome_b64}"
+    url, _ = links_do_funcionario(nome_sel, base=f"http://{ip}:{PORTA_STREAMLIT}")
 
     col1, col2 = st.columns([1, 1])
     with col1:
