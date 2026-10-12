@@ -409,8 +409,12 @@ Config.initialize()
 # init_db cria as tabelas base; migrar_banco adiciona colunas novas;
 # inicializar_banco_otimizado executa migrações versionadas (schema_version).
 @st.cache_resource(show_spinner=False)
-def _boot_banco_uma_vez() -> bool:
-    """Executa init/migração do banco UMA vez por processo (não por sessão).
+def _boot_banco_uma_vez(versao_schema: str) -> bool:
+    """Executa init/migração do banco UMA vez por processo (não por sessão) e por versão do schema.
+
+    `versao_schema` (MIGRATION_VERSION) entra na chave do cache: no Streamlit Cloud, publicar
+    código novo nem sempre reinicia o processo, e o cache_resource sobrevive enquanto o corpo
+    desta função não muda — a migração nova (ex.: 4.12) nunca rodava até um Reboot manual.
 
     O schema é global no Turso; refazer a cada login custava ~80 idas à rede
     (migrar_banco faz ~40 PRAGMA table_info + init_db dezenas de CREATE TABLE),
@@ -434,7 +438,7 @@ def _boot_banco_uma_vez() -> bool:
     return not _falhas_init
 
 
-_boot_ok = _boot_banco_uma_vez()
+_boot_ok = _boot_banco_uma_vez(Config.db.MIGRATION_VERSION)
 if not _boot_ok:
     # Boot falhou (ex.: queda de stream no 1º acesso) — limpa o cache para que
     # o próximo login retente, em vez de servir a falha para sempre.
