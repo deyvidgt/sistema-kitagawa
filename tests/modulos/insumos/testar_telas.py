@@ -20,7 +20,7 @@ with db.conectado() as con:
     ADMIN = auth._dados_usuario(con.execute("SELECT * FROM usuarios WHERE usuario = 'admin'").fetchone())
 
 PAGINAS = ["painel", "avisos", "estoque", "validades", "movimentar", "historico", "relatorios", "cadastros",
-           "configuracoes", "auditoria", "dados"]
+           "auditoria", "dados"]
 
 
 def roda_pagina(nome, pasta):

@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 SCRIPT = ("from modulos.abastecimento.integracao import aba_abastecimento\n"
           "aba_abastecimento()\n")
 PAGINAS = ["dashboard", "frota", "custos", "novo_registro", "registros", "importacao",
-           "veiculos", "condutores", "import_log", "historico", "configuracoes"]
+           "veiculos", "condutores", "import_log", "historico"]
 
 
 @pytest.fixture(autouse=True)
@@ -46,9 +46,11 @@ def test_operador_nao_ve_historico():
     assert at.session_state["_abs_pagina"] == "dashboard"
 
 
-def test_configuracoes_sem_telas_de_senha_e_usuarios():
-    at = _entrar(pagina="configuracoes")
+def test_backup_fica_em_importar_sem_telas_de_senha_e_usuarios():
+    at = _entrar(pagina="importacao")
     _sem_erros(at)
+    assert any("Backup" in t.label for t in at.tabs)
+    assert not any("Configura" in o for o in at.button_group(key="_abs_pagina").options)
     rotulos = [b.label for b in at.button] + [t.label for t in at.text_input]
     assert not any("senha" in r.lower() or "usuário" in r.lower() for r in rotulos)
 

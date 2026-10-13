@@ -1,6 +1,9 @@
 # Changelog — Sistema Kitagawa
 
 ## Não lançado
+### Alterado
+- **Módulos sem página "Configurações"**: cada ajuste foi para a tela onde é usado. Insumos: regras dos avisos e do estoque mínimo dentro de 🔔 Avisos. Estoque de Peças (sai o grupo ⚙️ Sistema): regras em Reposição, almoxarifados como aba de Cadastrar Peça, nome da empresa em Pedidos de Compra, backup em Exportar. Abastecimento: o backup virou aba de 📥 Importar / Backup. Os "Sobre" (só a versão) saíram — a versão está no Changelog do RH
+
 ### Adicionado
 - **⚖️ Pensão Alimentícia** (Folha & Cálculos): cadastro por funcionário conforme a sentença (% do bruto, % do líquido, % do salário mínimo ou valor fixo), processo e conta do beneficiário. A Folha Mensal e o Assistente de Folha descontam sozinhos e **deduzem a pensão da base do IRRF** (pensão sobre o líquido fecha a conta com o IRRF por repetição). Encerrar mantém o histórico; **comprovante anual em PDF** para o beneficiário (migração 4.16: `pensoes_alimenticias`)
 - **🦺 Requisição de EPI pelo funcionário**: novo pedido no Portal (e em Aprovações) com EPI, tamanho, quantidade e motivo; ao aprovar, a entrega entra na ficha de EPI e baixa o estoque (sem estoque, fica pendente)

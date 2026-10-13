@@ -31,7 +31,7 @@ O acesso vem do **perfil do usuário no RH** (⚙️ Configurações → Usuári
 ```
 📦 Estoque de Peças (menu lateral, categoria Estoque)
 
-No topo:  📦 Estoque · 📑 Gestão · 🔧 Oficina · ⚙️ Sistema
+No topo:  📦 Estoque · 📑 Gestão · 🔧 Oficina
 Logo abaixo: as telas do grupo escolhido
 Canto direito: resumo "X em falta · Y repor" (clique para ver a lista de compras)
 ```
@@ -52,7 +52,8 @@ Canto direito: resumo "X em falta · Y repor" (clique para ver a lista de compra
 - **Reposição:** lista sugerida (em falta, abaixo do mínimo ou que acaba antes da entrega do fornecedor) e
   pedido por fornecedor com texto pronto e botão de WhatsApp.
 - **Histórico:** todas as movimentações, com filtros, exportação para Excel e **estorno** de lançamento errado.
-- **Cadastrar Peça:** formulário, importação de planilha Excel/CSV e restauração de peças arquivadas.
+- **Cadastrar Peça:** formulário, importação de planilha Excel/CSV, restauração de peças arquivadas e,
+  para o administrador, a aba **📍 Almoxarifados**.
 
 > Recebimento por planilha: em *Entrada e Saída* ou *Reposição*, baixe o modelo com as peças pedidas,
 > preencha o que chegou (quantidade, custo, NF) e envie — tudo entra de uma vez.
@@ -72,15 +73,24 @@ Canto direito: resumo "X em falta · Y repor" (clique para ver a lista de compra
 - **Ordem de Serviço:** as peças aplicadas na O.S. **saem do estoque automaticamente**.
 - **Pneus e Lagartas**, **Indicadores**, **Máquinas e Pessoas** (listas usadas nos lançamentos) e **Exportação**.
 
-### ⚙️ Sistema
+### Ajustes do administrador
 
-Regras do estoque (almoxarifados/cidades, reposição), backup e configurações do módulo.
+Não há mais uma página de configurações: cada ajuste fica na tela onde é usado.
+
+| Ajuste | Onde fica |
+|---|---|
+| Regras da reposição (dias de consumo, margem, prazo) e dos lançamentos (mínimo sugerido, aviso de custo, exigir quem retirou); *voltar ao padrão* | **Reposição → ⚙️ Regras da reposição e dos lançamentos** |
+| Almoxarifados (cidades) | **Cadastrar Peça → 📍 Almoxarifados** |
+| Nome da empresa nos pedidos aos fornecedores | **Pedidos de Compra → 🏢 Nome da empresa nos pedidos** |
+| Backup (Excel e arquivo do banco local) | **Exportar → 💾 Backup do estoque de peças** |
+
+A versão do módulo aparece no menu do usuário (👤), no canto direito.
 
 ---
 
 ### Almoxarifados (cidades)
 
-Cadastre as cidades em *⚙️ Sistema → Configurações → Regras do estoque*. Cada peça passa a ter saldo e
+Cadastre as cidades em *Cadastrar Peça → 📍 Almoxarifados*. Cada peça passa a ter saldo e
 mínimo em cada local. No topo da tela escolha a cidade ou **📍 Todos** (soma de tudo, com o detalhe por cidade).
 Os lançamentos acontecem no almoxarifado escolhido.
 

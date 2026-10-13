@@ -122,7 +122,7 @@ def test_importacao_com_linha_invalida_segue_com_as_outras(banco):
 def test_renomear_almoxarifado_escolhido_no_topo_nao_quebra(banco):
     for nome in ("Alfa", "Beta"):
         banco.criar_almoxarifado(nome)
-    script = "import menu, configuracoes\nmenu.seletor_almoxarifado()\nconfiguracoes._secao_almoxarifados()\n"
+    script = "import menu, configuracoes\nmenu.seletor_almoxarifado()\nconfiguracoes.secao_almoxarifados()\n"
     at = _tela(script, {banco.CHAVE_SESSAO_ALMOX: "Beta"})
     at.text_input(key="almox_nome_1").input("Beta Nova")
     at.run()

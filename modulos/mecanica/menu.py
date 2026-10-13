@@ -182,8 +182,6 @@ def renderizar_cabecalho(secoes, pagina_atual, paginas, cfg, versao):
             modo, _ = db.configuracao_banco()
             st.caption(("☁️ Banco na nuvem (Turso)" if modo == "turso" else "💾 Banco local") + f" · versão {versao}")
             st.caption("Usuários e senhas: no sistema RH (Usuários & Permissões).")
-            if "configuracoes" in paginas:
-                link_pagina(paginas["configuracoes"], label="Configurações", icon="⚙️")
 
     cor = cor_destaque(cfg)
     st.markdown(CSS_MENU.replace("__COR__", cor).replace("__FUNDO_ALERTA__", fundo_alerta), unsafe_allow_html=True)

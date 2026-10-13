@@ -65,6 +65,10 @@ def pagina_pedidos():
     st.title("📋 Pedidos de Compra")
     st.caption("Registre o que foi pedido a cada fornecedor e acompanhe até a mercadoria chegar. "
                "Peças já pedidas não voltam a ser sugeridas na lista de compras.")
+    from .configuracoes import eh_admin, secao_empresa
+    if eh_admin():
+        with st.expander("🏢 Nome da empresa nos pedidos"):
+            secao_empresa(db.obter_configuracoes())
 
     todos = db.obter_pedidos()
     pendentes = todos[todos["Status"].isin(db.STATUS_PENDENTES)]

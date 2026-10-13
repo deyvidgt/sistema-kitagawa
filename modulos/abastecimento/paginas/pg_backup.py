@@ -1,11 +1,10 @@
 # =================================================================
-# PG_CONFIGURACOES.PY — Backup do banco de abastecimento
-# (login, senha, usuários e tema vêm do sistema RH)
+# PG_BACKUP.PY — Backup do banco de abastecimento (aba de Importar / Backup)
+# Era a página "Configurações", que só tinha isto; login, senha, usuários e tema vêm do RH.
 # =================================================================
 import streamlit as st
 from .. import db
-from ..versao import VERSAO, DATA_VERSAO
-from ..theme_web import get_theme, cabecalho, kpis
+from ..theme_web import kpis
 
 
 NOMES_TABELAS = {"veiculos": "Veículos", "condutores": "Condutores", "registros": "Registros",
@@ -89,19 +88,3 @@ def _aba_backup(t):
             f"{NOMES_TABELAS.get(n, n)} ({q})" for n, q in resultado.items()),
             icon=":material/check_circle:")
         st.session_state.pop("bk_tabelas", None)
-
-
-def render():
-    t = get_theme()
-    eh_admin = st.session_state.get("usuario", {}).get("perfil") == "admin"
-
-    cabecalho("Configurações", "Backup do banco de abastecimento", icon="settings")
-
-    st.info("Login, senha, usuários e tema são os do sistema RH "
-            "(⚙️ Configurações e Usuários & Permissões).", icon=":material/info:")
-    if eh_admin:
-        _aba_backup(t)
-    else:
-        st.caption("O backup é feito pelos administradores.")
-
-    st.caption(f"Kitagawa · Gestão de Abastecimento · versão {VERSAO} ({DATA_VERSAO})")

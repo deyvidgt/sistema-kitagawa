@@ -72,7 +72,7 @@ def _sem_erros(at):
 
 
 TELAS_MECANICA = ["inicio", "movimentar", "consultar", "reposicao", "historico", "cadastro", "fornecedores",
-                  "pedidos", "relatorios", "os", "pneus", "indicadores", "cadastros", "exportar", "configuracoes"]
+                  "pedidos", "relatorios", "os", "pneus", "indicadores", "cadastros", "exportar"]
 
 
 @pytest.mark.parametrize("tela", TELAS_MECANICA)
@@ -167,7 +167,7 @@ def _popular_insumos():
 
 
 TELAS_INSUMOS = ["painel", "avisos", "estoque", "validades", "movimentar", "historico", "relatorios",
-                 "cadastros", "configuracoes", "auditoria", "dados"]
+                 "cadastros", "auditoria", "dados"]
 
 
 @pytest.mark.parametrize("tela", TELAS_INSUMOS)

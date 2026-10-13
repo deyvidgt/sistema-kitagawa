@@ -40,7 +40,6 @@ SECOES = [
     ("📦 Estoque", ["inicio", "movimentar", "consultar", "reposicao", "historico", "cadastro"]),
     ("📑 Gestão", ["pedidos", "fornecedores", "relatorios"]),
     ("🔧 Oficina", ["os", "pneus", "indicadores", "cadastros", "exportar"]),
-    ("⚙️ Sistema", ["configuracoes"]),
 ]
 
 
@@ -143,7 +142,6 @@ def aba_estoque_pecas():
         "indicadores": Pagina("indicadores", oficina.pagina_dashboard_manutencao, "Indicadores", "📈"),
         "cadastros": Pagina("cadastros", oficina.pagina_cadastros, "Máquinas e Pessoas", "📋"),
         "exportar": Pagina("exportar", oficina.pagina_exportar, "Exportar", "📥"),
-        "configuracoes": Pagina("configuracoes", configuracoes.pagina_configuracoes, "Configurações", "⚙️"),
     }
     PAGINAS.clear()
     PAGINAS.update({chave: pagina for chave, pagina in todas.items() if pode_abrir(chave)})

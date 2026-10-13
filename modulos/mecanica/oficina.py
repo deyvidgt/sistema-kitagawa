@@ -429,6 +429,10 @@ def pagina_cadastros():
 
 def pagina_exportar():
     st.title("📥 Exportar Relatórios da Oficina")
+    from .configuracoes import eh_admin, secao_backup
+    if eh_admin():
+        with st.expander("💾 Backup do estoque de peças"):
+            secao_backup()
     total = ler_df("SELECT COUNT(1) AS total FROM registro_manutencao")
     col1, col2 = st.columns(2)
     with col1:

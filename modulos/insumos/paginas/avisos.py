@@ -38,7 +38,9 @@ def pagina():
         aplicacoes()
     with abas[3]:
         negativos()
-    st.caption("Os parâmetros dos avisos (mínimo automático, estoque crítico, dias) ficam em ⚙️ Configurações.")
+    # Antes ficava numa página ⚙️ Configurações só para isto (e um "Sobre" com a versão, que já está no RH).
+    with st.expander("⚙️ Regras dos avisos e do estoque mínimo"):
+        configurar()
 
 
 def acabando():
