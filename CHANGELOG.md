@@ -13,6 +13,8 @@
 - **Portal do Colaborador instalável no celular**: convite *📲 Instalar* no topo do Portal. No Android/Chrome abre a instalação nativa (manifest próprio com o link pessoal como `start_url`, então o ícone abre direto no Portal); no iPhone mostra o passo a passo do Safari (*Compartilhar → Adicionar à Tela de Início*). Some quando o Portal já está aberto como app
 - **Pedido de documento entregue em PDF** (Aprovações → Pendentes): ao aprovar, o sistema gera o documento já preenchido com o cadastro e a empresa — *Declaração de vínculo empregatício*, *Declaração de horário de trabalho* (com linha para assinatura do RH) e *Comprovante de rendimentos* (informe da DIRF do ano escolhido). Dá para conferir a prévia antes e, se preferir, anexar uma versão assinada; *Nada consta / Outros* exige anexo. O documento fica no banco (`solicitacoes_anexos`, migração 4.12) e o funcionário baixa no Portal do Colaborador; o RH baixa de novo pelo Histórico
 - **Aviso de resposta no Portal do Colaborador**: pedidos aprovados ou negados aparecem no topo ("🔔 respostas novas do RH"), com a observação do gestor e o botão de baixar o documento; somem ao clicar em *Ok, entendi* (`visto_portal`)
+- **Portal do Colaborador (RH) → enviar o link**: botões *📋 Copiar link*, *💬 Enviar pelo WhatsApp* e *🌐 WhatsApp Web* ao lado do QR. A mensagem já vai pronta com o link e a explicação do PIN, para o telefone do cadastro (sem telefone, o WhatsApp abre para escolher o contato)
+- **Ajuda → Portal do Colaborador** atualizada: PIN, aparelho lembrado, instalar no celular, as 10 abas, respostas dos pedidos, segurança do link e ciência
 - **QR Ponto → Portal do Colaborador**: depois de bater o ponto, a confirmação e a página "Meu Ponto" têm o botão *Abrir meu Portal do Colaborador*
 - **Tela de login**: botão ☀️/🌙 para trocar entre login escuro e claro — o sistema abre no tema escolhido (só nessa sessão; o padrão de todos continua o de Configurações); aviso *Esqueceu a senha? Procure um administrador do sistema*
 - **Bloqueio por IP**: 5 senhas erradas bloqueiam o endereço por **10 minutos** em todas as sessões (antes: 60 s só naquela aba, e recarregar a página zerava). Fica no log de acessos como `LOGIN_BLOQUEIO_IP`
@@ -25,10 +27,15 @@
 
 ### Menu lateral e Início
 - **Menu lateral em 4 seções** (Pessoas & RH · Gestão & Estratégia · Operacional · Configurações), categorias em Title Case com ícones Material (traço fino, cor do tema) e seta ao lado do nome. A categoria *Gestão* saiu: CAGED foi para Obrigações Legais; Atestados, Ocorrências, Advertências, Afastamentos e WhatsApp para Funcionários
+- **Animações**: ao abrir uma categoria do menu, os itens entram em cascata; as abas das telas também entram em cascata e o conteúdo surge suave ao trocar de aba (desligado se o sistema pedir menos movimento)
 - **Alertas e aprovações** deixaram de ser blocos vermelho/azul no topo do menu: viram um contador cinza ao lado de *Alertas* e *Aprovações* (e da categoria, quando fechada)
 - **Início em largura total**: sem a coluna da direita; alertas críticos e avisos de estoque numa grade única de 3 colunas; Período Operacional, Aniversários e Sazonalidade lado a lado; Acesso Rápido na largura toda
 
 ### Corrigido
+- **Portal do Colaborador fora do ar na nuvem** ("no such column: visto_portal"): no Turso, as migrações 4.10 e 4.12 percorriam o resultado com `for` (o cursor da libsql não aceita), o erro era engolido e a versão gravada sem criar nada. A **migração 4.14** cria a coluna `visto_portal` e o índice `idx_hist_usuario` que faltaram; se falhar, não grava a versão e tenta de novo no próximo boot
+- **Portal do Colaborador**: com um documento entregue pelo RH, o Portal quebrava (`StreamlitDuplicateElementKey`) — o mesmo botão de baixar aparecia nas abas Documentos e Solicitar com a mesma chave
+- **AEJ / AFD na nuvem**: a lista de funcionários era lida com o mesmo `for` sobre o cursor e quebraria no Turso
+- **Estoque de Peças na nuvem**: a conexão de leitura com o Turso ficava em cache para sempre e, depois de um tempo parada, dava erro (`ValueError` da libsql) ao abrir a tela; agora descarta a conexão vencida e tenta de novo
 - **Portal do Colaborador (RH)**: a caixa "Link pessoal" continuava mostrando o link anterior ao trocar de funcionário (o QR estava certo)
 - **Migração nova não rodava na nuvem depois de publicar**: a inicialização do banco ficava em cache por processo (`_boot_banco_uma_vez`) e o Streamlit Cloud nem sempre reinicia o processo ao publicar — a 4.12 (`solicitacoes_anexos`, `visto_portal`) só rodaria com *Reboot*. O cache agora depende da versão do schema
 - **Solicitações**: depois de enviar, a observação (e os demais campos) continuava escrita — no Portal e na aba Aprovações

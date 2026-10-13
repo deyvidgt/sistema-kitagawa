@@ -193,6 +193,61 @@ def test_migracao_marca_respostas_antigas_como_vistas():
     assert vistos == [("aprovado", 1), ("pendente", 0)]
 
 
+class _CursorLibsql:
+    """Como o cursor do libsql (Turso): só fetchone/fetchall, sem iteração."""
+    def __init__(self, cur):
+        self._cur = cur
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+
+class _ConnLibsql:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def execute(self, *a):
+        return _CursorLibsql(self._conn.execute(*a))
+
+
+def test_migracao_4_14_cria_visto_portal_pulado_no_turso():
+    """Banco já marcado 4.13 sem visto_portal (a 4.12 falhou no Turso): a 4.14 cria a coluna."""
+    from migrations import migrar_para_4_14
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        CREATE TABLE schema_version (versao TEXT PRIMARY KEY, data_aplicacao TIMESTAMP);
+        INSERT INTO schema_version (versao) VALUES ('4.13');
+        CREATE TABLE solicitacoes_aprovacao (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, funcionario TEXT,
+            status TEXT NOT NULL DEFAULT 'pendente', dados_json TEXT DEFAULT '{}');
+        INSERT INTO solicitacoes_aprovacao (tipo, funcionario, status) VALUES
+            ('ferias', 'ANA', 'aprovado'), ('ferias', 'ANA', 'pendente');
+        CREATE TABLE historico_alteracoes (id INTEGER PRIMARY KEY, usuario TEXT, timestamp TEXT);
+    """)
+    migrar_para_4_14(_ConnLibsql(conn))
+    vistos = conn.execute("SELECT status, visto_portal FROM solicitacoes_aprovacao ORDER BY id").fetchall()
+    assert vistos == [("aprovado", 1), ("pendente", 0)]
+    indices = {r[1] for r in conn.execute("PRAGMA index_list(historico_alteracoes)").fetchall()}
+    assert "idx_hist_usuario" in indices
+    assert conn.execute("SELECT 1 FROM schema_version WHERE versao = '4.14'").fetchone()
+
+
+def test_migracao_4_12_funciona_com_cursor_libsql():
+    from migrations import migrar_para_4_12
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        CREATE TABLE solicitacoes_aprovacao (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, funcionario TEXT,
+            status TEXT NOT NULL DEFAULT 'pendente', dados_json TEXT DEFAULT '{}');
+    """)
+    migrar_para_4_12(_ConnLibsql(conn))
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(solicitacoes_aprovacao)").fetchall()}
+    assert "visto_portal" in cols
+
+
 class TestAvisos:
     def _resolvido(self, funcionario, status, dados=None):
         from aprovacao import criar_solicitacao, resolver_solicitacao

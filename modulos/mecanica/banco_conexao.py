@@ -155,7 +155,15 @@ def ler_df(query, params=()):
     with warnings.catch_warnings():
         # O pandas avisa que só testa conexões SQLAlchemy/sqlite3; a libsql funciona normalmente.
         warnings.filterwarnings("ignore", message="pandas only supports SQLAlchemy", category=UserWarning)
-        return pd.read_sql(query, get_cached_connection(), params=tuple(params))
+        try:
+            return pd.read_sql(query, get_cached_connection(), params=tuple(params))
+        except Exception:
+            if modo_banco() != "turso":
+                raise
+            # A conexão do Turso fica em cache; parada muito tempo, o stream HTTP expira
+            # (ValueError da libsql). Descarta e tenta uma vez com conexão nova.
+            _conexao_compartilhada.clear()
+            return pd.read_sql(query, get_cached_connection(), params=tuple(params))
 
 
 def validar_configuracao_banco():

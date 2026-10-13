@@ -870,7 +870,7 @@ def _tab_documentos(nome: str, hoje: date) -> None:
         if df_sol is None or df_sol.empty:
             st.caption("Nenhum documento entregue ainda. Peça na aba Solicitar.")
         else:
-            _baixar_documentos(df_sol)
+            _baixar_documentos(df_sol, "docs")
 
 
 def _consulta(sql: str, params: list) -> pd.DataFrame:
@@ -1391,11 +1391,13 @@ def _historico_solicitacoes(nome: str) -> None:
         cols = [c for c in ["tipo", "status", "criado_em", "observacao"] if c in vis.columns]
         st.dataframe(vis[cols] if cols else vis,
                      width="stretch", hide_index=True)
-        _baixar_documentos(df)
+        _baixar_documentos(df, "hist")
 
 
-def _baixar_documentos(df: pd.DataFrame) -> None:
-    """Botão de baixar para cada documento aprovado que o RH entregou."""
+def _baixar_documentos(df: pd.DataFrame, onde: str) -> None:
+    """Botão de baixar para cada documento aprovado que o RH entregou.
+
+    `onde` entra na chave do botão: a função aparece em duas abas do Portal, renderizadas juntas."""
     import json
     import streamlit as st
     if df is None or df.empty or "id" not in df.columns:
@@ -1416,7 +1418,7 @@ def _baixar_documentos(df: pd.DataFrame) -> None:
         doc = json.loads(r.get("dados_json") or "{}").get("documento", "Documento")
         st.download_button(f"⬇️ {doc} ({_fmt_data(r.get('resolvido_em'))})", data=anexo["conteudo"],
                            file_name=anexo["nome_arquivo"], mime=anexo["mime"],
-                           key=f"portal_doc_{sid}", width="stretch")
+                           key=f"portal_doc_{onde}_{sid}", width="stretch")
 
 
 def _tab_solicitar(nome: str) -> None:
@@ -1564,6 +1566,12 @@ def aba_portal_colaborador() -> None:
                 st.warning("📱 Este endereço só abre neste computador. Para o QR funcionar no celular, abra o "
                            "sistema pelo endereço da rede (ex.: `http://192.168.x.x:8501`) ou configure "
                            "`APP_BASE_URL` em `st.secrets`.")
+            c_cop, c_wa, c_web = st.columns(3)
+            with c_cop:
+                _botao_copiar(link)
+            wa_app, wa_web = links_whatsapp_portal(nome, link, _telefone_funcionario(nome))
+            c_wa.link_button("💬 Enviar pelo WhatsApp", wa_app, width="stretch")
+            c_web.link_button("🌐 WhatsApp Web", wa_web, width="stretch")
             png = _qr_png(link)
             if png:
                 st.download_button("⬇️ Baixar QR code (PNG)", data=png, file_name=f"portal_{nome}.png",
@@ -1577,6 +1585,66 @@ def aba_portal_colaborador() -> None:
     _admin_comunicados()
     st.divider()
     _admin_ciencias()
+
+
+def _telefone_funcionario(nome: str) -> str:
+    try:
+        try:
+            from abas.tab_holerite import _dados_cadastrais
+        except ImportError:
+            from tab_holerite import _dados_cadastrais
+        return str((_dados_cadastrais(nome) or {}).get("telefone") or "")
+    except Exception:
+        return ""
+
+
+def links_whatsapp_portal(nome: str, link: str, telefone: str = "") -> tuple[str, str]:
+    """(app, web) com a mensagem do link pessoal. Sem telefone, o WhatsApp abre para escolher o contato."""
+    from urllib.parse import quote
+    primeiro = (nome.split() or [nome])[0].title()
+    texto = quote(
+        f"Olá, {primeiro}! Este é o seu link pessoal do Portal do Colaborador Kitagawa:\n{link}\n\n"
+        "No primeiro acesso você cria um PIN, confirmando os 4 últimos dígitos do seu CPF. "
+        "Não compartilhe este link."
+    )
+    d = "".join(c for c in telefone if c.isdigit())
+    if len(d) in (10, 11):  # DDD + número, sem o 55
+        d = "55" + d
+    if len(d) not in (12, 13):
+        d = ""
+    app = f"https://wa.me/{d}?text={texto}" if d else f"https://wa.me/?text={texto}"
+    web = (f"https://web.whatsapp.com/send?phone={d}&text={texto}" if d
+           else f"https://web.whatsapp.com/send?text={texto}")
+    return app, web
+
+
+def _botao_copiar(texto: str) -> None:
+    """Botão que copia o texto para a área de transferência.
+
+    navigator.clipboard só existe em HTTPS/localhost; pelo IP da rede (http://192.168...) usa execCommand.
+    """
+    import json
+    import streamlit as st
+    st.iframe(f"""
+<button id="b" style="width:100%;min-height:2.5rem;border-radius:.5rem;cursor:pointer;font:inherit;
+        font-family:sans-serif;font-size:.9rem;border:1px solid rgba(128,128,128,.4);background:transparent">
+  📋 Copiar link</button>
+<script>
+(function() {{
+  var b = document.getElementById('b'), txt = {json.dumps(texto)};
+  try {{ b.style.color = getComputedStyle(window.parent.document.body).color; }} catch (e) {{}}
+  function ok() {{ b.textContent = '✅ Link copiado'; setTimeout(function() {{ b.textContent = '📋 Copiar link'; }}, 2000); }}
+  function velho() {{
+    var t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t);
+    t.select(); var r = false; try {{ r = document.execCommand('copy'); }} catch (e) {{}}
+    t.remove(); if (r) ok(); else b.textContent = '❌ Copie da caixa acima';
+  }}
+  b.onclick = function() {{
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, velho);
+    else velho();
+  }};
+}})();
+</script>""", height="content")
 
 
 def _admin_ciencias() -> None:

@@ -58,7 +58,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Python | 3.11+ |
 | Testes | pytest — baseline **0 falhas / 5048 passando** (13 skipped, 4 xfailed pré-existentes) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
-| Versão migrations | `4.13` — definida em `config.py` como `MIGRATION_VERSION` |
+| Versão migrations | `4.14` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
 
@@ -83,6 +83,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 - **`get_connection()` (db_core)** usa **Turso** (libSQL remoto) quando `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` existem (em `st.secrets` ou env); senão cai no SQLite local. Em produção as credenciais ficam nos **Secrets do Streamlit Cloud** (não no `secrets.toml` local — local/dev/testes continuam em arquivo).
 - **Incompatibilidades libsql que já queimaram** (validadas contra o Turso real):
   - `conn.row_factory` **NÃO existe** no libsql → montar dicts via `cursor.description` (ver `ficha_funcionario._p360_query`). `lastrowid`, `executemany`, `executescript` **funcionam**.
+  - O cursor do libsql **não é iterável**: `for r in conn.execute(...)` dá `TypeError` → sempre `.fetchall()`. (As migrações 4.10/4.12 gravaram a versão sem criar nada por isso; a 4.14 refaz.)
   - Violação de `UNIQUE` **não** levanta `sqlite3.IntegrityError` — detectar pela mensagem (`"unique"`/`"constraint failed"`). Ver `criar_usuario`.
   - Streams HTTP do Turso caem em operações longas → migração/backup usam INSERT multi-linha + reconexão; `migrar_banco()` nunca interrompe o boot.
 - **Auth no Turso (Opção B)**: `auth_core._conn()` usa Turso quando há credenciais (usuários persistentes), senão o arquivo dedicado `kitagawa_usuarios.db`. **NÃO** fazer `git rm --cached ponto_funcionarios.db` — ele é a semente de login no ramo local/desktop.
