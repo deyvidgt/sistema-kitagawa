@@ -89,7 +89,7 @@ def _parse_marca(data_str: str, hora_str: Optional[str]) -> Optional[datetime]:
 
 def _mapa_cpf(conn) -> dict:
     mapa = {}
-    for nome, cpf_enc in conn.execute("SELECT nome, cpf FROM funcionarios"):
+    for nome, cpf_enc in conn.execute("SELECT nome, cpf FROM funcionarios").fetchall():
         if not nome:
             continue
         mapa[nome.strip().upper()] = _so_digitos(decifrar_cpf(cpf_enc)) if cpf_enc else ""

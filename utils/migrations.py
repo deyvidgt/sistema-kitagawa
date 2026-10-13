@@ -1160,6 +1160,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.13: PIN e versão do link do Portal do Colaborador ─
             migrar_para_4_13(conn)
 
+            # ── Migração 4.14: refaz visto_portal / idx_hist_usuario (pulados no Turso) ─
+            migrar_para_4_14(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2217,7 +2220,7 @@ def migrar_para_4_10(conn: sqlite3.Connection) -> None:
         return
 
     try:
-        cols = {row[1] for row in conn.execute("PRAGMA table_info(historico_alteracoes)")}
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(historico_alteracoes)").fetchall()}
         if "usuario" in cols:
             col_data = "timestamp" if "timestamp" in cols else "data_alteracao" if "data_alteracao" in cols else None
             if col_data:
@@ -2289,7 +2292,7 @@ def migrar_para_4_12(conn: sqlite3.Connection) -> None:
         logger.warning("migrar_para_4_12: não foi possível criar solicitacoes_anexos: %s", e)
 
     try:
-        cols = {row[1] for row in conn.execute("PRAGMA table_info(solicitacoes_aprovacao)")}
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(solicitacoes_aprovacao)").fetchall()}
         if cols and "visto_portal" not in cols:
             conn.execute(
                 "ALTER TABLE solicitacoes_aprovacao ADD COLUMN visto_portal INTEGER NOT NULL DEFAULT 0"
@@ -2342,4 +2345,42 @@ def migrar_para_4_13(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.13")
     logger.info("✓ Migração 4.13 concluída (portal_acesso, portal_ciencias).")
+
+
+def migrar_para_4_14(conn: sqlite3.Connection) -> None:
+    """Refaz o que as migrações 4.10 e 4.12 pularam no Turso.
+
+    Elas percorriam o cursor com `for` (o cursor do libsql não é iterável): o TypeError caía no
+    except e a versão era gravada assim mesmo, sem a coluna visto_portal nem o idx_hist_usuario.
+    """
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.14"):
+        return
+
+    try:
+        cols = set(obter_colunas(conn, "solicitacoes_aprovacao"))
+        if cols and "visto_portal" not in cols:
+            conn.execute(
+                "ALTER TABLE solicitacoes_aprovacao ADD COLUMN visto_portal INTEGER NOT NULL DEFAULT 0"
+            )
+            # respostas antigas entram como vistas (mesmo critério da 4.12)
+            conn.execute("UPDATE solicitacoes_aprovacao SET visto_portal = 1 WHERE status != 'pendente'")
+    except Exception as e:
+        logger.warning("migrar_para_4_14: não foi possível criar visto_portal: %s", e)
+        return  # sem gravar a versão: tenta de novo no próximo boot
+
+    try:
+        cols = set(obter_colunas(conn, "historico_alteracoes"))
+        if "usuario" in cols:
+            col_data = "timestamp" if "timestamp" in cols else "data_alteracao" if "data_alteracao" in cols else None
+            if col_data:
+                conn.execute(
+                    f"CREATE INDEX IF NOT EXISTS idx_hist_usuario "
+                    f"ON historico_alteracoes (usuario, {col_data})"
+                )
+    except Exception as e:
+        logger.warning("migrar_para_4_14: não foi possível criar índice: %s", e)
+
+    _salvar_versao(conn, "4.14")
+    logger.info("✓ Migração 4.14 concluída (visto_portal e idx_hist_usuario garantidos).")
 

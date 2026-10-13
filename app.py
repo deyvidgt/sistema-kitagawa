@@ -1548,6 +1548,25 @@ def main():
             section[data-testid="stSidebar"] .st-key-_menu_lateral {
                 gap: 2px !important;
             }
+            /* Sub-itens entram em cascata ao abrir a categoria (só existem quando aberta) */
+            @keyframes kit-menu-entra {
+                from { opacity: 0; transform: translateX(-10px); }
+                to   { opacity: 1; transform: none; }
+            }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] { gap: 2px !important; }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > * {
+                animation: kit-menu-entra .28s ease-out backwards;
+            }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(2) { animation-delay: .04s; }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(3) { animation-delay: .08s; }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(4) { animation-delay: .12s; }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(5) { animation-delay: .16s; }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(6) { animation-delay: .20s; }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(7) { animation-delay: .24s; }
+            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(n+8) { animation-delay: .28s; }
+            @media (prefers-reduced-motion: reduce) {
+                section[data-testid="stSidebar"] [class*="st-key-_sub_"] > * { animation: none; }
+            }
             </style>""",
             unsafe_allow_html=True,
         )
@@ -1698,19 +1717,21 @@ def main():
                             st.rerun()
 
                         if _is_open:
-                            for _item in _cat_itens:
-                                _ativo = (
-                                    (_menu_escolha == _item and not _destino_cat)
-                                    or (_destino_cat == _item)
-                                )
-                                if st.button(
-                                    f"{_item}{_pilula(_contadores.get(_item, 0))}",
-                                    key=f"_nav_{_item}",
-                                    width="stretch",
-                                    type="primary" if _ativo else "secondary",
-                                ):
-                                    st.session_state["_menu_escolha"] = _item
-                                    st.rerun()
+                            # contêiner próprio: a animação em cascata conta só estes itens
+                            with st.container(key=f"_sub_{_cat_nome}"):
+                                for _item in _cat_itens:
+                                    _ativo = (
+                                        (_menu_escolha == _item and not _destino_cat)
+                                        or (_destino_cat == _item)
+                                    )
+                                    if st.button(
+                                        f"{_item}{_pilula(_contadores.get(_item, 0))}",
+                                        key=f"_nav_{_item}",
+                                        width="stretch",
+                                        type="primary" if _ativo else "secondary",
+                                    ):
+                                        st.session_state["_menu_escolha"] = _item
+                                        st.rerun()
         else:
             # Fallback: menu plano único (quando construir_menu_agrupado falha)
             if st.button("Início", key="_nav_inicio", icon=":material/home:", width="stretch",

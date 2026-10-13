@@ -142,3 +142,19 @@ class TestCiencia:
         st.reset_mock()
         portal_colaborador._ciencia(NOME, "holerite", "2026-09", "Li e estou ciente")
         assert not st.button.called and "Ciente em" in st.caption.call_args.args[0]
+
+
+class TestEnviarLink:
+    def test_whatsapp_com_telefone_do_cadastro(self):
+        from urllib.parse import unquote
+        from portal_colaborador import links_whatsapp_portal
+        app, web = links_whatsapp_portal(NOME, "https://x.app/?portal=abc", "(34) 99999-0000")
+        assert app.startswith("https://wa.me/5534999990000?text=")
+        assert web.startswith("https://web.whatsapp.com/send?phone=5534999990000&text=")
+        assert "Olá, Ana!" in unquote(app) and "https://x.app/?portal=abc" in unquote(web)
+
+    def test_sem_telefone_abre_para_escolher_contato(self):
+        from portal_colaborador import links_whatsapp_portal
+        app, web = links_whatsapp_portal(NOME, "https://x.app/?portal=abc", "")
+        assert app.startswith("https://wa.me/?text=")
+        assert web.startswith("https://web.whatsapp.com/send?text=")

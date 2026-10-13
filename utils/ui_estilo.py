@@ -180,7 +180,27 @@ _KIT_COMPONENTS = """
     letter-spacing: .6px;
     white-space: nowrap;
 }
-/* ── Mobile responsivo (≤ 640px) ────────────────────────────────────────── */
+/* ── abas animadas: botões entram em cascata, conteúdo surge ao trocar ──── */
+@keyframes kit-aba-entra {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes kit-painel-entra {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+}
+.stApp [data-testid="stTabs"] [role="tab"] { animation: kit-aba-entra .35s ease-out backwards; }
+.stApp [data-testid="stTabs"] [role="tab"]:nth-child(2) { animation-delay: .05s; }
+.stApp [data-testid="stTabs"] [role="tab"]:nth-child(3) { animation-delay: .10s; }
+.stApp [data-testid="stTabs"] [role="tab"]:nth-child(4) { animation-delay: .15s; }
+.stApp [data-testid="stTabs"] [role="tab"]:nth-child(5) { animation-delay: .20s; }
+.stApp [data-testid="stTabs"] [role="tab"]:nth-child(6) { animation-delay: .25s; }
+.stApp [data-testid="stTabs"] [role="tab"]:nth-child(n+7) { animation-delay: .30s; }
+.stApp [role="tabpanel"] { animation: kit-painel-entra .3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+    .stApp [data-testid="stTabs"] [role="tab"], .stApp [role="tabpanel"] { animation: none; }
+}
+/* ── Mobile responsivo (≤ 640px)────────────────────────────────────────── */
 @media (max-width: 640px) {
     /* Cabeçalho menor */
     .kit-page-header h1 { font-size: 1.05rem !important; }
