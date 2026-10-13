@@ -1166,6 +1166,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.15: recrutamento, vales e e-mail do funcionário ───
             migrar_para_4_15(conn)
 
+            # ── Migração 4.16: pensão alimentícia descontada em folha ─────────
+            migrar_para_4_16(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2451,4 +2454,37 @@ def migrar_para_4_15(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.15")
     logger.info("✓ Migração 4.15 concluída (recrutamento, vales, funcionarios.email).")
+
+
+def migrar_para_4_16(conn: sqlite3.Connection) -> None:
+    """pensoes_alimenticias — pensão descontada em folha (utils/pensao.py)."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.16"):
+        return
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pensoes_alimenticias (
+                id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                funcionario       TEXT    NOT NULL,
+                beneficiario      TEXT    NOT NULL,
+                cpf_beneficiario  TEXT,
+                tipo_calculo      TEXT    NOT NULL,
+                percentual        REAL    NOT NULL DEFAULT 0,
+                valor_fixo        REAL    NOT NULL DEFAULT 0,
+                processo          TEXT    NOT NULL DEFAULT '',
+                pagamento         TEXT    NOT NULL DEFAULT '',
+                inicio            TEXT    NOT NULL,
+                fim               TEXT,
+                ativo             INTEGER NOT NULL DEFAULT 1,
+                observacao        TEXT    NOT NULL DEFAULT '',
+                criado_em         TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_pensao_func ON pensoes_alimenticias (funcionario)")
+    except Exception as e:
+        logger.warning("migrar_para_4_16: %s", e)
+        return  # sem gravar a versão: tenta de novo no próximo boot
+
+    _salvar_versao(conn, "4.16")
+    logger.info("✓ Migração 4.16 concluída (pensoes_alimenticias).")
 

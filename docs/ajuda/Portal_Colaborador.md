@@ -1,6 +1,6 @@
 # 🔗 Portal do Colaborador
 
-> **📌 Em resumo:** é o **autoatendimento do funcionário pelo celular**. O RH entrega um **link pessoal** (ou o **QR code** dele); no primeiro acesso o funcionário cria um **PIN** e passa a ver **só os próprios dados**: holerite, espelho de ponto, escala/folgas, benefícios, saldos, documentos, exames/cursos/EPIs e comunicados. Pelo portal ele também pede **férias, abono de falta, ajuste de ponto, documentos e correção de cadastro** — e recebe a resposta ali mesmo.
+> **📌 Em resumo:** é o **autoatendimento do funcionário pelo celular**. O RH entrega um **link pessoal** (ou o **QR code** dele); no primeiro acesso o funcionário cria um **PIN** e passa a ver **só os próprios dados**: holerite, espelho de ponto, escala/folgas, benefícios, saldos, documentos, exames/cursos/EPIs e comunicados. Pelo portal ele também pede **férias, abono de falta, ajuste de ponto, documentos, EPI e correção de cadastro** — e recebe a resposta ali mesmo.
 >
 > **Quem usa:** o RH gera os links, publica comunicados e acompanha quem deu ciência; o funcionário usa o portal. **Onde fica:** menu **🔗 Portal do Colaborador**.
 
@@ -48,7 +48,7 @@ No topo do portal aparece **📲 Instale o Portal no celular → Instalar**. No 
 | 📁 **Documentos** | Baixa sem pedir ao RH: **💰 Informe de rendimentos** (IR), **🎄 13º salário** (demonstrativo) e **🏖️ comprovante de cada férias**; mais os **documentos entregues pelo RH** em pedidos aprovados |
 | 🦺 **Saúde e Segurança** | 🩺 Exames (ASO) previstos e o último feito · 🎓 Cursos NR com vencimento · 🦺 EPIs recebidos e data de troca — cada um com 🟢 em dia / 🟡 vence em X dias / 🔴 vencido |
 | 📢 **Comunicados** | Avisos publicados pelo RH, cada um com **✍️ Li e estou ciente** |
-| 📝 **Solicitar** | Pedidos de **Férias**, **Abono de falta**, **Ajuste de ponto** (corrige os horários de um dia) ou **Documento** (declaração de vínculo, declaração de horário, comprovante de rendimentos, nada consta/outros) e o histórico dos pedidos |
+| 📝 **Solicitar** | Pedidos de **Férias**, **Abono de falta**, **Ajuste de ponto** (corrige os horários de um dia) **Documento** (declaração de vínculo, declaração de horário, comprovante de rendimentos, nada consta/outros) ou **EPI** (qual, tamanho, quantidade e motivo) e o histórico dos pedidos |
 | 👤 **Meus Dados** | Cadastro (CPF mascarado) e **✏️ Solicitar correção de dados** |
 
 Depois de dar ciência, o botão vira **✅ Ciente em dd-mm-aaaa às hh:mm**.

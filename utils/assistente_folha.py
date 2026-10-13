@@ -102,6 +102,7 @@ def calcular_previa(
     df_ponto: pd.DataFrame,
     ajustes: Optional[dict] = None,
     vales: Optional[dict] = None,
+    pensoes: Optional[dict] = None,
 ) -> pd.DataFrame:
     """
     Recebe o DataFrame de `apurar_ponto` mais um dict de ajustes opcionais por funcionário.
@@ -123,6 +124,7 @@ def calcular_previa(
     if ajustes is None:
         ajustes = {}
     vales = vales or {}
+    pensoes = pensoes or {}  # {"NOME FUNC": [regras]} — utils.pensao.regras_da_competencia
 
     rows = []
     for _, r in df_ponto.iterrows():
@@ -140,6 +142,7 @@ def calcular_previa(
             outros_proventos=float(adj.get("outros_proventos", 0.0)),
             faltas=int(r["faltas"]),
             adiantamentos=float(vales.get(nome, 0.0)),
+            pensoes=pensoes.get(nome),
         )
         rows.append({
             "nome":           nome,
@@ -182,6 +185,8 @@ def lancar_folha(
             "irrf":           r.get("irrf", 0),
             "desconto_vt":    r.get("desconto_vt", 0),
             "adiantamentos":  r.get("adiantamentos", 0),
+            "pensao_alimenticia": r.get("pensao_alimenticia", 0),
+            "pensao_detalhe": r.get("pensao_detalhe") or {},
             "total_descontos":r.get("total_descontos", 0),
         }
         dados = {
@@ -341,9 +346,12 @@ def aba_assistente_folha() -> None:
         # ── Prévia da folha ───────────────────────────────────────────────────
         try:
             from utils.vales import total_vales_por_funcionario
+            from utils.pensao import regras_da_competencia
         except ImportError:
             from vales import total_vales_por_funcionario
-        df_previa = calcular_previa(df_ponto, ajustes, total_vales_por_funcionario(int(mes_comp), int(ano_comp)))
+            from pensao import regras_da_competencia
+        df_previa = calcular_previa(df_ponto, ajustes, total_vales_por_funcionario(int(mes_comp), int(ano_comp)),
+                                    regras_da_competencia(int(mes_comp), int(ano_comp)))
 
         if df_previa.empty:
             return
@@ -361,9 +369,14 @@ def aba_assistente_folha() -> None:
             "irrf": "IRRF",
             "fgts": "FGTS",
             "liquido": "Líquido",
+            "adiantamentos": "Vales",
+            "pensao_alimenticia": "Pensão",
         }
+        for extra in ("adiantamentos", "pensao_alimenticia"):  # só aparecem quando alguém tem
+            if extra in df_previa.columns and df_previa[extra].fillna(0).sum() > 0:
+                col_display.insert(col_display.index("fgts"), extra)
         df_exibir = df_previa[col_display].copy()
-        for col in ["salario_base", "total_proventos", "inss", "irrf", "fgts", "liquido"]:
+        for col in [c for c in col_display if c != "nome"]:
             df_exibir[col] = df_exibir[col].apply(formatar_moeda)
         df_exibir.rename(columns=col_labels, inplace=True)
 

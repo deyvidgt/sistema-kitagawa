@@ -33,6 +33,13 @@ def conn(monkeypatch):
         CREATE TABLE escala (id INTEGER PRIMARY KEY, nome TEXT, data TEXT, status TEXT, UNIQUE(nome, data));
         CREATE TABLE funcionarios (id INTEGER PRIMARY KEY, nome TEXT);
         INSERT INTO funcionarios (nome) VALUES ('Ana'), ('Bruno');
+        CREATE TABLE epis (id INTEGER PRIMARY KEY, nome TEXT, ca_numero TEXT, estoque INTEGER, ativo INTEGER,
+            updated_at TEXT);
+        CREATE TABLE entrega_epi (id INTEGER PRIMARY KEY AUTOINCREMENT, funcionario TEXT, epi_id INTEGER,
+            tamanho TEXT, quantidade INTEGER, data_entrega TEXT, data_validade TEXT, responsavel TEXT,
+            observacao TEXT, devolvido INTEGER DEFAULT 0);
+        INSERT INTO epis (id, nome, ca_numero, estoque, ativo) VALUES (1, 'Luva nitrílica', '12345', 3, 1),
+            (2, 'Óculos', '', 0, 1), (3, 'Velho', '', 9, 0);
     """)
 
     @contextmanager
@@ -148,3 +155,34 @@ class TestHoraExtra:
         import aprovacao as m
         assert "autorização" in m.efeito_da_aprovacao("hora_extra", {})
         assert m.efeito_da_aprovacao("documento", {}) == ""
+
+
+class TestRequisicaoEpi:
+    def test_lista_so_ativos(self, conn):
+        import aprovacao as m
+        assert [e["nome"] for e in m.epis_disponiveis()] == ["Luva nitrílica", "Óculos"]
+
+    def test_aprovar_registra_entrega_e_baixa_estoque(self, conn):
+        import aprovacao as m
+        dados = {"epi_id": 1, "epi": "Luva nitrílica", "tamanho": "M", "quantidade": 2, "motivo": "Perda"}
+        id_ = _pedido(m, "epi", dados)
+        assert "estoque (3 disponível(is) hoje)" in m.efeito_da_aprovacao("epi", dados)
+        assert m.aprovar_e_aplicar(id_, "epi", "Ana", dados) == ""
+        ent = conn.execute("SELECT funcionario, epi_id, tamanho, quantidade, observacao FROM entrega_epi").fetchall()
+        assert ent == [("Ana", 1, "M", 2, "Requisição: Perda")]
+        assert conn.execute("SELECT estoque FROM epis WHERE id=1").fetchone()[0] == 1
+        assert _status(conn, id_) == "aprovado"
+
+    def test_sem_estoque_fica_pendente(self, conn):
+        import aprovacao as m
+        dados = {"epi_id": 2, "epi": "Óculos", "tamanho": "Único", "quantidade": 1, "motivo": "Troca por dano"}
+        id_ = _pedido(m, "epi", dados)
+        assert "Estoque insuficiente" in m.aprovar_e_aplicar(id_, "epi", "Ana", dados)
+        assert _status(conn, id_) == "pendente"
+        assert conn.execute("SELECT COUNT(*) FROM entrega_epi").fetchone()[0] == 0
+
+    def test_epi_inativo_recusado(self, conn):
+        import aprovacao as m
+        dados = {"epi_id": 3, "quantidade": 1}
+        id_ = _pedido(m, "epi", dados)
+        assert "não encontrado" in m.aprovar_e_aplicar(id_, "epi", "Ana", dados)

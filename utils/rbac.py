@@ -42,7 +42,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
         "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas", "Ponto App Móvel",
         "Período Operacional", "Feriados", "Jornada 12x36",
         "Pagamentos e Trabalhistas", "Guia do FGTS", "Fechamento de Mês",
-        "Folha Mensal", "Assistente de Folha", "Adiantamentos e Vales", "Calculadora de Rescisão", "Tabelas Legais",
+        "Folha Mensal", "Assistente de Folha", "Adiantamentos e Vales", "Pensão Alimentícia", "Calculadora de Rescisão", "Tabelas Legais",
         "Férias", "CAGED", "Benefícios VT/VA", "Comparativo de Folha",
         "Validação de Cadastro",
         "Contrato PDF", "e-Social XML", "DIRF", "GFIP/SEFIP", "CNAB",
@@ -84,7 +84,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
 
     "financeiro": frozenset({
         "Pagamentos e Trabalhistas", "Guia do FGTS", "Fechamento de Mês",
-        "Folha Mensal", "Assistente de Folha", "Adiantamentos e Vales", "Banco de Horas", "Calculadora de Rescisão",
+        "Folha Mensal", "Assistente de Folha", "Adiantamentos e Vales", "Pensão Alimentícia", "Banco de Horas", "Calculadora de Rescisão",
         "Tabelas Legais", "Férias", "CAGED", "Benefícios VT/VA",
         "Simulador de Reajuste", "Provisões Automáticas",
         "Previsão de Folha", "Relatório Executivo", "Comparativo de Folha",

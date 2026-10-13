@@ -63,6 +63,10 @@ Cadastrar novo EPI:
 
 ---
 
+### Requisição pelo funcionário
+
+O funcionário pede o EPI pelo **Portal do Colaborador → 📝 Solicitar → EPI** (qual, tamanho, quantidade e motivo: primeira entrega, troca por desgaste ou dano, perda). O RH também pode registrar o pedido em **✅ Aprovações**. Ao **aprovar**, a entrega entra na ficha de EPI do funcionário e a quantidade sai do estoque. Sem estoque suficiente, a aprovação é recusada e o pedido continua pendente. O funcionário vê a resposta no Portal.
+
 ### Registrar Devolução
 
 ```

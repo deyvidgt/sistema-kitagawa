@@ -11,6 +11,7 @@ Tipos:
     troca_escala  — Troca de turno / escala
     documento     — Declaração / comprovante (entregue em PDF ao aprovar)
     ajuste_ponto  — Esqueci de bater / horário errado (ao aprovar grava no ponto e recalcula)
+    epi           — Requisição de EPI (ao aprovar registra a entrega na ficha de EPI e baixa o estoque)
     correcao_cadastral — Correção de dado do cadastro
 
 Ciclo: pendente → aprovado | rejeitado
@@ -100,6 +101,7 @@ _TIPOS: dict[str, str] = {
     "documento":    "📄 Documento",
     "correcao_cadastral": "✏️ Correção Cadastral",
     "ajuste_ponto": "🕓 Ajuste de Ponto",
+    "epi":          "🦺 Requisição de EPI",
 }
 
 _STATUS_LABEL: dict[str, str] = {
@@ -650,7 +652,68 @@ def aplicar_troca_escala(funcionario: str, dados: dict) -> str | None:
     return achado[0] if achado else None
 
 
-_APLICAR = {"ferias": aplicar_ferias, "abono_falta": aplicar_abono, "troca_escala": aplicar_troca_escala}
+# ─── Requisição de EPI ────────────────────────────────────────────────────────
+
+MOTIVOS_EPI = ("Primeira entrega", "Troca por desgaste", "Troca por dano", "Perda", "Outro")
+
+
+def epis_disponiveis() -> list[dict]:
+    """EPIs ativos do catálogo: [{id, nome, ca, estoque}]."""
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT id, nome, COALESCE(ca_numero, ''), COALESCE(estoque, 0) FROM epis WHERE ativo = 1 ORDER BY nome"
+            ).fetchall()
+    except Exception as e:  # tabela ainda não criada (banco novo)
+        logger.warning("epis_disponiveis: %s", e)
+        return []
+    return [{"id": int(r[0]), "nome": r[1], "ca": r[2], "estoque": int(r[3] or 0)} for r in rows]
+
+
+def formulario_epi(prefixo: str) -> dict | None:
+    """EPI, tamanho, quantidade e motivo. None se não houver EPI cadastrado (mostra o aviso)."""
+    try:
+        from utils.epi_db import TAMANHOS_PADRAO
+    except ImportError:
+        from epi_db import TAMANHOS_PADRAO
+    epis = epis_disponiveis()
+    if not epis:
+        st.info("Nenhum EPI cadastrado no catálogo.")
+        return None
+    por_id = {e["id"]: e for e in epis}
+    c1, c2 = st.columns([3, 2])
+    epi_id = c1.selectbox("EPI", list(por_id), key=f"{prefixo}_epi",
+                          format_func=lambda i: f"{por_id[i]['nome']}" + (f" (CA {por_id[i]['ca']})" if por_id[i]["ca"] else ""))
+    tamanho = c2.selectbox("Tamanho", TAMANHOS_PADRAO, key=f"{prefixo}_tam")
+    c3, c4 = st.columns([1, 2])
+    qtd = c3.number_input("Quantidade", min_value=1, max_value=20, value=1, step=1, key=f"{prefixo}_qtd")
+    motivo = c4.selectbox("Motivo", MOTIVOS_EPI, key=f"{prefixo}_motivo")
+    return {"epi_id": int(epi_id), "epi": por_id[epi_id]["nome"], "tamanho": tamanho,
+            "quantidade": int(qtd), "motivo": motivo}
+
+
+def aplicar_epi(funcionario: str, dados: dict) -> None:
+    """Registra a entrega (entrega_epi) e baixa o estoque. Levanta erro se faltar estoque."""
+    qtd = int(dados.get("quantidade") or 1)
+    with get_connection() as conn:
+        row = conn.execute("SELECT nome, COALESCE(estoque, 0) FROM epis WHERE id = ? AND ativo = 1",
+                           (int(dados["epi_id"]),)).fetchone()
+        if not row:
+            raise ValueError("EPI não encontrado ou inativo no catálogo.")
+        if int(row[1]) < qtd:
+            raise ValueError(f"Estoque insuficiente de {row[0]}: {int(row[1])} disponível(is), pedido {qtd}.")
+        conn.execute(
+            "INSERT INTO entrega_epi (funcionario, epi_id, tamanho, quantidade, data_entrega, data_validade, "
+            "responsavel, observacao) VALUES (?, ?, ?, ?, ?, '', ?, ?)",
+            (funcionario, int(dados["epi_id"]), dados.get("tamanho", ""), qtd, date.today().isoformat(),
+             "Requisição aprovada", f"Requisição: {dados.get('motivo', '')}"),
+        )
+        conn.execute("UPDATE epis SET estoque = MAX(0, estoque - ?), updated_at = datetime('now','localtime') "
+                     "WHERE id = ?", (qtd, int(dados["epi_id"])))
+
+
+_APLICAR = {"ferias": aplicar_ferias, "abono_falta": aplicar_abono, "troca_escala": aplicar_troca_escala,
+            "epi": aplicar_epi}
 
 
 def aprovar_e_aplicar(id_: int, tipo: str, funcionario: str, dados: dict, observacao: str = "") -> str:
@@ -678,6 +741,10 @@ def efeito_da_aprovacao(tipo: str, dados: dict) -> str:
         txt = (f"Ao aprovar, {dados.get('data_original')} vira Folga e {dados.get('data_nova')} "
                "vira Trabalho na escala")
         return txt + (f"; {dados['substituto']} fica como Trabalho no dia original." if dados.get("substituto") else ".")
+    if tipo == "epi":
+        est = next((e["estoque"] for e in epis_disponiveis() if e["id"] == dados.get("epi_id")), None)
+        return ("Ao aprovar, a entrega é registrada na ficha de EPI do funcionário e sai do estoque"
+                + (f" ({est} disponível(is) hoje)." if est is not None else "."))
     if tipo == "hora_extra":
         return ("A aprovação vale como autorização. As horas entram no banco de horas "
                 "sozinhas quando forem batidas no ponto.")
@@ -769,6 +836,9 @@ def _secao_nova_solicitacao(usuario: str) -> None:
         elif tipo_key == "ajuste_ponto":
             dados.update(formulario_ajuste_ponto(func, "aprov_ap"))
 
+        elif tipo_key == "epi":
+            dados.update(formulario_epi("aprov_epi") or {})
+
         observacao = st.text_area("Observação (opcional)", height=68, key="aprov_obs")
         if observacao:
             dados["observacao_solicitante"] = observacao
@@ -780,6 +850,9 @@ def _secao_nova_solicitacao(usuario: str) -> None:
                 return
             if tipo_key == "ajuste_ponto" and validar_ajuste_ponto(dados):
                 st.error(validar_ajuste_ponto(dados))
+                return
+            if tipo_key == "epi" and not dados.get("epi_id"):
+                st.error("Cadastre o EPI no catálogo antes de pedir.")
                 return
             if tipo_key == "ferias" and dados["dias"] < 1:
                 st.error("O fim das férias é antes do início.")
@@ -841,6 +914,9 @@ def _secao_pendentes(is_gestor: bool) -> None:
                         st.write(f"{_rot}: {_a} → **{_n}**" if _a != _n else f"{_rot}: {_n}")
                     if dados.get("motivo"):
                         st.write(f"**Motivo:** {dados['motivo']}")
+                elif row["tipo"] == "epi":
+                    st.write(f"**EPI:** {dados.get('epi', '—')} · **Tamanho:** {dados.get('tamanho', '—')} · "
+                             f"**Quantidade:** {dados.get('quantidade', 1)} · **Motivo:** {dados.get('motivo', '—')}")
                 elif row["tipo"] == "correcao_cadastral":
                     _corr = correcoes_da_solicitacao(dados)
                     for c in _corr:
