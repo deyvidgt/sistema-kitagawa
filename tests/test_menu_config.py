@@ -360,3 +360,10 @@ class TestTelasJuntadas:
         assert ordem.index("CNAB") == ordem.index("DIRF") + 1
         assert ordem.index("RAIS") == ordem.index("CNAB") + 1
         assert ordem.count("CNAB") == 1 and "CNAB 240" not in ordem
+
+    def test_afd_aej_numa_tela_so(self):
+        from utils.menu_config import ABAS_MENU, ABAS_JUNTADAS
+        assert "AFD / AEJ (671/2021)" in {n for n, _ in ABAS_MENU}
+        assert ABAS_JUNTADAS["AFD Ponto (671/2021)"] == ABAS_JUNTADAS["AEJ Jornada (671/2021)"] == "AFD / AEJ (671/2021)"
+        src = (Path(__file__).resolve().parent.parent / "utils" / "afd.py").read_text(encoding="utf-8")
+        assert "def aba_afd_aej" in src and "aba_aej(com_cabecalho=False)" in src

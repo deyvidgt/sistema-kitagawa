@@ -103,8 +103,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("GFIP/SEFIP",               "file-earmark-bar-graph"),
     ("CNAB",                     "bank2"),
     ("RAIS",                     "file-earmark-text"),
-    ("AFD Ponto (671/2021)",     "clock-history"),
-    ("AEJ Jornada (671/2021)",   "calendar-week"),
+    ("AFD / AEJ (671/2021)",     "clock-history"),
     ("EFD-Reinf",                "file-earmark-binary"),
     ("DCTFWeb",                  "receipt"),
     ("Cotas Sociais",            "universal-access"),
@@ -237,8 +236,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "DIRF":                      "Obrigações Legais",
     "RAIS":                      "Obrigações Legais",
     "Cotas Sociais":             "Obrigações Legais",
-    "AFD Ponto (671/2021)":      "Obrigações Legais",
-    "AEJ Jornada (671/2021)":    "Obrigações Legais",
+    "AFD / AEJ (671/2021)":      "Obrigações Legais",
     "CNAB":                      "Obrigações Legais",
     # Estoque (módulos modulos/mecanica, modulos/insumos e modulos/abastecimento)
     "Estoque de Peças":          "Estoque",
@@ -260,6 +258,8 @@ ABAS_JUNTADAS: dict[str, str] = {
     "Heatmap Absenteísmo": "Absenteísmo",  # aba 🔥 Mapa de calor
     "CNAB Retorno":        "CNAB",         # aba 📥 Retorno
     "CNAB 240":            "CNAB",         # renomeada (remessa + retorno)
+    "AFD Ponto (671/2021)":   "AFD / AEJ (671/2021)",  # aba 🕓 AFD
+    "AEJ Jornada (671/2021)": "AFD / AEJ (671/2021)",  # aba 🗓️ AEJ
 }
 
 # Itens de uso raro: sempre no fim da categoria, mesmo com uma ordem salva no banco

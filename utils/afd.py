@@ -325,7 +325,28 @@ def _config(chave: str, padrao: str = "") -> str:
         return padrao
 
 
-def aba_afd() -> None:
+def aba_afd_aej() -> None:
+    """Tela única "AFD / AEJ (671/2021)": as batidas (AFD) e a jornada apurada (AEJ), em abas."""
+    import streamlit as st
+    try:
+        from utils.ui_estilo import cabecalho_pagina
+        from utils.aej import aba_aej
+    except ImportError:
+        from ui_estilo import cabecalho_pagina
+        from aej import aba_aej
+    cabecalho_pagina(
+        "AFD / AEJ — Portaria 671/2021",
+        subtitulo="Arquivos legais do ponto para o MTE: AFD com as marcações e AEJ com a jornada apurada.",
+        icone="🕓",
+    )
+    tab_afd, tab_aej = st.tabs(["🕓 AFD — marcações de ponto", "🗓️ AEJ — jornada apurada"])
+    with tab_afd:
+        aba_afd(com_cabecalho=False)
+    with tab_aej:
+        aba_aej(com_cabecalho=False)
+
+
+def aba_afd(com_cabecalho: bool = True) -> None:
     import streamlit as st
 
     try:
@@ -341,11 +362,14 @@ def aba_afd() -> None:
         def _exibir_erro(e, ctx="operação", **kw):
             st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
-    cabecalho_pagina(
-        "AFD — Arquivo-Fonte de Dados (Portaria 671/2021)",
-        subtitulo="Exporta as marcações de ponto no leiaute legal do MTE (REP-A, versão 003).",
-        icone="🕓",
-    )
+    if com_cabecalho:
+        cabecalho_pagina(
+            "AFD — Arquivo-Fonte de Dados (Portaria 671/2021)",
+            subtitulo="Exporta as marcações de ponto no leiaute legal do MTE (REP-A, versão 003).",
+            icone="🕓",
+        )
+    else:
+        st.caption("Arquivo-Fonte de Dados: as marcações de ponto no leiaute legal do MTE (REP-A, versão 003).")
 
     st.warning(
         "⚠️ **AFD reconstituído** a partir dos registros de ponto do sistema — para "
