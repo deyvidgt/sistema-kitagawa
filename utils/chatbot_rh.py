@@ -320,9 +320,154 @@ def _dados_funcionario(nome: str) -> dict:
     return {}
 
 
+_MESES_NOMES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho",
+                "agosto", "setembro", "outubro", "novembro", "dezembro"]
+_PALAVRAS_NOME_IGNORAR = {"de", "da", "do", "das", "dos", "e"}
+
+
+def _norm(txt: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(txt).lower())
+                   if unicodedata.category(c) != "Mn")
+
+
+def _achar_funcionario(pergunta: str) -> tuple[Optional[str], list[str]]:
+    """Funcionário citado na pergunta ("ponto da cleonice...") → (nome, empatados).
+
+    Conta quantas partes do nome aparecem na pergunta; um vencedor único vira o nome.
+    Empate (duas "Maria", por exemplo) devolve os candidatos para o bot perguntar qual."""
+    palavras = set(re.findall(r"[a-z]{3,}", _norm(pergunta)))
+    if not palavras:
+        return None, []
+    nomes = [r["nome"] for r in _linhas("SELECT nome FROM funcionarios WHERE nome IS NOT NULL")]
+    pontos: dict[str, int] = {}
+    for n in nomes:
+        partes = {p for p in re.findall(r"[a-z]{3,}", _norm(n)) if p not in _PALAVRAS_NOME_IGNORAR}
+        acertos = len(partes & palavras)
+        if acertos:
+            pontos[n] = acertos
+    if not pontos:
+        return None, []
+    melhor = max(pontos.values())
+    topo = sorted(n for n, p in pontos.items() if p == melhor)
+    return (topo[0], []) if len(topo) == 1 else (None, topo[:6])
+
+
+def _achar_meses(pergunta: str) -> list[tuple[int, int]]:
+    """Meses citados → [(mês, ano)], até 2. Aceita "07/2026", "2026-07" e nome do mês,
+    mesmo com erro de digitação ("junlho" empata entre junho e julho: vão os dois).
+    Sem ano: o mês mais recente (julho em outubro = este ano; dezembro em outubro = ano passado)."""
+    hoje = date.today()
+    p = _norm(pergunta)
+    achados: list[tuple[int, int]] = []
+    for m, a in re.findall(r"\b(0?[1-9]|1[0-2])\s*/\s*(20\d{2})\b", p):
+        achados.append((int(m), int(a)))
+    for a, m in re.findall(r"\b(20\d{2})-(0[1-9]|1[0-2])\b", p):
+        achados.append((int(m), int(a)))
+    if not achados:
+        import difflib
+        ano_txt = re.search(r"\b(20\d{2})\b", p)
+        for palavra in re.findall(r"[a-z]{4,}", p):
+            notas = {i: difflib.SequenceMatcher(None, palavra, nome).ratio()
+                     for i, nome in enumerate(_MESES_NOMES)}
+            melhor = max(notas.values())
+            if melhor >= 0.8:
+                for i, nota in notas.items():
+                    if nota == melhor:
+                        mes = i + 1
+                        ano = int(ano_txt.group(1)) if ano_txt else (hoje.year if mes <= hoje.month else hoje.year - 1)
+                        achados.append((mes, ano))
+    vistos: list[tuple[int, int]] = []
+    for x in achados:
+        if x not in vistos:
+            vistos.append(x)
+    return vistos[:2]
+
+
+def _alvo_da_pergunta(pergunta: str, nome: str, nivel: str) -> tuple[str, list[tuple[int, int]], list[str]]:
+    """(funcionário, meses, empatados). Só gestor/admin consultam outra pessoa pelo nome."""
+    alvo, empatados = (None, [])
+    if nivel in ("gestor", "admin"):
+        alvo, empatados = _achar_funcionario(pergunta)
+    return alvo or nome, _achar_meses(pergunta), empatados
+
+
+def _linhas(sql: str, params: tuple = ()) -> list[dict]:
+    """SELECT → lista de dicts (via cursor.description: libsql não tem row_factory). [] se falhar."""
+    try:
+        with get_connection() as conn:
+            cur = conn.execute(sql, params)
+            cols = [d[0] for d in cur.description]
+            return [dict(zip(cols, r)) for r in cur.fetchall()]
+    except Exception as e:
+        logger.debug("chatbot_rh._linhas: %s", e)
+        return []
+
+
+def _pedidos_do_funcionario(nome: str, limite: int = 8) -> list[dict]:
+    """Pedidos (férias, abono, documento, ajuste de ponto...) e a situação de cada um."""
+    return _linhas(
+        "SELECT tipo, status, criado_em, resolvido_em, observacao FROM solicitacoes_aprovacao "
+        "WHERE funcionario = ? ORDER BY criado_em DESC LIMIT ?", (nome, limite))
+
+
+def _saude_do_funcionario(nome: str) -> dict:
+    """Exames (ASO) a fazer, cursos NR com vencimento e EPIs em uso."""
+    return {
+        "exames_pendentes": _linhas(
+            "SELECT tipo_exame, data_prevista FROM agenda_exames "
+            "WHERE UPPER(TRIM(funcionario)) = UPPER(TRIM(?)) "
+            "AND COALESCE(TRIM(data_realizado), '') = '' ORDER BY data_prevista", (nome,)),
+        "cursos_nr": _linhas(
+            "SELECT nr_codigo, nr_nome, data_realizacao, data_vencimento FROM cursos_nr "
+            "WHERE UPPER(TRIM(nome_funcionario)) = UPPER(TRIM(?)) AND COALESCE(ativo, 1) = 1 "
+            "ORDER BY data_vencimento", (nome,)),
+        "epis_em_uso": _linhas(
+            "SELECT COALESCE(e.nome, 'EPI') AS epi, x.data_entrega, x.data_validade "
+            "FROM entrega_epi x LEFT JOIN epis e ON e.id = x.epi_id "
+            "WHERE UPPER(TRIM(x.funcionario)) = UPPER(TRIM(?)) AND COALESCE(x.devolvido, 0) = 0 "
+            "ORDER BY x.data_validade", (nome,)),
+    }
+
+
+def _alertas_atuais() -> list:
+    """Alertas já calculados pelo Início (cache em background); [] enquanto carregam."""
+    try:
+        from abas.home_v2 import _alertas_estado
+        pronto, alertas = _alertas_estado()
+        return alertas if pronto else []
+    except Exception:
+        return []
+
+
+def _alertas_do_funcionario(nome: str) -> list[dict]:
+    alvo = nome.strip().upper()
+    return [{"tipo": a.tipo, "gravidade": a.severidade, "mensagem": a.mensagem,
+             "acao": a.acao_sugerida or ""}
+            for a in _alertas_atuais() if str(a.funcionario).strip().upper() == alvo]
+
+
+def _resumo_empresa() -> dict:
+    """Para gestor/admin: alertas urgentes por tipo (com nomes) e aprovações pendentes."""
+    por_tipo: dict[str, dict] = {}
+    for a in _alertas_atuais():
+        if a.severidade not in ("CRÍTICA", "ALTA"):
+            continue
+        g = por_tipo.setdefault(a.tipo, {"gravidade": a.severidade, "total": 0, "quem": []})
+        g["total"] += 1
+        if len(g["quem"]) < 15:
+            g["quem"].append(a.funcionario)
+    pendentes = _linhas(
+        "SELECT tipo, funcionario, criado_em FROM solicitacoes_aprovacao "
+        "WHERE status = 'pendente' ORDER BY criado_em LIMIT 20")
+    return {"alertas_urgentes_por_tipo": por_tipo, "aprovacoes_pendentes": pendentes}
+
+
 def _montar_contexto(nome: str, nivel: str = "funcionario",
                      equipe_cid: Optional[str] = None,
-                     meses_cid: int = 12) -> str:
+                     meses_cid: int = 12,
+                     meses_ponto: Optional[list[tuple[int, int]]] = None,
+                     empatados: Optional[list[str]] = None) -> str:
     """
     Monta bloco de contexto JSON para a API Claude.
 
@@ -370,12 +515,24 @@ def _montar_contexto(nome: str, nivel: str = "funcionario",
             "dias_registrados": total_dias,
             "total_horas": total_horas,
         },
+        # Ponto dia a dia dos meses citados na pergunta ("ponto de julho 2026")
+        "ponto_dos_meses_pedidos": [
+            {"mes": f"{_MESES_PT[m - 1]}/{a}",
+             "registros": json.loads(_ponto_mes(nome, m, a).to_json(orient="records", force_ascii=False))}
+            for m, a in (meses_ponto or [])
+        ],
+        "pedidos_recentes": _pedidos_do_funcionario(nome),
+        "saude_e_seguranca": _saude_do_funcionario(nome),
+        "alertas_do_funcionario": _alertas_do_funcionario(nome),
     }
     # Salário: exibe só para gestor/admin ou para o próprio em self-service
     if nivel in ("gestor", "admin"):
         ctx["salario_base"] = func_data.get("salario_base", 0.0)
         # Análise agregada de CID — sem nomes individuais
         ctx["analise_cid"] = _cid_agregado(equipe=equipe_cid, meses=meses_cid)
+        ctx["resumo_empresa"] = _resumo_empresa()
+    if empatados:
+        ctx["funcionarios_com_nome_parecido"] = empatados
     else:
         # Funcionário vê apenas seus próprios atestados com CID
         meus = _meus_cids(nome)
@@ -411,8 +568,28 @@ _PALAVRAS = {
                           "tendência de atestados", "analise cid", "analise de cid"],
     "ocorrencia":        ["ocorrência", "ocorrencia", "advertência", "advertencia", "suspensão",
                           "suspensao", "falta", "punição"],
+    "aprovacao":         ["pedido", "solicitação", "solicitacao", "aprovação", "aprovacao",
+                          "aprovações", "aprovacoes"],
+    "saude":             ["exame", "aso", "curso", "treinamento", "nr-", "epi"],
+    "alertas":           ["alerta", "urgente", "pendência", "pendencia", "vencid", "vencendo"],
     "ajuda":             ["ajuda", "help", "o que você sabe", "o que pode", "o que responde",
                           "menu", "opções"],
+}
+
+# Tela do menu sugerida como atalho depois da resposta, por assunto da pergunta
+ATALHO_POR_INTENCAO: dict[str, str] = {
+    "banco_horas": "Banco de Horas",
+    "ferias":      "Férias",
+    "escala":      "Escala",
+    "ponto":       "Relatórios de Ponto",
+    "dados":       "Ficha do Funcionário",
+    "salario":     "Histórico Salarial",
+    "atestado":    "Atestados",
+    "cid_analise": "Atestados",
+    "ocorrencia":  "Ocorrências",
+    "aprovacao":   "Aprovações",
+    "saude":       "Agenda de Exames",
+    "alertas":     "Alertas",
 }
 
 def _detectar_intencao(pergunta: str) -> str:
@@ -653,6 +830,38 @@ def _resposta_regra(intencao: str, nome: str, nivel: str = "funcionario") -> str
             logger.warning("chatbot ocorrencia: %s", e)
             return "Não consegui acessar as ocorrências agora. Tente mais tarde."
 
+    if intencao == "aprovacao":
+        pedidos = _pedidos_do_funcionario(nome)
+        if not pedidos:
+            return f"**{nome}** não tem pedidos registrados."
+        rotulo = {"pendente": "⏳ pendente", "aprovado": "✅ aprovado", "rejeitado": "❌ negado"}
+        linhas = [f"- {p['tipo'].replace('_', ' ')} — {rotulo.get(p['status'], p['status'])} "
+                  f"(pedido em {str(p['criado_em'])[:10]})" for p in pedidos]
+        return "Pedidos de **" + nome + "**:\n\n" + "\n".join(linhas)
+
+    if intencao == "saude":
+        s = _saude_do_funcionario(nome)
+        partes = []
+        if s["exames_pendentes"]:
+            partes.append("**Exames a fazer:**\n" + "\n".join(
+                f"- {e['tipo_exame']} — previsto para {e['data_prevista']}" for e in s["exames_pendentes"]))
+        if s["cursos_nr"]:
+            partes.append("**Cursos NR:**\n" + "\n".join(
+                f"- {c['nr_codigo']} {c['nr_nome'] or ''} — vence {c['data_vencimento'] or 'sem vencimento'}"
+                for c in s["cursos_nr"]))
+        if s["epis_em_uso"]:
+            partes.append("**EPIs em uso:**\n" + "\n".join(
+                f"- {e['epi']} — troca em {e['data_validade'] or 'sem validade'}" for e in s["epis_em_uso"]))
+        return "\n\n".join(partes) if partes else f"Não há exames, cursos NR ou EPIs registrados para **{nome}**."
+
+    if intencao == "alertas":
+        meus = _alertas_do_funcionario(nome)
+        if not meus:
+            return f"Nenhum alerta para **{nome}** no momento. A lista completa fica na tela **Alertas**."
+        return f"Alertas de **{nome}**:\n\n" + "\n".join(
+            f"- **{a['gravidade']}** · {a['mensagem']}" + (f" — 💡 {a['acao']}" if a["acao"] else "")
+            for a in meus)
+
     if intencao == "ajuda":
         return (
             "Posso responder perguntas sobre:\n\n"
@@ -663,7 +872,10 @@ def _resposta_regra(intencao: str, nome: str, nivel: str = "funcionario") -> str
             "- 👤 **Dados cadastrais** — cargo, equipe, admissão\n"
             "- 💰 **Salário** — valor atual e histórico de reajustes\n"
             "- 🏥 **Atestados** — atestados médicos registrados\n"
-            "- ⚠️ **Ocorrências** — advertências e suspensões\n\n"
+            "- ⚠️ **Ocorrências** — advertências e suspensões\n"
+            "- 📨 **Pedidos** — férias, abono, documentos e a situação de cada um\n"
+            "- 🦺 **Saúde e segurança** — exames, cursos NR e EPIs\n"
+            "- 🔔 **Alertas** — o que está pendente ou vencendo\n\n"
             "Exemplos: *\"Qual meu saldo de banco de horas?\"*, "
             "*\"Tenho férias agendadas?\"*, *\"Meu último aumento foi quando?\"*"
         )
@@ -1039,7 +1251,7 @@ def _chamar_api_tools(pergunta: str, nome: str, nivel: str, historico: list[dict
         f"Nível de acesso do usuário: {nivel}. "
         "Use as ferramentas disponíveis para buscar dados antes de responder. "
         "Seja direto, amigável e use português brasileiro informal. "
-        "Formate respostas com markdown simples. Máximo: 250 palavras."
+        "Formate respostas com markdown simples. Máximo: 400 palavras."
     )
 
     msgs: list[dict] = []
@@ -1060,7 +1272,7 @@ def _chamar_api_tools(pergunta: str, nome: str, nivel: str, historico: list[dict
                 headers=headers,
                 json={
                     "model": "claude-haiku-4-5-20251001",
-                    "max_tokens": 400,
+                    "max_tokens": 900,
                     "system": system,
                     "tools": _TOOLS,
                     "messages": msgs,
@@ -1122,8 +1334,25 @@ Formate respostas com markdown simples (negrito para valores importantes).
 Se a pergunta não puder ser respondida com os dados disponíveis, diga isso claramente
 e oriente o colaborador a falar com o RH ou gestor.
 Você pode responder sobre: banco de horas, férias, escala, ponto, dados cadastrais,
-salário/histórico salarial, atestados médicos e ocorrências/advertências.
+salário/histórico salarial, atestados médicos, ocorrências/advertências, pedidos feitos
+ao RH e a situação de cada um ("pedidos_recentes"), exames, cursos NR e EPIs
+("saude_e_seguranca") e os alertas do funcionário ("alertas_do_funcionario").
 Nunca invente dados de salário, atestado ou ocorrência que não estejam no contexto.
+
+O campo "funcionario" diz de quem são os dados — pode ser alguém citado na pergunta, e não
+o funcionário selecionado na tela. Comece a resposta dizendo de quem está falando.
+Se a pergunta citar um mês, o ponto dia a dia dele vem em "ponto_dos_meses_pedidos"
+(entrada, almoço, saída e total de horas por dia); se vierem dois meses é porque o mês
+foi digitado de forma ambígua — responda sobre o mais provável e diga qual usou.
+Se vier "funcionarios_com_nome_parecido", o nome citado combina com mais de uma pessoa:
+não escolha — liste os nomes e peça para a pessoa dizer qual.
+
+VISÃO DA EMPRESA (somente para gestores/admin):
+Quando o contexto incluir "resumo_empresa", você pode responder perguntas gerais como
+"quem está com férias vencidas?", "quantas aprovações estão pendentes?" ou "quais os
+problemas mais urgentes?" usando "alertas_urgentes_por_tipo" e "aprovacoes_pendentes".
+Se a lista de alertas vier vazia, diga que os alertas ainda estão sendo calculados e
+sugira abrir a tela Alertas.
 
 ANÁLISE DE CID (somente para gestores/admin):
 Quando o contexto incluir a chave "analise_cid", você pode responder perguntas sobre:
@@ -1136,7 +1365,7 @@ individualmente. Mostre porcentagens e comparações entre equipes quando útil.
 Se perguntarem por um CID específico (ex: "o que é J00?"), explique a categoria
 médica de forma simples sem fazer diagnósticos ou recomendações médicas.
 
-Máximo: 250 palavras por resposta."""
+Máximo: 400 palavras por resposta."""
 
 
 def _chamar_api(pergunta: str, contexto: str, historico: list[dict]) -> str:
@@ -1173,7 +1402,7 @@ def _chamar_api(pergunta: str, contexto: str, historico: list[dict]) -> str:
             },
             json={
                 "model": "claude-haiku-4-5-20251001",  # modelo rápido e barato
-                "max_tokens": 400,
+                "max_tokens": 900,
                 "system": _SYSTEM_PROMPT,
                 "messages": msgs,
             },
@@ -1206,7 +1435,8 @@ def _chamar_groq_rh(pergunta: str, nome: str, nivel: str, historico: list[dict])
     if not verificar_groq():
         return ""
 
-    contexto = _montar_contexto(nome, nivel)
+    alvo, meses, empatados = _alvo_da_pergunta(pergunta, nome, nivel)
+    contexto = _montar_contexto(alvo, nivel, meses_ponto=meses, empatados=empatados)
 
     # Perguntas gerais (fora do escopo de dados pessoais) buscam na web
     intencao = _detectar_intencao(pergunta)
@@ -1227,7 +1457,7 @@ def _chamar_groq_rh(pergunta: str, nome: str, nivel: str, historico: list[dict])
         + web_ctx
         + f"\n\nPERGUNTA: {pergunta}"
     )
-    return chamar_groq(prompt, system=_SYSTEM_PROMPT, historico=historico, max_tokens=400)
+    return chamar_groq(prompt, system=_SYSTEM_PROMPT, historico=historico, max_tokens=900)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

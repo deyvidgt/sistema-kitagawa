@@ -39,6 +39,14 @@ def _mock_st(monkeypatch):
     monkeypatch.setitem(sys.modules, "streamlit", st)
 
 
+@pytest.fixture(autouse=True)
+def _sem_alertas_do_inicio(monkeypatch):
+    """_alertas_atuais importa abas.home_v2; com o streamlit falso acima o módulo ficaria
+    em cache "contaminado" e quebraria os testes do Início que rodam depois."""
+    import chatbot_rh
+    monkeypatch.setattr(chatbot_rh, "_alertas_atuais", lambda: [])
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Fixture: banco em memoria com schema minimo
 # ─────────────────────────────────────────────────────────────────────────────
@@ -523,3 +531,140 @@ class TestMontarContextoCid:
         ctx = json.loads(_montar_contexto("JOAO", nivel="funcionario"))
         assert "meus_cids" in ctx
         assert "analise_cid" not in ctx
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Pedidos, saúde e alertas no contexto + atalho por assunto (2026-10)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@pytest.fixture
+def banco_extra(mem_conn):
+    mem_conn.executescript("""
+        CREATE TABLE solicitacoes_aprovacao (id INTEGER PRIMARY KEY, tipo TEXT, funcionario TEXT,
+            status TEXT, criado_em TEXT, resolvido_em TEXT, observacao TEXT);
+        INSERT INTO solicitacoes_aprovacao (tipo, funcionario, status, criado_em) VALUES
+            ('ferias', 'ANA', 'pendente', '2026-10-01 08:00:00'),
+            ('documento', 'ANA', 'aprovado', '2026-09-01 08:00:00'),
+            ('abono_falta', 'BRUNO', 'pendente', '2026-10-02 08:00:00');
+        CREATE TABLE agenda_exames (funcionario TEXT, tipo_exame TEXT, data_prevista TEXT, data_realizado TEXT);
+        INSERT INTO agenda_exames VALUES ('ANA', 'Periódico', '2026-11-10', NULL);
+        CREATE TABLE cursos_nr (nome_funcionario TEXT, nr_codigo TEXT, nr_nome TEXT,
+            data_realizacao TEXT, data_vencimento TEXT, ativo INTEGER);
+        INSERT INTO cursos_nr VALUES ('ANA', 'NR-31', 'Segurança rural', '2025-01-10', '2026-11-01', 1);
+        CREATE TABLE epis (id INTEGER PRIMARY KEY, nome TEXT);
+        CREATE TABLE entrega_epi (funcionario TEXT, epi_id INTEGER, data_entrega TEXT,
+            data_validade TEXT, devolvido INTEGER);
+        INSERT INTO epis VALUES (1, 'Luva');
+        INSERT INTO entrega_epi VALUES ('ANA', 1, '2026-06-01', '2026-12-01', 0);
+    """)
+    return mem_conn
+
+
+class _Alerta:
+    def __init__(self, tipo, sev, func, msg, acao=""):
+        self.tipo, self.severidade, self.funcionario, self.mensagem, self.acao_sugerida = tipo, sev, func, msg, acao
+
+
+_ALERTAS = [
+    _Alerta("FÉRIAS_VENCIDA", "CRÍTICA", "ANA", "Férias vencidas", "Agendar férias"),
+    _Alerta("FÉRIAS_VENCIDA", "CRÍTICA", "BRUNO", "Férias vencidas"),
+    _Alerta("ANIVERSÁRIO", "BAIXA", "ANA", "Aniversário em 3 dias"),
+]
+
+
+class TestContextoNovo:
+    @pytest.fixture(autouse=True)
+    def _db(self, banco_extra, conn_ctx, monkeypatch):
+        import chatbot_rh
+        monkeypatch.setattr(chatbot_rh, "get_connection", conn_ctx)
+        monkeypatch.setattr(chatbot_rh, "_alertas_atuais", lambda: _ALERTAS)
+
+    def test_pedidos_saude_e_alertas_do_funcionario(self):
+        from chatbot_rh import _pedidos_do_funcionario, _saude_do_funcionario, _alertas_do_funcionario
+        assert [p["tipo"] for p in _pedidos_do_funcionario("ANA")] == ["ferias", "documento"]
+        s = _saude_do_funcionario("ANA")
+        assert s["exames_pendentes"][0]["tipo_exame"] == "Periódico"
+        assert s["cursos_nr"][0]["nr_codigo"] == "NR-31"
+        assert s["epis_em_uso"][0]["epi"] == "Luva"
+        assert len(_alertas_do_funcionario("ana")) == 2
+
+    def test_resumo_empresa_so_para_gestor(self):
+        from chatbot_rh import _montar_contexto
+        gestor = json.loads(_montar_contexto("ANA", "gestor"))
+        resumo = gestor["resumo_empresa"]
+        assert resumo["alertas_urgentes_por_tipo"]["FÉRIAS_VENCIDA"]["quem"] == ["ANA", "BRUNO"]
+        assert "ANIVERSÁRIO" not in resumo["alertas_urgentes_por_tipo"]  # só crítica/alta
+        assert len(resumo["aprovacoes_pendentes"]) == 2
+        func = json.loads(_montar_contexto("ANA", "funcionario"))
+        assert "resumo_empresa" not in func and func["pedidos_recentes"]
+
+    def test_respostas_por_regra_dos_assuntos_novos(self):
+        from chatbot_rh import _resposta_regra
+        assert "pendente" in _resposta_regra("aprovacao", "ANA")
+        assert "NR-31" in _resposta_regra("saude", "ANA")
+        assert "Agendar férias" in _resposta_regra("alertas", "ANA")
+
+
+class TestAtalho:
+    @pytest.mark.parametrize("pergunta,intencao", [
+        ("como estão meus pedidos?", "aprovacao"),
+        ("tenho exame vencendo?", "saude"),
+        ("quais alertas urgentes?", "alertas"),
+        ("quem está com férias vencidas?", "ferias"),
+    ])
+    def test_assuntos_novos(self, pergunta, intencao):
+        from chatbot_rh import _detectar_intencao
+        assert _detectar_intencao(pergunta) == intencao
+
+    def test_todo_atalho_e_uma_aba_do_menu(self):
+        from chatbot_rh import ATALHO_POR_INTENCAO
+        from menu_config import ABAS_MENU
+        assert set(ATALHO_POR_INTENCAO.values()) <= {n for n, _ in ABAS_MENU}
+
+
+class TestQuemEQuando:
+    """'ponto cleonice junlho 2026': gestor consulta outra pessoa e outro mês pelo texto."""
+
+    @pytest.fixture(autouse=True)
+    def _db(self, mem_conn, conn_ctx, monkeypatch):
+        mem_conn.executescript("""
+            INSERT INTO funcionarios (nome) VALUES ('CLEONICE APARECIDA SOUZA'),
+                ('MARIA DA SILVA'), ('MARIA JOSE SANTOS'), ('ANA PAULA FERREIRA');
+            CREATE TABLE IF NOT EXISTS ponto_registros (nome TEXT, data TEXT, entrada TEXT,
+                almoco_ida TEXT, almoco_retorno TEXT, saida TEXT, total_horas REAL);
+            INSERT INTO ponto_registros VALUES
+                ('CLEONICE APARECIDA SOUZA', '2026-07-01', '07:00', '11:00', '12:00', '16:00', 8.0),
+                ('CLEONICE APARECIDA SOUZA', '2026-08-03', '07:00', '11:00', '12:00', '16:00', 8.0);
+        """)
+        import chatbot_rh
+        monkeypatch.setattr(chatbot_rh, "get_connection", conn_ctx)
+
+    def test_exemplo_do_usuario(self):
+        from chatbot_rh import _alvo_da_pergunta
+        alvo, meses, empatados = _alvo_da_pergunta("ponto cleonice junlho 2026", "ANA PAULA FERREIRA", "gestor")
+        assert alvo == "CLEONICE APARECIDA SOUZA" and not empatados
+        assert (7, 2026) in meses and (6, 2026) in meses  # "junlho": junho ou julho
+
+    def test_mes_escrito_certo_e_numerico(self):
+        from chatbot_rh import _achar_meses
+        assert _achar_meses("ponto de julho de 2026") == [(7, 2026)]
+        assert _achar_meses("espelho 07/2026") == [(7, 2026)]
+        assert _achar_meses("horas em 2026-08") == [(8, 2026)]
+        assert _achar_meses("qual meu saldo de banco de horas?") == []
+
+    def test_nome_ambiguo_nao_escolhe(self):
+        from chatbot_rh import _achar_funcionario
+        assert _achar_funcionario("ponto da maria")[0] is None
+        assert _achar_funcionario("ponto da maria")[1] == ["MARIA DA SILVA", "MARIA JOSE SANTOS"]
+        assert _achar_funcionario("ponto da maria jose")[0] == "MARIA JOSE SANTOS"
+
+    def test_funcionario_comum_nao_ve_outra_pessoa(self):
+        from chatbot_rh import _alvo_da_pergunta
+        assert _alvo_da_pergunta("ponto cleonice julho", "ANA PAULA FERREIRA", "operador")[0] == "ANA PAULA FERREIRA"
+
+    def test_contexto_traz_o_ponto_do_mes_pedido(self):
+        from chatbot_rh import _montar_contexto
+        ctx = json.loads(_montar_contexto("CLEONICE APARECIDA SOUZA", "gestor", meses_ponto=[(7, 2026)]))
+        assert ctx["funcionario"] == "CLEONICE APARECIDA SOUZA"
+        regs = ctx["ponto_dos_meses_pedidos"][0]["registros"]
+        assert [r["data"] for r in regs] == ["2026-07-01"]
