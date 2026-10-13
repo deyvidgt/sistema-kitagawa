@@ -71,6 +71,17 @@ def _mostrar(chave):
             st.rerun()
 
 
+def _ligar_rh():
+    """Funcionários e CNH vêm do cadastro do RH (só leitura do RH)."""
+    from . import sincronia_rh
+    try:
+        from utils.pessoas_rh import pessoas_rh, situacao_cnh
+    except ImportError:
+        from pessoas_rh import pessoas_rh, situacao_cnh
+    sincronia_rh.fonte_pessoas = pessoas_rh
+    sincronia_rh.fonte_cnh = situacao_cnh
+
+
 def aba_abastecimento():
     demo = os.environ.get("KITAGAWA_DEMO") == "1"
     if demo:
@@ -79,6 +90,7 @@ def aba_abastecimento():
         _sem_banco()
         return
 
+    _ligar_rh()
     perfil = "admin" if _perfil_rh() in ("admin", "gestor") else "operador"
     login = str(st.session_state.get("usuario_logado") or "sistema")
     st.session_state["usuario"] = {"usuario": login, "perfil": perfil}  # as telas leem daqui
@@ -87,8 +99,10 @@ def aba_abastecimento():
     paginas = [c for c in PAGINAS if perfil == "admin" or c not in SO_ADMIN]
     if st.session_state.get(CHAVE_PAGINA) not in paginas:
         st.session_state[CHAVE_PAGINA] = "dashboard"
-    chave = st.radio("Tela", paginas, key=CHAVE_PAGINA, horizontal=True, label_visibility="collapsed",
-                     format_func=lambda c: PAGINAS[c][0])
+    # Abas sem as bolinhas do st.radio. Não é st.tabs: ele desenharia (e consultaria o Supabase de)
+    # todas as telas a cada clique.
+    chave = st.segmented_control("Tela", paginas, key=CHAVE_PAGINA, required=True,
+                                 label_visibility="collapsed", format_func=lambda c: PAGINAS[c][0])
     st.caption(f"👤 {login} · {'Administrador' if perfil == 'admin' else 'Operador'}"
                + (" · 🧪 dados de exemplo (modo demonstração)" if demo else ""))
     _mostrar(chave)

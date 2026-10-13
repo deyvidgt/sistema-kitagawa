@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 import streamlit as st
@@ -73,6 +73,7 @@ _ANEXO_MAX_MB = 5
 # Nome e CPF ficam de fora de propósito: mudam só pelo cadastro, conferindo o documento.
 CAMPOS_CORRECAO: dict[str, str] = {
     "telefone": "Telefone",
+    "email": "E-mail",
     "endereco": "Endereço",
     "estado_civil": "Estado civil",
     "grau_instrucao": "Escolaridade",
@@ -170,6 +171,25 @@ def listar_solicitacoes(
         return pd.DataFrame()
 
 
+def _avisar_aprovacao(id_: int) -> None:
+    """Webhook 'solicitacao.aprovada' (sistemas externos cadastrados em Configurações → Integrações)."""
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT tipo, funcionario, dados_json FROM solicitacoes_aprovacao WHERE id = ?", (id_,),
+            ).fetchone()
+        if not row:
+            return
+        try:
+            from utils.webhooks import disparar
+        except ImportError:
+            from webhooks import disparar
+        disparar("solicitacao.aprovada", {"id": id_, "tipo": row[0], "funcionario": row[1],
+                                          "dados": json.loads(row[2] or "{}")})
+    except Exception as e:
+        logger.warning("aprovacao: webhook não disparado: %s", e)
+
+
 def resolver_solicitacao(id_: int, novo_status: str, observacao: str = "") -> bool:
     """Aprova ou rejeita uma solicitação pendente. Retorna True em sucesso."""
     if novo_status not in ("aprovado", "rejeitado"):
@@ -195,6 +215,8 @@ def resolver_solicitacao(id_: int, novo_status: str, observacao: str = "") -> bo
                 )
         except Exception:
             pass
+        if novo_status == "aprovado":
+            _avisar_aprovacao(id_)
         return True
     except Exception as e:
         logger.error("resolver_solicitacao: %s", e)
@@ -541,6 +563,127 @@ def aprovar_ajuste_ponto(id_: int, funcionario: str, dados: dict, observacao: st
     return resolver_solicitacao(id_, "aprovado", observacao)
 
 
+# ─── Férias, abono e troca de escala ─────────────────────────────────────────
+# Ao aprovar, o pedido vira registro de verdade. Hora extra não grava nada: as extras
+# batidas no ponto já entram sozinhas no banco de horas (lançar aqui contaria em dobro).
+
+def _invalidar(*tabelas: str) -> None:
+    try:
+        from utils.cache import invalidar
+    except ImportError:
+        try:
+            from cache import invalidar
+        except ImportError:
+            return
+    try:
+        invalidar(*tabelas)
+    except Exception:
+        pass
+
+
+def _marcar_escala(conn, nome: str, dia_iso: str, status: str) -> None:
+    conn.execute(
+        "INSERT INTO escala (nome, data, status) VALUES (?, ?, ?) "
+        "ON CONFLICT(nome, data) DO UPDATE SET status=excluded.status",
+        (nome, dia_iso, status),
+    )
+
+
+def periodo_do_pedido(dados: dict) -> tuple[date, date]:
+    """(início, fim) do pedido. A tela de Aprovações grava inicio/fim (abono: data);
+    o Portal do Colaborador grava data_inicio/data_fim."""
+    ini = dados.get("inicio") or dados.get("data_inicio") or dados.get("data")
+    fim = dados.get("fim") or dados.get("data_fim") or ini
+    return date.fromisoformat(str(ini)[:10]), date.fromisoformat(str(fim)[:10])
+
+
+def aplicar_ferias(funcionario: str, dados: dict) -> None:
+    """Grava as férias (tabela ferias + escala 'Férias' em cada dia). Levanta erro se conflitar."""
+    ini, fim = periodo_do_pedido(dados)
+    if fim < ini:
+        raise ValueError("O fim das férias é antes do início.")
+    with get_connection() as conn:
+        conflito = conn.execute(
+            "SELECT data_inicio, data_fim FROM ferias WHERE nome_funcionario = ? "
+            "AND data_inicio <= ? AND data_fim >= ? LIMIT 1",
+            (funcionario, fim.isoformat(), ini.isoformat()),
+        ).fetchone()
+        if conflito:
+            raise ValueError(f"Conflita com férias já registradas: {conflito[0]} → {conflito[1]}.")
+        conn.execute(
+            "INSERT INTO ferias (nome_funcionario, data_inicio, data_fim, observacao) VALUES (?, ?, ?, ?)",
+            (funcionario, ini.isoformat(), fim.isoformat(), "Aprovada em Aprovações"),
+        )
+        for i in range((fim - ini).days + 1):
+            _marcar_escala(conn, funcionario, (ini + timedelta(days=i)).isoformat(), "Férias")
+    _invalidar("ferias", "escala")
+
+
+def aplicar_abono(funcionario: str, dados: dict) -> None:
+    """Falta abonada: os dias ficam como 'Dispensa' na escala (não contam como falta sem justificativa)."""
+    ini, fim = periodo_do_pedido(dados)
+    if fim < ini:
+        raise ValueError("O fim do período é antes do início.")
+    with get_connection() as conn:
+        for i in range((fim - ini).days + 1):
+            _marcar_escala(conn, funcionario, (ini + timedelta(days=i)).isoformat(), "Dispensa")
+    _invalidar("escala")
+
+
+def aplicar_troca_escala(funcionario: str, dados: dict) -> str | None:
+    """Data original vira Folga e a nova vira Trabalho. Se o substituto for funcionário cadastrado,
+    ele fica como Trabalho na data original. Devolve o nome do substituto marcado (ou None)."""
+    orig = date.fromisoformat(dados["data_original"]).isoformat()
+    nova = date.fromisoformat(dados["data_nova"]).isoformat()
+    if orig == nova:
+        raise ValueError("A data original e a nova são iguais.")
+    sub = (dados.get("substituto") or "").strip()
+    with get_connection() as conn:
+        achado = conn.execute(
+            "SELECT nome FROM funcionarios WHERE UPPER(TRIM(nome)) = UPPER(?) LIMIT 1", (sub,),
+        ).fetchone() if sub else None
+        _marcar_escala(conn, funcionario, orig, "Folga")
+        _marcar_escala(conn, funcionario, nova, "Trabalho")
+        if achado:
+            _marcar_escala(conn, achado[0], orig, "Trabalho")
+    _invalidar("escala")
+    return achado[0] if achado else None
+
+
+_APLICAR = {"ferias": aplicar_ferias, "abono_falta": aplicar_abono, "troca_escala": aplicar_troca_escala}
+
+
+def aprovar_e_aplicar(id_: int, tipo: str, funcionario: str, dados: dict, observacao: str = "") -> str:
+    """Grava o efeito do pedido (férias, abono, troca de escala) e aprova.
+    Devolve '' se deu certo; senão o motivo, e a solicitação continua pendente."""
+    aplicar = _APLICAR.get(tipo)
+    if aplicar:
+        try:
+            aplicar(funcionario, dados)
+        except Exception as e:
+            logger.error("aprovar_e_aplicar(%s): %s", tipo, e)
+            return str(e)
+    if not resolver_solicitacao(id_, "aprovado", observacao):
+        return "Não foi possível gravar a aprovação."
+    return ""
+
+
+def efeito_da_aprovacao(tipo: str, dados: dict) -> str:
+    """Texto curto do que acontece ao aprovar (mostrado ao gestor antes do botão)."""
+    if tipo == "ferias":
+        return "Ao aprovar, as férias entram na tela Férias e na escala."
+    if tipo == "abono_falta":
+        return "Ao aprovar, o período fica como Dispensa (falta abonada) na escala."
+    if tipo == "troca_escala":
+        txt = (f"Ao aprovar, {dados.get('data_original')} vira Folga e {dados.get('data_nova')} "
+               "vira Trabalho na escala")
+        return txt + (f"; {dados['substituto']} fica como Trabalho no dia original." if dados.get("substituto") else ".")
+    if tipo == "hora_extra":
+        return ("A aprovação vale como autorização. As horas entram no banco de horas "
+                "sozinhas quando forem batidas no ponto.")
+    return ""
+
+
 def correcoes_da_solicitacao(dados: dict) -> list[dict]:
     """Lista de correções do pedido (formato novo) ou [] (pedido antigo, de um campo em texto livre)."""
     return [c for c in dados.get("correcoes") or [] if isinstance(c, dict)]
@@ -613,7 +756,9 @@ def _secao_nova_solicitacao(usuario: str) -> None:
                 dados["data_original"] = str(st.date_input("Data original", key="aprov_te_orig"))
             with c4:
                 dados["data_nova"] = str(st.date_input("Nova data", key="aprov_te_nova"))
-            dados["substituto"] = st.text_input("Substituto (opcional)", key="aprov_te_sub")
+            dados["substituto"] = st.selectbox(
+                "Substituto (opcional)", [""] + [n for n in nomes if n != func], key="aprov_te_sub",
+                format_func=lambda n: n or "— ninguém —")
 
         elif tipo_key == "documento":
             dados["documento"] = st.selectbox("Documento desejado", DOCUMENTOS, key="aprov_doc_tipo")
@@ -635,6 +780,12 @@ def _secao_nova_solicitacao(usuario: str) -> None:
                 return
             if tipo_key == "ajuste_ponto" and validar_ajuste_ponto(dados):
                 st.error(validar_ajuste_ponto(dados))
+                return
+            if tipo_key == "ferias" and dados["dias"] < 1:
+                st.error("O fim das férias é antes do início.")
+                return
+            if tipo_key == "troca_escala" and dados["data_original"] == dados["data_nova"]:
+                st.error("A data original e a nova são iguais.")
                 return
             try:
                 novo_id = criar_solicitacao(tipo_key, func, dados)
@@ -663,13 +814,16 @@ def _secao_pendentes(is_gestor: bool) -> None:
                 expanded=False,
             ):
                 # Detalhes da solicitação
-                if row["tipo"] == "ferias":
-                    st.write(f"**Período:** {dados.get('inicio')} → {dados.get('fim')} "
-                             f"({dados.get('dias', '?')} dias)")
+                if row["tipo"] in ("ferias", "abono_falta"):
+                    try:
+                        _ini, _fim = periodo_do_pedido(dados)
+                        _per = (f"{_ini:%d/%m/%Y}" if _ini == _fim
+                                else f"{_ini:%d/%m/%Y} → {_fim:%d/%m/%Y} ({(_fim - _ini).days + 1} dias)")
+                    except (TypeError, ValueError):
+                        _per = "—"
+                    st.write(f"**Período:** {_per}" + (f" · **Motivo:** {dados['motivo']}" if dados.get("motivo") else ""))
                 elif row["tipo"] == "hora_extra":
                     st.write(f"**Data:** {dados.get('data')} · **Horas:** {dados.get('horas')}")
-                elif row["tipo"] == "abono_falta":
-                    st.write(f"**Data:** {dados.get('data')} · **Motivo:** {dados.get('motivo', '—')}")
                 elif row["tipo"] == "troca_escala":
                     st.write(f"**De:** {dados.get('data_original')} → **Para:** {dados.get('data_nova')}")
                     if dados.get("substituto"):
@@ -707,12 +861,19 @@ def _secao_pendentes(is_gestor: bool) -> None:
                 elif is_gestor and row["tipo"] == "ajuste_ponto" and dados.get("horarios"):
                     _acoes_ajuste_ponto(row, dados)
                 elif is_gestor:
+                    _efeito = efeito_da_aprovacao(row["tipo"], dados)
+                    if _efeito:
+                        st.caption(f"ℹ️ {_efeito}")
                     obs = st.text_input("Observação (opcional)", key=f"aprov_obs_{row['id']}")
                     c_ap, c_rej = st.columns(2)
                     with c_ap:
                         if st.button("✅ Aprovar", key=f"aprov_ok_{row['id']}",
                                      type="primary", width="stretch"):
-                            if resolver_solicitacao(int(row["id"]), "aprovado", obs):
+                            _erro = aprovar_e_aplicar(int(row["id"]), row["tipo"],
+                                                      row["funcionario"], dados, obs)
+                            if _erro:
+                                st.error(f"❌ Não foi possível aprovar: {_erro}")
+                            else:
                                 st.success("Aprovado.")
                                 st.rerun()
                     with c_rej:

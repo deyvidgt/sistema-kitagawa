@@ -30,6 +30,7 @@ _TIPOS_CONTRATO = {
     "clt_experiencia":   "CLT — Contrato de Experiência (90 dias)",
     "clt_determinado":   "CLT — Prazo Determinado",
     "clt_temporario":    "CLT — Temporário (Lei 6019/74)",
+    "rural_safra":       "Rural — Contrato de Safra (Lei 5.889/73)",
 }
 
 _EMPRESA_PADRAO = "EMPRESA"  # sobrescrito via Configurações quando disponível
@@ -54,6 +55,7 @@ def gerar_pdf_contrato(
     empresa_nome: Optional[str] = None,
     empresa_cnpj: Optional[str] = None,
     observacoes: str = "",
+    atividade_safra: str = "",
 ) -> bytes:
     try:
         from fpdf import FPDF
@@ -69,7 +71,7 @@ def gerar_pdf_contrato(
     if tipo == "clt_experiencia":
         prazo_dias = 90
         vencimento = (date.fromisoformat(adm) + timedelta(days=prazo_dias)).strftime("%d/%m/%Y")
-    elif tipo == "clt_determinado":
+    elif tipo in ("clt_determinado", "rural_safra"):
         vencimento = (date.fromisoformat(adm) + timedelta(days=prazo_dias)).strftime("%d/%m/%Y")
     else:
         vencimento = "Indeterminado"
@@ -126,6 +128,22 @@ def gerar_pdf_contrato(
         "CLÁUSULA 5ª — REGIME: CLT (Decreto-Lei 5.452/1943) e demais legislações aplicáveis.",
         "",
     ]
+    if tipo == "rural_safra":
+        safra = atividade_safra.strip() or "a ser indicada pelo EMPREGADOR"
+        linhas[linhas.index("CLÁUSULA 5ª — REGIME: CLT (Decreto-Lei 5.452/1943) e demais legislações aplicáveis.")] = (
+            "CLÁUSULA 5ª — REGIME: trabalho rural, Lei 5.889/1973, e, no que couber, a CLT.")
+        vig = [i for i, l in enumerate(linhas) if l.startswith("CLÁUSULA 3ª")][0]
+        linhas[vig] = (
+            f"CLÁUSULA 3ª — VIGÊNCIA (CONTRATO DE SAFRA): Este contrato inicia-se em {adm_fmt} e vigorará "
+            f"durante a safra de {safra}, com término previsto em {vencimento}. Por depender das variações "
+            "estacionais da atividade agrária (Lei 5.889/1973, art. 14, parágrafo único), o término poderá "
+            "ocorrer antes ou depois da data prevista, conforme o fim efetivo da safra.")
+        linhas += [
+            "CLÁUSULA 6ª — TÉRMINO: Encerrada a safra, o contrato extingue-se de pleno direito, "
+            "sendo pagas as verbas devidas (saldo de salário, 13º salário e férias proporcionais "
+            "com 1/3), além da liberação do FGTS.",
+            "",
+        ]
     if tipo == "clt_experiencia":
         linhas += [
             "CLÁUSULA 6ª — PRORROGAÇÃO: Ao término do prazo de experiência, "
@@ -139,11 +157,6 @@ def gerar_pdf_contrato(
         "Por estarem assim justos e contratados, assinam o presente instrumento em 2 vias.",
         "",
         f"Local e data: _________________, {date.today().strftime('%d/%m/%Y')}",
-        "",
-        "",
-        "_" * 45 + "      " + "_" * 45,
-        f"{'EMPREGADOR':^45}      {'EMPREGADO':^45}",
-        f"{emp[:40]:^45}      {nome[:40]:^45}",
     ]
 
     for linha in linhas:
@@ -151,6 +164,23 @@ def gerar_pdf_contrato(
             pdf.ln(2.5)   # espaçador enxuto — não gasta uma linha inteira
         else:
             pdf.multi_cell(0, 5.5, linha.replace("—", "-"), new_x="LMARGIN", new_y="NEXT")
+
+    # Assinaturas lado a lado (texto com sublinhados não cabia na largura e quebrava em 2 linhas)
+    pdf.ln(16)
+    larg = (pdf.w - pdf.l_margin - pdf.r_margin - 10) / 2
+    x2 = pdf.l_margin + larg + 10
+    y = pdf.get_y()
+    pdf.line(pdf.l_margin, y, pdf.l_margin + larg, y)
+    pdf.line(x2, y, x2 + larg, y)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.set_xy(pdf.l_margin, y + 1)
+    pdf.cell(larg, 5, "EMPREGADOR", align="C")
+    pdf.set_x(x2)
+    pdf.cell(larg, 5, "EMPREGADO", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 9)
+    pdf.cell(larg, 5, emp[:45].replace("—", "-"), align="C")
+    pdf.set_x(x2)
+    pdf.cell(larg, 5, nome[:45], align="C", new_x="LMARGIN", new_y="NEXT")
 
     buf = io.BytesIO()
     pdf.output(buf)
@@ -168,15 +198,18 @@ def aba_contrato_pdf() -> None:
         from ui_estilo import cabecalho_pagina
     cabecalho_pagina(
         "Geração de Contrato de Trabalho",
-        subtitulo="Gera contrato CLT em PDF — prazo indeterminado, experiência ou determinado.",
+        subtitulo="Gera contrato em PDF — prazo indeterminado, experiência, determinado, temporário ou de safra.",
         icone="📝",
     )
 
     try:
         with get_connection() as conn:
             rows = conn.execute(
-                """SELECT nome, cargo, COALESCE(salario_base,0), data_admissao, cpf
-                   FROM funcionarios WHERE status='Ativo' ORDER BY nome"""
+                """SELECT nome, COALESCE(NULLIF(TRIM(cargo), ''), funcao), COALESCE(salario_base,0),
+                          data_admissao, cpf
+                   FROM funcionarios
+                   WHERE UPPER(TRIM(COALESCE(status,''))) NOT IN ('DEMITIDO', 'INATIVO')
+                   ORDER BY nome"""
             ).fetchall()
         func_map = {r[0]: r for r in rows}
     except Exception:
@@ -209,7 +242,13 @@ def aba_contrato_pdf() -> None:
         empresa_cnpj = st.text_input("CNPJ da empresa", value="", key="ct_cnpj")
 
     prazo = 90
-    if tipo in ("clt_determinado", "clt_experiencia"):
+    safra = ""
+    if tipo == "rural_safra":
+        c5, c6 = st.columns(2)
+        safra = c5.text_input("Safra / cultura", placeholder="Ex.: café 2026/2027", key="ct_safra")
+        prazo = c6.number_input("Duração prevista (dias)", value=120, step=15, min_value=1, key="ct_prazo_safra",
+                                help="Só para a data prevista de término: o contrato acaba quando a safra acabar.")
+    elif tipo in ("clt_determinado", "clt_experiencia"):
         prazo = st.number_input("Prazo (dias)", value=90, step=30, min_value=1, key="ct_prazo")
 
     obs = st.text_area("Observações adicionais", height=80, key="ct_obs")
@@ -220,7 +259,7 @@ def aba_contrato_pdf() -> None:
                 nome=nome_sel, cpf=cpf_val, cargo=cargo, salario=salario,
                 data_admissao=data_adm, tipo=tipo, prazo_dias=int(prazo),
                 empresa_nome=empresa_nome, empresa_cnpj=empresa_cnpj,
-                observacoes=obs,
+                observacoes=obs, atividade_safra=safra,
             )
             st.session_state["_ct_pdf"] = pdf_bytes
             st.success("✅ Contrato gerado com sucesso!")
@@ -232,10 +271,18 @@ def aba_contrato_pdf() -> None:
             from utils.download_utils import download_button as _dl
         except ImportError:
             from download_utils import download_button as _dl
+        _arq_ct = f"contrato_{nome_sel.replace(' ', '_')}_{date.today().strftime('%Y%m%d')}.pdf"
         _dl(
             "⬇️ Baixar Contrato PDF",
             data=st.session_state["_ct_pdf"],
-            file_name=f"contrato_{nome_sel.replace(' ', '_')}_{date.today().strftime('%Y%m%d')}.pdf",
+            file_name=_arq_ct,
             mime="application/pdf",
             key="ct_dl",
         )
+        try:
+            from utils.email_envio import botao_enviar as _enviar_email
+        except ImportError:
+            from email_envio import botao_enviar as _enviar_email
+        _enviar_email(nome_sel, "Contrato de trabalho",
+                      f"Olá, {nome_sel}.\n\nSegue o seu contrato de trabalho para conferência.\n\nRH",
+                      [(_arq_ct, st.session_state["_ct_pdf"], "application/pdf")], chave="ct_email")

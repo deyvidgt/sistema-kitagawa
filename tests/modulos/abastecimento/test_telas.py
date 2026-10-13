@@ -42,7 +42,7 @@ def test_operador_nao_ve_historico():
     at = _entrar("abastecimento", pagina="historico")
     _sem_erros(at)
     assert at.session_state["usuario"]["perfil"] == "operador"
-    assert "historico" not in at.radio[0].options
+    assert not any("Histórico" in o for o in at.button_group(key="_abs_pagina").options)
     assert at.session_state["_abs_pagina"] == "dashboard"
 
 

@@ -134,8 +134,20 @@ def aba_sucessao() -> None:
                     c3.markdown(f"**Prontidão:** {pront_label}")
                     if c4.button("🗑️", key=f"suc_del_{r['id']}",
                                  help="Remover esta entrada"):
-                        remover_entrada(int(r["id"]))
+                        st.session_state["_suc_del_pend"] = int(r["id"])
                         st.rerun()
+                    if st.session_state.get("_suc_del_pend") == int(r["id"]):
+                        st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+                        _conf_suc = st.checkbox("Confirmar remoção desta entrada", key=f"suc_del_conf_{r['id']}")
+                        _b1, _b2 = st.columns(2)
+                        if _b1.button("🗑️ Remover", key=f"suc_del_ok_{r['id']}", type="secondary",
+                                      disabled=not _conf_suc):
+                            remover_entrada(int(r["id"]))
+                            st.session_state.pop("_suc_del_pend", None)
+                            st.rerun()
+                        if _b2.button("Cancelar", key=f"suc_del_cancel_{r['id']}"):
+                            st.session_state.pop("_suc_del_pend", None)
+                            st.rerun()
                     if r.get("observacoes"):
                         st.caption(f"   {r['observacoes']}")
                 st.divider()

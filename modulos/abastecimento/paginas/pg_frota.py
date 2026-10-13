@@ -53,9 +53,9 @@ def render():
 
     cabecalho("Gestão de Frota", "Custos, consumo e histórico por veículo", icon="local_shipping")
 
-    data_ini, data_fim = filtro_periodo(
+    data_ini, data_fim, barra = filtro_periodo(
         "frota", {"30d": 30, "90d": 90, "1ano": 365, "Tudo": None},
-        [1.4,1.4,.6,.6,.6,.8])
+        [1.3,1.3,.55,.55,.6,.6], exportar=True)
 
     # Dados cadastrais dos veículos
     df_veic = db.get_veiculos()
@@ -132,7 +132,7 @@ def render():
     det.columns = ["Data","Placa","Produto","Condutor",
                    "Valor R$","Litros","Horímetro","Categoria"]
     sheets = {"Resumo": df_res, "Detalhes": det}
-    botoes_download(st, df_res, "frota",
+    botoes_download(barra, df_res, "frota", compacto=True, titulo_pdf=
         f"GESTÃO DE FROTA — {data_ini.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}",
         colunas_pdf=["Placa","Modelo","Registros","Custo Total","Litros","R$ / Litro","km/L"],
         sheets_excel=sheets)

@@ -86,6 +86,32 @@ def resumo_alertas() -> dict:
     return {"estoque": r["total"], "acabou": r["acabou"], "validade": r["validade"], "aplicacao": r["aplicacao"]}
 
 
+def _bloco_avisos(resumo: dict, aviso_rh: bool) -> None:
+    """Um só bloco retrátil no topo: estoque/validade/aplicações e o aviso de ligar ao RH.
+    Abre sozinho na 1ª entrada do dia (ou pelo botão); fechado, mostra só o resumo (sem consultar o banco)."""
+    n_criticos = resumo["acabou"] + resumo["critico"] + resumo["validade"] + resumo["aplicacao"]
+    aberto = bool(st.session_state.get("_ins_popup_aberto"))
+    if not (resumo["total"] or n_criticos or aviso_rh or aberto):
+        return
+    partes = []
+    if resumo["total"]:
+        partes.append(f"{resumo['total']} produto(s) acabando ou abaixo do mínimo")
+    if resumo["validade"]:
+        partes.append(f"{resumo['validade']} vencidos/vencendo")
+    if resumo["aplicacao"]:
+        partes.append(f"{resumo['aplicacao']} aplicação(ões) com restrição")
+    titulo = "🔔 Avisos" + (" — " + " · ".join(partes) if partes else "")
+    with st.expander(titulo, expanded=aberto):
+        if aviso_rh:
+            st.info("👥 Ligue os funcionários do Insumos ao cadastro do RH: **🗂️ Cadastros › 👷 Funcionários**.")
+        if aberto:
+            popup_avisos.mostrar.__wrapped__(popup_avisos.coletar())
+        elif resumo["total"] or n_criticos:
+            if st.button("🔔 Ver alertas importantes", key="abrir_popup"):
+                st.session_state["_abrir_popup"] = True
+                st.rerun()
+
+
 def aba_insumos():
     try:
         db.iniciar()
@@ -105,8 +131,7 @@ def aba_insumos():
         sincronia_rh.sincronizar_automatico()
     except Exception as e:  # a lista de pessoas não pode impedir o uso do módulo
         st.toast(f"Não foi possível atualizar os funcionários do RH: {e}", icon="⚠️")
-    if perfil == "admin" and db.config(sincronia_rh.CHAVE_CONFIRMADO) != "1":
-        st.info("👥 Ligue os funcionários do Insumos ao cadastro do RH: **🗂️ Cadastros › 👷 Funcionários**.")
+    aviso_rh = perfil == "admin" and db.config(sincronia_rh.CHAVE_CONFIRMADO) != "1"
 
     # Primeira vez: carrega a planilha da pasta do sistema automaticamente.
     if db.banco_vazio() and importar.PLANILHA_PADRAO.exists() and not st.session_state.get("_import_auto"):
@@ -130,15 +155,11 @@ def aba_insumos():
     # Quadro na própria página, não st.dialog: no Streamlit 1.40 a janela aberta sozinha ao carregar perdia o
     # fragment ("Could not find fragment with id") e os botões dela davam erro. O quadro fica aberto até
     # "Fechar" ou "Ver todos os avisos" (os botões são tratados aqui, antes de o quadro ser desenhado).
-    if st.session_state.get("_ins_popup_aberto"):
-        if st.session_state.get("popup_fechar") or st.session_state.get("popup_ver"):
-            st.session_state["_ins_popup_aberto"] = False
-            if st.session_state.get("popup_ver"):
-                st.session_state["_ir_para_avisos"] = True
-        else:
-            with st.container(border=True):
-                st.markdown("### 🔔 Avisos importantes")
-                popup_avisos.mostrar.__wrapped__(popup_avisos.coletar())
+    if st.session_state.get("_ins_popup_aberto") and (
+            st.session_state.get("popup_fechar") or st.session_state.get("popup_ver")):
+        st.session_state["_ins_popup_aberto"] = False
+        if st.session_state.get("popup_ver"):
+            st.session_state["_ir_para_avisos"] = True
 
     n_avisos = resumo["total"] + resumo["aplicacao"] + resumo["validade"]
     paginas = {
@@ -161,17 +182,12 @@ def aba_insumos():
     if st.session_state.get(CHAVE_PAGINA) not in paginas:
         st.session_state[CHAVE_PAGINA] = "painel"
 
-    n_criticos = resumo["acabou"] + resumo["critico"] + resumo["validade"] + resumo["aplicacao"]
-    if resumo["total"] or n_criticos:
-        c_aviso, c_botao = st.columns([4, 1], vertical_alignment="center")
-        c_aviso.warning(f"🔔 **{resumo['total']}** produto(s) acabando ou abaixo do mínimo"
-                        + (f" · **{resumo['validade']}** vencidos/vencendo" if resumo["validade"] else "") + ".")
-        if c_botao.button("🔔 Ver alertas importantes", width="stretch", key="abrir_popup"):
-            st.session_state["_abrir_popup"] = True
-            st.rerun()
+    _bloco_avisos(resumo, aviso_rh)
 
-    chave = st.radio("Tela", list(paginas), key=CHAVE_PAGINA, horizontal=True, label_visibility="collapsed",
-                     format_func=lambda c: paginas[c][0])
+    # Abas sem as bolinhas do st.radio. Não é st.tabs: ele desenharia (e consultaria o banco de)
+    # todas as páginas a cada clique, e não deixa trocar de página por código (Ver todos os avisos).
+    chave = st.segmented_control("Tela", list(paginas), key=CHAVE_PAGINA, required=True,
+                                 label_visibility="collapsed", format_func=lambda c: paginas[c][0])
     st.caption(f"👤 {usuario['nome']} · {auth.PERFIS.get(usuario['perfil'], usuario['perfil'])} · "
                f"{conexao.descricao_banco()}")
     paginas[chave][1]()

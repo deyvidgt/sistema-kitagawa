@@ -34,6 +34,8 @@ Em **📊 Visão Geral**: filtre por **Saldo** (*Todos, Positivo ▲, Negativo �
 
 ⚠️ No topo aparece quem tem **saldo acima de 40h** — programe folgas para essas pessoas.
 
+No fim da **📊 Visão Geral**, **⏰ Alertas de Banco de Horas Crítico** lista quem passou do **limite** que você escolher (positivo ou negativo), com o link **📲 WhatsApp** já com a mensagem pronta (para o telefone do funcionário ou o do gestor informado).
+
 Em **📋 Extrato Individual**: **Saldo Atual** e todos os lançamentos (data, tipo, horas, origem, descrição), com exportação Excel/CSV.
 
 ---

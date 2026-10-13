@@ -74,13 +74,14 @@ def _pdf_texto(data: bytes) -> str:
 
 class TestTiposContrato:
 
-    def test_quatro_tipos(self):
+    def test_cinco_tipos(self):
         from utils.contrato_pdf import _TIPOS_CONTRATO
-        assert len(_TIPOS_CONTRATO) == 4
+        assert len(_TIPOS_CONTRATO) == 5
 
     def test_chaves_esperadas(self):
         from utils.contrato_pdf import _TIPOS_CONTRATO
-        esperadas = {"clt_indeterminado", "clt_experiencia", "clt_determinado", "clt_temporario"}
+        esperadas = {"clt_indeterminado", "clt_experiencia", "clt_determinado", "clt_temporario",
+                     "rural_safra"}
         assert set(_TIPOS_CONTRATO.keys()) == esperadas
 
     def test_valores_sao_strings_nao_vazias(self):
@@ -203,3 +204,10 @@ class TestEmpresaNome:
         from utils.contrato_pdf import _empresa_nome
         resultado = _empresa_nome()
         assert resultado == "KITAGAWA SA"
+
+
+def test_contrato_de_safra_gera_pdf_com_a_safra():
+    from utils.contrato_pdf import gerar_pdf_contrato
+    pdf = gerar_pdf_contrato("JOAO", "", "COLHEDOR", 1800, "2026-05-01", "rural_safra", 120,
+                             "KITAGAWA", "", atividade_safra="cafe 2026/2027")
+    assert pdf[:4] == b"%PDF"

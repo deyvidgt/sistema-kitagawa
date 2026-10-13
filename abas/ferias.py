@@ -22,6 +22,17 @@ except ImportError:
     except ImportError:
         _audit = None
 
+try:
+    from utils.download_utils import exibir_erro as _exibir_erro
+except ImportError:
+    def _exibir_erro(e, ctx="operação", **kw):
+        st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
+
+try:
+    from utils.documentos_rh import aviso_ferias, recibo_ferias
+except ImportError:
+    from documentos_rh import aviso_ferias, recibo_ferias
+
 logger = logging.getLogger(__name__)
 
 
@@ -367,9 +378,9 @@ def aba_ferias():
         except Exception as _e_res:
             logger.debug("ferias resumo ciclos: %s", _e_res)
 
-    # 3. Listagem e Exclusão
+    # 3. Listagem: editar, aviso/recibo e excluir (com confirmação)
     st.divider()
-    st.subheader("📅 Férias Registadas")
+    st.subheader("📅 Férias Registradas")
 
     with get_connection() as conn:
         df_lista = pd.read_sql("SELECT * FROM ferias ORDER BY data_inicio DESC", conn)
@@ -402,7 +413,7 @@ def aba_ferias():
 
     if not df_lista.empty:
         for i, row in df_lista.iterrows():
-            col_info, col_btn = st.columns([4, 1])
+            col_info, col_ed, col_doc, col_btn = st.columns([5, 1, 1, 1])
             _obs = f" — {row['observacao']}" if row.get('observacao') else ""
             # ✅ MEL 6: Calcular e exibir duração em dias ao lado do período
             try:
@@ -417,37 +428,89 @@ def aba_ferias():
                 f"**{row['nome_funcionario']}**: {row['data_inicio']} até {row['data_fim']}{_dur_str}{_obs}"
             )
 
-            # Botão de excluir para cada linha
-            if col_btn.button("🗑️ Excluir", key=f"del_{row['id']}"):
-                # ✅ FIX BUG 11: renomeadas para _d_ini_del/_d_fim_del para evitar shadowing
-                # das variáveis d_ini/d_fim do formulário de agendamento acima.
-                # st.rerun() permanece FORA do with get_connection() (evita StopException → rollback)
-                funcionario_para_limpar = row["nome_funcionario"]
-                _d_ini_del = row["data_inicio"]
-                _d_fim_del = row["data_fim"]
-                with get_connection() as conn:
-                    cursor = conn.cursor()
-                    cursor.execute("DELETE FROM ferias WHERE id = ?", (row["id"],))
-                    if _audit:
+            _fid = int(row["id"])
+            for _col, _acao, _rot, _ajuda in ((col_ed, "editar", "✏️", "Editar período"),
+                                              (col_doc, "docs", "📄", "Aviso e recibo de férias"),
+                                              (col_btn, "excluir", "🗑️", "Excluir")):
+                if _col.button(_rot, key=f"ferias_{_acao}_{_fid}", help=_ajuda, width="stretch"):
+                    _atual = st.session_state.get("_ferias_acao")
+                    st.session_state["_ferias_acao"] = None if _atual == (_acao, _fid) else (_acao, _fid)
+                    st.rerun()
+
+            if st.session_state.get("_ferias_acao") == ("excluir", _fid):
+                with st.container(border=True):
+                    st.warning("⚠️ Esta ação é permanente e não pode ser desfeita. "
+                               "Os dias de férias saem também da escala.")
+                    _conf = st.checkbox("Confirmar exclusão destas férias", key=f"ferias_del_conf_{_fid}")
+                    if st.button("🗑️ Remover", key=f"ferias_del_btn_{_fid}", type="secondary",
+                                 disabled=not _conf):
                         try:
-                            _audit.registrar_exclusao("ferias", int(row["id"]), {"funcionario": row["nome_funcionario"], "inicio": row["data_inicio"], "fim": row["data_fim"]})
-                        except Exception:
-                            pass
-                    cursor.execute(
-                        """
-                        DELETE FROM escala
-                        WHERE nome = ?
-                        AND data BETWEEN ? AND ?
-                        AND status = 'Férias'
-                    """,
-                        (funcionario_para_limpar, str(_d_ini_del), str(_d_fim_del)),
-                    )
-                from utils.cache import invalidar
-                invalidar("ferias", "funcionarios")
-                st.success(
-                    f"Férias de {funcionario_para_limpar} removidas com sucesso!"
-                )
-                st.rerun()
+                            excluir_ferias(_fid)
+                        except Exception as _e_del:
+                            _exibir_erro(_e_del, ctx="excluir as férias")
+                        else:
+                            st.session_state["_ferias_acao"] = None
+                            st.rerun()
+
+            elif st.session_state.get("_ferias_acao") == ("editar", _fid):
+                with st.container(border=True):
+                    _c1, _c2 = st.columns(2)
+                    _novo_ini = _c1.date_input("Início", value=pd.to_datetime(row["data_inicio"]).date(),
+                                               format="DD/MM/YYYY", key=f"ferias_ed_ini_{_fid}")
+                    _novo_fim = _c2.date_input("Fim", value=pd.to_datetime(row["data_fim"]).date(),
+                                               format="DD/MM/YYYY", key=f"ferias_ed_fim_{_fid}")
+                    _nova_obs = st.text_input("Observação", value=row.get("observacao") or "",
+                                              key=f"ferias_ed_obs_{_fid}")
+                    if st.button("💾 Salvar alteração", key=f"ferias_ed_btn_{_fid}", type="primary"):
+                        try:
+                            editar_ferias(_fid, _novo_ini, _novo_fim, _nova_obs)
+                        except ValueError as _e_ed:
+                            st.error(f"❌ {_e_ed}")
+                        except Exception as _e_ed:
+                            _exibir_erro(_e_ed, ctx="salvar as férias")
+                        else:
+                            st.session_state["_ferias_acao"] = None
+                            st.rerun()
+
+            elif st.session_state.get("_ferias_acao") == ("docs", _fid):
+                with st.container(border=True):
+                    st.caption("O **aviso** deve ser entregue com 30 dias de antecedência (CLT art. 135); "
+                               "o **recibo**, assinado no pagamento, até 2 dias antes do início (art. 145).")
+                    _d1, _d2 = st.columns(2)
+                    _base = "".join(c if c.isalnum() else "_" for c in row["nome_funcionario"]).strip("_")
+                    try:
+                        _d1.download_button(
+                            "⬇️ Aviso de férias (PDF)",
+                            data=aviso_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
+                                              row.get("ciclo_inicio")),
+                            file_name=f"aviso_ferias_{_base}_{row['data_inicio']}.pdf",
+                            mime="application/pdf", key=f"ferias_aviso_{_fid}", width="stretch")
+                        _recibo = recibo_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
+                                                row.get("ciclo_inicio"))
+                        if _recibo:
+                            _d2.download_button(
+                                "⬇️ Recibo de férias (PDF)", data=_recibo,
+                                file_name=f"recibo_ferias_{_base}_{row['data_inicio']}.pdf",
+                                mime="application/pdf", key=f"ferias_recibo_{_fid}", width="stretch")
+                        else:
+                            _d2.info("Recibo indisponível: cadastre o salário-base do funcionário.")
+                        try:
+                            from utils.email_envio import botao_enviar as _enviar_email
+                        except ImportError:
+                            from email_envio import botao_enviar as _enviar_email
+                        _anexos = [(f"aviso_ferias_{_base}.pdf",
+                                    aviso_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
+                                                 row.get("ciclo_inicio")), "application/pdf")]
+                        if _recibo:
+                            _anexos.append((f"recibo_ferias_{_base}.pdf", _recibo, "application/pdf"))
+                        _enviar_email(
+                            row["nome_funcionario"], "Aviso de férias",
+                            f"Olá, {row['nome_funcionario']}.\n\nSegue o aviso de férias de "
+                            f"{row['data_inicio']} a {row['data_fim']}"
+                            + (" e o recibo" if _recibo else "") + ".\nPor favor, confira e assine.\n\nRH",
+                            _anexos, chave=f"ferias_email_{_fid}")
+                    except Exception as _e_doc:
+                        _exibir_erro(_e_doc, ctx="gerar o documento de férias")
 
     # ── Painel de Alertas via WhatsApp ────────────────────────────────────────
     st.divider()
@@ -456,3 +519,68 @@ def aba_ferias():
         painel_alertas_ferias_whatsapp()
     except Exception as _e_wha:
         logger.debug("ferias: painel_alertas_whatsapp — %s", _e_wha)
+
+
+def excluir_ferias(ferias_id: int) -> None:
+    """Remove o registro de férias e os dias 'Férias' dele na escala."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT nome_funcionario, data_inicio, data_fim FROM ferias WHERE id = ?",
+                           (int(ferias_id),)).fetchone()
+        if not row:
+            return
+        conn.execute("DELETE FROM ferias WHERE id = ?", (int(ferias_id),))
+        conn.execute("DELETE FROM escala WHERE nome = ? AND data BETWEEN ? AND ? AND status = 'Férias'",
+                     (row[0], str(row[1]), str(row[2])))
+    if _audit:
+        try:
+            _audit.registrar_exclusao("ferias", int(ferias_id),
+                                      {"funcionario": row[0], "inicio": row[1], "fim": row[2]})
+        except Exception:
+            pass
+    _invalidar_ferias()
+
+
+def editar_ferias(ferias_id: int, inicio: date, fim: date, observacao: str = "") -> None:
+    """Muda o período (e a escala junto). Levanta ValueError se o período for inválido ou
+    conflitar com outras férias do mesmo funcionário."""
+    if fim < inicio:
+        raise ValueError("O fim das férias é antes do início.")
+    with get_connection() as conn:
+        row = conn.execute("SELECT nome_funcionario, data_inicio, data_fim FROM ferias WHERE id = ?",
+                           (int(ferias_id),)).fetchone()
+        if not row:
+            raise ValueError("Registro de férias não encontrado.")
+        nome = row[0]
+        conflito = conn.execute(
+            "SELECT data_inicio, data_fim FROM ferias WHERE nome_funcionario = ? AND id != ? "
+            "AND data_inicio <= ? AND data_fim >= ? LIMIT 1",
+            (nome, int(ferias_id), str(fim), str(inicio)),
+        ).fetchone()
+        if conflito:
+            raise ValueError(f"Conflita com férias já registradas: {conflito[0]} → {conflito[1]}.")
+        conn.execute("UPDATE ferias SET data_inicio = ?, data_fim = ?, observacao = ? WHERE id = ?",
+                     (str(inicio), str(fim), observacao.strip(), int(ferias_id)))
+        conn.execute("DELETE FROM escala WHERE nome = ? AND data BETWEEN ? AND ? AND status = 'Férias'",
+                     (nome, str(row[1]), str(row[2])))
+        for i in range((fim - inicio).days + 1):
+            conn.execute(
+                "INSERT INTO escala (nome, data, status) VALUES (?, ?, ?) "
+                "ON CONFLICT(nome, data) DO UPDATE SET status=excluded.status",
+                (nome, str(inicio + timedelta(days=i)), "Férias"),
+            )
+    if _audit:
+        try:
+            _audit.registrar_edicao("ferias", int(ferias_id),
+                                    {"inicio": row[1], "fim": row[2]},
+                                    {"inicio": str(inicio), "fim": str(fim)})
+        except Exception:
+            pass
+    _invalidar_ferias()
+
+
+def _invalidar_ferias() -> None:
+    try:
+        from utils.cache import invalidar
+    except ImportError:
+        from cache import invalidar
+    invalidar("ferias", "escala", "funcionarios")

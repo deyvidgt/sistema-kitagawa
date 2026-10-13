@@ -223,3 +223,27 @@ class TestGerarS2210:
         cat = {"data_acidente": "2024-03-20", "cpf": "00000000000"}
         resultado = gerar_s2210(cat, "00.000.000/0001-00")
         assert "2024-03-20" in resultado
+
+
+class TestGerarS2220:
+    MED = {"nome": "Dr. Ana", "crm": "CRM 12.345", "uf": "mg"}
+    RESP = {"nome": "Dr. Beto", "crm": "54321", "uf": "MG"}
+
+    def _xml(self, **exame):
+        from esocial import gerar_s2220
+        base = {"cpf": "", "matricula": "7", "tipo_exame": "periodico",
+                "data_realizado": "2026-09-01", "resultado": "Apto"}
+        return gerar_s2220({**base, **exame}, "12.345.678/0001-99", self.MED, self.RESP)
+
+    def test_estrutura(self):
+        x = self._xml()
+        assert "evtMonit" in x and "<dtAso>2026-09-01</dtAso>" in x
+        assert "<tpExameOcup>1</tpExameOcup>" in x and "<resAso>1</resAso>" in x
+        assert "<nrCRM>12345</nrCRM>" in x and "<ufCRM>MG</ufCRM>" in x
+        assert "<nmResp>Dr. Beto</nmResp>" in x
+
+    def test_tipos_e_inapto(self):
+        assert "<tpExameOcup>9</tpExameOcup>" in self._xml(tipo_exame="demissional")
+        assert "<tpExameOcup>0</tpExameOcup>" in self._xml(tipo_exame="admissional")
+        assert "<resAso>2</resAso>" in self._xml(resultado="Inapto")
+        assert "<resAso>1</resAso>" in self._xml(resultado="Apto c/ restrições")

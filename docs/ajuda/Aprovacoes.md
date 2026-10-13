@@ -54,7 +54,17 @@ Só usuários com nível **gestor** veem os botões; os demais veem *"Aguardando
 - 🔍 Registra na **Auditoria** quem decidiu, quando e com qual observação.
 - 📨 Pedidos feitos no **Portal do Colaborador** aparecem aqui automaticamente, e o funcionário vê o resultado no histórico dele.
 
-> ⚠️ Aprovar **não lança** o pedido nas outras telas. Depois de aprovar, faça o lançamento correspondente: férias em *🏖️ Férias*, troca em *📋 Escala*, hora extra/abono no ponto ou banco de horas, correção em *👥 Funcionários*.
+### O que acontece ao aprovar
+
+Antes do botão, a tela mostra (ℹ️) o efeito da aprovação:
+
+| Pedido | Ao aprovar |
+|---|---|
+| 🌴 **Férias** | Entram em *🏖️ Férias* e os dias ficam como **Férias** na *📋 Escala*. Se conflitar com férias já lançadas, a aprovação é recusada e o pedido continua pendente. |
+| 📋 **Abono de falta** | O dia (ou o período, se veio do Portal) fica como **Dispensa** na escala — não conta como falta sem justificativa. |
+| 🔄 **Troca de escala** | A data original vira **Folga** e a nova vira **Trabalho**. O **substituto** (escolhido da lista de funcionários) fica como **Trabalho** na data original. |
+| ⏰ **Hora extra** | Vale como **autorização**. As horas entram no banco de horas sozinhas quando forem batidas no ponto (lançar na aprovação contaria em dobro). |
+| 🕓 **Ajuste de ponto** / ✏️ **Correção cadastral** / 📄 **Documento** | Grava no ponto / no cadastro / entrega o documento no Portal (como antes). |
 
 ---
 
@@ -62,4 +72,6 @@ Só usuários com nível **gestor** veem os botões; os demais veem *"Aguardando
 
 **Não aparecem os botões Aprovar/Rejeitar.** Seu usuário não é gestor — peça a um gestor ou ao administrador.
 
-**Aprovei por engano.** A decisão fica registrada; abra um novo pedido corrigindo, ou ajuste diretamente a tela de destino.
+**Aprovei por engano.** A decisão fica registrada. Desfaça na tela de destino: exclua ou edite as férias em *🏖️ Férias* e ajuste a escala.
+
+**"Não foi possível aprovar: Conflita com férias já registradas".** Já existem férias no período. Edite as existentes em *🏖️ Férias* ou rejeite o pedido.

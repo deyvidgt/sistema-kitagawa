@@ -49,6 +49,7 @@ def _patch_conn(monkeypatch, mem_conn):
     import aprovacao as _m
     monkeypatch.setattr(_m, "get_connection", _fake)
     monkeypatch.setattr(_m, "_audit", None)
+    monkeypatch.setattr("utils.webhooks.disparar", lambda *a, **k: 0)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

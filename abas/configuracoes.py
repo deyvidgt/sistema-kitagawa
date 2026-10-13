@@ -782,13 +782,14 @@ def aba_configuracoes() -> None:
 
     _aplicar_tema_css()
 
-    tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_ia, tab_fav, tab_sobre = st.tabs([
+    tab_ap, tab_leg, tab_banco, tab_man, tab_rec, tab_ia, tab_int, tab_fav, tab_sobre = st.tabs([
         "🎨 Aparência",
         "⚖️ Legais",
         "💾 Banco de Dados",
         "🛠️ Manutenção",
         "🚑 Recuperação de Emergência",
         "🤖 IA",
+        "🔗 Integrações",
         "⭐ Favoritos",
         "ℹ️ Sobre o Sistema",
     ])
@@ -812,27 +813,16 @@ def aba_configuracoes() -> None:
     with tab_ia:
         _tab_ia()
 
+    with tab_int:
+        try:
+            from utils.integracoes_ui import aba_integracoes
+        except ImportError:
+            from integracoes_ui import aba_integracoes
+        aba_integracoes()
+
     with tab_fav:
         _tab_favoritos()
 
 
     with tab_sobre:
         _tab_sobre_sistema()
-
-
-# ── Compatibilidade: aba_visualizar_logs ─────────────────────────────────────
-def aba_visualizar_logs() -> None:
-    """Visualizador rápido do log de operações."""
-    st.subheader("📋 Log de Operações")
-    if st.button("🔄 Atualizar", key="btn_refresh_log"):
-        try:
-            from config import Config as _C
-            log_path = _C.paths.LOG_FILE
-            if not log_path.exists():
-                log_path = _C.paths.ROOT_DIR / "kitagawa.log"
-            with open(log_path, encoding="utf-8") as f:
-                linhas = f.readlines()
-            for linha in reversed(linhas[-50:]):
-                st.text(linha.strip())
-        except FileNotFoundError:
-            st.error("Arquivo de log ainda não foi criado.")

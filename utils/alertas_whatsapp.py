@@ -346,7 +346,7 @@ def verificar_e_notificar_ferias() -> None:
     # Tenta envio via API
     enviados = 0
     try:
-        from utils.whatsapp import _enviar_via_api, _ler_config
+        from abas.whatsapp import _enviar_via_api, _ler_config
         api_ok = bool(_ler_config("phone_number_id") and _ler_config("access_token"))
     except Exception:
         api_ok = False
@@ -360,7 +360,7 @@ def verificar_e_notificar_ferias() -> None:
         linhas.append(f"\n_Total: {len(alertas)} alerta(s) · {len(criticos)} crítico(s)_")
 
         try:
-            from utils.whatsapp import _enviar_via_api
+            from abas.whatsapp import _enviar_via_api
             res = _enviar_via_api(tel_gestor, "\n".join(linhas))
             if res.get("ok"):
                 enviados += 1
@@ -488,7 +488,7 @@ def painel_alertas_ferias_whatsapp() -> None:
     with col_env:
         # Tentar envio automático via API
         try:
-            from utils.whatsapp import _ler_config
+            from abas.whatsapp import _ler_config
             api_ok = bool(_ler_config("phone_number_id") and _ler_config("access_token"))
         except Exception:
             api_ok = False
@@ -500,7 +500,7 @@ def painel_alertas_ferias_whatsapp() -> None:
                     for a in todos:
                         icone = {"CRÍTICA": "🔴", "ALTA": "🟠", "AVISO": "🟡"}.get(a.urgencia, "⚪")
                         linhas.append(f"{icone} {a.nome}: {a.mensagem_gestor.splitlines()[0]}")
-                    from utils.whatsapp import _enviar_via_api
+                    from abas.whatsapp import _enviar_via_api
                     res = _enviar_via_api(tel_ges, "\n".join(linhas))
                     if res.get("ok"):
                         st.success("✅ Mensagem enviada via API!")
@@ -591,16 +591,21 @@ def verificar_banco_horas_critico(
     """Retorna funcionários com saldo de banco de horas acima do limite configurável."""
     try:
         with get_connection() as conn:
-            df = pd.read_sql(
-                """SELECT bh.nome_funcionario AS nome,
-                          bh.saldo_horas AS saldo,
-                          f.telefone
-                   FROM banco_horas bh
-                   LEFT JOIN funcionarios f ON f.nome = bh.nome_funcionario
-                   WHERE ABS(bh.saldo_horas) > ?
-                   ORDER BY ABS(bh.saldo_horas) DESC""",
-                conn, params=(limite_horas,),
+            # banco_horas guarda lançamentos (CREDITO/DEBITO), não saldo: soma como banco_horas.obter_saldos_todos
+            cur = conn.execute(
+                """SELECT nome, saldo, telefone FROM (
+                       SELECT f.nome, f.telefone,
+                              ROUND(COALESCE(SUM(CASE WHEN b.tipo='CREDITO' THEN b.horas ELSE 0 END), 0)
+                                  - COALESCE(SUM(CASE WHEN b.tipo='DEBITO' THEN b.horas ELSE 0 END), 0), 2) AS saldo
+                       FROM funcionarios f
+                       JOIN banco_horas b ON b.nome_funcionario = f.nome
+                       WHERE UPPER(TRIM(COALESCE(f.status, ''))) = 'ATIVO'
+                       GROUP BY f.nome, f.telefone)
+                   WHERE ABS(saldo) > ?
+                   ORDER BY ABS(saldo) DESC""",
+                (limite_horas,),
             )
+            df = pd.DataFrame(cur.fetchall(), columns=[d[0] for d in cur.description])
     except Exception as e:
         logger.error("verificar_banco_horas_critico: %s", e)
         return []

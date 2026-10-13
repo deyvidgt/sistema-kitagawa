@@ -14,7 +14,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, quote_plus
 
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ))
@@ -46,6 +46,8 @@ def _esperar_tela(page) -> None:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # console do Windows (cp1252) não imprime "←"
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     ap.add_argument("--url", default=URL_DEMO)
     ap.add_argument("--so", nargs="*", help="só estes arquivos .md (ex.: Atestados.md)")
@@ -77,7 +79,8 @@ def main() -> None:
             try:
                 page.goto(f"{args.url}/?aba={quote(aba)}")
                 _esperar_tela(page)
-                if f"aba={quote(aba)}" not in page.url:  # aba fora do menu: o app volta para o Início
+                # o Streamlit pode regravar a URL com "+" no lugar de "%20"
+                if not any(f"aba={q}" in page.url for q in (quote(aba), quote_plus(aba))):  # fora do menu: volta ao Início
                     raise RuntimeError(f"a aba '{aba}' não abre pelo endereço (não está no menu) — print não gerado")
                 if sub:
                     page.locator("[role='tab']", has_text=sub).first.click(force=True)  # abas que transbordam ficam "fora da tela"

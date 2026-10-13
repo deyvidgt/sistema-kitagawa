@@ -119,8 +119,3 @@ class TestPushFuncionariosGas:
         assert RA.exportar_para_sheets("https://gas-real", [{"id": "1"}]) == (0, 0)
         assert enviados == []
 
-    def test_modo_demo_automacao_google_sem_url(self, monkeypatch):
-        monkeypatch.setenv("KITAGAWA_DEMO", "1")
-        monkeypatch.setenv("GOOGLE_SHEET_URL", "https://docs.google.com/spreadsheets/d/real/export?format=csv")
-        import utils.automacao_google as ag
-        assert ag._obter_url_planilha() == ""

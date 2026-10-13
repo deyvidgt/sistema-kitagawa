@@ -179,25 +179,32 @@ def test_insumos_todas_as_telas_abrem(bancos_temporarios, tela):
     assert at.session_state["usuario"]["perfil"] == "admin"
 
 
-def test_insumos_avisos_importantes_em_quadro_na_pagina(bancos_temporarios):
-    """Os avisos ao entrar ficam num quadro da página (não st.dialog: no 1.40 a janela aberta sozinha perdia
-    o fragment e os botões dela davam "Could not find fragment with id")."""
+def _quadro_avisos_aberto(at) -> bool:
+    """Os detalhes (cartões de contagem) só são desenhados com o bloco 🔔 Avisos aberto."""
+    return any("Estoque crítico / acabou" in m.label for m in at.metric)
+
+
+def test_insumos_avisos_importantes_em_bloco_unico(bancos_temporarios):
+    """Os avisos ficam num só bloco retrátil no topo (não st.dialog: no 1.40 a janela aberta sozinha perdia
+    o fragment). Abre sozinho na 1ª entrada do dia; o aviso de ligar ao RH fica dentro dele."""
     _popular_insumos()
     at = _app(SCRIPT_INSUMOS, "gestor.teste", "gestor").run()
     _sem_erros(at)
-    assert any("Avisos importantes" in m.value for m in at.markdown)
+    assert len(at.expander) >= 1 and at.expander[0].label.startswith("🔔 Avisos")
+    assert _quadro_avisos_aberto(at)
+    assert any("Ligue os funcionários" in i.value for i in at.expander[0].info)
     [b for b in at.button if b.label == "Ver todos os avisos"][0].click().run()
     _sem_erros(at)
     assert at.session_state["_ins_pagina"] == "avisos"
-    assert not any("Avisos importantes" in m.value for m in at.markdown)  # uma vez por dia
+    assert not _quadro_avisos_aberto(at)  # uma vez por dia
 
     at = _app(SCRIPT_INSUMOS, "outro.gestor", "gestor").run()
     [b for b in at.button if b.label == "Fechar"][0].click().run()
     _sem_erros(at)
-    assert not any("Avisos importantes" in m.value for m in at.markdown)
-    at.button(key="abrir_popup").click().run()  # 🔔 Ver alertas importantes reabre o quadro
+    assert not _quadro_avisos_aberto(at)
+    at.button(key="abrir_popup").click().run()  # 🔔 Ver alertas importantes reabre os detalhes
     _sem_erros(at)
-    assert any("Avisos importantes" in m.value for m in at.markdown)
+    assert _quadro_avisos_aberto(at)
 
 
 def test_insumos_perfil_insumos_e_operador_sem_telas_de_admin(bancos_temporarios):
@@ -205,7 +212,7 @@ def test_insumos_perfil_insumos_e_operador_sem_telas_de_admin(bancos_temporarios
     _sem_erros(at)
     assert at.session_state["usuario"]["perfil"] == "operador"
     assert at.session_state["_ins_pagina"] == "painel"
-    assert "auditoria" not in at.radio(key="_ins_pagina").options
+    assert not any("Auditoria" in o for o in at.button_group(key="_ins_pagina").options)
 
 
 def test_insumos_cria_usuario_ligado_ao_login_do_rh(bancos_temporarios):
@@ -241,7 +248,7 @@ def test_abastecimento_abre_no_rh_com_dados_de_exemplo(monkeypatch):
     assert at.session_state["usuario"] == {"usuario": "gestor.teste", "perfil": "admin"}
     at = _app(script, "frota.teste", "abastecimento").run()
     _sem_erros(at)
-    assert at.session_state["usuario"]["perfil"] == "operador" and "historico" not in at.radio[0].options
+    assert at.session_state["usuario"]["perfil"] == "operador" and not any("Histórico" in o for o in at.button_group(key="_abs_pagina").options)
 
 
 # ── Pessoas do RH nos módulos, NR-31 do aplicador e avisos no Início ──────────────────────────

@@ -101,6 +101,7 @@ def apurar_ponto(mes: int, ano: int) -> pd.DataFrame:
 def calcular_previa(
     df_ponto: pd.DataFrame,
     ajustes: Optional[dict] = None,
+    vales: Optional[dict] = None,
 ) -> pd.DataFrame:
     """
     Recebe o DataFrame de `apurar_ponto` mais um dict de ajustes opcionais por funcionário.
@@ -115,10 +116,13 @@ def calcular_previa(
         }
     }
 
+    vales = {"NOME FUNC": total} — adiantamentos/vales do mês (utils.vales), descontados.
+
     Retorna DataFrame com os resultados calculados + colunas auxiliares.
     """
     if ajustes is None:
         ajustes = {}
+    vales = vales or {}
 
     rows = []
     for _, r in df_ponto.iterrows():
@@ -135,6 +139,7 @@ def calcular_previa(
             va_vr=float(adj.get("va_vr", 0.0)),
             outros_proventos=float(adj.get("outros_proventos", 0.0)),
             faltas=int(r["faltas"]),
+            adiantamentos=float(vales.get(nome, 0.0)),
         )
         rows.append({
             "nome":           nome,
@@ -176,6 +181,7 @@ def lancar_folha(
             "inss":           r.get("inss", 0),
             "irrf":           r.get("irrf", 0),
             "desconto_vt":    r.get("desconto_vt", 0),
+            "adiantamentos":  r.get("adiantamentos", 0),
             "total_descontos":r.get("total_descontos", 0),
         }
         dados = {
@@ -333,7 +339,11 @@ def aba_assistente_folha() -> None:
             st.session_state["af_ajustes"] = ajustes
 
         # ── Prévia da folha ───────────────────────────────────────────────────
-        df_previa = calcular_previa(df_ponto, ajustes)
+        try:
+            from utils.vales import total_vales_por_funcionario
+        except ImportError:
+            from vales import total_vales_por_funcionario
+        df_previa = calcular_previa(df_ponto, ajustes, total_vales_por_funcionario(int(mes_comp), int(ano_comp)))
 
         if df_previa.empty:
             return

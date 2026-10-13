@@ -1,0 +1,123 @@
+# -*- coding: utf-8 -*-
+"""UI Streamlit do Desligamento guiado (lógica em utils/desligamento.py)."""
+from __future__ import annotations
+
+from datetime import date
+
+import streamlit as st
+
+try:
+    from utils.download_utils import exibir_erro as _exibir_erro
+except ImportError:
+    def _exibir_erro(e, ctx="operação", **kw):
+        st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
+
+try:
+    from utils import desligamento as dsl
+except ImportError:
+    import desligamento as dsl
+
+try:
+    from utils.cache import listar_nomes_funcionarios_ativos
+except ImportError:
+    from cache import listar_nomes_funcionarios_ativos
+
+try:
+    from utils.relatorio_turnover import MOTIVOS_SAIDA
+except ImportError:
+    from relatorio_turnover import MOTIVOS_SAIDA
+
+_ROTULO = {"epi": "🦺 EPIs", "uniforme": "👕 Uniformes", "ferramenta": "🔧 Ferramentas"}
+
+
+def _ir_para(aba: str) -> None:
+    st.session_state["_navegar_para_aba"] = aba
+    st.rerun()
+
+
+def _pos_desligamento(nome: str) -> None:
+    st.success(f"✅ {nome} foi desligado(a). Próximos passos:")
+    c1, c2, c3 = st.columns(3)
+    if c1.button("📤 e-Social S-2299", key="dsl_ir_esocial", width="stretch"):
+        _ir_para("e-Social XML")
+    if c2.button("📊 CAGED", key="dsl_ir_caged", width="stretch"):
+        _ir_para("CAGED")
+    if c3.button("↩️ Novo desligamento", key="dsl_novo", width="stretch"):
+        st.session_state.pop("_dsl_feito", None)
+        st.rerun()
+
+
+def aba_desligamento() -> None:
+    try:
+        from utils.ui_estilo import cabecalho_pagina
+    except ImportError:
+        from ui_estilo import cabecalho_pagina
+    cabecalho_pagina("Desligamento", icone="🚪",
+                     subtitulo="Passo a passo: devoluções, verbas rescisórias, baixa no cadastro e obrigações.")
+
+    feito = st.session_state.get("_dsl_feito")
+    if feito:
+        _pos_desligamento(feito)
+        return
+
+    nomes = listar_nomes_funcionarios_ativos()
+    if not nomes:
+        st.info("Nenhum funcionário ativo.")
+        return
+    c1, c2, c3 = st.columns([3, 2, 2])
+    nome = c1.selectbox("👤 Funcionário", nomes, key="dsl_func")
+    data_d = c2.date_input("Data do desligamento", value=date.today(), format="DD/MM/YYYY", key="dsl_data")
+    motivo = c3.selectbox("Motivo", MOTIVOS_SAIDA, key="dsl_motivo")
+
+    # 1. Pendências
+    st.markdown("#### 1️⃣ Devoluções")
+    try:
+        pend = dsl.pendencias(nome)
+    except Exception as e:
+        _exibir_erro(e, ctx="ler as pendências")
+        return
+    total = sum(len(df) for df in pend.values())
+    if not total:
+        st.success("✅ Nada a devolver: sem EPI, uniforme ou ferramenta em aberto.")
+    for tipo, df in pend.items():
+        if df.empty:
+            continue
+        st.markdown(f"**{_ROTULO[tipo]}**")
+        for r in df.itertuples():
+            a, b = st.columns([4, 1])
+            if tipo == "ferramenta":
+                a.write(f"{r.tipo} nº {r.numero} {r.marca}".strip())
+            else:
+                a.write(f"{r.item} — {r.quantidade} un. (entregue em {r.data_entrega})")
+            if b.button("↩️ Devolvido", key=f"dsl_dev_{tipo}_{r.id}", width="stretch"):
+                try:
+                    dsl.devolver(tipo, int(r.id))
+                    st.rerun()
+                except Exception as e:
+                    _exibir_erro(e, ctx="registrar a devolução")
+    if total:
+        st.caption("Itens consumidos ou perdidos podem ficar em aberto: o desligamento não depende disso.")
+
+    # 2. Verbas
+    st.markdown("#### 2️⃣ Verbas rescisórias")
+    if st.button("🧮 Abrir a Calculadora de Rescisão neste funcionário", key="dsl_rescisao"):
+        st.session_state["rescisao_modo"] = "Buscar do cadastro"
+        st.session_state["rescisao_func"] = nome
+        _ir_para("Calculadora de Rescisão")
+
+    # 3. Efetivar
+    st.markdown("#### 3️⃣ Baixa no cadastro")
+    exame = st.checkbox("Agendar exame demissional (Agenda de Exames) para a data do desligamento",
+                        value=True, key="dsl_exame")
+    st.warning("⚠️ O funcionário sai das listas de ativos (ponto, escala, folha). "
+               "Para desfazer, edite o cadastro em Funcionários.")
+    conf = st.checkbox(f"Confirmar o desligamento de {nome} em {data_d:%d/%m/%Y} ({motivo})", key="dsl_conf")
+    if st.button("🚪 Efetivar desligamento", type="primary", disabled=not conf, key="dsl_efetivar"):
+        try:
+            dsl.efetivar(nome, data_d, motivo, str(st.session_state.get("usuario_logado") or ""), exame)
+            st.session_state["_dsl_feito"] = nome
+            st.rerun()
+        except ValueError as e:
+            st.error(f"❌ {e}")
+        except Exception as e:
+            _exibir_erro(e, ctx="efetivar o desligamento")

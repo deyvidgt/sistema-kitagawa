@@ -1,6 +1,6 @@
 # 🏛️ e-Social XML
 
-> **📌 Em resumo:** gera os **arquivos XML dos eventos do eSocial** a partir dos dados do sistema: **S-1200** (remuneração), **S-2200** (admissão), **S-2299** (desligamento), **S-2210** (CAT), **S-2230** (afastamento) e **S-2240** (condições ambientais / agentes nocivos). Você baixa o XML e envia pelo programa do contador ou ferramenta com certificado digital.
+> **📌 Em resumo:** gera os **arquivos XML dos eventos do eSocial** a partir dos dados do sistema: **S-1200** (remuneração), **S-2200** (admissão), **S-2299** (desligamento), **S-2210** (CAT), **S-2220** (ASO — monitoramento da saúde), **S-2230** (afastamento) e **S-2240** (condições ambientais / agentes nocivos). Você baixa o XML e envia pelo programa do contador ou ferramenta com certificado digital.
 >
 > **Quem usa:** RH / contabilidade. **Onde fica:** menu **🏛️ e-Social XML**.
 
@@ -23,6 +23,7 @@
 | 📥 **S-2200 Admissão** | Cadastro do vínculo — enviar **antes do início** do trabalho | Cadastro do funcionário (CPF, PIS, CBO, salário, admissão) |
 | 📤 **S-2299 Desligamento** | Desligamento — até **10 dias** após | Funcionários com status *Demitido* + **Motivo do desligamento** |
 | 🚨 **S-2210 CAT** | Acidente de trabalho — até o 1º dia útil | CATs registradas em *📋 CAT* + tipo de acidente |
+| 🩺 **S-2220 ASO** | Exame ocupacional (admissional, periódico, retorno, mudança de função, demissional) — até o dia 15 do mês seguinte | Exames marcados como **realizados** na *📅 Agenda de Exames* + nome, CRM e UF do médico do ASO e do coordenador do PCMSO |
 | 🏥 **S-2230 Afastamento** | Afastamento temporário | Afastamentos de *📋 Afastamentos* |
 | **S-2240** | Condições ambientais do trabalho | Funcionário + **Tipo de avaliação** (*Qualitativa* ou *Laudo quantitativo*) |
 

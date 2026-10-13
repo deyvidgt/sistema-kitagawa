@@ -2,6 +2,33 @@
 
 ## Não lançado
 ### Adicionado
+- **🧲 Recrutamento** (Funcionários): vagas, candidatos por etapa (inscrito → entrevista → aprovado/reprovado) e **contratação com um clique** — o aprovado vira funcionário com a função, equipe, salário e contrato da vaga, ganha o checklist de Onboarding e dispara o webhook de admissão. **Contratar os aprovados de uma vez** para a turma da safra (migração 4.15: `recrutamento_vagas`, `recrutamento_candidatos`)
+- **🚪 Desligamento** (Funcionários): passo a passo com as devoluções pendentes (EPI, uniformes e ferramentas, com *Devolvido* que repõe o estoque), atalho para a Calculadora de Rescisão já no funcionário, baixa no cadastro (status Demitido, data e motivo), exame demissional na Agenda de Exames e botões para e-Social S-2299 e CAGED
+- **💵 Adiantamentos e Vales** (Folha & Cálculos): lança vales e adiantamentos por competência, adiantamento quinzenal em lote (% do salário), recibo em PDF para assinar. A **Folha Mensal** e o **Assistente de Folha** descontam sozinhos os vales do mês (sem mudar a base de INSS/IRRF/FGTS); com a folha fechada o vale fica "descontado" e travado (migração 4.15: `vales`)
+- **✉️ Envio por e-mail** (Configurações → 🔗 Integrações): SMTP com senha cifrada (ou Secrets `[email]`), e-mail de teste; campo **E-mail** no cadastro, na edição e na correção pelo Portal (migração 4.15: `funcionarios.email`). Botão **Enviar** no aviso/recibo de férias e no contrato
+- **🔗 Webhooks pelas telas**: cadastro e histórico de envios em Configurações → 🔗 Integrações; eventos *funcionário cadastrado* (cadastro e Recrutamento), *funcionário desligado* e *solicitação aprovada* (antes só a batida de ponto pela API disparava, e o cadastro só existia pela API)
+- **Férias**: botões por linha para **✏️ editar** (a escala acompanha), **📄 Aviso de férias** (CLT art. 135) e **Recibo de férias** (art. 145: férias + 1/3, INSS, IRRF e líquido) em PDF, e **🗑️ excluir com confirmação**
+- **Contrato de Safra** (Lei 5.889/73) na tela Contrato PDF, com a safra/cultura e o término previsto
+- **e-Social S-2220 (ASO)**: gera o XML dos exames realizados na Agenda de Exames
+- **Ocorrências → 🤖 Classificar por IA**: sugere tipo, gravidade e ação a partir da descrição (Claude, Groq ou regras sem internet) e *Usar sugestão* preenche o formulário — o classificador existia mas não estava em nenhuma tela
+- **Abastecimento ligado ao RH**: adicionar condutor escolhendo um funcionário do RH, situação da **CNH** de cada condutor e aviso no lançamento quando a CNH está vencida ou vencendo
+- **Banco de Horas → Alertas de saldo crítico** com link de WhatsApp (seção existia sem tela)
+- **Aviso automático de férias por WhatsApp** passa a rodar (1×/dia, se ligado no painel da aba Férias)
+
+- **Insumos Agrícolas e Abastecimento mais limpos**: as telas internas viram abas (sem as bolinhas de opção; `segmented_control`, que só carrega a tela escolhida — `st.tabs` consultaria o banco de todas a cada clique). No Insumos, os avisos do topo (quadro do dia, faixa amarela e o aviso de ligar ao RH) viram um único bloco 🔔 Avisos retrátil, com o resumo no título. No Abastecimento, De/Até, atalhos e PDF/Excel ficam numa linha só (Dashboard, Custos, Frota e Histórico)
+
+### Corrigido
+- **Recrutamento**: ao adicionar um candidato a seleção da vaga podia pular para outra (o rótulo com o número de candidatos era o valor do seletor) e a vaga recém-aberta não ficava selecionada
+- **Aprovações aplicam o que aprovam**: férias aprovadas entram na tela Férias e na escala; abono vira *Dispensa* na escala; troca de escala troca Trabalho/Folga (e marca o substituto, agora escolhido da lista). Hora extra continua como autorização (o ponto já lança no banco de horas). Pedidos de férias/abono vindos do Portal apareciam como "None → None" para o gestor
+- **Transporte Rural** liberado para os perfis RH Estratégico e RH Operacional (era o único item de Segurança do Trabalho fora deles) e agrupado com as outras telas de SST no menu
+- **Assistente de Folha** no menu (Folha & Cálculos) e nas permissões — só abria pelo link da Ajuda
+- **Alerta de banco de horas** consultava uma coluna que não existe (`saldo_horas`) e nunca mostrava ninguém
+- **Envio de alertas de férias pela API do WhatsApp** importava um módulo inexistente e nunca enviava; no modo demonstração a API de WhatsApp fica desligada
+- **Contrato PDF**: o campo Cargo vinha vazio (lia `cargo`; o cadastro grava `funcao`) e as linhas de assinatura quebravam em duas
+- **Exclusões sem confirmação**: férias, modelo e histórico inteiro do WhatsApp, entrada de sucessão e inativação de curso NR (que também escondia erros e "inativava" ID inexistente) agora pedem a caixa de confirmação
+
+### Removido
+- Código sem uso: tela inicial antiga (`abas/home.py`), integração antiga com Google Forms (`utils/automacao_google.py`), `aba_analytics_ia` e `aba_visualizar_logs`, com os testes que só cobriam esse código
 - **Portal do Colaborador protegido por PIN**: no 1º acesso o funcionário cria um PIN (confirmando os 4 últimos dígitos do CPF); 5 erros bloqueiam por 15 min; o aparelho pode ficar lembrado por 30 dias; *Sair* esquece o aparelho. No RH (aba Portal do Colaborador): situação do PIN, **Gerar link novo** (o link/QR antigo para de funcionar) e **Resetar PIN**. Links já distribuídos continuam valendo até gerar um novo (migração 4.13, `portal_acesso`)
 - **Ajuste de ponto** pelo Portal e na aba Aprovações (esqueci de bater / horário errado): ao aprovar, os horários são gravados no ponto do dia e as horas recalculadas
 - **Portal → Documentos**: informe de rendimentos por ano, demonstrativo do 13º, comprovante de cada período de férias e os documentos entregues pelo RH — sem precisar pedir

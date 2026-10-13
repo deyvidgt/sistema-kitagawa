@@ -14,9 +14,9 @@ def render():
 
     cabecalho("Centro de Custos", "Manutenção e despesas por veículo", icon="payments")
 
-    data_ini, data_fim = filtro_periodo(
+    data_ini, data_fim, barra = filtro_periodo(
         "cust", {"30d": 30, "90d": 90, "1ano": 365, "Tudo": None},
-        [1.4,1.4,.6,.6,.6,.8])
+        [1.3,1.3,.55,.55,.6,.6], exportar=True)
 
     df = db.get_registros(data_ini=str(data_ini), data_fim=str(data_fim), limit=db.LIMITE_RELATORIOS)
     df = df.dropna(subset=["data"]) if not df.empty else df
@@ -49,7 +49,7 @@ def render():
     df2["mes"] = df2["data"].dt.to_period("M").astype(str)
     mensal = df2.groupby(["mes","categoria"])["valor"].sum().unstack(fill_value=0).reset_index()
 
-    botoes_download(st, resumo_cat, "custos",
+    botoes_download(barra, resumo_cat, "custos", compacto=True, titulo_pdf=
         f"CENTRO DE CUSTOS — {data_ini.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}",
         colunas_pdf=["Categoria","Total R$","Registros","Média R$"],
         sheets_excel={"Resumo":resumo_cat,"Por Veículo":por_placa,"Detalhes":det,"Mensal":mensal})

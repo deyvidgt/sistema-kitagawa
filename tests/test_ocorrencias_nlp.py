@@ -123,3 +123,27 @@ class TestFallback:
     def test_case_insensitive(self):
         r = _classificar_regras("ACIDENTE DE TRABALHO GRAVE")
         assert r["tipo"] == "acidente_trabalho"
+
+
+class TestTipoParaTela:
+    """A sugestão do classificador vira um tipo que existe na tela de Ocorrências."""
+
+    def test_mapeia_para_tipos_da_tela(self):
+        try:
+            from utils.ocorrencias_nlp import tipo_para_tela, _TIPOS_VALIDOS
+            from utils.ocorrencias_db import TIPOS_OCORRENCIA
+        except ImportError:
+            from ocorrencias_nlp import tipo_para_tela, _TIPOS_VALIDOS
+            from ocorrencias_db import TIPOS_OCORRENCIA
+        for t in _TIPOS_VALIDOS:
+            assert tipo_para_tela({"tipo": t}) in TIPOS_OCORRENCIA
+
+    def test_faltas_e_atrasos(self):
+        try:
+            from utils.ocorrencias_nlp import tipo_para_tela
+        except ImportError:
+            from ocorrencias_nlp import tipo_para_tela
+        assert tipo_para_tela({"tipo": "faltas_atrasos"}, "chegou atrasado 3 vezes") == "Atraso Recorrente"
+        assert tipo_para_tela({"tipo": "faltas_atrasos"}, "não compareceu") == "Falta Injustificada"
+        assert tipo_para_tela({"tipo": "acidente_trabalho"}) == "Acidente de Trabalho"
+        assert tipo_para_tela({}) == "Ocorrência Geral"

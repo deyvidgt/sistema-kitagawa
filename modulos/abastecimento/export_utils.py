@@ -343,9 +343,10 @@ def df_to_pdf(df: pd.DataFrame, titulo: str,
 # ── Botões de download ────────────────────────────────────────────
 def botoes_download(st, df: pd.DataFrame, nome_base: str,
                     titulo_pdf: str, colunas_pdf: list = None,
-                    sheets_excel: dict = None):
+                    sheets_excel: dict = None, compacto: bool = False):
+    """compacto=True: só os dois botões lado a lado (dentro da barra do filtro de período)."""
     data_str = datetime.now().strftime("%Y%m%d")
-    c1, c2, _ = st.columns([1, 1, 6])
+    c1, c2 = st.columns(2) if compacto else st.columns([1, 1, 6])[:2]
     df_pdf = df[colunas_pdf] if colunas_pdf else df
 
     # Os arquivos só são gerados no clique; antes eram montados a cada

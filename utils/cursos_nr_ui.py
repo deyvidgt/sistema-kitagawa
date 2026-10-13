@@ -374,14 +374,25 @@ def _secao_consultar() -> None:
         with cb:
             st.write("")
             st.write("")
-            if st.button("🗑️ Inativar", key="cnr_btn_del"):
+            _conf_cnr = st.checkbox("Confirmar inativação", key="cnr_del_conf")
+            if st.button("🗑️ Inativar", key="cnr_btn_del", type="secondary", disabled=not _conf_cnr):
                 try:
                     with get_connection() as conn:
-                        conn.execute("UPDATE cursos_nr SET ativo=0 WHERE id=?", (int(id_del),))
-                    st.success(f"✅ Registro #{int(id_del)} inativado.")
-                    st.rerun()
+                        _existe = conn.execute("SELECT 1 FROM cursos_nr WHERE id=? AND ativo=1",
+                                               (int(id_del),)).fetchone()
+                        if _existe:
+                            conn.execute("UPDATE cursos_nr SET ativo=0 WHERE id=?", (int(id_del),))
+                    if not _existe:
+                        st.error(f"❌ Não há registro ativo com o ID {int(id_del)}.")
+                    else:
+                        try:
+                            listar_treinamentos.clear()
+                        except Exception:
+                            pass
+                        st.toast(f"✅ Registro #{int(id_del)} inativado.")
+                        st.rerun()
                 except Exception as exc:
-                    pass
+                    st.error(f"❌ Não foi possível inativar o registro. Motivo: {exc}")
 
 
 def _secao_por_funcionario() -> None:

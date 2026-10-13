@@ -1,6 +1,6 @@
 # 📝 Contrato de Trabalho em PDF
 
-> **📌 Em resumo:** gera o **contrato de trabalho CLT em PDF**, pronto para imprimir e assinar, com os dados do funcionário e da empresa já preenchidos. Quatro modelos: **prazo indeterminado**, **experiência (até 90 dias)**, **prazo determinado** e **temporário (Lei 6.019/74)**.
+> **📌 Em resumo:** gera o **contrato de trabalho CLT em PDF**, pronto para imprimir e assinar, com os dados do funcionário e da empresa já preenchidos. Cinco modelos: **prazo indeterminado**, **experiência (até 90 dias)**, **prazo determinado**, **temporário (Lei 6.019/74)** e **contrato de safra (Lei 5.889/73)**.
 >
 > **Quem usa:** RH, na admissão. **Onde fica:** menu **📝 Contrato PDF**.
 
@@ -35,3 +35,13 @@ Imprima em **duas vias** (empresa e funcionário) e colha as assinaturas. O PDF 
 - Envie o **S-2200** ao eSocial antes do início do trabalho (*🏛️ e-Social XML*).
 
 > Modelo de referência: revise as cláusulas com a contabilidade/jurídico, principalmente para atividades rurais e convenções coletivas específicas.
+
+---
+
+## Contrato de safra
+
+Escolha **Rural — Contrato de Safra (Lei 5.889/73)** e informe a **Safra / cultura** (ex.: *café 2026/2027*) e a **Duração prevista (dias)**. O contrato diz que ele vale durante a safra, com término **previsto** — por lei (art. 14, parágrafo único), ele acaba quando a safra acabar, antes ou depois dessa data — e lista as verbas do término (saldo de salário, 13º e férias proporcionais com 1/3, FGTS).
+
+## Enviar por e-mail
+
+Depois de gerar, com o e-mail configurado em *⚙️ Configurações → 🔗 Integrações*, o campo **Enviar para** já vem com o e-mail do cadastro: clique em **✉️ Enviar**.

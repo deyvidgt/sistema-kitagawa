@@ -231,3 +231,22 @@ def widget_classificar_ocorrencia(descricao_key: str = "oc_desc") -> Optional[di
         )
         return resultado
     return None
+
+
+# Tipo do classificador → tipo da tela de Ocorrências (ocorrencias_db.TIPOS_OCORRENCIA).
+# Advertência/Suspensão/Elogio são decisões do gestor: o classificador não sugere.
+_TIPO_PARA_TELA = {
+    "acidente_trabalho":     "Acidente de Trabalho",
+    "conflito_interpessoal": "Conflito Interpessoal",
+    "dano_patrimonio":       "Dano ao Patrimônio",
+    "comportamental":        "Descumprimento de Norma",
+    "epi_seguranca":         "Descumprimento de Norma",
+}
+
+
+def tipo_para_tela(resultado: dict, descricao: str = "") -> str:
+    """Tipo da tela de Ocorrências equivalente à classificação."""
+    tipo = (resultado or {}).get("tipo", "outros")
+    if tipo == "faltas_atrasos":
+        return "Atraso Recorrente" if re.search(r"atras", descricao or "", re.I) else "Falta Injustificada"
+    return _TIPO_PARA_TELA.get(tipo, "Ocorrência Geral")

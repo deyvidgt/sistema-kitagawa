@@ -151,6 +151,8 @@ def secao_cadastro() -> None:
                         unsafe_allow_html=True)
 
             tel_cad      = st.text_input("📱 TELEFONE PARA CONTATO / WHATSAPP", placeholder="(17) 99820-7322")
+            email_cad    = st.text_input("✉️ E-MAIL (opcional)", placeholder="nome@exemplo.com",
+                                         help="Para enviar aviso e recibo de férias, contrato e outros documentos.")
             endereco_cad = st.text_input("ENDEREÇO PARA CORRESPONDÊNCIA / CAIXA ECONÔMICA FEDERAL",
                                          placeholder="Rua, número, bairro, cidade")
 
@@ -413,4 +415,20 @@ def secao_cadastro() -> None:
                                         )
                                 except Exception as _e_ob:
                                     logger.debug("onboarding auto-trigger: %s", _e_ob)
+                                if email_cad and email_cad.strip():
+                                    try:
+                                        with get_connection() as _conn_em:
+                                            _conn_em.execute("UPDATE funcionarios SET email=? WHERE nome=?",
+                                                             (email_cad.strip().lower(), nome_cad.upper().strip()))
+                                    except Exception as _e_em:
+                                        logger.warning("cadastro: e-mail não gravado: %s", _e_em)
+                                try:
+                                    from utils.webhooks import disparar as _disparar_wh
+                                except ImportError:
+                                    from webhooks import disparar as _disparar_wh
+                                _disparar_wh("funcionario.admitido", {
+                                    "nome": nome_cad.upper().strip(), "funcao": func_cad.upper().strip(),
+                                    "equipe": eq_cad.upper().strip(),
+                                    "data_admissao": admissao_cad.strftime("%Y-%m-%d"),
+                                })
                             st.rerun()

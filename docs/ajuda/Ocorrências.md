@@ -28,7 +28,9 @@ No topo da tela aparece, em vermelho, quem já está na **zona de risco** (3 ou 
 2. Escolha o **👤 Funcionário**. O botão **📁 Ver ficha de (nome)** ao lado acompanha a escolha.
 3. Escolha o **📋 Tipo** e a **📅 Data**.
 4. Se for suspensão, informe os **⏸️ Dias de Suspensão** (máximo legal: 30 dias — CLT art. 474).
-5. Preencha **📝 Descrição dos fatos** (obrigatória — seja específico: o quê, onde, quando, quem viu).
+5. Preencha **📝 Descrição dos fatos** (obrigatória — seja específico: o quê, onde, quando, quem viu). Ela fica logo acima do formulário.
+   - **🤖 Classificar por IA** sugere o tipo, a gravidade e uma ação recomendada a partir do texto (usa Claude ou Groq se houver chave em *⚙️ Configurações → 🤖 IA*; sem chave, usa regras por palavra-chave).
+   - **✅ Usar sugestão** preenche o **Tipo** e, se estiver vazia, a **Providência**. Você pode trocar à vontade antes de salvar.
 6. Opcional: responsável pelo registro, artigo/norma violada, testemunhas, providência/orientação dada e observações.
 7. Marque **✅ Funcionário assinou ciência** se ele já assinou, e anexe o documento assinado (PDF/PNG/JPG até 10 MB).
 8. Clique em **💾 Salvar Ocorrência**.

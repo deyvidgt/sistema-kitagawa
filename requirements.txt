@@ -44,7 +44,7 @@ cryptography==43.0.3
 holidays==0.64
 python-dateutil==2.9.0.post0
 
-# ── Requisições HTTP (BrasilAPI, automacao_google.py) ────────────────────────
+# ── Requisições HTTP (BrasilAPI, webhooks) ────────────────────────
 requests==2.33.0
 
 # ── Visão Computacional e OCR ────────────────────────────────────────────────
