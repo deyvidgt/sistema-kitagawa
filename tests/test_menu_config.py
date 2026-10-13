@@ -302,3 +302,26 @@ class TestPersistenciaNoBanco:
         mc.salvar_favoritos(["Escala", "Férias"], "ana")
         assert mc.carregar_favoritos("ana") == ["Escala", "Férias"]
         assert dados["favoritos_ana"] == ["Escala", "Férias"]
+
+
+class TestMenuAgrupado:
+    def test_importar_funcionarios_fica_no_fim_mesmo_com_ordem_salva(self):
+        from utils.menu_config import construir_menu_agrupado
+        ordem = ["Funcionários", "Importar Funcionários", "Crachá", "Uniformes"]
+        grupos = {c: its for c, _, its in construir_menu_agrupado(ordem)}
+        assert grupos["Funcionários"] == ["Funcionários", "Crachá", "Uniformes", "Importar Funcionários"]
+
+    def test_ia_em_categoria_propria_e_periodo_em_sistema(self):
+        from utils.menu_config import construir_menu_agrupado, SECOES_MENU, ICONES_CATEGORIA
+        grupos = {c: its for c, _, its in construir_menu_agrupado(
+            ["IA Avançada", "Chatbot RH", "Burnout", "Período Operacional", "Dashboard"])}
+        assert grupos["Inteligência Artificial"] == ["IA Avançada", "Chatbot RH", "Burnout"]
+        assert grupos["Sistema"] == ["Período Operacional"]
+        assert grupos["Relatórios & Análises"] == ["Dashboard"]
+        assert any("Inteligência Artificial" in cats for _, cats in SECOES_MENU)
+        assert "Inteligência Artificial" in ICONES_CATEGORIA
+
+    def test_alertas_fica_fora_das_categorias(self):
+        from utils.menu_config import construir_menu_agrupado
+        grupos = {c: its for c, _, its in construir_menu_agrupado(["Alertas", "Dashboard"])}
+        assert all("Alertas" not in its for its in grupos.values())

@@ -41,6 +41,63 @@ class AlertaRH:
         }
 
 
+# Tela do menu que resolve cada tipo de alerta (botão "Resolver" na Central de Alertas)
+DESTINO_POR_TIPO: Dict[str, str] = {
+    "FÉRIAS_VENCIDA":       "Férias",
+    "FÉRIAS_PENDENTE":      "Férias",
+    "FÉRIAS_330_DIAS":      "Férias",
+    "EXPERIÊNCIA_VENCENDO": "Funcionários",
+    "EXPERIÊNCIA_VENCIDA":  "Funcionários",
+    "EXPERIÊNCIA_45":       "Funcionários",
+    "EXPERIÊNCIA_90":       "Funcionários",
+    "ANIVERSÁRIO":          "Funcionários",
+    "HORAS_EXTRAS_EXCESSO": "Escala",
+    "ATESTADOS_FREQUENTES": "Atestados",
+    "ESCALA_INCOMPLETA":    "Escala",
+    "BACKUP":               "Gerenciar Backups",
+    "PREVISAO_FALTA_ML":    "IA Avançada",
+    "CNH_VENCIMENTO":       "CNH",
+    "FGTS_VENCIMENTO":      "Guia do FGTS",
+    "NR_VENCIMENTO":        "Cursos NR",
+    "OS_PENDENTE":          "Ordem de Serviço",
+    "TRANSPORTE_VISTORIA":  "Transporte Rural",
+    "EPI_VENCIMENTO":       "EPI",
+    "APROVAÇÃO_PENDENTE":   "Aprovações",
+}
+
+
+def destino_alerta(alerta: "AlertaRH") -> str | None:
+    """Aba onde o alerta se resolve (None se não houver uma)."""
+    return DESTINO_POR_TIPO.get(alerta.tipo)
+
+
+def alertas_aprovacoes_pendentes() -> List[AlertaRH]:
+    """Um alerta por solicitação pendente. Fora do GeradorAlertasRH (cache de 5 min):
+    lido na hora, para sumir assim que o pedido é aprovado ou recusado."""
+    try:
+        from utils.aprovacao import _TIPOS, listar_solicitacoes
+    except ImportError:
+        from aprovacao import _TIPOS, listar_solicitacoes
+    df = listar_solicitacoes(status="pendente")
+    if df is None or df.empty:
+        return []
+    hoje = date.today()
+    alertas = []
+    for _, r in df.iterrows():
+        criado = pd.to_datetime(r.get("criado_em"), errors="coerce")
+        dias = (hoje - criado.date()).days if pd.notna(criado) else 0
+        espera = "hoje" if dias <= 0 else f"há {dias} dia{'s' if dias > 1 else ''}"
+        alertas.append(AlertaRH(
+            tipo="APROVAÇÃO_PENDENTE",
+            severidade="ALTA" if dias >= 3 else "MÉDIA",
+            funcionario=r.get("funcionario") or "—",
+            mensagem=f"{_TIPOS.get(r.get('tipo'), r.get('tipo'))} aguardando aprovação (pedido {espera}).",
+            data_referencia=criado.date() if pd.notna(criado) else hoje,
+            acao_sugerida="Aprovar ou recusar o pedido",
+        ))
+    return alertas
+
+
 class GeradorAlertasRH:
     """Gera alertas inteligentes sobre situações que requerem atenção"""
     
