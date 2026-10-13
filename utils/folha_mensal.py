@@ -81,6 +81,7 @@ def calcular_folha_funcionario(
     faltas: int = 0,
     dependentes: int = 0,
     adiantamentos: float = 0.0,
+    pensoes: Optional[list] = None,
 ) -> dict:
     """
     Calcula proventos e descontos da folha mensal.
@@ -104,12 +105,21 @@ def calcular_folha_funcionario(
     base_inss = total_proventos - desconto_falta
     inss = calcular_inss(base_inss)
     # Redutor da Lei 15.270/2025 usa o rendimento bruto — o INSS entra como dedução.
-    irrf_result = calcular_irrf(base_inss, dependentes, deducao_inss=inss)
-    irrf = irrf_result["irrf"] if isinstance(irrf_result, dict) else irrf_result
+    pensao_detalhe: dict = {}
+    if pensoes:  # pensão judicial: descontada e dedutível da base do IRRF (utils/pensao.py)
+        try:
+            from utils.pensao import calcular_descontos
+        except ImportError:
+            from pensao import calcular_descontos
+        pensao_detalhe, irrf = calcular_descontos(pensoes, base_inss, inss, dependentes, SALARIO_MINIMO)
+    else:
+        irrf_result = calcular_irrf(base_inss, dependentes, deducao_inss=inss)
+        irrf = irrf_result["irrf"] if isinstance(irrf_result, dict) else irrf_result
+    pensao_total = round(sum(pensao_detalhe.values()), 2)
     fgts = base_inss * FGTS_RATE
     desconto_vt = min(vt, salario_base * 0.06)   # teto legal 6% do salário
 
-    total_descontos = inss + irrf + desconto_falta + desconto_vt + adiantamentos
+    total_descontos = inss + irrf + desconto_falta + desconto_vt + adiantamentos + pensao_total
     liquido = total_proventos - total_descontos
 
     return {
@@ -128,6 +138,8 @@ def calcular_folha_funcionario(
         "irrf": irrf,
         "desconto_vt": desconto_vt,
         "adiantamentos": adiantamentos,
+        "pensao_alimenticia": pensao_total,
+        "pensao_detalhe": {str(k): v for k, v in pensao_detalhe.items()},
         "total_descontos": total_descontos,
         # Resultado
         "fgts": fgts,
@@ -362,6 +374,14 @@ def _tab_processar() -> None:
     except ImportError:
         from vales import total_vales_por_funcionario
     vales_mes = total_vales_por_funcionario(int(mes), int(ano))
+    try:
+        from utils.pensao import regras_da_competencia
+    except ImportError:
+        from pensao import regras_da_competencia
+    pensoes_mes = regras_da_competencia(int(mes), int(ano))
+    if pensoes_mes:
+        st.caption(f"⚖️ {len(pensoes_mes)} funcionário(s) com pensão alimentícia neste mês — entra como desconto "
+                   "e é deduzida da base do IRRF.")
     if vales_mes:
         st.caption(f"💵 {len(vales_mes)} funcionário(s) com adiantamentos/vales neste mês "
                    f"(R$ {sum(vales_mes.values()):,.2f}) — entram como desconto.")
@@ -375,12 +395,14 @@ def _tab_processar() -> None:
                 horas_extras_100=float(he100_h),
                 dependentes=int(func.get("dependentes", 0)),
                 adiantamentos=vales_mes.get(func["nome"], 0.0),
+                pensoes=pensoes_mes.get(func["nome"]),
             )
             prov = {k: v for k, v in cal.items()
                     if k in ("salario_base","horas_extras_50","horas_extras_100",
                               "adicional_noturno","total_proventos","outros_proventos")}
             desc = {k: v for k, v in cal.items()
-                    if k in ("desconto_falta","inss","irrf","desconto_vt","adiantamentos","total_descontos")}
+                    if k in ("desconto_falta","inss","irrf","desconto_vt","adiantamentos",
+                             "pensao_alimenticia","pensao_detalhe","total_descontos")}
             dados = {
                 "funcionario": func["nome"],
                 "mes": int(mes), "ano": int(ano),

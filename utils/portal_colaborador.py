@@ -632,6 +632,8 @@ def _resumo_solicitacao(tipo: str, dados: dict) -> str:
         return dados.get("documento", "")
     if tipo == "ajuste_ponto":
         return _fmt_data(dados.get("data"))
+    if tipo == "epi":
+        return f"{dados.get('quantidade', 1)}x {dados.get('epi', '')} ({dados.get('tamanho', '')})"
     if tipo == "correcao_cadastral":
         rotulos = [c.get("rotulo") or c.get("campo", "") for c in dados.get("correcoes") or []]
         return ", ".join(rotulos) or dados.get("campo", "")
@@ -1444,8 +1446,26 @@ def _tab_solicitar(nome: str) -> None:
     _historico_solicitacoes(nome)
 
     st.markdown("**Nova solicitação**")
-    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Ajuste de ponto", "Documento"],
+    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Ajuste de ponto", "Documento", "EPI"],
                         horizontal=True, key="portal_sol_tipo")
+
+    if tipo_lbl == "EPI":
+        try:
+            from utils.aprovacao import formulario_epi
+        except ImportError:
+            from aprovacao import formulario_epi
+        st.caption("Precisa de luva, bota, óculos ou outro EPI? Peça aqui — quando o RH aprovar, "
+                   "a entrega fica registrada na sua ficha de EPI.")
+        dados = formulario_epi("portal_epi")
+        if dados and st.button("Pedir EPI", type="primary", key="portal_epi_btn"):
+            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            try:
+                criar_solicitacao("epi", nome, {**dados, "origem": "portal_colaborador"}, gestor)
+            except Exception as e:
+                st.error(f"Não foi possível enviar. Motivo: {e}")
+                return
+            limpar_formulario(("portal_epi_qtd",), "✅ Pedido de EPI enviado! A resposta aparece aqui no Portal.")
+        return
 
     if tipo_lbl == "Ajuste de ponto":
         try:

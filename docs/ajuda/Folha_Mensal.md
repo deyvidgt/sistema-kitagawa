@@ -59,7 +59,8 @@
 | VT | Valor do VT, limitado a 6% do salário (Lei 7.418/85) |
 | FGTS | 8% da base — **encargo da empresa**, não desconta do funcionário |
 | Adiantamentos e vales | Soma do que foi lançado em *💵 Adiantamentos e Vales* para o mês — não muda a base do INSS/IRRF/FGTS |
-| Líquido | Proventos − (INSS + IRRF + faltas + VT + adiantamentos e vales) |
+| Pensão alimentícia | Conforme o cadastro em *⚖️ Pensão Alimentícia*; deduzida da base do IRRF |
+| Líquido | Proventos − (INSS + IRRF + faltas + VT + adiantamentos e vales + pensão) |
 
 ---
 

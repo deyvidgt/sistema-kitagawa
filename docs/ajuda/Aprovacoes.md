@@ -63,6 +63,7 @@ Antes do botão, a tela mostra (ℹ️) o efeito da aprovação:
 | 🌴 **Férias** | Entram em *🏖️ Férias* e os dias ficam como **Férias** na *📋 Escala*. Se conflitar com férias já lançadas, a aprovação é recusada e o pedido continua pendente. |
 | 📋 **Abono de falta** | O dia (ou o período, se veio do Portal) fica como **Dispensa** na escala — não conta como falta sem justificativa. |
 | 🔄 **Troca de escala** | A data original vira **Folga** e a nova vira **Trabalho**. O **substituto** (escolhido da lista de funcionários) fica como **Trabalho** na data original. |
+| 🦺 **Requisição de EPI** | A entrega entra na ficha de EPI do funcionário e sai do estoque. Sem estoque suficiente, a aprovação é recusada e o pedido fica pendente. |
 | ⏰ **Hora extra** | Vale como **autorização**. As horas entram no banco de horas sozinhas quando forem batidas no ponto (lançar na aprovação contaria em dobro). |
 | 🕓 **Ajuste de ponto** / ✏️ **Correção cadastral** / 📄 **Documento** | Grava no ponto / no cadastro / entrega o documento no Portal (como antes). |
 
