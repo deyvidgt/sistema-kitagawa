@@ -464,7 +464,7 @@ SECAO_PARA_ABA = {
     "🏛️ e-Social XML":               "e-Social XML",
     "💼 DIRF":                       "DIRF",
     "🏦 GFIP/SEFIP":                 "GFIP/SEFIP",
-    "💳 CNAB 240":                   "CNAB 240",
+    "💳 CNAB 240":                   "CNAB",
     "♿ Cotas Sociais":              "Cotas Sociais",
     "💾 Gerenciar Backups":          "Gerenciar Backups",
     # Novos módulos (2026.23+)
@@ -475,7 +475,7 @@ SECAO_PARA_ABA = {
     "📋 Calculadora de Rescisão":    "Calculadora de Rescisão",
     "📲 Ponto App Móvel":            "Ponto App Móvel",
     "🗺️ Heatmap de Absenteísmo":     "Absenteísmo",
-    "🔁 CNAB Retorno":               "CNAB Retorno",
+    "🔁 CNAB Retorno":               "CNAB",
     "📋 RAIS":                       "RAIS",
     "📋 EFD-Reinf":                  "EFD-Reinf",
     "🌡️ Pesquisa de Clima":          "Pesquisa de Clima",
@@ -486,6 +486,7 @@ SECAO_PARA_ABA = {
 _SECAO_HINT = {
     "🏷️ Crachá":                    "Crachá (menu principal)",
     "🗺️ Heatmap de Absenteísmo":     "Absenteísmo → aba 🔥 Mapa de calor",
+    "🔁 CNAB Retorno":               "CNAB → aba 📥 Retorno",
     "🔗 Portal do Colaborador":      "Portal do Colaborador (menu principal)",
     "📁 Arquivo Digital":           "Ficha do Funcionário → aba 📤 Upload de Documentos",
     "📜 Histórico de Atividades":   "Funcionários → aba 📜 Histórico de Atividades",

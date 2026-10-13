@@ -1883,7 +1883,6 @@ def main():
         "RAIS":                    _lazy("rais",           "aba_rais"),
         "AFD Ponto (671/2021)":    _lazy("afd",            "aba_afd"),
         "AEJ Jornada (671/2021)":  _lazy("aej",            "aba_aej"),
-        "CNAB Retorno":            _lazy("cnab_retorno",   "aba_cnab_retorno"),
         "EFD-Reinf":               _lazy("efd_reinf",      "aba_efd_reinf"),
         "DCTFWeb":                 _lazy("dctfweb",        "aba_dctfweb"),
         "Pesquisa de Clima":       _lazy("pesquisa_clima", "aba_pesquisa_clima"),
@@ -1915,7 +1914,7 @@ def main():
         "e-Social XML":            _lazy("esocial",               "aba_esocial"),
         "DIRF":                    _lazy("dirf",                  "aba_dirf"),
         "GFIP/SEFIP":              _lazy("gfip",                  "aba_gfip"),
-        "CNAB 240":                _lazy("cnab",                  "aba_cnab"),
+        "CNAB":                    _lazy("cnab",                  "aba_cnab"),
         "Cotas Sociais":           _lazy("quota_social",          "aba_quota_social"),
         # ── Financeiro Estratégico ─────────────────────────────────────────────
         "Benefícios VT/VA":        _lazy("beneficios",            "aba_beneficios"),

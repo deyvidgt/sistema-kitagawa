@@ -53,7 +53,7 @@ class TestPodeAcessar:
 
     def test_financeiro_acessa_folha(self):
         assert pode_acessar("Folha Mensal", "financeiro") is True
-        assert pode_acessar("CNAB 240", "financeiro") is True
+        assert pode_acessar("CNAB", "financeiro") is True
         assert pode_acessar("DIRF", "financeiro") is True
 
     def test_financeiro_nao_acessa_epi(self):

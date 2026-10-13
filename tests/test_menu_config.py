@@ -349,3 +349,14 @@ class TestTelasJuntadas:
     def test_absenteismo_tem_a_aba_do_mapa_de_calor(self):
         src = (Path(__file__).resolve().parent.parent / "utils" / "relatorio_absenteismo.py").read_text(encoding="utf-8")
         assert "Mapa de calor" in src and "painel_heatmap" in src
+
+    def test_cnab_240_tem_a_aba_de_retorno(self):
+        src = (Path(__file__).resolve().parent.parent / "utils" / "cnab.py").read_text(encoding="utf-8")
+        assert "painel_retorno" in src and "Retorno" in src
+
+    def test_ordem_salva_com_nome_antigo_mantem_a_posicao(self):
+        from utils.menu_config import _normalizar_ordem
+        ordem = _normalizar_ordem(["Início", "DIRF", "CNAB 240", "CNAB Retorno", "RAIS"])
+        assert ordem.index("CNAB") == ordem.index("DIRF") + 1
+        assert ordem.index("RAIS") == ordem.index("CNAB") + 1
+        assert ordem.count("CNAB") == 1 and "CNAB 240" not in ordem

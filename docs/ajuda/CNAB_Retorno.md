@@ -2,7 +2,7 @@
 
 > **📌 Em resumo:** lê o **arquivo de retorno** que o banco devolve depois da remessa CNAB 240 e mostra, funcionário por funcionário, **quais créditos de salário foram pagos** e **quais deram erro** (conta inválida, CPF divergente, agência encerrada…), com o valor de cada um.
 >
-> **Quem usa:** financeiro / RH. **Onde fica:** menu **🔁 CNAB Retorno**.
+> **Quem usa:** financeiro / RH. **Onde fica:** menu **💳 CNAB** → aba **📥 Retorno** (antes era uma tela separada).
 
 <!-- print -->
 

@@ -60,7 +60,7 @@ Para conferir um mês sem rodar o fechamento: escolha **📅 Mês** e **Ano**, m
 2. Escolha o **Banco** e preencha **CNPJ**, **nome da empresa**, **agência** e **conta corrente** da empresa.
 3. Clique em **⚙️ Gerar CNAB 240** e baixe o arquivo para enviar ao banco (internet banking empresarial).
 
-Usa os funcionários **ativos** com dados bancários. Detalhes e retorno do banco: *💳 CNAB 240* e *🔁 CNAB Retorno*.
+Usa os funcionários **ativos** com dados bancários. Detalhes e retorno do banco: menu *💳 CNAB* (abas Remessa e Retorno).
 
 ---
 
