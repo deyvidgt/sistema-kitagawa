@@ -690,8 +690,9 @@ def aba_absenteismo() -> None:
         "Absenteísmo",
         subtitulo=(
             "Análise completa de faltas, atestados e taxas de absenteísmo. "
-            "Use **Por Período** para relatórios operacionais e "
-            "**Por Atestados** para análise médica por CID, mês ou tipo."
+            "Use Por Período para relatórios operacionais, "
+            "Por Atestados para análise médica por CID, mês ou tipo e "
+            "Mapa de calor para ver em que dias e semanas as faltas se concentram."
         ),
         icone="📉",
     )
@@ -716,9 +717,10 @@ def aba_absenteismo() -> None:
                 st.rerun()
     st.divider()
 
-    tab1, tab2 = st.tabs([
+    tab1, tab2, tab3 = st.tabs([
         "📅 Por Período — faltas, atrasos e taxa",
         "📊 Por Atestados — CID, mês e tipo",
+        "🔥 Mapa de calor — dia × semana",
     ])
 
     with tab1:
@@ -726,6 +728,13 @@ def aba_absenteismo() -> None:
 
     with tab2:
         _painel_atestados()
+
+    with tab3:  # era a tela separada "Heatmap Absenteísmo"
+        try:
+            from utils.heatmap_absenteismo import painel_heatmap
+        except ImportError:
+            from heatmap_absenteismo import painel_heatmap
+        painel_heatmap()
 
 
 # ── Alias público para compatibilidade com testes ────────────────────────────

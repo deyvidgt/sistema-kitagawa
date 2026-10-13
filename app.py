@@ -1436,6 +1436,14 @@ def main():
         st.session_state.pop("navegar_para_funcionarios", None)
     if st.session_state.get("_navegar_para_aba"):
         _navegar_para = st.session_state.pop("_navegar_para_aba")
+    # Telas que viraram aba de outra: favorito, link ou sessão com o nome antigo abrem a nova
+    try:
+        from utils.menu_config import ABAS_JUNTADAS as _JUNTADAS
+    except ImportError:
+        _JUNTADAS = {}
+    _navegar_para = _JUNTADAS.get(_navegar_para, _navegar_para)
+    if st.session_state.get("_menu_escolha") in _JUNTADAS:
+        st.session_state["_menu_escolha"] = _JUNTADAS[st.session_state["_menu_escolha"]]
     _navegar_para_final = _navegar_para
 
     # ── Carrega configuração e grupos ────────────────────────────────────
@@ -1460,6 +1468,7 @@ def main():
     # Sessão nova (F5): retoma a aba gravada na URL, se o usuário tiver acesso.
     if "_menu_escolha" not in st.session_state:
         _aba_url = st.query_params.get("aba", "")
+        _aba_url = _JUNTADAS.get(_aba_url, _aba_url)
         if _aba_url in _OPCOES:
             st.session_state["_menu_escolha"] = _aba_url
     _menu_escolha = st.session_state.get("_menu_escolha", "Início")
@@ -1893,7 +1902,6 @@ def main():
         "Provisões Automáticas":   _lazy("provisoes",             "aba_provisoes"),
         "Risco de Turnover":       _lazy("turnover_risco",        "aba_turnover_risco_expandida"),
         "Planejamento de Sucessão":_lazy("sucessao",              "aba_sucessao"),
-        "Heatmap Absenteísmo":     _lazy("heatmap_absenteismo",   "aba_heatmap_absenteismo"),
         "Jornada 12x36":           _lazy("jornada_12x36",         "aba_jornada_12x36"),
         "Cargos e Salários":       _lazy("cargos_salarios",       "aba_cargos_salarios"),
         "Avaliação 360°":          _lazy("avaliacao_desempenho",  "aba_avaliacao_desempenho"),

@@ -331,3 +331,21 @@ class TestMenuAgrupado:
         from utils.menu_config import construir_menu_agrupado
         grupos = {c: its for c, _, its in construir_menu_agrupado(["Alertas", "Dashboard"])}
         assert all("Alertas" not in its for its in grupos.values())
+
+
+class TestTelasJuntadas:
+    def test_nome_antigo_sai_do_menu_e_aponta_para_tela_existente(self):
+        from utils.menu_config import ABAS_JUNTADAS, ABAS_MENU, ABAS_CATEGORIAS
+        nomes = {n for n, _ in ABAS_MENU}
+        for antigo, novo in ABAS_JUNTADAS.items():
+            assert antigo not in nomes and antigo not in ABAS_CATEGORIAS
+            assert novo in nomes
+
+    def test_favorito_antigo_vira_o_novo_sem_repetir(self, monkeypatch):
+        import utils.menu_config as mc
+        monkeypatch.setattr(mc, "_cfg_get", lambda chave: ["Heatmap Absenteísmo", "Absenteísmo", "Escala"])
+        assert mc.carregar_favoritos("ana") == ["Absenteísmo", "Escala"]
+
+    def test_absenteismo_tem_a_aba_do_mapa_de_calor(self):
+        src = (Path(__file__).resolve().parent.parent / "utils" / "relatorio_absenteismo.py").read_text(encoding="utf-8")
+        assert "Mapa de calor" in src and "painel_heatmap" in src

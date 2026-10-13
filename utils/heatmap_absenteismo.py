@@ -88,7 +88,12 @@ def aba_heatmap_absenteismo() -> None:
         subtitulo="Padrão de faltas por dia da semana e semana do mês. Identifica picos e sazonalidades.",
         icone="🔥",
     )
+    painel_heatmap()
 
+
+def painel_heatmap() -> None:
+    """Conteúdo do mapa de calor — também é a aba 🔥 Mapa de calor da tela Absenteísmo."""
+    st.caption("Padrão de faltas por dia da semana e semana do mês. Identifica picos e sazonalidades.")
     try:
         with get_connection() as conn:
             setores = [r[0] for r in conn.execute(
