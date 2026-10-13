@@ -16,7 +16,7 @@ try:
         _cid_agregado, _resposta_regra,
         _saldo_banco_horas, _ferias_info, _ponto_mes,
         _montar_contexto, _detectar_intencao,
-        _chamar_api_tools, _chamar_api, _chamar_groq_rh,
+        _chamar_api_tools, _chamar_api, _chamar_groq_rh, ATALHO_POR_INTENCAO, _alvo_da_pergunta,
     )
 except ImportError:
     from db import get_connection
@@ -24,8 +24,29 @@ except ImportError:
         _cid_agregado, _resposta_regra,
         _saldo_banco_horas, _ferias_info, _ponto_mes,
         _montar_contexto, _detectar_intencao,
-        _chamar_api_tools, _chamar_api, _chamar_groq_rh,
+        _chamar_api_tools, _chamar_api, _chamar_groq_rh, ATALHO_POR_INTENCAO, _alvo_da_pergunta,
     )
+
+
+def _responder(pergunta: str, nome_func: str, nivel: str, historico: list[dict]) -> tuple[str, str]:
+    """(resposta, backend). Groq (principal) → Claude com ferramentas → Claude com contexto → regras."""
+    resposta = _chamar_groq_rh(pergunta, nome_func, nivel, historico)
+    if resposta:
+        return resposta, "groq"
+    resposta = _chamar_api_tools(pergunta, nome_func, nivel, historico)
+    if resposta:
+        return resposta, "claude"
+    _eq_cid = st.session_state.get("cid_eq_sel")
+    _per_cid = st.session_state.get("cid_per_sel", "Últimos 12 meses")
+    _meses_cid = {"Últimos 3 meses": 3, "Últimos 6 meses": 6, "Últimos 12 meses": 12}.get(_per_cid, 12)
+    alvo, meses, empatados = _alvo_da_pergunta(pergunta, nome_func, nivel)
+    contexto = _montar_contexto(alvo, nivel,
+                                equipe_cid=None if _eq_cid in (None, "Todas") else _eq_cid,
+                                meses_cid=_meses_cid, meses_ponto=meses, empatados=empatados)
+    resposta = _chamar_api(pergunta, contexto, historico)
+    if resposta:
+        return resposta, "claude"
+    return _resposta_regra(_detectar_intencao(pergunta), alvo, nivel), "regras"
 
 
 
@@ -207,7 +228,7 @@ def aba_chatbot_rh() -> None:
     cabecalho_pagina(
         "Assistente de RH",
         subtitulo=(
-            "Consulte saldo de banco de horas, férias, escala e ponto — "
+            "Consulte banco de horas, férias, pedidos, exames e alertas — "
             "sem precisar chamar o RH."
         ),
         icone="🤖",
@@ -286,65 +307,45 @@ def aba_chatbot_rh() -> None:
     if not st.session_state.chatbot_msgs:
         bv = (
             f"Olá! Sou o assistente de RH do Kitagawa. "
-            f"Posso te ajudar com informações sobre banco de horas, férias, "
-            f"escala e ponto de **{nome_func}**. O que deseja saber?"
+            f"Posso te ajudar com banco de horas, férias, escala, ponto, pedidos ao RH, "
+            f"exames, cursos NR e alertas de **{nome_func}**. O que deseja saber?"
         )
         st.session_state.chatbot_msgs.append({"role": "assistant", "content": bv})
 
-    # Exibe histórico
-    for msg in st.session_state.chatbot_msgs:
+    try:
+        from utils.auth_core import pode_acessar_aba
+    except ImportError:
+        from auth_core import pode_acessar_aba
+
+    # Exibe histórico — cada resposta pode trazer um atalho para a tela do assunto
+    for i, msg in enumerate(st.session_state.chatbot_msgs):
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
+            if msg.get("backend") == "groq":
+                st.caption("🚀 Respondido via Groq (llama-3.3-70b)")
+            aba = msg.get("atalho")
+            if aba and pode_acessar_aba(aba):
+                if st.button(f"Abrir {aba} →", key=f"chat_atalho_{i}"):
+                    st.session_state["_navegar_para_aba"] = aba
+                    st.rerun()
 
-    # Input do usuário
-    pergunta = st.chat_input("Pergunte sobre banco de horas, férias, escala, ponto…")
+    # Input do usuário (ou um dos exemplos clicados — passam pelo mesmo caminho)
+    pergunta = (st.chat_input("Pergunte sobre banco de horas, férias, pedidos, exames, alertas…")
+                or st.session_state.pop("_chat_pendente", None))
     if pergunta:
+        historico = [{"role": m["role"], "content": m["content"]}
+                     for m in st.session_state.chatbot_msgs[1:]]  # sem a boas-vindas
         st.session_state.chatbot_msgs.append({"role": "user", "content": pergunta})
         with st.chat_message("user"):
             st.markdown(pergunta)
-
         with st.chat_message("assistant"):
             with st.spinner("Consultando…"):
-                historico_sem_bv = [
-                    m for m in st.session_state.chatbot_msgs[1:-1]
-                ]
-                _backend = "regras"
-
-                # 1. Groq (gratuito) — principal
-                resposta = _chamar_groq_rh(pergunta, nome_func, nivel, historico_sem_bv)
-                if resposta:
-                    _backend = "groq"
-
-                # 2. Fallback: Claude tool calling (requer ANTHROPIC_API_KEY)
-                if not resposta:
-                    resposta = _chamar_api_tools(pergunta, nome_func, nivel, historico_sem_bv)
-                    if resposta:
-                        _backend = "claude"
-
-                # 3. Fallback: Claude contexto JSON pré-montado
-                if not resposta:
-                    _eq_cid   = st.session_state.get("cid_eq_sel")
-                    _per_cid  = st.session_state.get("cid_per_sel", "Últimos 12 meses")
-                    _meses_cid = {"Últimos 3 meses": 3, "Últimos 6 meses": 6,
-                                  "Últimos 12 meses": 12}.get(_per_cid, 12)
-                    _equipe_cid = None if _eq_cid in (None, "Todas") else _eq_cid
-                    contexto = _montar_contexto(nome_func, nivel,
-                                               equipe_cid=_equipe_cid,
-                                               meses_cid=_meses_cid)
-                    resposta = _chamar_api(pergunta, contexto, historico_sem_bv)
-                    if resposta:
-                        _backend = "claude"
-
-                # 4. Fallback final: regras (sem nenhuma API)
-                if not resposta:
-                    intencao = _detectar_intencao(pergunta)
-                    resposta = _resposta_regra(intencao, nome_func, nivel)
-
-            st.markdown(resposta)
-            if _backend == "groq":
-                st.caption("🚀 Respondido via Groq (llama-3.3-70b)")
-
-        st.session_state.chatbot_msgs.append({"role": "assistant", "content": resposta})
+                resposta, backend = _responder(pergunta, nome_func, nivel, historico)
+        st.session_state.chatbot_msgs.append({
+            "role": "assistant", "content": resposta, "backend": backend,
+            "atalho": ATALHO_POR_INTENCAO.get(_detectar_intencao(pergunta)),
+        })
+        st.rerun()
 
     # Botão para limpar histórico
     if st.session_state.chatbot_msgs:
@@ -359,19 +360,18 @@ def aba_chatbot_rh() -> None:
             "Tenho férias agendadas?",
             "Como está minha escala esta semana?",
             "Quantas horas registrei esse mês?",
-            "Quais são meus dados cadastrais?",
+            "Como estão meus pedidos ao RH?",
+            "Tenho exame ou curso NR vencendo?",
         ]
         sugestoes_gestor = [
+            "Quais os problemas mais urgentes hoje?",
+            "Quem está com férias vencidas?",
+            "Quantas aprovações estão pendentes?",
             "Quais CIDs são mais frequentes nos atestados?",
             "Qual equipe tem mais dias de afastamento?",
-            "Análise de CID dos últimos 12 meses",
-            "Quais doenças causam mais afastamentos?",
         ]
         sugestoes = sugestoes_base + (sugestoes_gestor if nivel in ("gestor", "admin") else [])
         for s in sugestoes:
             if st.button(s, key=f"sug_{s[:20]}", width="stretch"):
-                st.session_state.chatbot_msgs.append({"role": "user", "content": s})
-                intencao = _detectar_intencao(s)
-                resp = _resposta_regra(intencao, nome_func, nivel)
-                st.session_state.chatbot_msgs.append({"role": "assistant", "content": resp})
+                st.session_state["_chat_pendente"] = s  # responde pela IA, como o chat
                 st.rerun()
