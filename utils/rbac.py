@@ -59,7 +59,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
         "Custo por Equipe", "KPIs de RH", "Retenção Proativa",
         "Simulador de Reajuste", "Provisões Automáticas", "Cargos e Salários",
         "Avaliação 360°", "PDI", "9-Box Matrix", "Gestão de Contratos",
-        "Risco de Turnover", "Heatmap Absenteísmo", "Planejamento de Sucessão",
+        "Risco de Turnover", "Planejamento de Sucessão",
         "Relatório Executivo", "Previsão de Folha", "Auditoria",
         "Changelog",
     }),

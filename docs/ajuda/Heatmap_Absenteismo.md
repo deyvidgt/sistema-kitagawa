@@ -2,7 +2,7 @@
 
 > **📌 Em resumo:** um **mapa de calor** que mostra **em que dias as faltas se concentram**: cada quadradinho é um dia da semana (segunda a domingo) numa semana do mês (1ª a 5ª); quanto mais escuro, mais faltas. Revela padrões como "segunda e sexta" ou "fim do mês", por setor.
 >
-> **Quem usa:** RH e gestores. **Onde fica:** menu **🗺️ Heatmap Absenteísmo**.
+> **Quem usa:** RH e gestores. **Onde fica:** menu **📉 Absenteísmo** → aba **🔥 Mapa de calor** (antes era uma tela separada).
 
 <!-- print -->
 

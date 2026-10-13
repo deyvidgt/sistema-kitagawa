@@ -474,7 +474,7 @@ SECAO_PARA_ABA = {
     "🤖 Assistente de Folha":        "Assistente de Folha",
     "📋 Calculadora de Rescisão":    "Calculadora de Rescisão",
     "📲 Ponto App Móvel":            "Ponto App Móvel",
-    "🗺️ Heatmap de Absenteísmo":     "Heatmap Absenteísmo",
+    "🗺️ Heatmap de Absenteísmo":     "Absenteísmo",
     "🔁 CNAB Retorno":               "CNAB Retorno",
     "📋 RAIS":                       "RAIS",
     "📋 EFD-Reinf":                  "EFD-Reinf",
@@ -485,6 +485,7 @@ SECAO_PARA_ABA = {
 # Dica adicional para seções que ficam dentro de sub-abas
 _SECAO_HINT = {
     "🏷️ Crachá":                    "Crachá (menu principal)",
+    "🗺️ Heatmap de Absenteísmo":     "Absenteísmo → aba 🔥 Mapa de calor",
     "🔗 Portal do Colaborador":      "Portal do Colaborador (menu principal)",
     "📁 Arquivo Digital":           "Ficha do Funcionário → aba 📤 Upload de Documentos",
     "📜 Histórico de Atividades":   "Funcionários → aba 📜 Histórico de Atividades",

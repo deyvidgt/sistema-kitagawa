@@ -92,7 +92,6 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("9-Box Matrix",             "grid-3x3"),
     ("Gestão de Contratos",      "file-earmark-lock"),
     ("Risco de Turnover",        "person-x"),
-    ("Heatmap Absenteísmo",      "thermometer-half"),
     ("Planejamento de Sucessão", "people-fill"),
     ("Jornada 12x36",            "clock-history"),
     ("Agenda de Exames",         "clipboard-heart"),
@@ -223,7 +222,6 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "KPIs de RH":                "Relatórios & Análises",
     "Relatório Executivo":       "Relatórios & Análises",
     "Absenteísmo":               "Relatórios & Análises",
-    "Heatmap Absenteísmo":       "Relatórios & Análises",
     "Produtividade":             "Relatórios & Análises",
     "Custo por Equipe":          "Relatórios & Análises",
     "Previsão de Folha":         "Relatórios & Análises",
@@ -257,6 +255,11 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Configurações":             "Sistema",
     "Auditoria":                 "Sistema",
     "Ajuda":                     "Sistema",
+}
+
+# Telas que viraram aba de outra: o nome antigo (favoritos, links, ordem salva) abre a nova
+ABAS_JUNTADAS: dict[str, str] = {
+    "Heatmap Absenteísmo": "Absenteísmo",  # aba 🔥 Mapa de calor
 }
 
 # Itens de uso raro: sempre no fim da categoria, mesmo com uma ordem salva no banco
@@ -487,16 +490,22 @@ def resetar_ordem_menu() -> bool:
 def carregar_favoritos(username: str = "default") -> list[str]:
     """Retorna lista de abas favoritadas pelo usuário (máx 5)."""
     salvos = _cfg_get(f"favoritos_{username}")
-    if isinstance(salvos, list):
-        return salvos
-    fav_file = _CONFIG_DIR / f"favoritos_{username}.json"
-    try:
-        if fav_file.exists():
-            with open(fav_file, encoding="utf-8") as f:
-                return json.load(f).get("favoritos", [])
-    except Exception as e:
-        logger.warning("menu_config: falha ao carregar favoritos — %s", e)
-    return []
+    if not isinstance(salvos, list):
+        salvos = []
+        fav_file = _CONFIG_DIR / f"favoritos_{username}.json"
+        try:
+            if fav_file.exists():
+                with open(fav_file, encoding="utf-8") as f:
+                    salvos = json.load(f).get("favoritos", [])
+        except Exception as e:
+            logger.warning("menu_config: falha ao carregar favoritos — %s", e)
+    # Favorito de tela que virou aba de outra aparece com o nome novo (sem repetir)
+    favs: list[str] = []
+    for nome in salvos:
+        nome = ABAS_JUNTADAS.get(nome, nome)
+        if nome not in favs:
+            favs.append(nome)
+    return favs
 
 
 def salvar_favoritos(favoritos: list[str], username: str = "default") -> bool:
