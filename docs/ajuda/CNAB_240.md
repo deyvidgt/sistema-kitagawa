@@ -1,8 +1,8 @@
 # 💳 CNAB 240 — Remessa de Pagamento de Salários
 
-> **📌 Em resumo:** gera o **arquivo de remessa bancária CNAB 240** (padrão FEBRABAN) para pagar os salários de todos os funcionários ativos de uma vez, por crédito em conta, no **Banco do Brasil, Caixa, Bradesco ou Itaú**. Você envia o arquivo pelo internet banking da empresa; depois, confere o resultado no *🔁 CNAB Retorno*.
+> **📌 Em resumo:** gera o **arquivo de remessa bancária CNAB 240** (padrão FEBRABAN) para pagar os salários de todos os funcionários ativos de uma vez, por crédito em conta, no **Banco do Brasil, Caixa, Bradesco ou Itaú**. Você envia o arquivo pelo internet banking da empresa; depois, confere o resultado na aba *📥 Retorno* desta mesma tela.
 >
-> **Quem usa:** financeiro / RH. **Onde fica:** menu **💳 CNAB 240** (também em *📅 Fechamento de Mês › 🏦 CNAB 240*).
+> **Quem usa:** financeiro / RH. **Onde fica:** menu **💳 CNAB** → aba **📤 Remessa** (também em *📅 Fechamento de Mês › 🏦 CNAB 240*).
 
 <!-- print -->
 
@@ -29,4 +29,4 @@ O arquivo usa **banco, agência e conta** de cada funcionário.
 
 ## Depois de enviar
 
-O banco devolve um **arquivo de retorno** (.ret/.txt) com o resultado de cada crédito — confira em **🔁 CNAB Retorno**.
+O banco devolve um **arquivo de retorno** (.ret/.txt) com o resultado de cada crédito — confira na aba **📥 Retorno** desta mesma tela.

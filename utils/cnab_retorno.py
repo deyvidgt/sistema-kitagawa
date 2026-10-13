@@ -168,7 +168,11 @@ def aba_cnab_retorno() -> None:
         subtitulo="Processa o arquivo de retorno enviado pelo banco após o pagamento de salários.",
         icone="🏦",
     )
+    painel_retorno()
 
+
+def painel_retorno() -> None:
+    """Conteúdo do retorno — também é a aba 📥 Retorno da tela CNAB."""
     try:
         from utils.download_utils import download_button as _dl
     except ImportError:

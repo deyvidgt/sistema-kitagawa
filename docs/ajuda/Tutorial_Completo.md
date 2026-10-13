@@ -55,7 +55,7 @@
 2. **Fechar o mês** em **📅 Fechamento de Mês**: leva as extras ao banco de horas, gera o Excel e o PDF consolidados e faz um backup com o nome do mês.
 3. **Montar a folha** pelo **🤖 Assistente de Folha** (lê as horas do ponto de cada pessoa) — ele lança tudo na **💰 Folha Mensal** como rascunho. Confira e mude para **🔒 Fechada** e depois **✅ Paga**.
 4. **Holerites** em **💰 Pagamentos e Trabalhistas → 🧾 Gerar Holerite PDF** (um ou todos, com envio por WhatsApp).
-5. **Pagamento** pelo banco: arquivo **CNAB 240** (no Fechamento de Mês ou em **💳 CNAB 240**).
+5. **Pagamento** pelo banco: arquivo **CNAB 240** (no Fechamento de Mês ou no menu **💳 CNAB**).
 6. **Guias e eventos**: FGTS em **🏦 Guia do FGTS**, eventos do eSocial em **🏛️ e-Social XML**.
 
 ---

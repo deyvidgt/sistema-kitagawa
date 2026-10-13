@@ -240,11 +240,23 @@ def aba_cnab() -> None:
     except ImportError:
         from ui_estilo import cabecalho_pagina
     cabecalho_pagina(
-        "CNAB 240 — Crédito de Salários",
-        subtitulo="Gera arquivo CNAB 240 para pagamento de salários em lote via banco.",
+        "CNAB — Pagamento de Salários",
+        subtitulo="Gera a remessa para pagar os salários em lote e lê o retorno do banco com o resultado.",
         icone="💳",
     )
 
+    tab_rem, tab_ret = st.tabs(["📤 Remessa — gerar arquivo", "📥 Retorno — resultado do banco"])
+    with tab_rem:
+        _painel_remessa()
+    with tab_ret:  # era a tela separada "CNAB Retorno"
+        try:
+            from utils.cnab_retorno import painel_retorno
+        except ImportError:
+            from cnab_retorno import painel_retorno
+        painel_retorno()
+
+
+def _painel_remessa() -> None:
     st.info("ℹ️ Preencha os dados bancários da empresa e verifique as contas dos funcionários antes de gerar o arquivo.")
 
     c1, c2, c3 = st.columns(3)

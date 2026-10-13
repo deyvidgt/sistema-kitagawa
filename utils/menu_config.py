@@ -101,8 +101,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("e-Social XML",             "cloud-upload"),
     ("DIRF",                     "file-earmark-ruled"),
     ("GFIP/SEFIP",               "file-earmark-bar-graph"),
-    ("CNAB 240",                 "bank2"),
-    ("CNAB Retorno",             "bank"),
+    ("CNAB",                     "bank2"),
     ("RAIS",                     "file-earmark-text"),
     ("AFD Ponto (671/2021)",     "clock-history"),
     ("AEJ Jornada (671/2021)",   "calendar-week"),
@@ -240,8 +239,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Cotas Sociais":             "Obrigações Legais",
     "AFD Ponto (671/2021)":      "Obrigações Legais",
     "AEJ Jornada (671/2021)":    "Obrigações Legais",
-    "CNAB 240":                  "Obrigações Legais",
-    "CNAB Retorno":              "Obrigações Legais",
+    "CNAB":                      "Obrigações Legais",
     # Estoque (módulos modulos/mecanica, modulos/insumos e modulos/abastecimento)
     "Estoque de Peças":          "Estoque",
     "Insumos Agrícolas":         "Estoque",
@@ -257,9 +255,11 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Ajuda":                     "Sistema",
 }
 
-# Telas que viraram aba de outra: o nome antigo (favoritos, links, ordem salva) abre a nova
+# Telas que viraram aba de outra ou mudaram de nome: o nome antigo (favoritos, links, ordem salva) abre a nova
 ABAS_JUNTADAS: dict[str, str] = {
     "Heatmap Absenteísmo": "Absenteísmo",  # aba 🔥 Mapa de calor
+    "CNAB Retorno":        "CNAB",         # aba 📥 Retorno
+    "CNAB 240":            "CNAB",         # renomeada (remessa + retorno)
 }
 
 # Itens de uso raro: sempre no fim da categoria, mesmo com uma ordem salva no banco
@@ -375,6 +375,8 @@ def _normalizar_ordem(ordem_bruta: list[str]) -> list[str]:
     Novas abas ausentes são inseridas antes das fixas-final, nunca depois.
     """
     nomes_validos = {nome for nome, _ in ABAS_MENU}
+    # Nome antigo (tela juntada ou renomeada) assume o lugar dele na ordem salva
+    ordem_bruta   = [ABAS_JUNTADAS.get(n, n) for n in ordem_bruta]
     presentes     = {n for n in ordem_bruta if n in nomes_validos}
 
     # Início
