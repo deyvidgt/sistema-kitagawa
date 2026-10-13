@@ -307,9 +307,15 @@ class TestPersistenciaNoBanco:
 class TestMenuAgrupado:
     def test_importar_funcionarios_fica_no_fim_mesmo_com_ordem_salva(self):
         from utils.menu_config import construir_menu_agrupado
-        ordem = ["Funcionários", "Importar Funcionários", "Crachá", "Uniformes"]
+        ordem = ["Funcionários", "Importar Funcionários", "Crachá", "Organograma"]
         grupos = {c: its for c, _, its in construir_menu_agrupado(ordem)}
-        assert grupos["Funcionários"] == ["Funcionários", "Crachá", "Uniformes", "Importar Funcionários"]
+        assert grupos["Funcionários"] == ["Funcionários", "Crachá", "Organograma", "Importar Funcionários"]
+
+    def test_uniformes_logo_abaixo_do_epi(self):
+        from utils.menu_config import carregar_ordem_menu, construir_menu_agrupado
+        grupos = {c: its for c, _, its in construir_menu_agrupado(carregar_ordem_menu())}
+        seg = grupos["Segurança do Trabalho"]
+        assert seg.index("Uniformes") == seg.index("EPI") + 1
 
     def test_ia_em_categoria_propria_e_periodo_em_sistema(self):
         from utils.menu_config import construir_menu_agrupado, SECOES_MENU, ICONES_CATEGORIA

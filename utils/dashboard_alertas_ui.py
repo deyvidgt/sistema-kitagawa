@@ -23,7 +23,7 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 _CHAVE_RESOLVENDO = "_alerta_em_resolucao"
-_SEM_PESSOA = {"Sistema", "Empresa"}
+_SEM_PESSOA = {"Sistema", "Empresa", "Vários"}  # "Vários": cartão que agrupa casos (Início)
 
 
 def _ir_resolver(alerta: AlertaRH, destino: str) -> None:

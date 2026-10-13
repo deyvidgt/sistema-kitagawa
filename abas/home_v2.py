@@ -37,17 +37,16 @@ _GRUPOS_ATALHOS: list[tuple[str, list[tuple[str, str, str]]]] = [
         ("🏖️","Férias",              "Férias"),
         ("🎉", "Feriados",            "Feriados"),
         ("📄", "Relatórios de Ponto", "Relatórios de Ponto"),
-        ("🌾", "Período Operacional", "Período Operacional"),
     ]),
     ("👥 Colaboradores", [
         ("👥", "Funcionários",         "Funcionários"),
         ("📁", "Ficha do Funcionário", "Ficha do Funcionário"),
-        ("🧥", "Uniformes",            "Uniformes"),
         ("✅", "Aprovações",           "Aprovações"),
-        ("🌐", "Organograma",          "Organograma"),
+        ("🔗", "Portal do Colaborador","Portal do Colaborador"),
+        ("🩺", "Atestados",            "Atestados"),
         ("⚠️","Ocorrências",          "Ocorrências"),
         ("📝", "Advertências",         "Advertências"),
-        ("🩺", "Atestados",            "Atestados"),
+        ("🌐", "Organograma",          "Organograma"),
     ]),
     ("💰 Financeiro", [
         ("💰", "Pagamentos",          "Pagamentos e Trabalhistas"),
@@ -59,19 +58,19 @@ _GRUPOS_ATALHOS: list[tuple[str, list[tuple[str, str, str]]]] = [
         ("🎟️","Benefícios VT/VA",    "Benefícios VT/VA"),
         ("🧮", "Calculadora Rescisão","Calculadora de Rescisão"),
     ]),
-    ("🦺 SST / Segurança", [
+    ("🦺 Saúde e Segurança", [
         ("🦺", "EPI",                "EPI"),
-        ("🚗", "CNH",                "CNH"),
+        ("🧥", "Uniformes",          "Uniformes"),
         ("🎓", "Cursos NR",          "Cursos NR"),
+        ("🩺", "Agenda de Exames",   "Agenda de Exames"),
         ("📋", "Ordem de Serviço",   "Ordem de Serviço"),
         ("🩻", "PCMSO / LTCAT",      "PGRTR / PCMSO / LTCAT"),
-        ("🌿", "Ambiental",          "Ambiental"),
+        ("🚗", "CNH",                "CNH"),
         ("🏥", "CAT",                "CAT"),
-        ("✔️", "Compliance SST",     "Compliance SST"),
     ]),
     ("📊 Análises & IA", [
         ("📊", "Dashboard",        "Dashboard"),
-        ("🚨", "Alertas",          "Alertas"),
+        ("🎯", "KPIs de RH",       "KPIs de RH"),
         ("📈", "Produtividade",    "Produtividade"),
         ("📉", "Absenteísmo",      "Absenteísmo"),
         ("🤖", "IA Avançada",      "IA Avançada"),
@@ -88,8 +87,8 @@ _GRUPOS_ATALHOS: list[tuple[str, list[tuple[str, str, str]]]] = [
 
 _CSS = """
 <style>
-/* ── Botões de acesso rápido ─────────────────────────────────────────── */
-div[data-testid="stButton"] > button {
+/* ── Botões de acesso rápido (só eles: o resto da página usa o botão padrão) ── */
+.st-key-hv2_atalhos div[data-testid="stButton"] > button {
     height: 64px !important;
     font-size: .92rem !important;
     font-weight: 500 !important;
@@ -102,7 +101,7 @@ div[data-testid="stButton"] > button {
     line-height: 1.25 !important;
     padding: 0.4rem .8rem !important;
 }
-div[data-testid="stButton"] > button:hover {
+.st-key-hv2_atalhos div[data-testid="stButton"] > button:hover {
     background: var(--bg-secondary, #e6f0fa) !important;
     border-color: var(--accent, #2E75B6) !important;
     box-shadow: 0 2px 8px rgba(0,0,0,.18) !important;
@@ -286,23 +285,30 @@ def _kpi_contagens(hoje: str) -> tuple:
     return headcount, extras_hoje
 
 
-def _kpi_bar() -> None:
+def _kpi_bar(pode_acessar_fn=None) -> None:
     headcount, extras_hoje = _kpi_contagens(date.today().isoformat())
 
     _pronto_al, _alertas_kpi = _alertas_estado()
-    criticos = sum(1 for a in _alertas_kpi if a.severidade == "CRÍTICA")
+    # Mesma conta do contador do menu (crítica + alta)
+    urgentes = sum(1 for a in _alertas_kpi if a.severidade in ("CRÍTICA", "ALTA"))
 
     # Tons médios: contraste >= 3:1 tanto em fundo claro quanto nos temas escuros
-    cor_crit = "#e53935" if criticos > 0 else "#2a9247"
+    cor_crit = "#e53935" if urgentes > 0 else "#2a9247"
     # Enquanto os alertas carregam em background, mostra "…" em vez de 0 (evita
-    # exibir "0 críticos" falso antes da 1ª geração).
-    _crit_txt = str(criticos) if _pronto_al else "…"
+    # exibir "0 urgentes" falso antes da 1ª geração).
+    _crit_txt = str(urgentes) if _pronto_al else "…"
 
     k = [
         (str(headcount),        "👥 Funcionários ativos", "#3b82f6"),
-        (_crit_txt,             "🔴 Alertas Críticos", cor_crit),
-        (f"{extras_hoje:.0f}h", "⏱️ Extras Hoje",      "#ea580c"),
+        (_crit_txt,             "🔴 Alertas urgentes",    cor_crit),
     ]
+    if pode_acessar_fn is None or pode_acessar_fn("Aprovações"):
+        try:
+            pendentes = sum(n for _, n in _pendentes_por_tipo())
+        except Exception:
+            pendentes = 0
+        k.append((str(pendentes), "✅ Aprovações pendentes", "#6a3fb5" if pendentes else "#2a9247"))
+    k.append((f"{extras_hoje:.0f}h", "⏱️ Extras hoje", "#ea580c"))
     cols = st.columns(len(k), gap="small")
     for col, (num, lbl, cor) in zip(cols, k):
         with col:
@@ -369,39 +375,59 @@ def _faixa_alertas(pode_acessar_fn=None) -> None:
         "ALTA":    ("#fff3e0", "#e65100", "🟠"),
     }
 
-    def _cartao_alerta(alerta, idx: int) -> None:
-        bg, borda, emoji = _CORES.get(alerta.severidade, ("#f5f5f5", "#9e9e9e", "⚪"))
-        acao = alerta.acao_sugerida or ""
+    def _cartao_alerta(grupo: list, idx: int) -> None:
+        """Um cartão por tipo de alerta: um caso mostra a pessoa; vários, quantos e quem."""
+        try:
+            from utils.dashboard_alertas import AlertaRH, destino_alerta
+            from utils.dashboard_alertas_ui import _ir_resolver
+        except ImportError:
+            AlertaRH = destino_alerta = _ir_resolver = None
+        a = grupo[0]
+        bg, borda, emoji = _CORES.get(a.severidade, ("#f5f5f5", "#9e9e9e", "⚪"))
+        acao = a.acao_sugerida or ""
+        if len(grupo) == 1:
+            titulo, texto, alvo = a.funcionario, a.mensagem, a
+        else:
+            nomes = [g.funcionario for g in grupo]
+            lista = ", ".join(n.split()[0].title() for n in nomes[:4]) + (f" e mais {len(nomes) - 4}" if len(nomes) > 4 else "")
+            titulo = f"{len(grupo)} casos"
+            texto = lista
+            if AlertaRH:
+                alvo = AlertaRH(a.tipo, a.severidade, "Vários",
+                                f"{len(grupo)} casos de {a.tipo.replace('_', ' ').lower()}: {', '.join(nomes)}",
+                                acao_sugerida=acao)
         st.markdown(
             f"<div class='alerta-card' style='background:{bg};border-left-color:{borda};"
             f"color:#1a2035'>"  # cartão claro em qualquer tema
             f"<div style='font-size:.72rem;font-weight:700;color:{borda};"
-            f"letter-spacing:.4px'>{emoji} {alerta.severidade} · {alerta.tipo}</div>"
-            f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>"
-            f"{alerta.funcionario}</div>"
-            f"<div style='font-size:.8rem;color:#444'>{alerta.mensagem}</div>"
+            f"letter-spacing:.4px'>{emoji} {a.severidade} · {a.tipo.replace('_', ' ')}</div>"
+            f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>{titulo}</div>"
+            f"<div style='font-size:.8rem;color:#444'>{texto}</div>"
             f"{'<div style=font-size:.75rem;color:' + borda + ';margin-top:4px>💡 ' + acao + '</div>' if acao else ''}"
             f"</div>",
             unsafe_allow_html=True,
         )
-        try:
-            from utils.dashboard_alertas import destino_alerta
-            from utils.dashboard_alertas_ui import _ir_resolver
-        except ImportError:
+        if not destino_alerta:
             return
-        destino = destino_alerta(alerta)
+        destino = destino_alerta(a)
         if destino and (pode_acessar_fn is None or pode_acessar_fn(destino)):
-            if st.button(f"Resolver em {destino} →", key=f"home_resolver_{idx}"):
-                _ir_resolver(alerta, destino)
+            if st.button(f"Resolver em {destino} →", key=f"home_resolver_{idx}", width="stretch"):
+                _ir_resolver(alvo, destino)
 
-    cartoes += [lambda a=a, i=i: _cartao_alerta(a, i) for i, a in enumerate(urgentes[:6])]
+    # Agrupa por tipo (mantém a ordem de gravidade): 5 férias vencidas viram 1 cartão,
+    # e sobra espaço para os outros problemas aparecerem
+    grupos: dict[str, list] = {}
+    for a in urgentes:
+        grupos.setdefault(a.tipo, []).append(a)
+    grupos_l = list(grupos.values())
+    cartoes += [lambda g=g, i=i: _cartao_alerta(g, i) for i, g in enumerate(grupos_l[:6])]
     if pode_acessar_fn is not None:
         cartoes += _cartoes_aprovacoes(pode_acessar_fn) + _cartoes_estoque(pode_acessar_fn)
     _grade(cartoes)
 
     if urgentes:
         total  = len(alertas)
-        outros = total - min(len(urgentes), 6)
+        outros = total - sum(len(g) for g in grupos_l[:6])
         label  = f"🚨 Ver todos os {total} alertas" + (f" (+{outros} outros)" if outros > 0 else "")
         if st.button(label, key="home_v2_btn_alertas"):
             st.session_state["_navegar_para_aba"] = "Alertas"
@@ -448,7 +474,7 @@ def _cartoes_estoque(pode_acessar_fn) -> list:
             f"{linhas}</div>",
             unsafe_allow_html=True,
         )
-        if st.button(f"Abrir {aba}", key=f"home_estoque_{aba}"):
+        if st.button(f"Abrir {aba}", key=f"home_estoque_{aba}", width="stretch"):
             st.session_state["_navegar_para_aba"] = aba
             st.rerun()
 
@@ -493,7 +519,7 @@ def _cartoes_aprovacoes(pode_acessar_fn) -> list:
             f"{linhas}</div>",
             unsafe_allow_html=True,
         )
-        if st.button("Abrir Aprovações", key="home_aprovacoes"):
+        if st.button("Abrir Aprovações", key="home_aprovacoes", width="stretch"):
             st.session_state["_navegar_para_aba"] = "Aprovações"
             st.rerun()
 
@@ -543,14 +569,37 @@ def _acesso_rapido(pode_acessar_fn) -> None:
 # [5] COLUNA LATERAL — período + aniversários + insight mini
 # ─────────────────────────────────────────────────────────────────────────────
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _periodo_ativo_cached() -> Optional[dict]:
+    """Período ativo (1 ida ao banco por minuto, não 2 por render do Início)."""
+    try:
+        from utils.periodo_empresa import get_periodo_ativo
+        return get_periodo_ativo()
+    except Exception:
+        return None
+
+
+def _tem_periodo_ativo() -> bool:
+    return bool(_periodo_ativo_cached())
+
+
+def _tem_historico_extras() -> bool:
+    """Sazonalidade precisa de 6 meses de ponto com alguma hora extra."""
+    try:
+        df = _extras_por_mes_24m()
+        return len(df) >= 6 and float(df["extras"].fillna(0).sum()) > 0
+    except Exception:
+        return False
+
+
 def _card_periodo_mini() -> None:
     """Versão mini do card de período operacional para coluna lateral."""
     st.markdown("##### 🏭 Período Operacional")
     try:
-        from utils.periodo_empresa import get_periodo_ativo, PERIODOS
-        ativo = get_periodo_ativo()
+        from utils.periodo_empresa import PERIODOS
     except Exception:
-        ativo = None
+        PERIODOS = {}
+    ativo = _periodo_ativo_cached()
 
     if not ativo:
         st.caption("Nenhum período ativo.")
@@ -889,7 +938,7 @@ def aba_home_v2() -> None:
 
     # ── [2] KPI bar ───────────────────────────────────────────────────────────
     with st.spinner("Carregando indicadores..."):
-        _kpi_bar()
+        _kpi_bar(pode_acessar_aba)
 
     st.write("")  # espaçamento
 
@@ -909,11 +958,12 @@ def aba_home_v2() -> None:
         st.divider()
 
     # ── [4] Período, aniversários e sazonalidade lado a lado, em colunas iguais ─
-    _cartoes_info = [fn for chave, fn in (
-        ("periodo_operacional",   _card_periodo_mini),
-        ("aniversarios",          _mini_aniversarios),
-        ("insights_sazonalidade", _insight_mini),
-    ) if _w.get(chave, True)]
+    # Período e sazonalidade só aparecem quando têm o que mostrar (sem cartão "vazio")
+    _cartoes_info = [fn for chave, fn, tem in (
+        ("periodo_operacional",   _card_periodo_mini, _tem_periodo_ativo),
+        ("aniversarios",          _mini_aniversarios, lambda: True),
+        ("insights_sazonalidade", _insight_mini,      _tem_historico_extras),
+    ) if _w.get(chave, True) and tem()]
     if _cartoes_info:
         for col, desenhar in zip(st.columns(len(_cartoes_info), gap="medium"), _cartoes_info):
             with col:
@@ -922,4 +972,5 @@ def aba_home_v2() -> None:
 
     # ── [5] Acesso rápido categorizado (largura total) ───────────────────────
     if _w.get("grade_atalhos", True):
-        _acesso_rapido(pode_acessar_aba)
+        with st.container(key="hv2_atalhos"):
+            _acesso_rapido(pode_acessar_aba)
