@@ -104,14 +104,6 @@ def aviso_restaurar(dados: dict):
         st.caption("A senha de cada usuário volta a ser a que ele tinha na data do backup.")
 
 
-def sobre():
-    from ..versao import DATA, VERSAO
-    st.divider()
-    st.subheader("ℹ️ Sobre o sistema")
-    st.markdown(f"**Versão {VERSAO}** ({DATA}) · banco: {conexao.descricao_banco()}")
-    st.caption("Novidades de cada versão: menu 📋 Changelog.")
-
-
 def gerar_backup(dados: dict | None = None) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:

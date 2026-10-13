@@ -1,11 +1,15 @@
-"""Tela de Configurações e aplicação da aparência (tema claro/escuro, cor, botões)."""
+"""Ajustes do módulo e aparência (tema claro/escuro, cor, botões).
+
+Não há mais uma página "Configurações": cada ajuste aparece na tela onde é usado (só para o admin):
+regras → Reposição · almoxarifados → Cadastrar Peça · nome da empresa → Pedidos de Compra ·
+backup → Exportar. A versão fica no menu do usuário (👤) e no Changelog do RH."""
 import os
 
 import streamlit as st
 from streamlit import config as st_config
 
 from . import database as db
-from .telas_comum import avisar, mostrar_aviso
+from .telas_comum import avisar
 from .utils import agora_brasilia, gerar_excel_completo
 
 VERSAO = "2026.10.7"
@@ -89,24 +93,10 @@ def botao_tema_rapido(cfg):
 # Tela
 # ---------------------------------------------------------------------------
 
-def pagina_configuracoes():
-    mostrar_aviso()
-    st.title("⚙️ Configurações")
-    st.caption("As configurações valem para todos que usam o sistema e ficam salvas no banco de dados.")
-    cfg = db.obter_configuracoes()
-
-    # Aparência e Segurança (login) ficam de fora: dentro do sistema RH valem o tema e o login do RH.
-    aba_empresa, aba_estoque, aba_backup, aba_sobre = st.tabs(
-        ["🏢 Empresa", "📦 Regras do estoque", "💾 Backup", "ℹ️ Sobre"]
-    )
-    with aba_empresa:
-        _aba_empresa(cfg)
-    with aba_estoque:
-        _aba_estoque(cfg)
-    with aba_backup:
-        _aba_backup()
-    with aba_sobre:
-        _aba_sobre(cfg)
+def eh_admin() -> bool:
+    """Os ajustes eram da página Configurações, que só o admin abria (permissoes.PAGINAS_POR_PERFIL)."""
+    from .permissoes import perfil_atual
+    return perfil_atual() in (None, "admin")
 
 
 def _amostra_cor(nome, tema):
@@ -147,7 +137,7 @@ def _aba_aparencia(cfg):
         st.rerun()
 
 
-def _aba_empresa(cfg):
+def secao_empresa(cfg):
     with st.form("form_empresa"):
         nome = st.text_input(
             "Nome da empresa / oficina", value=cfg["nome_empresa"],
@@ -164,7 +154,7 @@ def _aba_empresa(cfg):
         st.rerun()
 
 
-def _aba_estoque(cfg):
+def secao_regras_estoque(cfg):
     with st.form("form_regras_estoque"):
         st.markdown("**🛒 Lista de compras (reposição)**")
         c1, c2, c3 = st.columns(3)
@@ -198,8 +188,6 @@ def _aba_estoque(cfg):
         avisar("success", "Regras do estoque salvas.")
         st.rerun()
 
-    _secao_almoxarifados()
-
     with st.popover("↺ Voltar tudo ao padrão"):
         st.write("Restaura **todas** as configurações (aparência, empresa e regras) para os valores de fábrica.")
         if st.button("Sim, restaurar padrão", type="primary", key="cfg_restaurar"):
@@ -208,8 +196,7 @@ def _aba_estoque(cfg):
             st.rerun()
 
 
-def _secao_almoxarifados():
-    st.divider()
+def secao_almoxarifados():
     st.markdown("**📍 Almoxarifados (cidades / locais de estoque)**")
     st.caption(
         "Com almoxarifados cadastrados, cada peça tem saldo e mínimo em cada local. No topo da tela escolha um "
@@ -283,7 +270,7 @@ def _aba_seguranca(cfg):
         st.rerun()
 
 
-def _aba_backup():
+def secao_backup():
     st.markdown("Guarde uma cópia dos dados de vez em quando (por exemplo, toda sexta-feira).")
     carimbo = agora_brasilia().strftime("%Y%m%d_%H%M")
     if st.button("📦 Preparar planilha de backup (Excel)", width="stretch"):
@@ -310,18 +297,3 @@ def _aba_backup():
                                    width="stretch")
     else:
         st.info("☁️ Os dados estão no Turso (nuvem), que já mantém cópias automáticas. A planilha acima é uma cópia extra.")
-
-
-def _aba_sobre(cfg):
-    modo, destino = db.configuracao_banco()
-    c1, c2 = st.columns(2)
-    c1.metric("Versão", VERSAO)
-    c2.metric("Banco de dados", "Turso (nuvem)" if modo == "turso" else "Local (SQLite)")
-    if modo == "local":
-        st.caption(f"Arquivo: `{os.path.abspath(destino)}`")
-    st.markdown("**Registros no banco**")
-    resumo = db.resumo_banco()
-    colunas = st.columns(3)
-    for indice, (nome, total) in enumerate(resumo.items()):
-        colunas[indice % 3].metric(nome, total)
-    st.caption("Novidades de cada versão: menu 📋 Changelog.")

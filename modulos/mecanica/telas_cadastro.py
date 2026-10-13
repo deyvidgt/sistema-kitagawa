@@ -36,17 +36,20 @@ from .utils import scanner_botao
 def pagina_cadastro():
     mostrar_aviso()
     st.title("➕ Cadastrar Peças")
-    aba_nova, aba_importar, aba_almox, aba_arquivadas = st.tabs(
-        ["➕ Nova peça", "📤 Importar planilha", "📒 Planilha do almoxarifado", "🗄️ Peças arquivadas"]
-    )
-    with aba_nova:
+    from .configuracoes import eh_admin, secao_almoxarifados
+    nomes = ["➕ Nova peça", "📤 Importar planilha", "📒 Planilha do almoxarifado", "🗄️ Peças arquivadas"]
+    abas = st.tabs(nomes + (["📍 Almoxarifados"] if eh_admin() else []))
+    with abas[0]:
         _formulario_nova_peca()
-    with aba_importar:
+    with abas[1]:
         _importar_planilha()
-    with aba_almox:
+    with abas[2]:
         _importar_planilha_almoxarifado()
-    with aba_arquivadas:
+    with abas[3]:
         _pecas_arquivadas()
+    if len(abas) > 4:
+        with abas[4]:
+            secao_almoxarifados()
 
 
 UNIDADE_AUTOMATICA = "Automático (pelo nome)"

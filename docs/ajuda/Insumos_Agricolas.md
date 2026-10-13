@@ -42,7 +42,7 @@ ao RH também aparece dentro dele. As telas do módulo ficam nas abas logo abaix
 | Tela | Para quê |
 |---|---|
 | 📊 Painel | Saídas do mês, consumo mensal por classe, produtos mais usados, alertas de mínimo e validade |
-| 🔔 Avisos | Lista completa dos avisos acima |
+| 🔔 Avisos | Lista completa dos avisos acima; no fim, *⚙️ Regras dos avisos e do estoque mínimo* (administrador) |
 | 📦 Estoque | Saldo de cada produto em cada local, ficha e extrato do produto |
 | ⏰ Validades | Vencidos e vencendo em 30/90 dias |
 | 🔄 Movimentar | Saída para fazenda (vários produtos de uma vez, com cultura, talhão, área), entrada, transferência, devolução, ajuste com motivo e contagem de inventário |
@@ -98,4 +98,4 @@ produto em *📦 Estoque* e, se precisar, faça uma **contagem de inventário** 
 pares parecidos e junta o histórico.
 
 **Como é calculado o estoque mínimo?** Se não houver mínimo digitado no cadastro, vale **5% do total que
-chegou**. O percentual e os prazos dos avisos mudam em *🔔 Avisos → Configurar*.
+chegou**. O percentual e os prazos dos avisos mudam em *🔔 Avisos → ⚙️ Regras dos avisos e do estoque mínimo*.

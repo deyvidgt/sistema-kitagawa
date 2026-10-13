@@ -10,7 +10,7 @@ import secrets
 import streamlit as st
 
 from . import auth, avisos, conexao, db, importar, popup_avisos, sincronia_rh
-from .paginas import (auditoria, avisos as pg_avisos, cadastros, configuracoes, dados, estoque,
+from .paginas import (auditoria, avisos as pg_avisos, cadastros, dados, estoque,
                       historico, movimentar, painel, relatorios, validades)
 
 CHAVE_PAGINA = "_ins_pagina"
@@ -171,7 +171,6 @@ def aba_insumos():
         "historico": ("📜 Histórico", historico.pagina),
         "relatorios": ("📈 Relatórios", relatorios.pagina),
         "cadastros": ("🗂️ Cadastros", cadastros.pagina),
-        "configuracoes": ("⚙️ Configurações", configuracoes.pagina),
     }
     if auth.eh_admin():
         paginas["auditoria"] = ("🛡️ Auditoria", auditoria.pagina)

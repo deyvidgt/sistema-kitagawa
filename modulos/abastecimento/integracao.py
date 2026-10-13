@@ -22,12 +22,11 @@ PAGINAS = {
     "custos":        ("💰 Custos",             "pg_custos"),
     "novo_registro": ("➕ Novo Registro",      "pg_novo_registro"),
     "registros":     ("🧾 Registros",          "pg_registros"),
-    "importacao":    ("📥 Importar Planilhas", "pg_importacao"),
+    "importacao":    ("📥 Importar / Backup",  "pg_importacao"),
     "veiculos":      ("🚗 Veículos",           "pg_veiculos"),
     "condutores":    ("👷 Condutores",         "pg_condutores"),
     "import_log":    ("📤 Log de Importações", "pg_import_log"),
     "historico":     ("🕘 Histórico",          "pg_historico"),
-    "configuracoes": ("⚙️ Configurações",      "pg_configuracoes"),
 }
 SO_ADMIN = {"historico"}
 

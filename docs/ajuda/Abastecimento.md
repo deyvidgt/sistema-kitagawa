@@ -32,12 +32,11 @@ custos por veículo.
 | 💰 **Custos** | Manutenção e despesas por veículo e por categoria |
 | ➕ **Novo Registro** | Lança um abastecimento ou uma manutenção. Avisa (sem bloquear) se o horímetro for menor que o do lançamento anterior do veículo |
 | 🧾 **Registros** | Pesquisa por placa, produto, período e categoria; edita ou exclui lançamentos |
-| 📥 **Importar Planilhas** | Envia planilhas Excel (.xlsx/.xls) do posto; lançamentos repetidos são ignorados |
+| 📥 **Importar / Backup** | Envia planilhas Excel (.xlsx/.xls) do posto (lançamentos repetidos são ignorados); *(administradores)* abas para corrigir datas antigas e **Backup** completo (.zip e Excel) com restauração |
 | 🚗 **Veículos** | Cadastro de veículos, máquinas e equipamentos |
 | 👷 **Condutores** | Cadastro de motoristas e operadores |
 | 📤 **Log de Importações** | Arquivos importados, com inseridos, duplicados e erros |
 | 🕘 **Histórico** | *(só administradores)* quem criou, editou, excluiu ou importou cada lançamento |
-| ⚙️ **Configurações** | *(administradores)* backup completo (.zip e Excel) e restauração |
 
 ---
 

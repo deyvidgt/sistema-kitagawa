@@ -340,7 +340,8 @@ def test_configuracoes_e_cadastros_com_almoxarifados(banco):
     banco.criar_almoxarifado("São Francisco")
     banco.adicionar_destino("colheita")
     estado = {"usuario": {"Usuario": "admin", "Nome": "Admin", "Perfil": "admin"}}
-    for modulo, funcao in (("configuracoes", "pagina_configuracoes"), ("oficina", "pagina_cadastros")):
+    for modulo, funcao in (("telas_cadastro", "pagina_cadastro"), ("telas_compras", "pagina_reposicao"),
+                           ("pedidos", "pagina_pedidos"), ("oficina", "pagina_exportar"), ("oficina", "pagina_cadastros")):
         at = _rodar(funcao, estado, modulo=modulo)
         assert not at.exception, [e.value for e in at.exception]
     assert banco.obter_lista("destinos") == ["COLHEITA"]

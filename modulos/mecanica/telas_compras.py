@@ -40,6 +40,10 @@ def pagina_reposicao():
         f"O sistema olha o saldo, o estoque mínimo e o consumo dos últimos {cfg['dias_consumo']} dias. "
         "Ajuste as quantidades se quiser e gere o pedido para cada fornecedor."
     )
+    from .configuracoes import eh_admin, secao_regras_estoque
+    if eh_admin():
+        with st.expander("⚙️ Regras da reposição e dos lançamentos"):
+            secao_regras_estoque(cfg)
 
     df = db.obter_pecas()
     fornecedores = db.obter_fornecedores()
