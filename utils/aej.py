@@ -267,7 +267,7 @@ def _config(chave: str, padrao: str = "") -> str:
         return padrao
 
 
-def aba_aej() -> None:
+def aba_aej(com_cabecalho: bool = True) -> None:
     import streamlit as st
 
     try:
@@ -283,11 +283,14 @@ def aba_aej() -> None:
         def _exibir_erro(e, ctx="operação", **kw):
             st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
-    cabecalho_pagina(
-        "AEJ — Arquivo Eletrônico de Jornada (Portaria 671/2021)",
-        subtitulo="Jornada apurada (par do AFD) no leiaute legal do MTE — versão 001.",
-        icone="🗓️",
-    )
+    if com_cabecalho:
+        cabecalho_pagina(
+            "AEJ — Arquivo Eletrônico de Jornada (Portaria 671/2021)",
+            subtitulo="Jornada apurada (par do AFD) no leiaute legal do MTE — versão 001.",
+            icone="🗓️",
+        )
+    else:
+        st.caption("Arquivo Eletrônico de Jornada: a jornada apurada (par do AFD) no leiaute legal do MTE — versão 001.")
 
     st.warning(
         "⚠️ **AEJ reconstituído** a partir dos registros de ponto. Usa um horário "
