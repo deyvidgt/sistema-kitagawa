@@ -6,6 +6,7 @@ Os módulos (modulos/mecanica, modulos/insumos) têm bancos próprios e não imp
 RH diretamente: o integracao.py de cada um liga estas funções aos ganchos do módulo.
   • pessoas_rh()  — funcionários ativos e demitidos (listas de pessoas dos módulos)
   • situacao_nr31(nome) — curso NR-31 do aplicador de agrotóxico (aviso no Insumos)
+  • situacao_cnh(nome) — validade da CNH do condutor (aviso no Abastecimento)
 """
 from __future__ import annotations
 
@@ -83,3 +84,34 @@ def situacao_nr31(nome, hoje: date | None = None) -> tuple[str, str | None]:
     if dias < 0:
         return "vencido", venc
     return ("vence" if dias <= DIAS_AVISO_NR31 else "ok"), venc
+
+
+DIAS_AVISO_CNH = 30
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _validades_cnh() -> dict:
+    """{chave_nome: validade (AAAA-MM-DD)} da tabela cnh_funcionarios."""
+    try:
+        with get_connection() as conn:
+            linhas = conn.execute(
+                "SELECT nome_funcionario, validade FROM cnh_funcionarios WHERE TRIM(COALESCE(validade, '')) <> ''"
+            ).fetchall()
+    except Exception as e:  # tabela ainda não criada (banco novo)
+        logger.warning("_validades_cnh: %s", e)
+        return {}
+    return {chave_nome(n): str(v)[:10] for n, v in linhas if chave_nome(n)}
+
+
+def situacao_cnh(nome, hoje: date | None = None) -> tuple[str, str | None]:
+    """("ok" | "vence" | "vencido" | "sem", validade). "vence" = nos próximos 30 dias."""
+    venc = _validades_cnh().get(chave_nome(nome))
+    if not venc:
+        return "sem", None
+    try:
+        dias = (date.fromisoformat(venc) - (hoje or date.today())).days
+    except ValueError:
+        return "sem", None
+    if dias < 0:
+        return "vencido", venc
+    return ("vence" if dias <= DIAS_AVISO_CNH else "ok"), venc

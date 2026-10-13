@@ -639,6 +639,12 @@ def secao_listagem() -> None:
                             help="Para fazendas com múltiplos proprietários — identifica quem contratou diretamente.",
                         )
 
+                        novo_email = st.text_input(
+                            "✉️ E-mail", value=str(row.get("email") or "").strip(),
+                            placeholder="nome@exemplo.com", key=f"ed_email_{index}",
+                            help="Para enviar aviso e recibo de férias, contrato e outros documentos.",
+                        )
+
                         # ── Data de nascimento ────────────────────────────
                         nova_data_nasc = st.text_input(
                             "🎂 Data de Nascimento (DD-MM-AAAA)",
@@ -880,6 +886,11 @@ def secao_listagem() -> None:
                                             row["nome"],
                                         ),
                                     )
+                                    try:  # coluna da migração 4.15: banco antigo segue sem e-mail
+                                        conn_up.execute("UPDATE funcionarios SET email=? WHERE nome=?",
+                                                        ((novo_email or "").strip().lower() or None, f_nome))
+                                    except Exception as _e_em:
+                                        logger.warning("edição: e-mail não gravado: %s", _e_em)
                                     # Foto: UPDATE separado (BLOB pode ser grande)
                                     if _foto_bytes_novo is not None:
                                         conn_up.execute(

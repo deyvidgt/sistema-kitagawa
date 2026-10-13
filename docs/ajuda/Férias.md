@@ -50,7 +50,15 @@ Se todos já têm férias marcadas, aparece *"✅ Todos os funcionários com dir
 
 ## 📅 Férias Registradas
 
-Filtre por **👤 Funcionário** e por **Período**: *Todos, Futuras, Em andamento* ou *Passadas*. Cada linha tem **🗑️ Excluir** para remover um agendamento errado.
+Filtre por **👤 Funcionário** e por **Período**: *Todos, Futuras, Em andamento* ou *Passadas*. Cada linha tem três botões:
+
+| Botão | O que faz |
+|---|---|
+| ✏️ | **Editar** início, fim e observação. A escala acompanha a mudança. Não deixa sobrepor outras férias do mesmo funcionário. |
+| 📄 | **Aviso de férias** (CLT art. 135 — entregar com 30 dias de antecedência, com a ciência do funcionário) e **Recibo de férias** (art. 145 — férias + 1/3, INSS, IRRF e líquido, para assinar no pagamento). Com o e-mail configurado, dá para **✉️ Enviar** os dois ao funcionário. |
+| 🗑️ | **Excluir**, com caixa de confirmação. Os dias saem também da escala. |
+
+> O recibo usa o **salário-base** do cadastro. Médias de horas extras e adicionais, se houver, devem ser somadas conforme a folha.
 
 ---
 
@@ -67,4 +75,6 @@ Filtre por **👤 Funcionário** e por **Período**: *Todos, Futuras, Em andamen
 
 **O funcionário aparece como vencido, mas já tirou férias.** O alerta olha só férias **lançadas no sistema** dentro do período aquisitivo atual. Registre as férias que ele tirou.
 
-**Errei as datas.** Exclua em *📅 Férias Registradas* e grave de novo.
+**Errei as datas.** Em *📅 Férias Registradas*, clique em **✏️** na linha e corrija.
+
+**O recibo não aparece.** O funcionário está sem salário-base no cadastro. Preencha em *👥 Funcionários → 📝 Editar*.

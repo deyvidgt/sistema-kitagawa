@@ -58,7 +58,8 @@
 | IRRF | Tabela vigente, já descontado o INSS e os dependentes |
 | VT | Valor do VT, limitado a 6% do salário (Lei 7.418/85) |
 | FGTS | 8% da base — **encargo da empresa**, não desconta do funcionário |
-| Líquido | Proventos − (INSS + IRRF + faltas + VT) |
+| Adiantamentos e vales | Soma do que foi lançado em *💵 Adiantamentos e Vales* para o mês — não muda a base do INSS/IRRF/FGTS |
+| Líquido | Proventos − (INSS + IRRF + faltas + VT + adiantamentos e vales) |
 
 ---
 

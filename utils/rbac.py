@@ -37,12 +37,12 @@ _ABAS_PUBLICAS: frozenset[str] = frozenset({"Início", "Ajuda"})
 _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
 
     "rh_estrategico": frozenset({
-        "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações",
+        "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações", "Recrutamento", "Desligamento",
         "Organograma", "Onboarding", "Afastamentos", "Advertências", "Portal do Colaborador",
         "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas", "Ponto App Móvel",
         "Período Operacional", "Feriados", "Jornada 12x36",
         "Pagamentos e Trabalhistas", "Guia do FGTS", "Fechamento de Mês",
-        "Folha Mensal", "Calculadora de Rescisão", "Tabelas Legais",
+        "Folha Mensal", "Assistente de Folha", "Adiantamentos e Vales", "Calculadora de Rescisão", "Tabelas Legais",
         "Férias", "CAGED", "Benefícios VT/VA", "Comparativo de Folha",
         "Validação de Cadastro",
         "Contrato PDF", "e-Social XML", "DIRF", "GFIP/SEFIP", "CNAB",
@@ -51,7 +51,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
         "Atestados", "EPI", "CNH", "Cursos NR", "Ordem de Serviço",
         "PGRTR / PCMSO / LTCAT", "Ambiental", "CAT", "PPP",
         "Compliance SST", "Agenda de Exames",
-        "NR-31 Rural", "Ferramentas Rastreáveis", "Monitoramento de Calor", "DDS",
+        "NR-31 Rural", "Ferramentas Rastreáveis", "Monitoramento de Calor", "DDS", "Transporte Rural",
         "Dashboard", "Alertas", "Absenteísmo", "Produtividade",
         "IA Avançada", "Chatbot RH", "Burnout",
         "Ocorrências", "WhatsApp",
@@ -65,7 +65,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
     }),
 
     "rh_operacional": frozenset({
-        "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações",
+        "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações", "Recrutamento", "Desligamento",
         "Organograma", "Onboarding", "Afastamentos", "Advertências", "Portal do Colaborador",
         "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas", "Ponto App Móvel",
         "Período Operacional", "Feriados", "Jornada 12x36",
@@ -74,7 +74,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
         "Atestados", "EPI", "CNH", "Cursos NR", "Ordem de Serviço",
         "PGRTR / PCMSO / LTCAT", "Ambiental", "CAT", "PPP",
         "Compliance SST", "Agenda de Exames",
-        "NR-31 Rural", "Ferramentas Rastreáveis", "Monitoramento de Calor", "DDS",
+        "NR-31 Rural", "Ferramentas Rastreáveis", "Monitoramento de Calor", "DDS", "Transporte Rural",
         "Ocorrências", "WhatsApp",
         "Crachá", "Importar Funcionários", "Arquivo Digital",
         "Dashboard", "Alertas", "Absenteísmo", "Chatbot RH",
@@ -84,7 +84,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
 
     "financeiro": frozenset({
         "Pagamentos e Trabalhistas", "Guia do FGTS", "Fechamento de Mês",
-        "Folha Mensal", "Banco de Horas", "Calculadora de Rescisão",
+        "Folha Mensal", "Assistente de Folha", "Adiantamentos e Vales", "Banco de Horas", "Calculadora de Rescisão",
         "Tabelas Legais", "Férias", "CAGED", "Benefícios VT/VA",
         "Simulador de Reajuste", "Provisões Automáticas",
         "Previsão de Folha", "Relatório Executivo", "Comparativo de Folha",

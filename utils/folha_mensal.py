@@ -80,6 +80,7 @@ def calcular_folha_funcionario(
     outros_proventos: float = 0.0,
     faltas: int = 0,
     dependentes: int = 0,
+    adiantamentos: float = 0.0,
 ) -> dict:
     """
     Calcula proventos e descontos da folha mensal.
@@ -108,7 +109,7 @@ def calcular_folha_funcionario(
     fgts = base_inss * FGTS_RATE
     desconto_vt = min(vt, salario_base * 0.06)   # teto legal 6% do salário
 
-    total_descontos = inss + irrf + desconto_falta + desconto_vt
+    total_descontos = inss + irrf + desconto_falta + desconto_vt + adiantamentos
     liquido = total_proventos - total_descontos
 
     return {
@@ -126,6 +127,7 @@ def calcular_folha_funcionario(
         "inss": inss,
         "irrf": irrf,
         "desconto_vt": desconto_vt,
+        "adiantamentos": adiantamentos,
         "total_descontos": total_descontos,
         # Resultado
         "fgts": fgts,
@@ -355,6 +357,15 @@ def _tab_processar() -> None:
         he50_h = c3.number_input("HE 50% (horas médias por func.)", 0.0, 100.0, 0.0, key="fm_he50")
         he100_h = c4.number_input("HE 100% (horas)", 0.0, 100.0, 0.0, key="fm_he100")
 
+    try:
+        from utils.vales import total_vales_por_funcionario
+    except ImportError:
+        from vales import total_vales_por_funcionario
+    vales_mes = total_vales_por_funcionario(int(mes), int(ano))
+    if vales_mes:
+        st.caption(f"💵 {len(vales_mes)} funcionário(s) com adiantamentos/vales neste mês "
+                   f"(R$ {sum(vales_mes.values()):,.2f}) — entram como desconto.")
+
     if st.button("⚙️ Calcular Folha", type="primary", width="stretch", key="fm_calc"):
         resultados = []
         for _, func in funcs_df.iterrows():
@@ -363,12 +374,13 @@ def _tab_processar() -> None:
                 horas_extras_50=float(he50_h),
                 horas_extras_100=float(he100_h),
                 dependentes=int(func.get("dependentes", 0)),
+                adiantamentos=vales_mes.get(func["nome"], 0.0),
             )
             prov = {k: v for k, v in cal.items()
                     if k in ("salario_base","horas_extras_50","horas_extras_100",
                               "adicional_noturno","total_proventos","outros_proventos")}
             desc = {k: v for k, v in cal.items()
-                    if k in ("desconto_falta","inss","irrf","desconto_vt","total_descontos")}
+                    if k in ("desconto_falta","inss","irrf","desconto_vt","adiantamentos","total_descontos")}
             dados = {
                 "funcionario": func["nome"],
                 "mes": int(mes), "ano": int(ano),

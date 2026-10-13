@@ -718,6 +718,11 @@ def aba_banco_horas() -> None:
 
     with tab1:
         _secao_visao_geral()
+        try:
+            from utils.alertas_whatsapp import secao_alertas_banco_horas
+        except ImportError:
+            from alertas_whatsapp import secao_alertas_banco_horas
+        secao_alertas_banco_horas()
 
     with tab2:
         _secao_extrato()

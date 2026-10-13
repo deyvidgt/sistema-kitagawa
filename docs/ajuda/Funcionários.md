@@ -61,6 +61,8 @@ O sistema confere os **dígitos do CPF e do PIS** e avisa se estiverem errados. 
 
 ## Demitir
 
+> 💡 Prefira a tela **🚪 Desligamento**: ela confere devoluções de EPI, uniforme e ferramentas, abre a rescisão, dá baixa e agenda o exame demissional num passo a passo.
+
 1. Em **📝 Editar**, mude o status para **Demitido** e informe a **📅 Data da Demissão**.
 2. Salve. Aparece o aviso *"… marcado como Demitido. Calcule a rescisão trabalhista"* com o botão **🧮 Calcular Rescisão**.
 
@@ -78,6 +80,10 @@ Clique em **🗑️** e confirme em **✅ Sim, excluir** (ou **❌ Cancelar**). 
 - **🗂️ Gerar ZIP — Todas as Fichas**: todas as fichas em PDF num arquivo só (**🔄 Reger ZIP** refaz depois de mudanças).
 
 ---
+
+## E-mail do funcionário
+
+O campo **✉️ E-mail** (no cadastro e no **📝 Editar**) é usado para enviar aviso/recibo de férias e contratos. O próprio funcionário pode pedir a correção pelo Portal.
 
 ## Perguntas comuns
 

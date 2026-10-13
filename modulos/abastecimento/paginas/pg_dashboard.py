@@ -18,9 +18,9 @@ def render():
     cabecalho("Dashboard Central",
               "Visão consolidada · use os filtros para ajustar o período", icon="space_dashboard")
 
-    data_ini, data_fim = filtro_periodo(
+    data_ini, data_fim, barra = filtro_periodo(
         "dash", {"7d": 7, "30d": 30, "90d": 90, "1ano": 365, "Tudo": None},
-        [1.4,1.4,.6,.6,.6,.6,.7])
+        [1.3,1.3,.55,.55,.55,.6,.6], exportar=True)
 
     df = db.get_registros(data_ini=str(data_ini), data_fim=str(data_fim), limit=db.LIMITE_RELATORIOS)
     if df.empty:
@@ -38,7 +38,7 @@ def render():
     monthly_exp["data"] = monthly_exp["data"].astype(str)
     monthly_exp.columns = ["Mês","Total R$"]
 
-    botoes_download(st, df_exp, "dashboard",
+    botoes_download(barra, df_exp, "dashboard", compacto=True, titulo_pdf=
         f"DASHBOARD KITAGAWA | {data_ini.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}",
         colunas_pdf=["Data","Placa","Produto","Valor R$","Litros","Categoria"],
         sheets_excel={"Registros":df_exp,"Por Veículo":resumo,"Mensal":monthly_exp})

@@ -7,6 +7,7 @@ Integra envio de mensagens via:
 """
 
 import html as _html_mod
+import os
 import re
 import json
 import logging
@@ -264,6 +265,8 @@ def _enviar_via_api(telefone: str, mensagem: str) -> dict:
     Envia mensagem de texto simples via Meta WhatsApp Cloud API.
     Retorna dict com 'ok' (bool) e 'detalhe' (str).
     """
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        return {"ok": False, "detalhe": "Modo demonstração: envio pela API desligado."}
     phone_id    = _ler_config("phone_number_id")
     access_tok  = _ler_config("access_token")
 
@@ -560,7 +563,9 @@ def _secao_templates():
                     # ✅ FIX: conn.commit() removido — get_connection() já faz commit.
                 st.success("✅ Template atualizado!")
                 st.rerun()
-            if c2.button("🗑️ Excluir", key=f"tpl_del_{row['id']}"):
+            _conf_tpl = st.checkbox("Confirmar exclusão do template", key=f"tpl_del_conf_{row['id']}")
+            if c2.button("🗑️ Excluir", key=f"tpl_del_{row['id']}", type="secondary",
+                         disabled=not _conf_tpl):
                 with get_connection() as conn:
                     conn.execute("DELETE FROM whatsapp_templates WHERE id=?", (row["id"],))
                     # ✅ FIX: conn.commit() removido — get_connection() já faz commit.
@@ -648,7 +653,10 @@ def _secao_historico():
                 if row.get("erro"):
                     st.error(f"Erro: {row['erro']}")
 
-    if st.button("🗑️ Limpar Histórico Completo", key="wa_limpar_hist"):
+    st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+    _conf_hist = st.checkbox("Confirmar: apagar TODO o histórico de mensagens", key="wa_limpar_hist_conf")
+    if st.button("🗑️ Limpar Histórico Completo", key="wa_limpar_hist", type="secondary",
+                 disabled=not _conf_hist):
         with get_connection() as conn:
             conn.execute("DELETE FROM whatsapp_mensagens")
             # ✅ FIX: conn.commit() removido — get_connection() já faz commit.

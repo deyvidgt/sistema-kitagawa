@@ -68,6 +68,7 @@ def banco(monkeypatch, mem_conn):
     monkeypatch.setattr(aprovacao, "get_connection", _fake)
     monkeypatch.setattr(aprovacao, "_audit", None)
     monkeypatch.setattr(documentos_rh, "get_connection", _fake)
+    monkeypatch.setattr("utils.webhooks.disparar", lambda *a, **k: 0)
     monkeypatch.setattr(documentos_rh, "_dados_empresa",
                         lambda: {"nome": "KITAGAWA AGRO LTDA", "cnpj": "12.345.678/0001-90",
                                  "endereco": "Rod. MG-050, km 10, Passos"})

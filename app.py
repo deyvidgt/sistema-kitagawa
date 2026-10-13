@@ -156,13 +156,9 @@ except ImportError:
 
 # ── Lazy loaders das abas — importados apenas quando a aba é acessada ──────────
 # Caminhos diretos baseados na estrutura real do projeto (sem fallback).
-# abas/ → home, registro, dashboard, relatorios, configuracoes, ajuda,
+# abas/ → registro, dashboard, relatorios, configuracoes, ajuda,
 #          escala, ferias, whatsapp, feriados
 # utils/ → dashboard_alertas, funcionarios, importar
-
-def aba_home():
-    from abas.home import aba_home as _fn
-    return _fn()
 
 def aba_registro():
     from abas.registro import aba_registro as _fn
@@ -636,6 +632,13 @@ if "saude_sistema" not in st.session_state:
 def main():
     # ── Auto-sync: ponto (1h TTL) ─────────────────────────────────────────
     _auto_sync_ponto_app()
+
+    # ── Aviso de férias por WhatsApp: 1×/sessão e 1×/dia, só se ligado no painel da aba Férias ──
+    try:
+        from utils.alertas_whatsapp import verificar_e_notificar_ferias
+        verificar_e_notificar_ferias()
+    except Exception as _e_af:
+        logging.getLogger(__name__).warning("aviso de férias por WhatsApp: %s", _e_af)
 
     # ── PWA: manifest + ícones instaláveis ───────────────────────────────
     try:
@@ -1225,6 +1228,10 @@ def main():
             "Onboarding": "🧭",
             "Afastamentos": "🏥",
             "Folha Mensal": "💼",
+            "Assistente de Folha": "🪄",
+            "Adiantamentos e Vales": "💵",
+            "Recrutamento": "🧲",
+            "Desligamento": "🚪",
             "PPP": "📜",
             "Tabelas Legais": "📑",
         }
@@ -1272,6 +1279,10 @@ def main():
             "Onboarding":               "onboarding integracao novo funcionario checklist admissao documentos epi treinamento crachá acesso boas vindas",
             "Afastamentos":             "afastamento inss auxilio doenca b31 b91 maternidade paternidade licenca cid protocolo beneficio previdencia",
             "Folha Mensal":             "folha mensal pagamento processamento automatizado proventos descontos liquido inss irrf fgts holerite competencia",
+            "Assistente de Folha":      "assistente folha ponto apuracao previa lancar horas extras faltas noturno",
+            "Adiantamentos e Vales":    "adiantamento vale quinzena desconto folha recibo mercado emprestimo",
+            "Recrutamento":             "recrutamento selecao vaga candidato entrevista contratar safra safrista admissao",
+            "Desligamento":             "desligamento demissao rescisao saida devolucao epi uniforme ferramenta exame demissional",
             "PPP":                      "ppp perfil profissiografico previdenciario in inss 128 riscos epi aso historico ocupacional demissao aposentadoria especial",
             "Tabelas Legais":           "tabelas legais inss irrf aliquota faixa salario minimo teto competencia vigencia legislacao 2026",
         }
@@ -1893,6 +1904,9 @@ def main():
         "Onboarding":              _lazy("onboarding",         "aba_onboarding"),
         "Afastamentos":            _lazy("afastamentos",       "aba_afastamentos"),
         "Folha Mensal":            _lazy("folha_mensal",       "aba_folha_mensal"),
+        "Adiantamentos e Vales":   _lazy("vales",              "aba_vales"),
+        "Recrutamento":            _lazy("recrutamento",       "aba_recrutamento"),
+        "Desligamento":            _lazy("desligamento",       "aba_desligamento"),
         "PPP":                     _lazy("ppp",                "aba_ppp"),
         "Tabelas Legais":          _lazy("tabelas_legais_ui",  "aba_tabelas_legais"),
         # ── RH Estratégico ────────────────────────────────────────────────────

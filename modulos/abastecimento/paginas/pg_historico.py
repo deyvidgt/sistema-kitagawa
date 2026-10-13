@@ -96,8 +96,8 @@ def render():
         st.warning("Somente administradores podem ver o histórico.", icon=":material/lock:")
         return
 
-    data_ini, data_fim = filtro_periodo(
-        "hist", {"Hoje": 0, "7d": 7, "30d": 30, "Tudo": None}, [1.4, 1.4, .7, .6, .6, .7])
+    data_ini, data_fim, barra = filtro_periodo(
+        "hist", {"Hoje": 0, "7d": 7, "30d": 30, "Tudo": None}, [1.3, 1.3, .6, .55, .55, .6], exportar=True)
 
     try:
         df = db.get_historico(data_ini=str(data_ini), data_fim=str(data_fim))
@@ -143,7 +143,7 @@ def render():
         "Resumo":  [_resumo(l) for l in df.to_dict("records")],
     })
 
-    botoes_download(st, tabela, "historico", "HISTÓRICO DE ALTERAÇÕES",
+    botoes_download(barra, tabela, "historico", "HISTÓRICO DE ALTERAÇÕES", compacto=True,
                     colunas_pdf=["Quando", "Usuário", "Ação", "Onde", "Item", "Resumo"],
                     sheets_excel={"Histórico": tabela})
 

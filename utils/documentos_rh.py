@@ -7,6 +7,7 @@ Gera em PDF, já preenchidos com os dados do cadastro e da empresa:
   • Declaração de vínculo empregatício
   • Declaração de horário de trabalho
   • Comprovante de rendimentos (informe anual — reaproveita utils/dirf.py)
+  • Aviso de férias (CLT art. 135) e recibo de férias (art. 145) — botões na aba Férias
 
 "Nada consta / Outros" não tem modelo: o gestor anexa o arquivo ao aprovar.
 As declarações saem com local, data e linha para assinatura do responsável do RH.
@@ -14,7 +15,7 @@ As declarações saem com local, data e linha para assinatura do responsável do
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 try:
     from utils.db import get_connection
@@ -227,6 +228,165 @@ def comprovante_ferias(nome: str, inicio, fim, periodo: int | None = None, hoje:
              f"{f' ({dias} dias)' if dias else ''}{periodo_txt}.")
     paragrafos = [texto, "Por ser expressão da verdade, firmamos o presente comprovante."]
     return _declaracao("Comprovante de férias", paragrafos, empresa, hoje)
+
+
+# ─── Aviso e recibo de férias (CLT arts. 135 e 145) ──────────────────────────
+
+def _brl(v: float) -> str:
+    return f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _somar_anos(d: date, n: int) -> date:
+    try:
+        return d.replace(year=d.year + n)
+    except ValueError:  # 29/02
+        return d.replace(year=d.year + n, day=28)
+
+
+def periodo_aquisitivo(admissao: date | None, inicio: date, ciclo_inicio=None) -> tuple[date, date] | None:
+    """Período aquisitivo das férias: o do registro (ciclo_inicio, nas fracionadas) ou o último
+    completo antes do início, contado da admissão. None se não der para saber."""
+    ini = _data(ciclo_inicio)
+    if not ini and admissao:
+        anos = inicio.year - admissao.year - ((inicio.month, inicio.day) < (admissao.month, admissao.day))
+        if anos < 1:
+            return None
+        ini = _somar_anos(admissao, anos - 1)
+    if not ini:
+        return None
+    return ini, _somar_anos(ini, 1) - timedelta(days=1)
+
+
+def valores_ferias(salario: float, dias: int, dependentes: int = 0) -> dict:
+    """Férias (salário ÷ 30 × dias) + 1/3 constitucional, com INSS e IRRF sobre o total.
+    Não inclui médias de horas extras/adicionais — conferir com a folha quando houver."""
+    try:
+        from utils.calculos_trabalhistas import calcular_inss, calcular_irrf
+    except ImportError:
+        from calculos_trabalhistas import calcular_inss, calcular_irrf
+    ferias = round(salario / 30 * dias, 2)
+    terco = round(ferias / 3, 2)
+    bruto = round(ferias + terco, 2)
+    inss = calcular_inss(bruto)
+    irrf_r = calcular_irrf(bruto, int(dependentes or 0), deducao_inss=inss)
+    irrf = float(irrf_r["irrf"] if isinstance(irrf_r, dict) else irrf_r)
+    return {"ferias": ferias, "terco": terco, "bruto": bruto, "inss": inss, "irrf": round(irrf, 2),
+            "liquido": round(bruto - inss - irrf, 2)}
+
+
+def _duas_assinaturas(pdf, empresa: dict, nome: str) -> None:
+    pdf.ln(24)
+    y = pdf.get_y()
+    pdf.line(15, y, 95, y)
+    pdf.line(pdf.w - 95, y, pdf.w - 15, y)
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.set_xy(15, y + 1)
+    pdf.cell(80, 5, pdf._safe(empresa["nome"] or "Empregador"), align="C")
+    pdf.set_xy(pdf.w - 95, y + 1)
+    pdf.cell(80, 5, pdf._safe(nome), align="C", ln=True)
+    pdf.set_font("Helvetica", "", 8)
+    pdf.set_x(15)
+    pdf.cell(80, 4, "Empregador", align="C")
+    pdf.set_x(pdf.w - 95)
+    pdf.cell(80, 4, pdf._safe("Empregado(a)"), align="C", ln=True)
+
+
+def _local_data(pdf, empresa: dict, hoje: date) -> None:
+    local = empresa["endereco"].split(",")[-1].strip() if empresa["endereco"] else ""
+    pdf.cell(0, 7, pdf._safe(f"{local + ', ' if local else ''}{_por_extenso(hoje)}."), ln=True, align="R")
+
+
+def aviso_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None = None) -> bytes:
+    """Aviso de férias: entregue ao funcionário com 30 dias de antecedência (CLT art. 135),
+    com a ciência dele assinada."""
+    hoje = hoje or date.today()
+    f = _dados_funcionario(nome) or {"nome": nome}
+    empresa = _dados_empresa()
+    d_ini, d_fim = _data(inicio), _data(fim)
+    dias = (d_fim - d_ini).days + 1
+    aq = periodo_aquisitivo(_data(f.get("data_admissao")), d_ini, ciclo_inicio)
+    aq_txt = f", referentes ao período aquisitivo de {aq[0]:%d/%m/%Y} a {aq[1]:%d/%m/%Y}," if aq else ""
+    pdf = KitagawaPDF(titulo="AVISO DE FÉRIAS", subtitulo=empresa["nome"])
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    pdf.ln(10)
+    pdf.set_font("Helvetica", "", 11)
+    funcao = f" - {f['funcao']}" if f.get("funcao") else ""
+    pdf.multi_cell(0, 7, pdf._safe(f"A(o) Sr(a). {f.get('nome', nome)}{funcao}"), align="L")
+    pdf.ln(4)
+    paragrafos = [
+        f"Nos termos do art. 135 da Consolidação das Leis do Trabalho, comunicamos que suas férias{aq_txt} "
+        f"serão concedidas no período de {d_ini:%d/%m/%Y} a {d_fim:%d/%m/%Y} ({dias} dias), devendo "
+        f"retornar ao trabalho em {d_fim + timedelta(days=1):%d/%m/%Y}.",
+        "A remuneração das férias, acrescida de 1/3, será paga até 2 (dois) dias antes do início "
+        "do período (CLT art. 145).",
+        "Solicitamos que dê ciência deste aviso assinando abaixo.",
+    ]
+    for p in paragrafos:
+        pdf.multi_cell(0, 7, pdf._safe(p), align="J")
+        pdf.ln(3)
+    pdf.ln(4)
+    _local_data(pdf, empresa, hoje)
+    _duas_assinaturas(pdf, empresa, f.get("nome", nome))
+    pdf.ln(8)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.cell(0, 5, pdf._safe("Ciente em ____/____/________"), ln=True, align="R")
+    return bytes(pdf.output())
+
+
+def recibo_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None = None) -> bytes | None:
+    """Recibo de pagamento das férias (CLT art. 145). None se o funcionário não tem salário no cadastro."""
+    hoje = hoje or date.today()
+    f = _dados_funcionario(nome)
+    salario = float((f or {}).get("salario_base") or 0)
+    if salario <= 0:
+        return None
+    empresa = _dados_empresa()
+    d_ini, d_fim = _data(inicio), _data(fim)
+    dias = (d_fim - d_ini).days + 1
+    v = valores_ferias(salario, dias, int(f.get("dependentes_salario_familia") or 0))
+    aq = periodo_aquisitivo(_data(f.get("data_admissao")), d_ini, ciclo_inicio)
+    pdf = KitagawaPDF(titulo="RECIBO DE FÉRIAS", subtitulo=empresa["nome"])
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    pdf.ln(6)
+    pdf.campo("Empregado(a)", f.get("nome", nome))
+    if f.get("funcao"):
+        pdf.campo("Função", f["funcao"])
+    cpf = _cpf(f.get("cpf"))
+    if cpf:
+        pdf.campo("CPF", cpf)
+    pdf.campo("Admissão", _data_br(f.get("data_admissao")) or "-")
+    if aq:
+        pdf.campo("Período aquisitivo", f"{aq[0]:%d/%m/%Y} a {aq[1]:%d/%m/%Y}")
+    pdf.campo("Período de gozo", f"{d_ini:%d/%m/%Y} a {d_fim:%d/%m/%Y} ({dias} dias)")
+    pdf.campo("Salário-base", _brl(salario))
+    pdf.ln(4)
+    pdf.cabecalho_secao("Valores")
+    linhas = [("Férias", v["ferias"], ""), ("1/3 constitucional", v["terco"], ""),
+              ("INSS", v["inss"], "-"), ("IRRF", v["irrf"], "-")]
+    pdf.set_font("Helvetica", "", 10)
+    for rot, val, sinal in linhas:
+        pdf.cell(120, 7, pdf._safe(rot), border="B")
+        pdf.cell(0, 7, pdf._safe(f"{sinal}{_brl(val)}"), border="B", ln=True, align="R")
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.cell(120, 8, pdf._safe("Líquido a receber"))
+    pdf.cell(0, 8, pdf._safe(_brl(v["liquido"])), ln=True, align="R")
+    pdf.ln(4)
+    pdf.set_font("Helvetica", "", 10)
+    pdf.multi_cell(0, 6, pdf._safe(
+        f"Recebi de {empresa['nome'] or 'meu empregador'} a importância líquida de {_brl(v['liquido'])}, "
+        "referente às minhas férias acima discriminadas, paga nos termos do art. 145 da CLT, "
+        "dando plena quitação."), align="J")
+    pdf.ln(1)
+    pdf.set_font("Helvetica", "I", 8)
+    pdf.multi_cell(0, 5, pdf._safe("Valores sobre o salário-base. Médias de horas extras e adicionais, "
+                                   "se houver, devem ser somadas conforme a folha."))
+    pdf.set_font("Helvetica", "", 10)
+    pdf.ln(3)
+    _local_data(pdf, empresa, hoje)
+    _duas_assinaturas(pdf, empresa, f.get("nome", nome))
+    return bytes(pdf.output())
 
 
 def demonstrativo_decimo(nome: str, ano: int) -> bytes | None:

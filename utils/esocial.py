@@ -2,7 +2,7 @@
 """
 utils/esocial.py
 ================
-Exportação e-Social — eventos S-2200 (admissão), S-2206 (alteração contratual),
+Exportação e-Social — eventos S-2200 (admissão), S-2220 (ASO),
 S-2299 (desligamento). Gera XML conforme leiaute e-Social versão 2.5.
 
 Referência: https://www.gov.br/esocial
@@ -270,6 +270,57 @@ def gerar_s2230(afastamento: dict, empregador_cnpj: str) -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# S-2220 — Monitoramento da Saúde do Trabalhador (ASO)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# agenda_exames.tipo_exame → tpExameOcup (0 admissional, 1 periódico, 2 retorno,
+# 3 mudança de função, 9 demissional)
+_TP_EXAME_OCUP = {"admissional": "0", "periodico": "1", "retorno": "2", "mudanca": "3", "demissional": "9"}
+_PROC_AVALIACAO_CLINICA = "0295"  # Tabela 27 do e-Social — avaliação clínica
+
+
+def gerar_s2220(exame: dict, empregador_cnpj: str, medico: dict, responsavel: dict) -> str:
+    """Gera XML S-2220 — ASO (exame realizado na Agenda de Exames).
+    medico/responsavel: {"nome", "crm", "uf"} — quem assinou o ASO e o coordenador do PCMSO."""
+    raiz = Element("eSocial", xmlns="http://www.esocial.gov.br/schema/evt/evtMonit/v_S_01_03_00")
+    evt = SubElement(raiz, "evtMonit",
+                     Id=f"ID1{_cpf_limpo(empregador_cnpj)}{date.today().strftime('%Y%m%d%H%M%S')}00001")
+    ide = SubElement(evt, "ideEvento")
+    SubElement(ide, "indRetif").text = "1"
+    SubElement(ide, "tpAmb").text   = _AMBIENTE
+    SubElement(ide, "procEmi").text = "1"
+    SubElement(ide, "verProc").text = "1.0"
+
+    ide_emp = SubElement(evt, "ideEmpregador")
+    SubElement(ide_emp, "tpInsc").text = "1"
+    SubElement(ide_emp, "nrInsc").text = _cpf_limpo(empregador_cnpj)[:8]
+
+    ide_vinculo = SubElement(evt, "ideVinculo")
+    SubElement(ide_vinculo, "cpfTrab").text  = _cpf_trab(exame.get("cpf", ""))
+    SubElement(ide_vinculo, "matricula").text = exame.get("matricula", "") or ""
+
+    ex = SubElement(evt, "exMedOcup")
+    SubElement(ex, "tpExameOcup").text = _TP_EXAME_OCUP.get(exame.get("tipo_exame", ""), "1")
+    aso = SubElement(ex, "aso")
+    dt = _data_iso(exame.get("data_realizado", ""))
+    SubElement(aso, "dtAso").text = dt
+    SubElement(aso, "resAso").text = "2" if "inapto" in str(exame.get("resultado", "")).lower() else "1"
+    exm = SubElement(aso, "exame")
+    SubElement(exm, "dtExm").text = dt
+    SubElement(exm, "procRealizado").text = _PROC_AVALIACAO_CLINICA
+    med = SubElement(aso, "medico")
+    SubElement(med, "nmMed").text = medico.get("nome", "")
+    SubElement(med, "nrCRM").text = re.sub(r"\D", "", medico.get("crm", ""))
+    SubElement(med, "ufCRM").text = medico.get("uf", "").upper()
+
+    resp = SubElement(ex, "respMonit")
+    SubElement(resp, "nmResp").text = responsavel.get("nome", "")
+    SubElement(resp, "nrCRM").text = re.sub(r"\D", "", responsavel.get("crm", ""))
+    SubElement(resp, "ufCRM").text = responsavel.get("uf", "").upper()
+    return _pretty(raiz)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # S-2240 — Condições Ambientais do Trabalho
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -409,7 +460,7 @@ def aba_esocial() -> None:
         from ui_estilo import cabecalho_pagina
     cabecalho_pagina(
         "e-Social — Exportação XML",
-        subtitulo="Gera eventos S-1200, S-2200, S-2210, S-2230, S-2240 e S-2299 no formato XML do e-Social S-1.3.",
+        subtitulo="Gera eventos S-1200, S-2200, S-2210, S-2220, S-2230, S-2240 e S-2299 no formato XML do e-Social S-1.3.",
         icone="🏛️",
     )
 
@@ -430,11 +481,12 @@ def aba_esocial() -> None:
 
     st.divider()
 
-    tab_rem, tab_adm, tab_desl, tab_cat, tab_afas, tab_cond = st.tabs([
+    tab_rem, tab_adm, tab_desl, tab_cat, tab_aso, tab_afas, tab_cond = st.tabs([
         "💰 S-1200 Remuneração",
         "📥 S-2200 Admissão",
         "📤 S-2299 Desligamento",
         "🚨 S-2210 CAT",
+        "🩺 S-2220 ASO",
         "🏥 S-2230 Afastamento",
         "🌡️ S-2240 Condições Ambientais",
     ])
@@ -598,6 +650,53 @@ def aba_esocial() -> None:
                     _dl("⬇️ Baixar S-2210.xml", data=xml.encode("utf-8"),
                         file_name=f"S2210_{nome_f}_{r[2]}.xml",
                         mime="application/xml", key="es_dl_cat")
+
+    with tab_aso:
+        st.caption("Gera XML S-2220 para exames já marcados como realizados na Agenda de Exames.")
+        try:
+            with get_connection() as conn:
+                rows_ex = conn.execute(
+                    "SELECT a.id, a.funcionario, a.tipo_exame, a.data_realizado, a.resultado, "
+                    "COALESCE(a.medico, ''), f.cpf, f.matricula "
+                    "FROM agenda_exames a LEFT JOIN funcionarios f ON f.nome = a.funcionario "
+                    "WHERE a.status = 'realizado' ORDER BY a.data_realizado DESC"
+                ).fetchall()
+            exames = {f"{r[0]} — {r[1]} ({r[2]}) {r[3] or ''}": r for r in rows_ex}
+        except Exception:
+            exames = {}
+
+        if not exames:
+            st.info("Nenhum exame realizado na Agenda de Exames.")
+        else:
+            sel_ex = st.selectbox("Selecionar exame", list(exames.keys()), key="es_aso_sel")
+            r_ex = exames[sel_ex]
+            st.markdown("**Médico que assinou o ASO**")
+            m1, m2, m3 = st.columns([3, 2, 1])
+            med_nome = m1.text_input("Nome", value=r_ex[5], key="es_aso_med_nome")
+            med_crm = m2.text_input("CRM", key="es_aso_med_crm")
+            med_uf = m3.text_input("UF", max_chars=2, key="es_aso_med_uf")
+            st.markdown("**Médico responsável pelo PCMSO**")
+            p1, p2, p3 = st.columns([3, 2, 1])
+            resp_nome = p1.text_input("Nome", key="es_aso_resp_nome")
+            resp_crm = p2.text_input("CRM", key="es_aso_resp_crm")
+            resp_uf = p3.text_input("UF", max_chars=2, key="es_aso_resp_uf")
+            if st.button("⚙️ Gerar S-2220", key="es_gerar_aso"):
+                if not cnpj_emp:
+                    st.error("Informe o CNPJ do empregador.")
+                elif not (med_nome and med_crm and med_uf and resp_nome and resp_crm and resp_uf):
+                    st.error("Preencha nome, CRM e UF dos dois médicos.")
+                else:
+                    xml = gerar_s2220(
+                        {"cpf": r_ex[6] or "", "matricula": r_ex[7] or "", "tipo_exame": r_ex[2],
+                         "data_realizado": r_ex[3] or "", "resultado": r_ex[4] or ""},
+                        cnpj_emp,
+                        {"nome": med_nome, "crm": med_crm, "uf": med_uf},
+                        {"nome": resp_nome, "crm": resp_crm, "uf": resp_uf},
+                    )
+                    st.code(xml, language="xml")
+                    _dl("⬇️ Baixar S-2220.xml", data=xml.encode("utf-8"),
+                        file_name=f"S2220_{r_ex[1].replace(' ', '_')}_{r_ex[3]}.xml",
+                        mime="application/xml", key="es_dl_aso")
 
     with tab_afas:
         st.caption("Gera XML S-2230 para afastamentos já registrados no módulo Afastamentos.")

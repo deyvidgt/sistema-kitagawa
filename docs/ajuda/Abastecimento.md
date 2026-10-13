@@ -53,3 +53,15 @@ São os do sistema RH. A aba segue o tema claro/escuro do RH, e quem cria usuár
 O banco fica nos **Secrets** do sistema, na seção `[abastecimento]` (`url` e `key` do Supabase, os mesmos
 do app de abastecimento antigo; a seção `[supabase]` copiada do app antigo também serve). Sem ela, a aba mostra **🔌 Banco de abastecimento não configurado**
 com as instruções. No **🧪 Modo Demonstração** a aba usa dados de exemplo e não grava nada.
+
+---
+
+## Ligação com o RH (condutores e CNH)
+
+- Em **👷 Condutores**, além de digitar o nome, dá para **escolher um funcionário do RH** (só os ativos que ainda não são condutores) e clicar em **Adicionar do RH**.
+- A lista de condutores mostra a **CNH** de cada um, conforme a tela *🚗 CNH* do RH: ✅ válida, 🟡 vence em até 30 dias, 🔴 vencida ou *sem CNH no RH*.
+- No **Novo lançamento**, se a CNH do condutor escolhido estiver vencida ou vencendo, aparece um aviso — o lançamento não é bloqueado.
+
+## Filtro de período e exportação
+
+No **Dashboard**, **Custos**, **Frota** e **Histórico**, a barra logo abaixo do título reúne numa linha: **De** e **Até**, os atalhos (7d, 30d, 90d, 1ano, Tudo) e os botões **PDF** e **Excel**, que exportam o período escolhido. As telas do módulo ficam nas abas do topo.

@@ -109,3 +109,15 @@ class TestPerfilEfetivo:
 
     def test_admin_rbac(self):
         assert perfil_efetivo("operador", "admin") == "admin"
+
+
+def test_transporte_rural_nos_perfis_de_rh():
+    """As outras telas de Segurança do Trabalho já eram dos perfis de RH; Transporte Rural tinha ficado de fora."""
+    try:
+        from utils.rbac import pode_acessar
+    except ImportError:
+        from rbac import pode_acessar
+    for perfil in ("rh_estrategico", "rh_operacional"):
+        assert pode_acessar("Transporte Rural", perfil)
+        assert pode_acessar("NR-31 Rural", perfil)
+    assert not pode_acessar("Transporte Rural", "operador")

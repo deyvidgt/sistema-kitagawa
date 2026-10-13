@@ -37,7 +37,7 @@
 | 🛡️ **Administrador** | Tudo, inclusive usuários e configurações |
 | 🔐 **Gestor** | Tudo |
 | 🚀 **RH Estratégico** | Todo o RH (cadastro, ponto, folha, obrigações, SST, análises, Auditoria) — sem as telas de sistema |
-| 👤 **RH Operacional** | Funcionários, ponto, férias, rescisão, SST, ocorrências — sem folha financeira |
+| 👤 **RH Operacional** | Funcionários (inclui Recrutamento e Desligamento), ponto, férias, rescisão, SST (inclui Transporte Rural), ocorrências — sem folha financeira |
 | 💰 **Financeiro** | Folha, FGTS, fechamento, rescisão, benefícios, obrigações legais e custos |
 | 🔑 **Operador** | Leitura básica: ponto, escala, férias, atestados, ocorrências, alertas |
 | 📦 **Almoxarifado** | Só **🔧 Estoque de Peças** (peças e oficina) |

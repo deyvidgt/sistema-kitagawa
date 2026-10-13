@@ -1163,6 +1163,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.14: refaz visto_portal / idx_hist_usuario (pulados no Turso) ─
             migrar_para_4_14(conn)
 
+            # ── Migração 4.15: recrutamento, vales e e-mail do funcionário ───
+            migrar_para_4_15(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2383,4 +2386,69 @@ def migrar_para_4_14(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.14")
     logger.info("✓ Migração 4.14 concluída (visto_portal e idx_hist_usuario garantidos).")
+
+
+def migrar_para_4_15(conn: sqlite3.Connection) -> None:
+    """Módulos novos de 2026-10:
+    • recrutamento_vagas / recrutamento_candidatos — vagas, safristas e contratação (utils/recrutamento.py)
+    • vales — adiantamentos e vales descontados na folha do mês (utils/vales.py)
+    • funcionarios.email — envio de documentos por e-mail (utils/email_envio.py)
+    """
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.15"):
+        return
+
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS recrutamento_vagas (
+                id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                titulo         TEXT    NOT NULL,
+                funcao         TEXT    NOT NULL DEFAULT '',
+                equipe         TEXT    NOT NULL DEFAULT '',
+                quantidade     INTEGER NOT NULL DEFAULT 1,
+                tipo_contrato  TEXT    NOT NULL DEFAULT 'clt_indeterminado',
+                safra          TEXT    NOT NULL DEFAULT '',
+                salario        REAL    NOT NULL DEFAULT 0,
+                status         TEXT    NOT NULL DEFAULT 'aberta',
+                observacao     TEXT    NOT NULL DEFAULT '',
+                criado_em      TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS recrutamento_candidatos (
+                id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                vaga_id        INTEGER NOT NULL,
+                nome           TEXT    NOT NULL,
+                cpf            TEXT,
+                telefone       TEXT    NOT NULL DEFAULT '',
+                cidade         TEXT    NOT NULL DEFAULT '',
+                etapa          TEXT    NOT NULL DEFAULT 'inscrito',
+                observacao     TEXT    NOT NULL DEFAULT '',
+                contratado_em  TEXT,
+                criado_em      TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_cand_vaga ON recrutamento_candidatos (vaga_id)")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS vales (
+                id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                funcionario    TEXT    NOT NULL,
+                data           TEXT    NOT NULL,
+                competencia    TEXT    NOT NULL,
+                tipo           TEXT    NOT NULL DEFAULT 'vale',
+                valor          REAL    NOT NULL,
+                descricao      TEXT    NOT NULL DEFAULT '',
+                registrado_por TEXT    NOT NULL DEFAULT '',
+                criado_em      TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_vales_comp ON vales (competencia, funcionario)")
+        if "email" not in set(obter_colunas(conn, "funcionarios")):
+            conn.execute("ALTER TABLE funcionarios ADD COLUMN email TEXT")
+    except Exception as e:
+        logger.warning("migrar_para_4_15: %s", e)
+        return  # sem gravar a versão: tenta de novo no próximo boot
+
+    _salvar_versao(conn, "4.15")
+    logger.info("✓ Migração 4.15 concluída (recrutamento, vales, funcionarios.email).")
 

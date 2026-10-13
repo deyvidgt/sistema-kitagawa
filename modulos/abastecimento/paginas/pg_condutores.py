@@ -2,7 +2,7 @@
 # PAGES/PG_CONDUTORES.PY
 # =================================================================
 import streamlit as st
-from .. import db
+from .. import db, sincronia_rh
 from ..theme_web import get_theme, cabecalho
 
 
@@ -29,6 +29,21 @@ def render():
             else:
                 st.error("Condutor já existe.")
 
+        _df_atual = db.get_condutores()
+        _ja = set(_df_atual["nome"].tolist()) if not _df_atual.empty and "nome" in _df_atual.columns else set()
+        do_rh = [n for n in sincronia_rh.funcionarios_ativos() if n.upper().strip() not in _ja]
+        if do_rh:
+            c3, c4 = st.columns([3, 1], vertical_alignment="bottom")
+            sel_rh = c3.selectbox("Ou escolha um funcionário do RH", do_rh, key="cond_rh_sel",
+                                  help="Lista os funcionários ativos do RH que ainda não são condutores.")
+            if c4.button("Adicionar do RH", icon=":material/group_add:", width="stretch", key="add_cond_rh"):
+                n = sel_rh.upper().strip()
+                if db.inserir_condutor(n):
+                    st.session_state["msg_condutores"] = f"{n} cadastrado!"
+                    st.rerun()
+                else:
+                    st.error("Condutor já existe.")
+
     st.divider()
     df = db.get_condutores()
     if df.empty or "nome" not in df.columns:
@@ -36,8 +51,9 @@ def render():
         return
 
     nomes = df["nome"].tolist()
-    st.dataframe(df[["nome"]].rename(columns={"nome": "Nome"}),
-                 width="stretch", hide_index=True)
+    tabela = df[["nome"]].rename(columns={"nome": "Nome"})
+    tabela["CNH (cadastro do RH)"] = [sincronia_rh.texto_cnh(n) for n in nomes]
+    st.dataframe(tabela, width="stretch", hide_index=True)
 
     col_edit, col_del = st.columns(2)
 

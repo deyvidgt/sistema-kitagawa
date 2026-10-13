@@ -4,7 +4,7 @@
 import streamlit as st
 from datetime import datetime
 from .. import db
-from .. import avisos
+from .. import avisos, sincronia_rh
 from ..etl_web import identify_category
 from ..theme_web import get_theme, cabecalho
 from ..export_utils import fmt_brl, numero_br
@@ -121,6 +121,10 @@ def render():
 
     with c1:
         condutor = st.selectbox(":material/person: Condutor", condutores or ["—"])
+        _sit_cnh, _ = sincronia_rh.situacao_cnh(condutor)
+        if _sit_cnh in ("vencido", "vence"):
+            st.warning(f"CNH de {condutor}: {sincronia_rh.texto_cnh(condutor)} (cadastro do RH).",
+                       icon=":material/badge:")
 
     with c2:
         produto  = st.selectbox(":material/local_gas_station: Produto/Combustível",

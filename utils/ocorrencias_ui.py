@@ -332,6 +332,30 @@ def _secao_nova_ocorrencia() -> None:
             st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
             st.rerun()
 
+    # Descrição fora do form: a classificação por IA precisa ler o texto antes de salvar
+    if st.session_state.pop("_oc_limpar_desc", False):
+        st.session_state["oc_desc"] = ""
+        st.session_state.pop("_nlp_oc_desc", None)
+    descricao = st.text_area(
+        "📝 Descrição dos fatos *",
+        max_chars=1000, key="oc_desc", height=110,
+        placeholder="Descreva objetivamente o ocorrido: data, local, comportamento observado...",
+        help="Seja objetivo e específico. Evite julgamentos. Ex: 'Em dd/mm/aaaa, às HH:MM, o colaborador...'",
+    )
+    try:
+        from utils.ocorrencias_nlp import widget_classificar_ocorrencia, tipo_para_tela
+    except ImportError:
+        from ocorrencias_nlp import widget_classificar_ocorrencia, tipo_para_tela
+    _sugestao = widget_classificar_ocorrencia("oc_desc")
+    if _sugestao:
+        _tipo_sug = tipo_para_tela(_sugestao, descricao)
+        if st.button(f"✅ Usar sugestão: {_tipo_sug}", key="oc_usar_sugestao",
+                     help="Preenche o tipo e, se estiver vazia, a providência com a ação recomendada."):
+            st.session_state["oc_tipo"] = _tipo_sug
+            if not (st.session_state.get("oc_prov") or "").strip():
+                st.session_state["oc_prov"] = _sugestao.get("acao_recomendada", "")[:500]
+            st.rerun()
+
     with st.form("form_nova_ocorrencia", clear_on_submit=True):
         col1, col2 = st.columns(2)
 
@@ -382,13 +406,6 @@ def _secao_nova_ocorrencia() -> None:
                 key="oc_obs", height=68,
                 help="Informações complementares que não se enquadram nos campos acima.",
             )
-
-        descricao = st.text_area(
-            "📝 Descrição dos fatos *",
-            max_chars=1000, key="oc_desc", height=110,
-            placeholder="Descreva objetivamente o ocorrido: data, local, comportamento observado...",
-            help="Seja objetivo e específico. Evite julgamentos. Ex: 'Em dd/mm/aaaa, às HH:MM, o colaborador...'",
-        )
 
         arquivo = st.file_uploader(
             "📎 Anexar documento assinado (PDF, PNG, JPG — máx 10 MB)",
@@ -465,6 +482,7 @@ def _secao_nova_ocorrencia() -> None:
                 # ✅ v2026.4: "ocorrencias" agora tem handler dedicado em cache.py
                 # que limpa _dados_atestados_faltas + _dados_funcionarios
                 invalidar("ocorrencias")
+                st.session_state["_oc_limpar_desc"] = True
                 st.rerun()
 
             except Exception as e:

@@ -8,7 +8,7 @@
 
 ---
 
-## As 8 abas da tela
+## As 9 abas da tela
 
 | Aba | Para que serve |
 |---|---|
@@ -18,6 +18,7 @@
 | 🛠️ **Manutenção** | Log de erros, apagar funcionários ou ponto, reset total |
 | 🚑 **Recuperação de Emergência** | Diagnóstico do banco e restauração de backup (veja a página própria) |
 | 🤖 **IA** | Situação das chaves Groq e Claude e teste de conexão |
+| 🔗 **Integrações** | E-mail para enviar documentos (SMTP) e webhooks para avisar outros sistemas |
 | ⭐ **Favoritos** | Fixar até 5 telas no topo do menu |
 | ℹ️ **Sobre o Sistema** | Versão, ambiente, módulos e registro de bugs/sugestões |
 
@@ -87,6 +88,12 @@ ANTHROPIC_API_KEY = ""   # opcional
 ```
 
 ---
+
+## 🔗 Integrações
+
+**✉️ E-mail** — servidor, porta, usuário e senha do e-mail que envia os documentos (aviso/recibo de férias, contratos). No Gmail: servidor `smtp.gmail.com`, porta `587` e uma **senha de app** criada na conta Google (não a senha normal). A senha fica guardada cifrada; deixe o campo vazio para manter a atual. **✉️ Enviar teste** confere se está funcionando. O e-mail de cada funcionário fica no cadastro (*👥 Funcionários*).
+
+**🔗 Webhooks** — avisa outro sistema (planilha, automação, contabilidade) por um POST em JSON quando: um funcionário é **cadastrado** (inclusive pelo Recrutamento), é **desligado**, uma **solicitação é aprovada**, ou há batida de ponto pela API. Informe nome, evento e endereço; o **segredo** (opcional) assina cada envio no cabeçalho `X-Kitagawa-Signature`. Em **📜 Últimos envios** aparece a resposta de cada um.
 
 ## ⭐ Favoritos e ℹ️ Sobre o Sistema
 

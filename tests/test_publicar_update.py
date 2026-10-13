@@ -167,7 +167,7 @@ def test_excluido_por_dir(rel: str):
     "app.py",
     "config.py",
     "utils/db.py",
-    "abas/home.py",
+    "abas/home_v2.py",
     "README.md",
     "tabelas_legais.json",
 ])

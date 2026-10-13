@@ -2,7 +2,7 @@
 
 > **📌 Em resumo:** monta a folha do mês **a partir do ponto**: soma as horas normais, extras 50%/100%, noturnas e faltas de cada funcionário, junta com o salário do cadastro, calcula INSS, IRRF, FGTS e líquido, deixa você acrescentar periculosidade, insalubridade, VT e outros valores por pessoa, e **lança tudo na 💰 Folha Mensal** como rascunho.
 >
-> **Quem usa:** RH / departamento pessoal, no fechamento. **Onde fica:** ainda **não aparece no menu lateral** — abra pelo botão **➡️ Ir para: Assistente de Folha** desta página da Ajuda.
+> **Quem usa:** RH / departamento pessoal, no fechamento. **Onde fica:** menu **Folha & Cálculos → 🪄 Assistente de Folha**. Adiantamentos e vales do mês (*💵 Adiantamentos e Vales*) entram como desconto na prévia.
 
 
 

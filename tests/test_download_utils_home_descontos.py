@@ -4,7 +4,6 @@ test_download_utils_home_descontos.py
 ======================================
 Testes unitários para módulos com cobertura baixa:
   • download_utils.py  — funções puras de sanitização, paths e verificação
-  • home.py            — funções puras (_saudacao, _badge_contador)
   • tab_descontos.py   — smoke de importação e constante DESCRICOES_PADRAO
   • config_secoes.py   — funções puras de CSS e smoke
   • relatorios_extra.py — smoke de importação
@@ -166,67 +165,6 @@ class TestSalvarEmDisco:
         with patch("download_utils._pasta_exports", return_value=tmp_path):
             dest = _salvar_exports(b"x", "arq:nome.bin")
             assert ":" not in dest.name
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# home — funções puras
-# ═══════════════════════════════════════════════════════════════════════════════
-class TestSaudacao:
-
-    def test_retorna_string(self):
-        from home import _saudacao
-        r = _saudacao()
-        assert isinstance(r, str)
-        assert len(r) > 0
-
-    def test_contem_cumprimento(self):
-        from home import _saudacao
-        r = _saudacao().lower()
-        termos = ["bom", "boa", "olá", "tarde", "manhã", "noite"]
-        assert any(t in r for t in termos)
-
-
-class TestBadgeContador:
-
-    def test_retorna_html(self):
-        from home import _badge_contador
-        r = _badge_contador("Label", 5, "#fff", "#000")
-        assert isinstance(r, str)
-        assert "5" in r
-
-    def test_zero_incluso(self):
-        from home import _badge_contador
-        r = _badge_contador("X", 0, "#fff", "#000")
-        assert "0" in r
-
-    def test_label_no_html(self):
-        from home import _badge_contador
-        r = _badge_contador("Faltas", 3, "#f00", "#fff")
-        assert "Faltas" in r
-
-    def test_retorna_string_mesmo_n_grande(self):
-        from home import _badge_contador
-        r = _badge_contador("Extras", 9999, "#0f0", "#000")
-        assert "9999" in r
-
-
-class TestHomeImportacao:
-
-    def test_modulo_importa(self):
-        import home
-        assert home is not None
-
-    def test_aba_home_callable(self):
-        from home import aba_home
-        assert callable(aba_home)
-
-    def test_card_periodo_callable(self):
-        from home import _card_periodo
-        assert callable(_card_periodo)
-
-    def test_grade_atalhos_callable(self):
-        from home import _grade_atalhos
-        assert callable(_grade_atalhos)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

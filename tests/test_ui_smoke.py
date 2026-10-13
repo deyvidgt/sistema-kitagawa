@@ -6,7 +6,7 @@ Smoke tests e testes de lógica pura para módulos de interface — Sistema Kita
 
 Cobre 21 módulos sem cobertura prévia:
   • ajuda, chatbot_rh, config_secoes, configuracoes_dados, configuracoes_tema
-  • dashboard_avancado, home, importar_horarios, registro, relatorios_extra
+  • dashboard_avancado, importar_horarios, registro, relatorios_extra
   • sincronizar_funcionarios_ponto, tab_decimo_13, tab_descontos
   • tab_ferias_prop, tab_holerite, tab_provisoes, tab_rescisao
   • ocr_ponto_melhorado (classes puras)
@@ -260,11 +260,6 @@ class TestSmokePuroUI:
             return __import__(f"utils.{modulo}", fromlist=[modulo])
         except ImportError:
             return __import__(modulo)
-
-    @pytest.mark.smoke
-    def test_home_importa(self):
-        m = self._importar("home")
-        assert m is not None
 
     @pytest.mark.smoke
     def test_registro_importa(self):
