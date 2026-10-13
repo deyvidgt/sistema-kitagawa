@@ -160,7 +160,6 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Validação de Cadastro":     "Funcionários",
     "Gestão de Contratos":       "Funcionários",
     "Histórico Salarial":        "Funcionários",
-    "Uniformes":                 "Funcionários",
     "Crachá":                    "Funcionários",
     "Importar Funcionários":     "Funcionários",
     # Acompanhamento — o dia a dia com o colaborador
@@ -200,6 +199,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Compliance SST":            "Saúde Ocupacional",
     # Segurança do Trabalho
     "EPI":                       "Segurança do Trabalho",
+    "Uniformes":                 "Segurança do Trabalho",
     "Cursos NR":                 "Segurança do Trabalho",
     "Ordem de Serviço":          "Segurança do Trabalho",
     "DDS":                       "Segurança do Trabalho",
