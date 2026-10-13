@@ -339,3 +339,51 @@ class TestVerificarBackup:
         src = open(_resolve_src("dashboard_alertas.py"), encoding="utf-8").read()
         assert "from utils.backup import" in src
         assert "from backup import" not in src
+
+
+# ---------------------------------------------------------------------------
+# Atalho "Resolver" da Central de Alertas
+# ---------------------------------------------------------------------------
+class TestDestinoAlerta:
+    def test_todo_destino_e_uma_aba_do_menu(self):
+        from utils.dashboard_alertas import DESTINO_POR_TIPO
+        from utils.menu_config import ABAS_MENU
+        abas = {n for n, _ in ABAS_MENU}
+        assert set(DESTINO_POR_TIPO.values()) <= abas
+
+    def test_todo_tipo_gerado_tem_destino(self):
+        """Tipo novo de alerta sem atalho: incluir em DESTINO_POR_TIPO."""
+        import re
+        from pathlib import Path
+        from utils.dashboard_alertas import DESTINO_POR_TIPO
+        raiz = Path(__file__).resolve().parent.parent / "utils"
+        fonte = (raiz / "dashboard_alertas.py").read_text(encoding="utf-8") + \
+            (raiz / "previsao_ml.py").read_text(encoding="utf-8")
+        tipos = set(re.findall(r"""tipo\s*=\s*["']([A-ZÁÉÍÓÚÂÊÔÃÕÇ_0-9]+)["']""", fonte))
+        assert tipos and tipos <= set(DESTINO_POR_TIPO)
+
+    def test_destino_por_alerta(self):
+        from utils.dashboard_alertas import AlertaRH, destino_alerta
+        assert destino_alerta(AlertaRH("CNH_VENCIMENTO", "ALTA", "ANA", "x")) == "CNH"
+        assert destino_alerta(AlertaRH("DESCONHECIDO", "ALTA", "ANA", "x")) is None
+
+    def test_aprovacoes_pendentes_viram_alertas(self, monkeypatch):
+        import utils.aprovacao as ap
+        from utils.dashboard_alertas import alertas_aprovacoes_pendentes, destino_alerta
+        antigo = (date.today() - timedelta(days=5)).strftime("%Y-%m-%d 08:00:00")
+        hoje = date.today().strftime("%Y-%m-%d 09:00:00")
+        df = pd.DataFrame([
+            {"tipo": "ferias", "funcionario": "ANA", "criado_em": antigo},
+            {"tipo": "documento", "funcionario": "BRUNO", "criado_em": hoje},
+        ])
+        monkeypatch.setattr(ap, "listar_solicitacoes", lambda status=None, **k: df if status == "pendente" else None)
+        a, b = alertas_aprovacoes_pendentes()
+        assert (a.funcionario, a.severidade) == ("ANA", "ALTA") and "há 5 dias" in a.mensagem
+        assert (b.funcionario, b.severidade) == ("BRUNO", "MÉDIA") and "hoje" in b.mensagem
+        assert destino_alerta(a) == "Aprovações"
+
+    def test_sem_pendentes_nao_gera_alerta(self, monkeypatch):
+        import utils.aprovacao as ap
+        from utils.dashboard_alertas import alertas_aprovacoes_pendentes
+        monkeypatch.setattr(ap, "listar_solicitacoes", lambda **k: pd.DataFrame())
+        assert alertas_aprovacoes_pendentes() == []

@@ -14,11 +14,46 @@ import streamlit as st
 from utils.download_utils import download_button as _dl_button
 
 try:
-    from utils.dashboard_alertas import AlertaRH, GeradorAlertasRH
+    from utils.dashboard_alertas import (AlertaRH, GeradorAlertasRH, alertas_aprovacoes_pendentes,
+                                         destino_alerta)
 except ImportError:
-    from dashboard_alertas import AlertaRH, GeradorAlertasRH
+    from dashboard_alertas import (AlertaRH, GeradorAlertasRH, alertas_aprovacoes_pendentes,
+                                   destino_alerta)
 
 logger = logging.getLogger(__name__)
+
+_CHAVE_RESOLVENDO = "_alerta_em_resolucao"
+_SEM_PESSOA = {"Sistema", "Empresa"}
+
+
+def _ir_resolver(alerta: AlertaRH, destino: str) -> None:
+    """Abre a aba que resolve o alerta; ela mostra no topo qual alerta está sendo resolvido."""
+    st.session_state[_CHAVE_RESOLVENDO] = {
+        "aba": destino, "funcionario": alerta.funcionario, "mensagem": alerta.mensagem,
+        "acao": alerta.acao_sugerida or "", "severidade": alerta.severidade,
+    }
+    if destino == "Funcionários" and alerta.funcionario not in _SEM_PESSOA:
+        st.session_state["func_selecionado_busca"] = alerta.funcionario  # app.py preenche a busca
+    st.session_state["_navegar_para_aba"] = destino
+    st.rerun()
+
+
+def faixa_alerta_em_resolucao(aba_atual: str) -> None:
+    """No topo da aba de destino: o alerta que trouxe o usuário até aqui. Some ao sair da aba."""
+    ctx = st.session_state.get(_CHAVE_RESOLVENDO)
+    if not ctx:
+        return
+    if ctx.get("aba") != aba_atual:
+        st.session_state.pop(_CHAVE_RESOLVENDO, None)
+        return
+    quem = "" if ctx["funcionario"] in _SEM_PESSOA else f"**{ctx['funcionario']}** — "
+    acao = f"  \n💡 {ctx['acao']}" if ctx["acao"] else ""
+    c_txt, c_btn = st.columns([5, 1], vertical_alignment="center")
+    c_txt.warning(f"🔔 **Resolvendo alerta** · {quem}{ctx['mensagem']}{acao}")
+    if c_btn.button("← Alertas", key="alerta_voltar", width="stretch"):
+        st.session_state.pop(_CHAVE_RESOLVENDO, None)
+        st.session_state["_navegar_para_aba"] = "Alertas"
+        st.rerun()
 
 
 def _painel_saude_backup() -> None:
@@ -118,7 +153,21 @@ def mostrar_dashboard_alertas():
     if not pronto:
         with st.spinner("Analisando sistema..."):
             alertas = GeradorAlertasRH().gerar_todos_alertas()
-    
+
+    try:
+        from utils.auth_core import pode_acessar_aba
+    except ImportError:
+        from auth_core import pode_acessar_aba
+
+    # Pedidos pendentes entram na hora (fora do cache dos demais alertas)
+    if pode_acessar_aba("Aprovações"):
+        try:
+            _ordem = {'CRÍTICA': 0, 'ALTA': 1, 'MÉDIA': 2, 'BAIXA': 3}
+            alertas = sorted(list(alertas) + alertas_aprovacoes_pendentes(),
+                             key=lambda a: _ordem.get(a.severidade, 4))
+        except Exception as e:
+            logger.warning("Central de Alertas: aprovações pendentes indisponíveis: %s", e)
+
     if not alertas:
         st.success("✅ Nenhum alerta no momento. Sistema operando normalmente!")
         return
@@ -173,7 +222,7 @@ def mostrar_dashboard_alertas():
         grupo = alertas_filtrados[i:i + NUM_COLUNAS]
         cols = st.columns(NUM_COLUNAS)
 
-        for col, alerta in zip(cols, grupo):
+        for j, (col, alerta) in enumerate(zip(cols, grupo)):
             # Definir cor do card conforme severidade
             if alerta.severidade == 'CRÍTICA':
                 cor_borda = '#D32F2F'
@@ -204,7 +253,7 @@ def mostrar_dashboard_alertas():
                         border-top: 4px solid {cor_borda};
                         border-radius: 8px;
                         overflow: hidden;
-                        margin-bottom: 14px;
+                        margin-bottom: 6px;
                         box-shadow: 0 1px 4px rgba(0,0,0,0.08);">
                         <div style="background:{bg_topo}; padding:8px 12px; font-size:0.8em; color:#555;">
                             {icone} <b>{alerta.severidade}</b> &nbsp;·&nbsp; {alerta.tipo.replace('_', ' ')}
@@ -220,6 +269,12 @@ def mostrar_dashboard_alertas():
                         </div>
                     </div>
                 """, unsafe_allow_html=True)
+                destino = destino_alerta(alerta)
+                if destino and pode_acessar_aba(destino):
+                    if st.button(f"Resolver em {destino} →", key=f"alerta_resolver_{i + j}",
+                                 width="stretch"):
+                        _ir_resolver(alerta, destino)
+                st.write("")  # respiro entre as linhas de cartões
     
     # Exportar alertas
     st.divider()

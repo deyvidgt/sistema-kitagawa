@@ -1507,8 +1507,9 @@ def main():
                 font-size: 13.5px !important; font-weight: 400 !important;
                 border-radius: 8px !important;
             }
-            /* Início, recentes e favoritos têm ícone próprio: sem recuo extra */
+            /* Início, Alertas, recentes e favoritos têm ícone próprio: sem recuo extra */
             section[data-testid="stSidebar"] .st-key-_nav_inicio button,
+            section[data-testid="stSidebar"] .st-key-_nav_alertas button,
             section[data-testid="stSidebar"] [class*="st-key-_rec_"] button,
             section[data-testid="stSidebar"] [class*="st-key-_fav_"] button {
                 padding-left: 10px !important;
@@ -1691,6 +1692,20 @@ def main():
                     ):
                         st.session_state["_menu_escolha"] = "Início"
                         st.rerun()
+
+                    # Alertas: item fixo logo abaixo do Início, com o contador
+                    if _i_sec == 0 and pode_acessar_aba("Alertas"):
+                        _alertas_ativo = (_navegar_para_final == "Alertas"
+                                          or (_menu_escolha == "Alertas" and not _navegar_para_final))
+                        if st.button(
+                            f"Alertas{_pilula(_contadores.get('Alertas', 0))}",
+                            key="_nav_alertas",
+                            icon=":material/notifications:",
+                            width="stretch",
+                            type="primary" if _alertas_ativo else "secondary",
+                        ):
+                            st.session_state["_menu_escolha"] = "Alertas"
+                            st.rerun()
 
                     for _cat_nome in _sec_cats:
                         _cat_itens = _por_cat[_cat_nome]
@@ -1940,6 +1955,11 @@ def main():
         # Grava a aba na URL para o F5 reabrir nela
         if st.query_params.get("aba") != escolha:
             st.query_params["aba"] = escolha
+        try:
+            from utils.dashboard_alertas_ui import faixa_alerta_em_resolucao
+            faixa_alerta_em_resolucao(escolha)  # veio pelo "Resolver" da Central de Alertas
+        except ImportError:
+            pass
         fn()
     elif escolha and escolha != "---":
         st.warning(f"Aba '{escolha}' não encontrada.")

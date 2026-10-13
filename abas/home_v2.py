@@ -369,7 +369,7 @@ def _faixa_alertas(pode_acessar_fn=None) -> None:
         "ALTA":    ("#fff3e0", "#e65100", "🟠"),
     }
 
-    def _cartao_alerta(alerta) -> None:
+    def _cartao_alerta(alerta, idx: int) -> None:
         bg, borda, emoji = _CORES.get(alerta.severidade, ("#f5f5f5", "#9e9e9e", "⚪"))
         acao = alerta.acao_sugerida or ""
         st.markdown(
@@ -384,10 +384,19 @@ def _faixa_alertas(pode_acessar_fn=None) -> None:
             f"</div>",
             unsafe_allow_html=True,
         )
+        try:
+            from utils.dashboard_alertas import destino_alerta
+            from utils.dashboard_alertas_ui import _ir_resolver
+        except ImportError:
+            return
+        destino = destino_alerta(alerta)
+        if destino and (pode_acessar_fn is None or pode_acessar_fn(destino)):
+            if st.button(f"Resolver em {destino} →", key=f"home_resolver_{idx}"):
+                _ir_resolver(alerta, destino)
 
-    cartoes += [lambda a=a: _cartao_alerta(a) for a in urgentes[:6]]
+    cartoes += [lambda a=a, i=i: _cartao_alerta(a, i) for i, a in enumerate(urgentes[:6])]
     if pode_acessar_fn is not None:
-        cartoes += _cartoes_estoque(pode_acessar_fn)
+        cartoes += _cartoes_aprovacoes(pode_acessar_fn) + _cartoes_estoque(pode_acessar_fn)
     _grade(cartoes)
 
     if urgentes:
@@ -446,9 +455,54 @@ def _cartoes_estoque(pode_acessar_fn) -> list:
     return [lambda aba=aba, partes=partes: _cartao(aba, partes) for aba, partes in itens]
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _pendentes_por_tipo() -> list[tuple[str, int]]:
+    """[(rótulo do tipo, quantidade)] das solicitações pendentes. Cache curto: muda a cada aprovação."""
+    try:
+        from utils.aprovacao import _TIPOS, listar_solicitacoes
+    except ImportError:
+        from aprovacao import _TIPOS, listar_solicitacoes
+    df = listar_solicitacoes(status="pendente")
+    if df is None or df.empty or "tipo" not in df.columns:
+        return []
+    return [(_TIPOS.get(t, t), int(n)) for t, n in df["tipo"].value_counts().items()]
+
+
+def _cartoes_aprovacoes(pode_acessar_fn) -> list:
+    """Pedidos aguardando aprovação, como cartão da grade de avisos."""
+    if not pode_acessar_fn("Aprovações"):
+        return []
+    try:
+        por_tipo = _pendentes_por_tipo()
+    except Exception as e:
+        logger.warning("home: aprovações pendentes indisponíveis: %s", e)
+        return []
+    if not por_tipo:
+        return []
+
+    def _cartao() -> None:
+        total = sum(n for _, n in por_tipo)
+        linhas = "".join(f"<div style='font-size:.8rem;color:#444'>{rot}: {n}</div>" for rot, n in por_tipo)
+        st.markdown(
+            f"<div class='alerta-card' style='background:#f3eefb;border-left-color:#6a3fb5;"
+            f"color:#1a2035'>"
+            f"<div style='font-size:.72rem;font-weight:700;color:#6a3fb5;letter-spacing:.4px'>"
+            f"✅ APROVAÇÕES</div>"
+            f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>"
+            f"{total} pedido{'s' if total > 1 else ''} aguardando</div>"
+            f"{linhas}</div>",
+            unsafe_allow_html=True,
+        )
+        if st.button("Abrir Aprovações", key="home_aprovacoes"):
+            st.session_state["_navegar_para_aba"] = "Aprovações"
+            st.rerun()
+
+    return [_cartao]
+
+
 def _faixa_estoque(pode_acessar_fn) -> None:
-    """Só os cartões de estoque (usado enquanto os alertas de RH ainda carregam)."""
-    _grade(_cartoes_estoque(pode_acessar_fn))
+    """Só os cartões de aprovações e estoque (usado enquanto os alertas de RH ainda carregam)."""
+    _grade(_cartoes_aprovacoes(pode_acessar_fn) + _cartoes_estoque(pode_acessar_fn))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
