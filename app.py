@@ -1287,11 +1287,27 @@ def main():
             "Desligamento":             "desligamento demissao rescisao saida devolucao epi uniforme ferramenta exame demissional",
             "PPP":                      "ppp perfil profissiografico previdenciario in inss 128 riscos epi aso historico ocupacional demissao aposentadoria especial",
             "Tabelas Legais":           "tabelas legais inss irrf aliquota faixa salario minimo teto competencia vigencia legislacao 2026",
+            "Estoque de Peças":         "pecas peca estoque oficina mecanica maquina os ordem servico pneu filtro almoxarifado compra fornecedor",
+            "Insumos Agrícolas":        "insumos insumo adubo fertilizante defensivo agrotoxico semente estoque aplicacao talhao fazenda validade",
+            "Abastecimento":            "abastecimento combustivel diesel gasolina etanol arla litros frota veiculo placa condutor motorista consumo km horimetro",
+            "Transporte Rural":         "transporte rural onibus van viagem passageiros vistoria nr31 veiculo placa motorista",
+            "Aprovações":               "aprovacao aprovar pedido solicitacao pendente portal ferias hora extra abono",
+            "Portal do Colaborador":    "portal colaborador funcionario link pin holerite comunicado ciencia pedido",
+            "Saúde do Sistema":         "saude sistema health check diagnostico banco latencia backup disco lento erro",
+            "Gerenciar Backups":        "backup copia seguranca restaurar drive nuvem turso",
+            "Usuários & Permissões":    "usuario usuarios permissao perfil acesso login senha rbac",
+            "Benefícios VT/VA":         "beneficio vale transporte alimentacao refeicao vt va vr cesta",
         }
 
-        # Pontua abas
+        # Pontua abas — todas as do menu (as sem palavras-chave acima são achadas pelo nome)
+        try:
+            from utils.menu_config import ABAS_MENU as _ABAS_MENU_BUSCA
+            _todas_abas = dict.fromkeys([_n for _n, _ in _ABAS_MENU_BUSCA] + list(_ABAS_KW))
+        except Exception:
+            _todas_abas = dict.fromkeys(_ABAS_KW)
         _res_abas = []
-        for _aba, _kw in _ABAS_KW.items():
+        for _aba in _todas_abas:
+            _kw = _ABAS_KW.get(_aba, "")
             _score = 0
             _aba_n = _norm(_aba)
             if _q == _aba_n:

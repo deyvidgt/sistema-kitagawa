@@ -35,7 +35,6 @@ custos por veículo.
 | 📥 **Importar / Backup** | Envia planilhas Excel (.xlsx/.xls) do posto (lançamentos repetidos são ignorados); *(administradores)* abas para corrigir datas antigas e **Backup** completo (.zip e Excel) com restauração |
 | 🚗 **Veículos** | Cadastro de veículos, máquinas e equipamentos |
 | 👷 **Condutores** | Cadastro de motoristas e operadores |
-| 📤 **Log de Importações** | Arquivos importados, com inseridos, duplicados e erros |
 | 🕘 **Histórico** | *(só administradores)* quem criou, editou, excluiu ou importou cada lançamento |
 
 ---
@@ -60,7 +59,13 @@ com as instruções. No **🧪 Modo Demonstração** a aba usa dados de exemplo 
 - Em **👷 Condutores**, além de digitar o nome, dá para **escolher um funcionário do RH** (só os ativos que ainda não são condutores) e clicar em **Adicionar do RH**.
 - A lista de condutores mostra a **CNH** de cada um, conforme a tela *🚗 CNH* do RH: ✅ válida, 🟡 vence em até 30 dias, 🔴 vencida ou *sem CNH no RH*.
 - No **Novo lançamento**, se a CNH do condutor escolhido estiver vencida ou vencendo, aparece um aviso — o lançamento não é bloqueado.
+- A lista de condutores mostra a **Situação no RH**: ✅ ativo, 🔴 desligado no RH ou *não está no RH (terceiro)*. O nome é comparado sem acento e sem diferença de maiúsculas (*José* = *JOSE*).
+- Condutor **desligado no RH** sai da lista do **Novo lançamento** (os lançamentos antigos dele continuam). Terceiros continuam aparecendo normalmente.
 
 ## Filtro de período e exportação
 
 No **Dashboard**, **Custos**, **Frota** e **Histórico**, a barra logo abaixo do título reúne numa linha: **De** e **Até**, os atalhos (7d, 30d, 90d, 1ano, Tudo) e os botões **PDF** e **Excel**, que exportam o período escolhido. As telas do módulo ficam nas abas do topo.
+
+## Onde ver as importações e a versão
+
+As planilhas importadas (arquivo, inseridos, duplicados e erros) aparecem na **🛡️ Auditoria** do RH, em *📥 Importações de planilhas — Abastecimento*. A versão do módulo fica em *⚙️ Configurações → ℹ️ Sobre o Sistema → 📦 Módulos de estoque*.

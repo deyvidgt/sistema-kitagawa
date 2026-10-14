@@ -445,7 +445,7 @@ def excluir_registro(reg_id: int) -> bool:
         return False
 
 
-# ── Import log ────────────────────────────────────────────────────
+# ── Import log (gravado a cada importação; vai no backup; o RH mostra em Auditoria) ──
 def get_import_log() -> pd.DataFrame:
     sb = get_client()
     res = sb.table("import_log").select("*").order(

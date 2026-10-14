@@ -103,6 +103,8 @@ inventário com a contagem real.
 
 **Lancei errado.** Em *Histórico*, use **estorno** no lançamento — o saldo volta e fica registrado quem estornou.
 
+**A máquina não aparece.** Os veículos da **frota do ⛽ Abastecimento** entram nas listas sozinhos como *PLACA — MODELO* (menos os marcados como *Inativo*). Máquinas que não estão lá são cadastradas em *🔧 Oficina → Máquinas e Pessoas*.
+
 **O nome do mecânico não aparece.** Os funcionários **ativos do RH** entram nas listas sozinhos (e os demitidos saem). Confira se a pessoa está **Ativa** em *👥 Funcionários*. Terceiros (prestador, mecânico de concessionária) são cadastrados em *🔧 Oficina → Máquinas e Pessoas*.
 
 **Onde vejo as peças em falta sem abrir o módulo?** No **🏠 Início** do RH aparece um quadro *🔧 Estoque de Peças* com as peças em falta e a repor (para quem tem acesso ao módulo), com o botão **Abrir Estoque de Peças**.

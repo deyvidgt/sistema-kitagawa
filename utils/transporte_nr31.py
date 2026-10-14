@@ -301,6 +301,25 @@ def _tab_veiculos() -> None:
 
     st.divider()
     with st.expander("➕ Cadastrar veículo", expanded=df.empty):
+        # Frota do Abastecimento (banco próprio dele): escolher preenche placa e modelo
+        try:
+            from modulos.abastecimento.integracao import frota as _frota_abs
+            _ja = set(df["placa"].astype(str).str.upper()) if not df.empty else set()
+            _frota = {v["placa"].upper(): v for v in _frota_abs() if v["placa"].upper() not in _ja}
+        except Exception as e:  # módulo indisponível: segue só com a digitação
+            logger.warning("transporte: frota do abastecimento indisponível: %s", e)
+            _frota = {}
+        if _frota:
+            def _puxar_da_frota():
+                v = _frota.get(st.session_state.get("trp_frota_abs"))
+                if v:
+                    st.session_state["trp_placa"] = v["placa"].upper()
+                    st.session_state["trp_marca"] = v["modelo"]
+            st.selectbox("🚚 Puxar da frota do Abastecimento", [None] + list(_frota),
+                         format_func=lambda p: "— digitar abaixo —" if p is None
+                         else (f"{p} — {_frota[p]['modelo']}" if _frota[p]["modelo"] else p),
+                         key="trp_frota_abs", on_change=_puxar_da_frota,
+                         help="Veículos cadastrados no ⛽ Abastecimento que ainda não estão aqui.")
         c1, c2 = st.columns(2)
         placa       = c1.text_input("Placa", key="trp_placa").upper().strip()
         tipo        = c2.selectbox("Tipo", TIPOS_VEICULO, key="trp_tipo")

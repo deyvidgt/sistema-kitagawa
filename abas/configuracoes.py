@@ -563,6 +563,24 @@ atendendo ~35 colaboradores com cobertura de SST, folha, FGTS, ponto e CAGED.
 
     st.divider()
 
+    # Módulos de estoque (cada um com banco próprio) — antes cada um tinha a sua tela "Sobre"
+    st.subheader("📦 Módulos de estoque")
+    linhas = []
+    for pacote in ("insumos", "mecanica", "abastecimento"):
+        try:
+            mod = __import__(f"modulos.{pacote}.integracao", fromlist=["sobre"])
+            info = mod.sobre()
+            linhas.append({"Módulo": info["modulo"], "Versão": info["versao"] + (f" ({info['data']})" if info["data"] else ""),
+                           "Onde ficam os dados": info["banco"]})
+        except Exception as e:  # um módulo com problema não pode esconder os outros
+            linhas.append({"Módulo": pacote, "Versão": "—", "Onde ficam os dados": f"indisponível: {e}"})
+    import pandas as _pd  # a função tem um "import pandas as pd" mais abaixo: pd é local aqui
+    st.dataframe(_pd.DataFrame(linhas), hide_index=True, width="stretch")
+    st.caption("Cada módulo tem banco próprio: o backup do RH não inclui esses dados — "
+               "use o backup de cada módulo. Novidades de todos: menu 📋 Changelog.")
+
+    st.divider()
+
     # Módulos do sistema
     st.subheader("📦 Módulos ativos")
     from pathlib import Path

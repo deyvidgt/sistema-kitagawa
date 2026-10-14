@@ -2,6 +2,12 @@
 
 ## Não lançado
 ### Alterado
+- **Busca rápida** (barra lateral): acha **todas as abas do menu**. Antes, 51 das 98 não apareciam, entre elas Estoque de Peças, Insumos, Abastecimento, Transporte Rural, Aprovações, Portal e Saúde do Sistema. Também ganhou palavras-chave como *diesel*, *placa*, *pneu*, *adubo* e *backup*
+- **Frota única — a do ⛽ Abastecimento**: as listas de máquinas do **Estoque de Peças** (saída, O.S., pneus, consulta, compatibilidade) incluem os veículos do Abastecimento como *PLACA — MODELO*, menos os inativos. No **Transporte Rural**, *🚚 Puxar da frota do Abastecimento* preenche placa e modelo ao cadastrar um veículo
+- **Abastecimento → Condutores ligados ao RH**: coluna *Situação no RH* (ativo, desligado ou terceiro), com nomes comparados sem acento. O condutor desligado no RH sai da lista do Novo lançamento, e o *Adicionar do RH* não oferece de novo quem já é condutor com outra grafia
+- **🩺 Saúde do Sistema**: testa a conexão de **Peças, Insumos e Abastecimento**. O banco de cada módulo aparece como fora do ar, não configurado ou guardado em arquivo local na nuvem (perdido a cada reinício). Também avisa quando falta aplicar uma **migração** do banco. Na nuvem, deixa de cobrar o arquivo `.db` local (tamanho/WAL) e passa a ler as **Tabelas Legais** salvas no banco
+- **Abastecimento sem a tela Log de Importações**: as importações agora aparecem na **Auditoria** do RH (*📥 Importações de planilhas — Abastecimento*); o registro continua sendo gravado e entra no backup
+- **Sobre o Sistema** (Configurações) ganha **📦 Módulos de estoque**: versão de Insumos, Peças e Abastecimento e onde ficam os dados de cada um (substitui os "Sobre" que existiam dentro dos módulos)
 - **Módulos sem página "Configurações"**: cada ajuste foi para a tela onde é usado. Insumos: regras dos avisos e do estoque mínimo dentro de 🔔 Avisos. Estoque de Peças (sai o grupo ⚙️ Sistema): regras em Reposição, almoxarifados como aba de Cadastrar Peça, nome da empresa em Pedidos de Compra, backup em Exportar. Abastecimento: o backup virou aba de 📥 Importar / Backup. Os "Sobre" (só a versão) saíram — a versão está no Changelog do RH
 
 ### Adicionado
@@ -23,6 +29,7 @@
 - **Insumos Agrícolas e Abastecimento mais limpos**: as telas internas viram abas (sem as bolinhas de opção; `segmented_control`, que só carrega a tela escolhida — `st.tabs` consultaria o banco de todas a cada clique). No Insumos, os avisos do topo (quadro do dia, faixa amarela e o aviso de ligar ao RH) viram um único bloco 🔔 Avisos retrátil, com o resumo no título. No Abastecimento, De/Até, atalhos e PDF/Excel ficam numa linha só (Dashboard, Custos, Frota e Histórico)
 
 ### Corrigido
+- **`health.health_para_alertas`** (saúde do sistema → alertas do RH): não gerava nada (comparava pelo nome errado do check e criava o alerta com parâmetros inexistentes). Ainda não é chamada por nenhuma tela
 - **Recrutamento**: ao adicionar um candidato a seleção da vaga podia pular para outra (o rótulo com o número de candidatos era o valor do seletor) e a vaga recém-aberta não ficava selecionada
 - **Aprovações aplicam o que aprovam**: férias aprovadas entram na tela Férias e na escala; abono vira *Dispensa* na escala; troca de escala troca Trabalho/Folga (e marca o substituto, agora escolhido da lista). Hora extra continua como autorização (o ponto já lança no banco de horas). Pedidos de férias/abono vindos do Portal apareciam como "None → None" para o gestor
 - **Transporte Rural** liberado para os perfis RH Estratégico e RH Operacional (era o único item de Segurança do Trabalho fora deles) e agrupado com as outras telas de SST no menu

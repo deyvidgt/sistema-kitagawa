@@ -50,11 +50,25 @@ def _pior(atual: str, candidato: str) -> str:
     return candidato if ordem.get(candidato, 0) > ordem.get(atual, 0) else atual
 
 
+def _nuvem() -> bool:
+    """True quando o RH usa o Turso: aí o arquivo .db local não é o banco de verdade."""
+    try:
+        try:
+            from utils import backup_turso as _bt
+        except ImportError:
+            import backup_turso as _bt
+        return bool(_bt.turso_ativo())
+    except Exception:
+        return False
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # CHECKS INDIVIDUAIS
 # ─────────────────────────────────────────────────────────────────────────────
 
 def check_banco_existe() -> dict:
+    if _nuvem():
+        return _check("Banco de dados", "ok", "Turso (nuvem)")
     db_path = Config.db.get_db_path()
     if not db_path.exists():
         return _check("Banco de dados", "error", "Arquivo não encontrado")
@@ -115,8 +129,28 @@ def check_latencia() -> dict:
         return _check("Latência do banco", "error", str(e))
 
 
+def check_versao_schema() -> dict:
+    """A versão gravada em schema_version tem de ser a do config.py — senão alguma
+    migração não rodou (no Turso já aconteceu de gravar a versão sem criar nada)."""
+    try:
+        from utils.db import get_connection
+        from utils.migrations import _versao_tuple
+        with get_connection() as conn:
+            versoes = [r[0] for r in conn.execute("SELECT versao FROM schema_version").fetchall()]
+    except Exception as e:
+        return _check("Versão do banco", "error", f"schema_version ilegível: {e}")
+    esperada = Config.db.MIGRATION_VERSION
+    atual = max(versoes, key=_versao_tuple) if versoes else "0.0"
+    if _versao_tuple(atual) < _versao_tuple(esperada):
+        return _check("Versão do banco", "warning",
+                      f"Banco na versão {atual}, sistema espera {esperada} — reinicie o app para migrar")
+    return _check("Versão do banco", "ok", atual)
+
+
 def check_db_size() -> dict:
     """Alerta quando o banco cresce demais (necessidade de VACUUM/migração)."""
+    if _nuvem():
+        return _check("Tamanho do banco", "ok", "não se aplica (banco na nuvem)")
     db_path = Config.db.get_db_path()
     if not db_path.exists():
         return _check("Tamanho do banco", "ok", "—")
@@ -132,6 +166,8 @@ def check_db_size() -> dict:
 
 def check_wal_size() -> dict:
     """WAL muito grande indica que o checkpoint automático não está funcionando."""
+    if _nuvem():
+        return _check("Arquivo WAL", "ok", "não se aplica (banco na nuvem)")
     db_path = Config.db.get_db_path()
     wal_path = db_path.with_suffix(".db-wal")
     if not wal_path.exists():
@@ -265,6 +301,23 @@ def check_tabelas_legais() -> dict:
     podem estar desatualizadas — alerta o usuário.
     """
     try:
+        try:
+            from utils.db_config import get_json_config
+        except ImportError:
+            from db_config import get_json_config
+        salvas = get_json_config("tabelas_legais")
+    except Exception:
+        salvas = None
+    if isinstance(salvas, dict) and salvas:  # o que foi salvo na tela vale mais que o arquivo
+        faltando = {"inss", "irrf"} - set(salvas)
+        if faltando:
+            return _check("Tabelas Legais", "warning",
+                          f"Chaves ausentes nas tabelas salvas no banco: {faltando}.")
+        return _check("Tabelas Legais", "ok",
+                      f"OK (salvas no banco) — INSS: {len(salvas['inss'].get('faixas', []))} faixas | "
+                      f"IRRF: {len(salvas['irrf'].get('faixas', []))} faixas.")
+
+    try:
         from config import Config
         _path = Config.paths.ROOT_DIR / "tabelas_legais.json"
     except Exception:
@@ -318,6 +371,7 @@ def verificar_saude_sistema() -> dict:
         check_banco_existe,
         check_integridade,
         check_tabelas,
+        check_versao_schema,
         check_latencia,
         check_db_size,
         check_wal_size,
@@ -341,6 +395,38 @@ def verificar_saude_sistema() -> dict:
             resultado["mensagens"].append(f"{c['nome']}: {c['mensagem']}")
 
     return resultado
+
+
+def _check_modulo(pacote: str, consulta: str) -> dict:
+    """Um módulo de estoque: onde ficam os dados + uma leitura de verdade no banco dele."""
+    import importlib
+    mod = importlib.import_module(pacote)
+    info = mod.sobre()
+    nome, banco = info["modulo"], info["banco"]
+    if banco == "não configurado":
+        return _check(nome, "warning", "Banco não configurado nos Secrets")
+    try:
+        getattr(mod, consulta)()
+    except Exception as e:
+        return _check(nome, "error", f"{banco} — sem conexão: {e}")
+    if _nuvem() and "local" in banco.lower():
+        return _check(nome, "warning",
+                      f"{banco} — na nuvem o arquivo local volta ao original a cada reinício")
+    return _check(nome, "ok", f"{banco} — conectado (v{info['versao']})")
+
+
+def verificar_modulos_estoque() -> list:
+    """Peças, Insumos e Abastecimento (cada um no seu banco). Acessa a rede de cada
+    módulo: só no painel (botão), nunca no boot."""
+    checks = []
+    for pacote, consulta in (("modulos.mecanica.integracao", "resumo_alertas"),
+                             ("modulos.insumos.integracao", "resumo_alertas"),
+                             ("modulos.abastecimento.integracao", "log_importacoes")):
+        try:
+            checks.append(_check_modulo(pacote, consulta))
+        except Exception as e:  # um módulo quebrado não esconde os outros
+            checks.append(_check(pacote.split(".")[1], "error", f"Módulo indisponível: {e}"))
+    return checks
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -397,14 +483,15 @@ def health_para_alertas() -> list:
     # Mapeamento: status do check → severidade do alerta
     _SEV = {"error": "CRÍTICA", "warning": "ALTA"}
     # Checks que justificam alerta imediato na Página Inicial
-    _CHECKS_CRITICOS = {
-        "check_banco_existe":  "Banco de dados não encontrado — sistema inoperante",
-        "check_integridade":   "Banco de dados corrompido — risco de perda de dados",
-        "check_tabelas":       "Tabelas críticas ausentes — execute as migrações",
-        "check_disco":         "Espaço em disco crítico — backups e uploads em risco",
-        "check_backup_recente":"Backup não realizado há mais de 48h — risco de perda",
-        "check_wal_size":      "Arquivo WAL do banco muito grande — otimização necessária",
-        "check_db_size":       "Banco de dados muito grande — considere arquivamento",
+    _CHECKS_CRITICOS = {  # chave = "nome" devolvido pelo check
+        "Banco de dados":       "Banco de dados não encontrado — sistema inoperante",
+        "Integridade do banco": "Banco de dados corrompido — risco de perda de dados",
+        "Estrutura do banco":   "Tabelas críticas ausentes — execute as migrações",
+        "Versão do banco":      "Migração do banco pendente",
+        "Espaço em disco":      "Espaço em disco crítico — backups e uploads em risco",
+        "Backup recente":       "Backup atrasado — risco de perda de dados",
+        "Arquivo WAL":          "Arquivo WAL do banco muito grande — otimização necessária",
+        "Tamanho do banco":     "Banco de dados muito grande — considere arquivamento",
     }
 
     for check in saude.get("checks", []):
@@ -421,11 +508,10 @@ def health_para_alertas() -> list:
             descricao = f"{descricao} — {msg}"
 
         alertas.append(AlertaRH(
-            tipo=f"HEALTH_{nome.upper()}",
+            tipo="⚙️ Sistema",
             severidade=severidade,
-            titulo=f"⚙️ Sistema: {nome.replace('check_', '').replace('_', ' ').title()}",
-            descricao=descricao,
-            funcionario=None,
+            mensagem=descricao,
+            funcionario="Sistema",
             acao_sugerida=(
                 "Acesse ⚙️ Configurações e Backup → aba Saúde do Sistema "
                 "para diagnóstico completo."
@@ -450,13 +536,20 @@ def renderizar_painel_saude() -> None:
         return
 
     st.subheader("🩺 Saúde do Sistema")
-    st.caption("Verificações automáticas de banco, backups, disco e performance.")
+    st.caption("Verificações automáticas de banco, backups, disco, performance "
+               "e conexão dos módulos de estoque (Peças, Insumos, Abastecimento).")
 
     col_btn, col_ts = st.columns([1, 3])
     with col_btn:
         if st.button("🔄 Verificar agora", width="stretch",
                      key="health_verificar"):
-            st.session_state["_health_resultado"] = verificar_saude_sistema()
+            _res = verificar_saude_sistema()
+            for _c in verificar_modulos_estoque():
+                _res["checks"].append(_c)
+                _res["status"] = _pior(_res["status"], _c["status"])
+                if _c["status"] != "ok":
+                    _res["mensagens"].append(f"{_c['nome']}: {_c['mensagem']}")
+            st.session_state["_health_resultado"] = _res
 
     resultado = st.session_state.get("_health_resultado")
     if not resultado:

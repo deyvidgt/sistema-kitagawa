@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 SCRIPT = ("from modulos.abastecimento.integracao import aba_abastecimento\n"
           "aba_abastecimento()\n")
 PAGINAS = ["dashboard", "frota", "custos", "novo_registro", "registros", "importacao",
-           "veiculos", "condutores", "import_log", "historico"]
+           "veiculos", "condutores", "historico"]
 
 
 @pytest.fixture(autouse=True)

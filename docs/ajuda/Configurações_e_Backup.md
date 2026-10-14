@@ -98,7 +98,7 @@ ANTHROPIC_API_KEY = ""   # opcional
 ## ⭐ Favoritos e ℹ️ Sobre o Sistema
 
 - **⭐ Favoritos** — clique na ☆ ao lado de uma tela para fixá-la no topo do menu (máximo **5**; com 5 marcados as outras ficam bloqueadas). Os favoritos são por usuário.
-- **ℹ️ Sobre o Sistema** — versão, versões do Python e do Streamlit e lista de módulos. Em **🐛 Bugs e sugestões** escolha o tipo, a tela afetada, descreva e clique em **📨 Registrar feedback**; os registros aparecem logo abaixo, com a situação (*❌ Pendente* / *✅ Resolvido*).
+- **ℹ️ Sobre o Sistema** — versão, versões do Python e do Streamlit, **📦 Módulos de estoque** (versão de Insumos, Peças e Abastecimento e onde ficam os dados de cada um — cada um tem banco e backup próprios) e lista de módulos. Em **🐛 Bugs e sugestões** escolha o tipo, a tela afetada, descreva e clique em **📨 Registrar feedback**; os registros aparecem logo abaixo, com a situação (*❌ Pendente* / *✅ Resolvido*).
 
 ---
 

@@ -190,3 +190,13 @@ def aba_insumos():
     st.caption(f"👤 {usuario['nome']} · {auth.PERFIS.get(usuario['perfil'], usuario['perfil'])} · "
                f"{conexao.descricao_banco()}")
     paginas[chave][1]()
+
+
+def sobre() -> dict:
+    """Versão e onde ficam os dados — para o Sobre o Sistema do RH (sem acessar o banco)."""
+    from .versao import DATA, VERSAO
+    try:
+        banco = str(conexao.descricao_banco())
+    except Exception:  # Secrets ilegíveis: o Sobre do RH não pode quebrar por isso
+        banco = "não identificado"
+    return {"modulo": "🌱 Insumos Agrícolas", "versao": VERSAO, "data": DATA, "banco": banco}

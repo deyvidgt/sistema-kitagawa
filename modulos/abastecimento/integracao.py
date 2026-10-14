@@ -25,7 +25,6 @@ PAGINAS = {
     "importacao":    ("📥 Importar / Backup",  "pg_importacao"),
     "veiculos":      ("🚗 Veículos",           "pg_veiculos"),
     "condutores":    ("👷 Condutores",         "pg_condutores"),
-    "import_log":    ("📤 Log de Importações", "pg_import_log"),
     "historico":     ("🕘 Histórico",          "pg_historico"),
 }
 SO_ADMIN = {"historico"}
@@ -105,3 +104,48 @@ def aba_abastecimento():
     st.caption(f"👤 {login} · {'Administrador' if perfil == 'admin' else 'Operador'}"
                + (" · 🧪 dados de exemplo (modo demonstração)" if demo else ""))
     _mostrar(chave)
+
+
+def sobre() -> dict:
+    """Versão e onde ficam os dados — para o Sobre o Sistema do RH (sem acessar o banco)."""
+    from .versao import DATA_VERSAO, VERSAO
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        banco = "dados de exemplo (modo demonstração)"
+    else:
+        banco = "Supabase (nuvem, banco próprio)" if db.credenciais() else "não configurado"
+    return {"modulo": "⛽ Abastecimento", "versao": VERSAO, "data": DATA_VERSAO, "banco": banco}
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def frota() -> list:
+    """Veículos do Abastecimento (menos os Inativos): [{"placa", "modelo", "tipo"}].
+    É a frota de referência do Estoque de Peças e do Transporte Rural. [] sem banco ou fora do ar."""
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        from . import modo_demo  # noqa: F401 — troca as funções de db pelos dados de exemplo
+    elif not db.credenciais():
+        return []
+    try:
+        df = db.get_veiculos()
+    except Exception:  # Supabase fora do ar: as outras telas seguem com as listas delas
+        return []
+    if df.empty or "placa" not in df.columns:
+        return []
+    return [{"placa": str(r["placa"]).strip(), "modelo": str(r.get("modelo") or "").strip(),
+             "tipo": str(r.get("tipo") or "").strip()}
+            for r in df.to_dict("records")
+            if str(r["placa"]).strip() and str(r.get("status") or "").strip().upper() != "INATIVO"]
+
+
+def rotulo_veiculo(v: dict) -> str:
+    """"PLACA — MODELO" (como o Novo lançamento mostra)."""
+    return f"{v['placa']} — {v['modelo']}" if v.get("modelo") else v["placa"]
+
+
+def log_importacoes():
+    """Planilhas importadas (arquivo, inseridos, duplicados, erros) — mostrado na Auditoria do RH.
+    None se o módulo não tem banco configurado."""
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        from . import modo_demo  # noqa: F401 — troca as funções de db pelos dados de exemplo
+    elif not db.credenciais():
+        return None
+    return db.get_import_log()

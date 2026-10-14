@@ -20,7 +20,7 @@
 
 ## Cadastrar um veículo
 
-**🚌 Frota › ➕ Cadastrar veículo**: **Placa**, **Tipo**, **Marca / Modelo**, **Capacidade (passageiros)**, **Motorista responsável**, **Data da última vistoria**, **Validade da vistoria** e observações → **💾 Salvar veículo**.
+**🚌 Frota › ➕ Cadastrar veículo**: **Placa**, **Tipo**, **Marca / Modelo**, **Capacidade (passageiros)**, **Motorista responsável**, **Data da última vistoria**, **Validade da vistoria** e observações → **💾 Salvar veículo**. Se o veículo já está na frota do **⛽ Abastecimento**, escolha-o em **🚚 Puxar da frota do Abastecimento**: placa e modelo são preenchidos sozinhos (só aparecem os que ainda não estão aqui).
 
 Para tirar de uso: **🗑️ Desativar veículo** → escolha → marque a confirmação → **🗑️ Desativar** (não tem volta).
 

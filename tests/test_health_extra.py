@@ -201,6 +201,7 @@ class TestVerificarSaudeSistema:
         with patch("utils.health.check_banco_existe", self._mock_check()), \
              patch("utils.health.check_integridade", self._mock_check()), \
              patch("utils.health.check_tabelas", self._mock_check()), \
+             patch("utils.health.check_versao_schema", self._mock_check()), \
              patch("utils.health.check_latencia", self._mock_check()), \
              patch("utils.health.check_db_size", self._mock_check()), \
              patch("utils.health.check_wal_size", self._mock_check()), \
@@ -217,6 +218,7 @@ class TestVerificarSaudeSistema:
         with patch("utils.health.check_banco_existe", self._mock_check("ok")), \
              patch("utils.health.check_integridade", self._mock_check("ok")), \
              patch("utils.health.check_tabelas", self._mock_check("ok")), \
+             patch("utils.health.check_versao_schema", self._mock_check("ok")), \
              patch("utils.health.check_latencia", self._mock_check("ok")), \
              patch("utils.health.check_db_size", self._mock_check("ok")), \
              patch("utils.health.check_wal_size", self._mock_check("ok")), \
@@ -233,6 +235,7 @@ class TestVerificarSaudeSistema:
         with patch("utils.health.check_banco_existe", self._mock_check("error")), \
              patch("utils.health.check_integridade", self._mock_check("ok")), \
              patch("utils.health.check_tabelas", self._mock_check("ok")), \
+             patch("utils.health.check_versao_schema", self._mock_check("ok")), \
              patch("utils.health.check_latencia", self._mock_check("ok")), \
              patch("utils.health.check_db_size", self._mock_check("ok")), \
              patch("utils.health.check_wal_size", self._mock_check("ok")), \
@@ -249,6 +252,7 @@ class TestVerificarSaudeSistema:
         with patch("utils.health.check_banco_existe", self._mock_check()), \
              patch("utils.health.check_integridade", self._mock_check()), \
              patch("utils.health.check_tabelas", self._mock_check()), \
+             patch("utils.health.check_versao_schema", self._mock_check()), \
              patch("utils.health.check_latencia", self._mock_check()), \
              patch("utils.health.check_db_size", self._mock_check()), \
              patch("utils.health.check_wal_size", self._mock_check()), \
@@ -259,7 +263,7 @@ class TestVerificarSaudeSistema:
              patch("utils.health.check_tabelas_legais", self._mock_check()):
             r = verificar_saude_sistema()
         assert isinstance(r["checks"], list)
-        assert len(r["checks"]) == 11
+        assert len(r["checks"]) == 12
 
     def test_resumida_retorna_subset(self):
         from utils.health import verificar_saude_resumida
@@ -281,6 +285,7 @@ class TestVerificarSaudeSistema:
         with patch("utils.health.check_banco_existe", _raises), \
              patch("utils.health.check_integridade", self._mock_check()), \
              patch("utils.health.check_tabelas", self._mock_check()), \
+             patch("utils.health.check_versao_schema", self._mock_check()), \
              patch("utils.health.check_latencia", self._mock_check()), \
              patch("utils.health.check_db_size", self._mock_check()), \
              patch("utils.health.check_wal_size", self._mock_check()), \
