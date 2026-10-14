@@ -1,5 +1,8 @@
-/* Kitagawa PWA — Service Worker (network-first, offline fallback) */
-const CACHE = 'kitagawa-v1';
+/* Kitagawa PWA — Service Worker (network-first, offline fallback)
+   Só guarda a "casca" do app (página, scripts, estilos, imagens e fontes) — nunca dados,
+   downloads nem a comunicação do Streamlit (/_stcore/). */
+const CACHE = 'kitagawa-v2';
+const CASCA = ['document', 'script', 'style', 'image', 'font', 'manifest'];
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -12,14 +15,19 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin
+      || url.pathname.includes('/_stcore/') || !CASCA.includes(req.destination)) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(req)
       .then(r => {
-        const clone = r.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
+        if (r.ok) {
+          const clone = r.clone();
+          caches.open(CACHE).then(c => c.put(req, clone));
+        }
         return r;
       })
-      .catch(() => caches.match(e.request))
+      .catch(() => caches.match(req))
   );
 });

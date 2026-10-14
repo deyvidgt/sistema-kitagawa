@@ -36,6 +36,7 @@ if __name__ == "__main__":
 
     print(f"Iniciando Kitagawa API em http://{host}:{port}")
     print(f"Docs: http://localhost:{port}/docs")
-    print(f"Chave padrão dev: kitagawa-dev-key (altere via KITAGAWA_API_KEY)")
+    if not os.environ.get("KITAGAWA_API_KEY", "").strip():
+        print("ATENÇÃO: defina KITAGAWA_API_KEY — sem ela a API recusa as requisições (503).")
 
     uvicorn.run("api.main:app", host=host, port=port, reload=reload)
