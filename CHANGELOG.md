@@ -11,6 +11,7 @@
 - **Módulos sem página "Configurações"**: cada ajuste foi para a tela onde é usado. Insumos: regras dos avisos e do estoque mínimo dentro de 🔔 Avisos. Estoque de Peças (sai o grupo ⚙️ Sistema): regras em Reposição, almoxarifados como aba de Cadastrar Peça, nome da empresa em Pedidos de Compra, backup em Exportar. Abastecimento: o backup virou aba de 📥 Importar / Backup. Os "Sobre" (só a versão) saíram — a versão está no Changelog do RH
 
 ### Adicionado
+- **Saúde do Sistema na Central de Alertas**: problemas graves aparecem sozinhos no Início como alerta *SISTEMA*, com check-up a cada 30 min e o clique levando à Saúde do Sistema. Entram banco do RH com problema, disco cheio, banco de módulo de estoque fora do ar e, na nuvem, backup do Drive atrasado
 - **🗓️ Revisões por horas** (Estoque de Peças → Oficina): plano de manutenção preventiva por máquina (serviço a cada X horas). Mostra vencida, perto ou em dia pelo horímetro mais novo entre a O.S. e o Abastecimento. A **O.S. Preventiva** registra as revisões feitas, e as vencidas ou perto de vencer aparecem no Início do RH. Mecânicos também cadastram
 - **⛽ → 🔧 Horímetro do Abastecimento na Mecânica**: para máquina da frota, a O.S. abre com a última leitura lançada no Abastecimento, e as horas rodadas dos pneus usam a leitura mais nova
 - **💰 Custo por máquina** (Estoque de Peças → Indicadores): peças que saíram para a máquina + o lançado para a mesma placa no Abastecimento, por período
@@ -34,6 +35,7 @@
 - **Insumos Agrícolas e Abastecimento mais limpos**: as telas internas viram abas (sem as bolinhas de opção; `segmented_control`, que só carrega a tela escolhida — `st.tabs` consultaria o banco de todas a cada clique). No Insumos, os avisos do topo (quadro do dia, faixa amarela e o aviso de ligar ao RH) viram um único bloco 🔔 Avisos retrátil, com o resumo no título. No Abastecimento, De/Até, atalhos e PDF/Excel ficam numa linha só (Dashboard, Custos, Frota e Histórico)
 
 ### Corrigido
+- **Alerta de backup na nuvem**: olhava a pasta `backups/` do servidor, que na nuvem não recebe backups, e acusava backup ausente. Na nuvem, agora vale o backup do Turso no Drive (alerta *SISTEMA*)
 - **`health.health_para_alertas`** (saúde do sistema → alertas do RH): não gerava nada (comparava pelo nome errado do check e criava o alerta com parâmetros inexistentes). Ainda não é chamada por nenhuma tela
 - **Recrutamento**: ao adicionar um candidato a seleção da vaga podia pular para outra (o rótulo com o número de candidatos era o valor do seletor) e a vaga recém-aberta não ficava selecionada
 - **Aprovações aplicam o que aprovam**: férias aprovadas entram na tela Férias e na escala; abono vira *Dispensa* na escala; troca de escala troca Trabalho/Folga (e marca o substituto, agora escolhido da lista). Hora extra continua como autorização (o ponto já lança no banco de horas). Pedidos de férias/abono vindos do Portal apareciam como "None → None" para o gestor

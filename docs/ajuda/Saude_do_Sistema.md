@@ -53,6 +53,14 @@ Mostra os dois endereços do sistema instalado: **localhost:8501** (no próprio 
 
 ---
 
+## Avisos na Central de Alertas
+
+Sem precisar abrir esta tela, os problemas mais graves aparecem na **🚨 Central de Alertas** e no **🏠 Início** como alerta **SISTEMA**. O check-up roda sozinho a cada 30 minutos e cobre:
+- banco do RH com problema;
+- disco cheio;
+- banco de um módulo de estoque fora do ar (módulo que a empresa não usa, sem banco configurado, não gera aviso);
+- na nuvem, backup do Drive atrasado.
+
 ## O que fazer em cada problema
 
 | Aviso | O que fazer |

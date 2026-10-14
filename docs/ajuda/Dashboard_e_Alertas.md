@@ -49,7 +49,8 @@ O cartão de **🌾 Período Operacional** (safra, entressafra, manutenção) aj
 | OS pendente | Funcionário sem Ordem de Serviço (*📋 Ordem de Serviço*) |
 | FGTS vencendo | Guia não paga vencendo em até 15 dias (*🏦 Guia do FGTS*) |
 | Vistoria de transporte | Veículo com vistoria vencendo (*🚐 Transporte Rural*) |
-| Backup | Último backup com mais de 48 h |
+| Backup | Último backup com mais de 48 h (no sistema instalado no computador) |
+| Sistema | Problema da **❤️ Saúde do Sistema**: banco do RH (corrompido, sem tabelas, migração pendente), disco cheio, banco de um **módulo de estoque fora do ar** e, na nuvem, **backup do Drive atrasado**. Clicar leva à Saúde do Sistema. Atualiza a cada 30 min |
 | Aniversário | Aniversários que ainda vão acontecer no mês (baixa prioridade) |
 
 Os alertas são recalculados a cada 5 minutos. Para resolver, vá à tela indicada e lance o que falta — o alerta some na próxima atualização.

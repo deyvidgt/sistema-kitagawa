@@ -43,6 +43,7 @@ class AlertaRH:
 
 # Tela do menu que resolve cada tipo de alerta (botão "Resolver" na Central de Alertas)
 DESTINO_POR_TIPO: Dict[str, str] = {
+    "SISTEMA":              "Saúde do Sistema",
     "FÉRIAS_VENCIDA":       "Férias",
     "FÉRIAS_PENDENTE":      "Férias",
     "FÉRIAS_330_DIAS":      "Férias",
@@ -456,6 +457,11 @@ class GeradorAlertasRH:
             Número de alertas adicionados.
         """
         try:
+            # Na nuvem a pasta backups/ do servidor não é o backup de verdade (o do Turso vai
+            # para o Drive): quem avisa é a saúde do sistema (health_para_alertas)
+            from utils.health import _nuvem
+            if _nuvem():
+                return 0
             # Usa o import do módulo para que patch() funcione nos testes
             from utils import dashboard_alertas as _self_mod
             _sb = getattr(_self_mod, "status_backup", None)
@@ -555,6 +561,13 @@ class GeradorAlertasRH:
         self.verificar_atestados_frequentes()
         self.verificar_escalas_sem_preencher()
         self.verificar_backup()          # ← alerta de backup desatualizado/ausente
+
+        # ── Saúde do sistema: banco, disco, módulos de estoque, backup na nuvem (cache de 30 min)
+        try:
+            from utils.health import health_para_alertas
+            self.alertas.extend(health_para_alertas())
+        except Exception as _e_saude:
+            logger.debug("gerar_todos_alertas: health_para_alertas: %s", _e_saude)
 
         # ── Previsão de faltas via ML (RandomForest local) ────────────────
         # Roda silenciosamente: treina com os últimos 6 meses e dispara alerta
