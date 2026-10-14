@@ -588,6 +588,21 @@ def _registrar_acesso(usuario: str, acao: str, nivel: str = "", detalhes: str = 
         logger.warning("auth: falha ao registrar acesso: %s", e)
 
 
+def _existe_algum_usuario() -> bool:
+    """True se há QUALQUER usuário cadastrado, ativo ou não.
+
+    Decide se a tela de primeiro acesso (que deixa criar um gestor sem login)
+    pode aparecer: só com a tabela realmente vazia. Com `_contar_usuarios`
+    (só ativos), desativar todos reabria a tela para qualquer visitante.
+    """
+    try:
+        with _conn() as conn:
+            row = conn.execute("SELECT 1 FROM usuarios_sistema LIMIT 1").fetchone()
+        return row is not None
+    except sqlite3.OperationalError:
+        return False
+
+
 def _buscar_usuario(usuario: str) -> Optional[dict]:
     try:
         with _conn() as conn:
@@ -633,6 +648,13 @@ def criar_usuario(usuario: str, senha: str, nivel: str = "operador") -> tuple[bo
     hash_s, salt = _hash_senha(senha)
     try:
         with _conn() as conn:
+            # Checa antes do INSERT: no Turso a violação de UNIQUE sai como ERROR no
+            # log do db_core mesmo tratada aqui (inclui usuários desativados).
+            if conn.execute(
+                "SELECT 1 FROM usuarios_sistema WHERE LOWER(usuario)=LOWER(?)",
+                (usuario.strip(),),
+            ).fetchone():
+                return False, f"Usuário '{usuario}' já existe."
             conn.execute(
                 "INSERT INTO usuarios_sistema (usuario, hash_senha, salt, nivel) VALUES (?, ?, ?, ?)",
                 (usuario.strip(), hash_s, salt, nivel),
