@@ -418,6 +418,9 @@ def pagina_cadastros():
                     "(e os demitidos saem). Cadastre aqui só **terceiros** — prestadores, mecânico de concessionária etc.")
         _lista_editavel("Mecânicos e Responsáveis", "lista_mecanicos", "Nome", "👤", "mec")
     with col2:
+        if banco_pedidos.fonte_frota is not None:
+            st.info("🚚 Os veículos da **frota do Abastecimento** (menos os inativos) já aparecem nas "
+                    "listas como *PLACA — MODELO*. Cadastre aqui só as máquinas que não estão lá.")
         _lista_editavel("Frota de Máquinas", "lista_maquinas", "Maquina", "🚜", "maq")
     with col3:
         _lista_editavel("Fazendas e Setores", "lista_destinos", "Nome", "🌾", "dest")

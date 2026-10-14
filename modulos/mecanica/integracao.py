@@ -103,6 +103,9 @@ def _ligar_pessoas_rh():
     except ImportError:
         from pessoas_rh import pessoas_rh
     banco_pedidos.fonte_pessoas_rh = pessoas_rh
+    # As máquinas também mostram a frota do Abastecimento (banco próprio dele)
+    from modulos.abastecimento.integracao import frota, rotulo_veiculo
+    banco_pedidos.fonte_frota = lambda: [rotulo_veiculo(v) for v in frota()]
 
 
 @st.cache_data(ttl=300, show_spinner=False)

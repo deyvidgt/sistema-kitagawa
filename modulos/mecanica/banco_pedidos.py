@@ -538,6 +538,19 @@ def mesclar_pessoas(rh, extras):
     return sorted(set(ativos) | set(terceiros), key=_chave_pessoa)
 
 
+# Frota do Abastecimento. Dentro do RH, o integracao.py liga aqui uma função sem argumentos
+# que devolve ["PLACA — MODELO", ...]; sozinho, fica None.
+fonte_frota = None
+
+
+def mesclar_frota(frota, maquinas):
+    """Máquinas do módulo + veículos da frota do Abastecimento (sem repetir a mesma grafia).
+    O histórico guarda o nome como texto e não muda."""
+    vistos = {_chave_pessoa(m) for m in maquinas}
+    da_frota = [str(v) for v in frota or [] if _chave_pessoa(v) and _chave_pessoa(v) not in vistos]
+    return sorted(set(maquinas) | set(da_frota), key=_chave_pessoa)
+
+
 def obter_lista(tipo):
     if tipo == "mecanicos":
         df = ler_df("SELECT Nome FROM lista_mecanicos ORDER BY Nome")
@@ -550,7 +563,13 @@ def obter_lista(tipo):
             return extras
     elif tipo == "maquinas":
         df = ler_df("SELECT Maquina FROM lista_maquinas ORDER BY Maquina")
-        return df["Maquina"].astype(str).tolist()
+        maquinas = df["Maquina"].astype(str).tolist()
+        if fonte_frota is None:
+            return maquinas
+        try:
+            return mesclar_frota(fonte_frota(), maquinas)
+        except Exception:  # Abastecimento indisponível: segue só com a lista do módulo
+            return maquinas
     elif tipo == "destinos":
         df = ler_df("SELECT Nome FROM lista_destinos ORDER BY Nome")
         return df["Nome"].astype(str).tolist()

@@ -116,6 +116,31 @@ def sobre() -> dict:
     return {"modulo": "⛽ Abastecimento", "versao": VERSAO, "data": DATA_VERSAO, "banco": banco}
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def frota() -> list:
+    """Veículos do Abastecimento (menos os Inativos): [{"placa", "modelo", "tipo"}].
+    É a frota de referência do Estoque de Peças e do Transporte Rural. [] sem banco ou fora do ar."""
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        from . import modo_demo  # noqa: F401 — troca as funções de db pelos dados de exemplo
+    elif not db.credenciais():
+        return []
+    try:
+        df = db.get_veiculos()
+    except Exception:  # Supabase fora do ar: as outras telas seguem com as listas delas
+        return []
+    if df.empty or "placa" not in df.columns:
+        return []
+    return [{"placa": str(r["placa"]).strip(), "modelo": str(r.get("modelo") or "").strip(),
+             "tipo": str(r.get("tipo") or "").strip()}
+            for r in df.to_dict("records")
+            if str(r["placa"]).strip() and str(r.get("status") or "").strip().upper() != "INATIVO"]
+
+
+def rotulo_veiculo(v: dict) -> str:
+    """"PLACA — MODELO" (como o Novo lançamento mostra)."""
+    return f"{v['placa']} — {v['modelo']}" if v.get("modelo") else v["placa"]
+
+
 def log_importacoes():
     """Planilhas importadas (arquivo, inseridos, duplicados, erros) — mostrado na Auditoria do RH.
     None se o módulo não tem banco configurado."""

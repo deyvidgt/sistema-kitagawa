@@ -70,3 +70,57 @@ def test_sobre_o_sistema_mostra_os_modulos(monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     tabela = at.dataframe[0].value
     assert list(tabela["Módulo"]) == ["🌱 Insumos Agrícolas", "🔧 Estoque de Peças", "⛽ Abastecimento"]
+
+
+# ── Frota do Abastecimento nos outros módulos ────────────────────────────────
+
+def test_frota_no_demo_e_sem_banco(monkeypatch, db_abastecimento_intacto):
+    from modulos.abastecimento import db, integracao
+    integracao.frota.clear()
+    monkeypatch.setenv("KITAGAWA_DEMO", "1")
+    placas = [v["placa"] for v in integracao.frota()]
+    assert "ABC1234" in placas and "DRONE-001" in placas
+    assert integracao.rotulo_veiculo({"placa": "ABC1234", "modelo": "VOLVO"}) == "ABC1234 — VOLVO"
+
+    integracao.frota.clear()
+    monkeypatch.delenv("KITAGAWA_DEMO")
+    monkeypatch.setattr(db, "credenciais", lambda: None)
+    assert integracao.frota() == []
+    integracao.frota.clear()
+
+
+def test_frota_tira_inativos(monkeypatch):
+    import pandas as pd
+    from modulos.abastecimento import db, integracao
+    integracao.frota.clear()
+    monkeypatch.delenv("KITAGAWA_DEMO", raising=False)
+    monkeypatch.setattr(db, "credenciais", lambda: {"url": "x", "key": "y"})
+    monkeypatch.setattr(db, "get_veiculos", lambda: pd.DataFrame([
+        dict(placa="AAA1111", modelo="HILUX", tipo="Caminhonete", status="Ativo"),
+        dict(placa="BBB2222", modelo="VELHO", tipo="Caminhão", status="Inativo"),
+        dict(placa="CCC3333", modelo="", tipo="Trator", status="Manutenção")]))
+    assert [v["placa"] for v in integracao.frota()] == ["AAA1111", "CCC3333"]
+    integracao.frota.clear()
+
+
+def test_mecanica_maquinas_juntam_a_frota():
+    from modulos.mecanica.banco_pedidos import mesclar_frota
+    lista = mesclar_frota(["ABC1234 — VOLVO", "TRT0001 — JOHN DEERE"],
+                          ["Trator Transbordo T1", "abc1234 - volvo"])
+    assert "TRT0001 — JOHN DEERE" in lista and "Trator Transbordo T1" in lista
+    assert "ABC1234 — VOLVO" not in lista  # mesma máquina com outra grafia: fica a do módulo
+
+
+def test_transporte_puxa_veiculo_da_frota(monkeypatch):
+    import pandas as pd
+    import modulos.abastecimento.integracao as abs_int
+    import utils.transporte_nr31 as t
+    monkeypatch.setattr(t, "st", sys.modules["streamlit"])  # pode ter sido importado com um st falso
+    monkeypatch.setattr(t, "listar_veiculos", lambda *a, **k: pd.DataFrame())
+    monkeypatch.setattr(abs_int, "frota", lambda: [{"placa": "ABC1234", "modelo": "VOLVO FH", "tipo": "Caminhão"}])
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_string("import utils.transporte_nr31 as t\nt._tab_veiculos()\n", default_timeout=60).run()
+    assert not at.exception, [e.value for e in at.exception]
+    at.selectbox(key="trp_frota_abs").select("ABC1234").run()
+    assert at.text_input(key="trp_placa").value == "ABC1234"
+    assert at.text_input(key="trp_marca").value == "VOLVO FH"

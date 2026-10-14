@@ -2,6 +2,7 @@
 
 ## Não lançado
 ### Alterado
+- **Frota única — a do ⛽ Abastecimento**: as listas de máquinas do **Estoque de Peças** (saída, O.S., pneus, consulta, compatibilidade) incluem os veículos do Abastecimento como *PLACA — MODELO*, menos os inativos. No **Transporte Rural**, *🚚 Puxar da frota do Abastecimento* preenche placa e modelo ao cadastrar um veículo
 - **Abastecimento → Condutores ligados ao RH**: coluna *Situação no RH* (ativo, desligado ou terceiro), com nomes comparados sem acento. O condutor desligado no RH sai da lista do Novo lançamento, e o *Adicionar do RH* não oferece de novo quem já é condutor com outra grafia
 - **🩺 Saúde do Sistema**: testa a conexão de **Peças, Insumos e Abastecimento**. O banco de cada módulo aparece como fora do ar, não configurado ou guardado em arquivo local na nuvem (perdido a cada reinício). Também avisa quando falta aplicar uma **migração** do banco. Na nuvem, deixa de cobrar o arquivo `.db` local (tamanho/WAL) e passa a ler as **Tabelas Legais** salvas no banco
 - **Abastecimento sem a tela Log de Importações**: as importações agora aparecem na **Auditoria** do RH (*📥 Importações de planilhas — Abastecimento*); o registro continua sendo gravado e entra no backup
