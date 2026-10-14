@@ -35,7 +35,6 @@ custos por veículo.
 | 📥 **Importar / Backup** | Envia planilhas Excel (.xlsx/.xls) do posto (lançamentos repetidos são ignorados); *(administradores)* abas para corrigir datas antigas e **Backup** completo (.zip e Excel) com restauração |
 | 🚗 **Veículos** | Cadastro de veículos, máquinas e equipamentos |
 | 👷 **Condutores** | Cadastro de motoristas e operadores |
-| 📤 **Log de Importações** | Arquivos importados, com inseridos, duplicados e erros |
 | 🕘 **Histórico** | *(só administradores)* quem criou, editou, excluiu ou importou cada lançamento |
 
 ---
@@ -64,3 +63,7 @@ com as instruções. No **🧪 Modo Demonstração** a aba usa dados de exemplo 
 ## Filtro de período e exportação
 
 No **Dashboard**, **Custos**, **Frota** e **Histórico**, a barra logo abaixo do título reúne numa linha: **De** e **Até**, os atalhos (7d, 30d, 90d, 1ano, Tudo) e os botões **PDF** e **Excel**, que exportam o período escolhido. As telas do módulo ficam nas abas do topo.
+
+## Onde ver as importações e a versão
+
+As planilhas importadas (arquivo, inseridos, duplicados e erros) aparecem na **🛡️ Auditoria** do RH, em *📥 Importações de planilhas — Abastecimento*. A versão do módulo fica em *⚙️ Configurações → ℹ️ Sobre o Sistema → 📦 Módulos de estoque*.

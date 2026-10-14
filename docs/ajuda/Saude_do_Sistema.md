@@ -1,6 +1,6 @@
 # ❤️ Saúde do Sistema
 
-> **📌 Em resumo:** um **check-up** do sistema com um clique: verifica o banco (existe? está íntegro? responde rápido?), o tamanho dos arquivos, o backup mais recente, o espaço em disco, os pacotes instalados e as tabelas legais. Mostra também os **endereços de acesso** e mede a **latência** do banco.
+> **📌 Em resumo:** um **check-up** do sistema com um clique: verifica o banco (existe? está íntegro? responde rápido?), o tamanho dos arquivos, o backup mais recente, o espaço em disco, os pacotes instalados, as tabelas legais e a **conexão dos módulos de estoque** (Peças, Insumos, Abastecimento). Mostra também os **endereços de acesso** e mede a **latência** do banco.
 >
 > **Quem usa:** administrador / gestor, quando o sistema está lento ou estranho, ou de vez em quando para prevenção. **Onde fica:** menu **❤️ Saúde do Sistema**.
 
@@ -23,6 +23,7 @@
 | **Banco de dados** | — | o arquivo do banco não existe |
 | **Integridade do banco** | — | o teste do banco encontra dano |
 | **Estrutura do banco** | falta alguma tabela esperada | erro ao ler a estrutura |
+| **Versão do banco** | falta aplicar uma migração (reinicie o sistema) | erro ao ler a versão |
 | **Latência do banco** | uma consulta simples leva mais de **500 ms** | o banco não responde |
 | **Tamanho do banco** | passa de **100 MB** | passa de **500 MB** |
 | **Arquivo WAL** | passa de **50 MB** | — |
@@ -30,9 +31,10 @@
 | **Espaço em disco** | menos de **2 GB** livres | menos de **0,5 GB** |
 | **Dependências** | — | falta um pacote essencial |
 | **Dados iniciais** | nenhum funcionário cadastrado | erro ao consultar |
-| **Tabelas Legais** | arquivo das tabelas ausente ou sem INSS/IRRF | arquivo ilegível |
+| **Tabelas Legais** | tabelas (salvas no banco ou no arquivo) ausentes ou sem INSS/IRRF | arquivo ilegível |
+| **🔧 Estoque de Peças**, **🌱 Insumos Agrícolas**, **⛽ Abastecimento** | banco não configurado, ou guardado em arquivo local com o sistema na nuvem (some a cada reinício) | o banco do módulo não responde |
 
-> ☁️ **Sistema na nuvem:** o *Backup recente* confere o último backup dos **dados da nuvem** (o automático do Google Drive ou um feito em **💾 Gerenciar Backups → ☁️ Nuvem**). Já *Banco de dados*, *Tamanho* e *Arquivo WAL* olham o arquivo local do servidor.
+> ☁️ **Sistema na nuvem:** o *Backup recente* confere o último backup dos **dados da nuvem** (o automático do Google Drive ou um feito em **💾 Gerenciar Backups → ☁️ Nuvem**). *Banco de dados* mostra **Turso (nuvem)**; *Tamanho* e *Arquivo WAL* não se aplicam (não existe arquivo local de verdade).
 
 ---
 
@@ -59,6 +61,8 @@ Mostra os dois endereços do sistema instalado: **localhost:8501** (no próprio 
 | Backup recente ⚠️/❌ | Faça um backup em **💾 Gerenciar Backups** |
 | Espaço em disco ⚠️/❌ | Libere espaço; em **💾 Gerenciar Backups → 🧹 Limpar Antigos** apague backups velhos |
 | Tabelas Legais ⚠️ | Atualize em **📋 Tabelas Legais** |
+| Versão do banco ⚠️ | Feche e abra o sistema (as migrações rodam na abertura); se continuar, chame o suporte |
+| Módulo de estoque ⚠️/❌ | Confira os dados de conexão do módulo nos **Secrets** (veja *📦 Módulos de estoque* em **⚙️ Configurações → Sobre o Sistema**) |
 | Latência ⚠️ | Feche e abra o sistema; se continuar, chame o suporte |
 
 Suporte: **Deyvid Gustavo — (34) 99774-8166**

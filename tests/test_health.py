@@ -181,6 +181,7 @@ class TestVerificarSaudeSistema:
         with patch("utils.health.check_banco_existe",   return_value=_ok("BD")), \
              patch("utils.health.check_integridade",    return_value=_ok("Integ")), \
              patch("utils.health.check_tabelas",        return_value=_ok("Tab")), \
+             patch("utils.health.check_versao_schema",        return_value=_ok("Tab")), \
              patch("utils.health.check_latencia",       return_value=_ok("Lat")), \
              patch("utils.health.check_db_size",        return_value=_ok("Size")), \
              patch("utils.health.check_wal_size",       return_value=_ok("WAL")), \
@@ -201,6 +202,7 @@ class TestVerificarSaudeSistema:
         with patch("utils.health.check_banco_existe",   return_value=_err("BD")), \
              patch("utils.health.check_integridade",    return_value=_ok("I")), \
              patch("utils.health.check_tabelas",        return_value=_ok("T")), \
+             patch("utils.health.check_versao_schema",        return_value=_ok("T")), \
              patch("utils.health.check_latencia",       return_value=_ok("L")), \
              patch("utils.health.check_db_size",        return_value=_ok("S")), \
              patch("utils.health.check_wal_size",       return_value=_ok("W")), \

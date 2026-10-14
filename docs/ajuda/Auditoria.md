@@ -15,7 +15,8 @@
 3. **🔎 Detalhes do Evento** — escolha um ID para ver tudo sobre ele.
 4. **📥 Exportar Auditoria para CSV**.
 5. **🔑 Log de Acessos ao Sistema** — logins, logouts e falhas.
-6. **📋 Log do Sistema** — avisos e erros técnicos.
+6. **📥 Importações de planilhas — Abastecimento** — cada planilha importada no módulo de abastecimento.
+7. **📋 Log do Sistema** — avisos e erros técnicos.
 
 ---
 
@@ -38,6 +39,10 @@ Mostra **Logins bem-sucedidos**, **Tentativas falhas** e o total, com data/hora,
 > 💡 Muitas ❌ **Falhas** seguidas no mesmo usuário podem ser alguém tentando adivinhar a senha — troque a senha dele em **🔐 Usuários & Permissões**.
 
 ---
+
+## Importações de planilhas (Abastecimento)
+
+Abra **📥 Importações de planilhas — Abastecimento** para ver as últimas importações feitas em *⛽ Abastecimento → 📥 Importar / Backup*: **quando**, **arquivo**, quantos lançamentos foram **inseridos**, quantos eram **duplicados** (ignorados) e quantos deram **erro**. Era a tela *Log de Importações* do módulo.
 
 ## Log do sistema
 

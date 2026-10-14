@@ -154,3 +154,10 @@ def aba_estoque_pecas():
     pagina_atual = PAGINAS[st.session_state[CHAVE_PAGINA]]
     renderizar_cabecalho(secoes, pagina_atual, PAGINAS, cfg, configuracoes.VERSAO)
     pagina_atual.run()
+
+
+def sobre() -> dict:
+    """Versão e onde ficam os dados — para o Sobre o Sistema do RH (sem acessar o banco)."""
+    modo, _ = db.configuracao_banco()
+    return {"modulo": "🔧 Estoque de Peças", "versao": configuracoes.VERSAO, "data": "",
+            "banco": "Turso (nuvem, banco próprio)" if modo == "turso" else "SQLite local (arquivo)"}

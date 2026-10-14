@@ -502,6 +502,29 @@ class AuditLog:
         except Exception as _e_log:
             st.caption(f"Log de acessos indisponível: {_e_log}")
 
+        # ── Importações de planilhas do Abastecimento (era a tela "Log de Importações" do módulo) ──
+        st.divider()
+        with st.expander("📥 Importações de planilhas — Abastecimento"):
+            try:
+                from modulos.abastecimento.integracao import log_importacoes
+                _df_imp = log_importacoes()
+                if _df_imp is None:
+                    st.caption("Módulo de abastecimento sem banco configurado.")
+                elif _df_imp.empty:
+                    st.caption("Nenhuma planilha importada ainda.")
+                else:
+                    _cols_imp = [c for c in ("data_import", "arquivo", "inseridos", "duplicados", "erros", "detalhes")
+                                 if c in _df_imp.columns]
+                    if "data_import" in _df_imp.columns:
+                        _df_imp = _df_imp.assign(data_import=pd.to_datetime(_df_imp["data_import"], errors="coerce")
+                                                 .dt.strftime("%d/%m/%Y %H:%M").fillna(_df_imp["data_import"]))
+                    st.dataframe(_df_imp[_cols_imp].rename(columns={
+                        "data_import": "Quando", "arquivo": "Arquivo", "inseridos": "Inseridos",
+                        "duplicados": "Duplicados", "erros": "Erros", "detalhes": "Detalhes"}),
+                        hide_index=True, width="stretch")
+            except Exception as _e_imp:
+                st.caption(f"Importações do abastecimento indisponíveis: {_e_imp}")
+
         # ── Log do Sistema (kitagawa.log) — movido de Configurações ──────────
         st.divider()
         st.write("#### 📋 Log do Sistema")
