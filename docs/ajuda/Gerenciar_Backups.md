@@ -32,6 +32,8 @@ A mensagem mostra quantos registros foram copiados. Se aparecer *"Contagem diver
 
 > ⚠️ Sem Google Drive configurado **não há backup automático** — baixe um backup manualmente com frequência (por exemplo, toda sexta).
 
+**📦 Módulos de estoque:** o 🔧 Estoque de Peças, o 🌱 Insumos e o ⛽ Abastecimento têm bancos próprios, fora do backup acima. Na nuvem, cada um ganha **1 backup por dia** no Drive (pasta `backups_modulos`, guardando os 14 mais recentes de cada). A guia **☁️ Nuvem** mostra o último de cada módulo. Para restaurar, use o backup dentro do próprio módulo: o `.zip` do Drive é o mesmo arquivo do botão de backup dele. Módulo que, na nuvem, está gravando em arquivo local fica de fora, porque esse arquivo não é o dado de verdade.
+
 ---
 
 ## ☁️ Restaurar os dados da nuvem

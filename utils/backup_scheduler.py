@@ -62,6 +62,14 @@ def iniciar_scheduler_backup() -> threading.Thread:
                     rodar_isolado("utils.backup_turso", "executar_backup_automatico")
             except Exception as e:
                 logger.error("backup_scheduler: falha no backup Turso: %s", e)
+            try:  # bancos dos módulos de estoque — no próprio processo (credenciais no st.secrets)
+                try:
+                    from utils.backup_modulos import executar_backup_automatico as _bkp_modulos
+                except ImportError:
+                    from backup_modulos import executar_backup_automatico as _bkp_modulos
+                _bkp_modulos()
+            except Exception as e:
+                logger.error("backup_scheduler: falha no backup dos módulos: %s", e)
             time.sleep(3600)
 
     def _loop() -> None:

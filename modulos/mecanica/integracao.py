@@ -104,8 +104,11 @@ def _ligar_pessoas_rh():
         from pessoas_rh import pessoas_rh
     banco_pedidos.fonte_pessoas_rh = pessoas_rh
     # As máquinas também mostram a frota do Abastecimento (banco próprio dele)
-    from modulos.abastecimento.integracao import frota, rotulo_veiculo
+    from modulos.abastecimento.integracao import (frota, gastos_por_placa, rotulo_veiculo,
+                                                   ultimos_horimetros)
     banco_pedidos.fonte_frota = lambda: [rotulo_veiculo(v) for v in frota()]
+    banco_pedidos.fonte_horimetros = ultimos_horimetros
+    banco_pedidos.fonte_gastos_frota = gastos_por_placa
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -164,3 +167,37 @@ def sobre() -> dict:
     modo, _ = db.configuracao_banco()
     return {"modulo": "🔧 Estoque de Peças", "versao": configuracoes.VERSAO, "data": "",
             "banco": "Turso (nuvem, banco próprio)" if modo == "turso" else "SQLite local (arquivo)"}
+
+
+def pendencias_funcionario(nome) -> list:
+    """O que o funcionário deixa em aberto no Estoque de Peças (para o Desligamento do RH)."""
+    _preparar_banco(db.configuracao_banco(), db.VERSAO_ESQUEMA)
+    k = banco_pedidos._chave_pessoa(nome)
+    df = banco_pedidos.ler_df("SELECT ID_OS, Data_Hora, Maquina, Mecanico, Status FROM registro_manutencao "
+                              "WHERE COALESCE(Status, '') NOT LIKE '%Liberado%'")
+    if df.empty:
+        return []
+    df = df[df["Mecanico"].map(banco_pedidos._chave_pessoa) == k]
+    return [f"O.S. {r.ID_OS} ({str(r.Data_Hora or '')[:10]}) — {r.Maquina}: {r.Status}" for r in df.itertuples()]
+
+
+def gerar_backup() -> bytes:
+    """Zip com o banco inteiro do Estoque de Peças num SQLite (para o backup diário no Drive)."""
+    import io
+    import os
+    import tempfile
+    import zipfile
+
+    from baixar_do_turso import copiar_para_arquivo
+    _preparar_banco(db.configuracao_banco(), db.VERSAO_ESQUEMA)
+    buf = io.BytesIO()
+    with tempfile.TemporaryDirectory() as tmp:
+        caminho = os.path.join(tmp, "estoque_pecas.db")
+        conn = db.get_db_connection()
+        try:
+            copiar_para_arquivo(conn, caminho, log=lambda *a, **k: None)
+        finally:
+            conn.close()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.write(caminho, "estoque_pecas.db")
+    return buf.getvalue()

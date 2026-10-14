@@ -136,6 +136,46 @@ def frota() -> list:
             if str(r["placa"]).strip() and str(r.get("status") or "").strip().upper() != "INATIVO"]
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _registros_periodo(data_ini: str, data_fim: str):
+    """Lançamentos do período (cache de 5 min). None sem banco ou fora do ar."""
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        from . import modo_demo  # noqa: F401
+    elif not db.credenciais():
+        return None
+    try:
+        return db.get_registros(data_ini=data_ini, data_fim=data_fim, limit=db.LIMITE_RELATORIOS)
+    except Exception:
+        return None
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def ultimos_horimetros(dias: int = 180) -> dict:
+    """{PLACA: {"horimetro": float, "data": "dd/mm/aaaa"}} — a leitura mais recente de cada veículo
+    (horímetro ou km, como foi lançado). Para a Mecânica não depender de digitação."""
+    from datetime import date, timedelta
+    hoje = date.today()
+    df = _registros_periodo(str(hoje - timedelta(days=dias)), str(hoje))
+    if df is None or df.empty or "horimetro" not in df.columns:
+        return {}
+    df = df[df["horimetro"] > 0].sort_values(["data", "horimetro"], ascending=False)
+    ult = df.drop_duplicates("placa")
+    return {str(r["placa"]).strip().upper(): {"horimetro": float(r["horimetro"]),
+                                              "data": r["data"].strftime("%d/%m/%Y")}
+            for r in ult.to_dict("records") if str(r["placa"]).strip()}
+
+
+def gastos_por_placa(data_ini: str, data_fim: str) -> dict:
+    """{PLACA: {"litros": float, "valor": float}} — tudo o que foi lançado no período
+    (combustível, arla, filtros etc.). Para o custo por máquina."""
+    df = _registros_periodo(data_ini, data_fim)
+    if df is None or df.empty:
+        return {}
+    g = df.assign(placa=df["placa"].astype(str).str.strip().str.upper()).groupby("placa")
+    return {p: {"litros": float(x["quantidade"].sum()), "valor": float(x["valor"].sum())}
+            for p, x in g if p}
+
+
 def rotulo_veiculo(v: dict) -> str:
     """"PLACA — MODELO" (como o Novo lançamento mostra)."""
     return f"{v['placa']} — {v['modelo']}" if v.get("modelo") else v["placa"]
@@ -149,3 +189,37 @@ def log_importacoes():
     elif not db.credenciais():
         return None
     return db.get_import_log()
+
+
+def pendencias_funcionario(nome) -> list:
+    """O que liga o funcionário ao Abastecimento (para o Desligamento do RH): condutor e
+    abastecimentos dos últimos 30 dias. Ao ser desligado ele sai sozinho do Novo lançamento."""
+    from datetime import date, timedelta
+    from .sincronia_rh import chave
+    if os.environ.get("KITAGAWA_DEMO") == "1":
+        from . import modo_demo  # noqa: F401
+    elif not db.credenciais():
+        return []
+    k, itens = chave(nome), []
+    try:
+        cond = db.get_condutores()
+    except Exception:
+        cond = None
+    if cond is not None and not cond.empty and k in {chave(n) for n in cond["nome"]}:
+        itens.append("É condutor: ao ser desligado sai sozinho da lista do Novo lançamento")
+    hoje = date.today()
+    df = _registros_periodo(str(hoje - timedelta(days=30)), str(hoje))
+    if df is not None and not df.empty:
+        dele = df[df["responsavel"].map(chave) == k]
+        if not dele.empty:
+            itens.append(f"{len(dele)} abastecimento(s) nos últimos 30 dias "
+                         f"({dele['quantidade'].sum():,.0f} L) — confira se estão corretos".replace(",", "."))
+    return itens
+
+
+def gerar_backup() -> bytes | None:
+    """O mesmo .zip do botão Backup (restaura em 📥 Importar / Backup). None sem banco/no demo."""
+    if os.environ.get("KITAGAWA_DEMO") == "1" or not db.credenciais():
+        return None
+    from . import backup
+    return backup.gerar_zip({nome: db.exportar_tabela(nome) for nome in db.TABELAS_BACKUP})

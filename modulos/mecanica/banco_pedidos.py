@@ -8,6 +8,8 @@ import pandas as pd
 
 from .banco_conexao import (
     ENTRADA,
+    SAIDA,
+    SAIDA_OS,
     PecaNaoEncontrada,
     agora_iso,
     executar_sql_escrita,
@@ -541,6 +543,63 @@ def mesclar_pessoas(rh, extras):
 # Frota do Abastecimento. Dentro do RH, o integracao.py liga aqui uma função sem argumentos
 # que devolve ["PLACA — MODELO", ...]; sozinho, fica None.
 fonte_frota = None
+
+
+# Última leitura de horímetro/km de cada placa no Abastecimento ({PLACA: {"horimetro", "data"}}).
+fonte_horimetros = None
+
+
+def horimetro_da_frota(maquina):
+    """(leitura, "dd/mm/aaaa") do Abastecimento para uma máquina da frota ("PLACA — MODELO"), ou None."""
+    if fonte_horimetros is None or not maquina:
+        return None
+    try:
+        r = fonte_horimetros().get(str(maquina).split(" — ")[0].strip().upper())
+    except Exception:  # Abastecimento indisponível
+        return None
+    return (r["horimetro"], r["data"]) if r else None
+
+
+# Gastos lançados no Abastecimento por placa: (data_ini, data_fim) -> {PLACA: {"litros", "valor"}}.
+fonte_gastos_frota = None
+
+
+def _chave_maquina(maquina):
+    """"ABC1234 — VOLVO" -> "ABC1234" (a placa liga a máquina ao Abastecimento); outros nomes ficam como estão."""
+    return str(maquina or "").split(" — ")[0].strip().upper()
+
+
+def custo_por_maquina(data_ini, data_fim):
+    """Peças que saíram para cada máquina (saídas e O.S., sem estornos) + o lançado para a mesma
+    placa no Abastecimento, de data_ini a data_fim (AAAA-MM-DD). Maior total primeiro."""
+    movs = ler_df("SELECT Maquina, Valor_Total, Tipo, Estornado FROM movimentacoes_estoque "
+                  "WHERE Data_Hora >= ? AND Data_Hora <= ?", (f"{data_ini} 00:00:00", f"{data_fim} 23:59:59"))
+    nomes, pecas = {}, {}
+    if not movs.empty:
+        movs = movs[(pd.to_numeric(movs["Estornado"], errors="coerce").fillna(0) == 0)
+                    & movs["Tipo"].isin([SAIDA, SAIDA_OS]) & (movs["Maquina"].fillna("").str.strip() != "")]
+        for maquina, valor in movs.groupby("Maquina")["Valor_Total"].sum().items():
+            k = _chave_maquina(maquina)
+            nomes.setdefault(k, maquina)
+            pecas[k] = pecas.get(k, 0.0) + abs(float(pd.to_numeric(valor, errors="coerce") or 0))
+    gastos = {}
+    if fonte_gastos_frota is not None:
+        try:
+            gastos = fonte_gastos_frota(str(data_ini), str(data_fim))
+        except Exception:  # Abastecimento indisponível: mostra só as peças
+            gastos = {}
+        try:
+            for rotulo in (fonte_frota() if fonte_frota else []):
+                nomes.setdefault(_chave_maquina(rotulo), rotulo)
+        except Exception:
+            pass
+    linhas = [{"Máquina": nomes.get(k, k), "Peças (R$)": pecas.get(k, 0.0),
+               "Abastecimento (R$)": gastos.get(k, {}).get("valor", 0.0),
+               "Litros": gastos.get(k, {}).get("litros", 0.0)}
+              for k in set(pecas) | set(gastos)]
+    df = pd.DataFrame(linhas, columns=["Máquina", "Peças (R$)", "Abastecimento (R$)", "Litros"])
+    df["Total (R$)"] = df["Peças (R$)"] + df["Abastecimento (R$)"]
+    return df.sort_values("Total (R$)", ascending=False, ignore_index=True)
 
 
 def mesclar_frota(frota, maquinas):

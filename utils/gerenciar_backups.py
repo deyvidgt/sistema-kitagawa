@@ -573,6 +573,21 @@ def _secao_backup_nuvem(bt) -> None:
         else:
             _st.info("Nenhum backup no Drive ainda — o primeiro é feito em até 1 hora.")
 
+        _st.markdown("**📦 Módulos de estoque** (banco próprio de cada um, pasta `backups_modulos/`, 1×/dia)")
+        try:
+            try:
+                from utils.backup_modulos import ultimos_backups
+            except ImportError:
+                from backup_modulos import ultimos_backups
+            rotulos = {"mecanica": "🔧 Estoque de Peças", "insumos": "🌱 Insumos Agrícolas",
+                       "abastecimento": "⛽ Abastecimento"}
+            _st.dataframe(_pd.DataFrame([{"módulo": rotulos[m], "último backup": n or "— nenhum ainda"}
+                                         for m, n in ultimos_backups().items()]),
+                          width="stretch", hide_index=True)
+            _st.caption("Para restaurar, use o backup dentro de cada módulo (o .zip do Drive é o mesmo arquivo).")
+        except Exception as e:
+            _st.caption(f"Backups dos módulos indisponíveis: {e}")
+
     _st.divider()
     _secao_restaurar_nuvem(bt, tem_drive)
 

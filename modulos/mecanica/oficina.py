@@ -1,5 +1,6 @@
 """Telas da oficina: indicadores de manutenção, ordens de serviço, pneus, cadastros e exportação."""
 import uuid
+from datetime import timedelta
 
 import pandas as pd
 import plotly.express as px
@@ -58,8 +59,30 @@ def simular_whatsapp(mecanico, maquina, peca_nome, status):
 # 📊 Indicadores de manutenção
 # ---------------------------------------------------------------------------
 
+def _secao_custo_por_maquina():
+    with st.expander("💰 Custo por máquina — peças + Abastecimento", expanded=True):
+        hoje = agora_brasilia().date()
+        periodo = st.date_input("Período", value=(hoje - timedelta(days=90), hoje), format="DD/MM/YYYY",
+                                key="custo_maq_periodo")
+        if not isinstance(periodo, (list, tuple)) or len(periodo) != 2:
+            st.caption("Escolha a data inicial e a final.")
+            return
+        df = banco_pedidos.custo_por_maquina(periodo[0], periodo[1])
+        if df.empty:
+            st.info("Nenhum gasto no período.")
+            return
+        dinheiro = st.column_config.NumberColumn(format="R$ %.2f")
+        st.dataframe(df, hide_index=True, width="stretch", column_config={
+            "Peças (R$)": dinheiro, "Abastecimento (R$)": dinheiro, "Total (R$)": dinheiro,
+            "Litros": st.column_config.NumberColumn(format="%.0f")})
+        st.caption("Peças: saídas e O.S. com a máquina informada (sem estornos). Abastecimento: tudo o que foi "
+                   "lançado para a mesma placa no ⛽ Abastecimento (combustível, ARLA, filtros...). "
+                   "Máquinas fora da frota do Abastecimento mostram só as peças.")
+
+
 def pagina_dashboard_manutencao():
     st.title("📊 Indicadores de Manutenção")
+    _secao_custo_por_maquina()
     df_manut = ler_df(f"SELECT * FROM registro_manutencao ORDER BY {_ordem_data_br('Data_Hora')} DESC")
     df_pecas = ler_df("SELECT * FROM pecas_utilizadas")
 
@@ -125,7 +148,12 @@ def pagina_ordens_servico():
         st.subheader("Nova Ordem de Serviço")
         mecanico_sel = st.selectbox("Mecânico Responsável:", obter_lista("mecanicos"))
         maquina_sel = st.selectbox("Máquina:", obter_lista("maquinas"))
-        horimetro_val = st.number_input("Horímetro Atual (Horas):", min_value=0, step=1)
+        leitura = banco_pedidos.horimetro_da_frota(maquina_sel)
+        horimetro_val = st.number_input("Horímetro Atual (Horas):", min_value=0, step=1,
+                                        value=int(leitura[0]) if leitura else 0)
+        if leitura:
+            st.caption(f"⛽ Último lançado no Abastecimento: {leitura[0]:,.0f} em {leitura[1]} "
+                       "— confira antes de gravar.".replace(",", "."))
         tipo_sel = st.radio("Tipo:", ["Corretiva", "Preventiva", "Preditiva"], horizontal=True)
         status_sel = st.selectbox("Status Final:", ["✅ Liberado", "🔧 Em Manutenção", "⚠️ Parado por Falta de Peça"])
         diagnostico_val = st.text_area("Diagnóstico / Serviço realizado:")
@@ -319,6 +347,10 @@ def pagina_pneus():
             st.info("Nenhum registro de pneus cadastrado.")
             return
         ultimo = pd.to_numeric(df_pneus["Ultimo_Horimetro"], errors="coerce")
+        # Máquina da frota: vale a leitura mais nova entre a O.S. e o Abastecimento
+        do_abastecimento = pd.to_numeric(df_pneus["Maquina"].map(
+            lambda m: (banco_pedidos.horimetro_da_frota(m) or (None,))[0]), errors="coerce")
+        ultimo = pd.concat([ultimo, do_abastecimento], axis=1).max(axis=1)
         instalacao = pd.to_numeric(df_pneus["Horimetro_Instalacao"], errors="coerce")
         df_pneus["Horas_Rodadas"] = (ultimo - instalacao).where(lambda s: s >= 0)
 

@@ -72,6 +72,8 @@ Canto direito: resumo "X em falta · Y repor" (clique para ver a lista de compra
 
 - **Ordem de Serviço:** as peças aplicadas na O.S. **saem do estoque automaticamente**.
 - **Pneus e Lagartas**, **Indicadores**, **Máquinas e Pessoas** (listas usadas nos lançamentos) e **Exportação**.
+- **Horímetro do Abastecimento:** para máquina da frota, a O.S. já abre com a **última leitura lançada no ⛽ Abastecimento** (confira antes de gravar). As horas rodadas dos pneus usam a leitura mais nova entre a O.S. e o Abastecimento.
+- **💰 Custo por máquina** (em Indicadores): no período escolhido, soma as **peças** que saíram para cada máquina (saídas e O.S., sem estornos) com o que foi lançado para a **mesma placa no Abastecimento** (combustível, ARLA, filtros...).
 
 ### Ajustes do administrador
 
