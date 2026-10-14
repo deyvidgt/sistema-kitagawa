@@ -6,7 +6,7 @@ Smoke tests e testes de lógica pura para módulos de interface — Sistema Kita
 
 Cobre 21 módulos sem cobertura prévia:
   • ajuda, chatbot_rh, config_secoes, configuracoes_dados, configuracoes_tema
-  • dashboard_avancado, importar_horarios, registro, relatorios_extra
+  • importar_horarios, registro, relatorios_extra
   • sincronizar_funcionarios_ponto, tab_decimo_13, tab_descontos
   • tab_ferias_prop, tab_holerite, tab_provisoes, tab_rescisao
   • ocr_ponto_melhorado (classes puras)
@@ -111,137 +111,6 @@ class TestChatbotRh:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 3. config_secoes.py — _css_para_tema, _salvar_tema_em_config
 # ═══════════════════════════════════════════════════════════════════════════════
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 4. dashboard_avancado.py — funções puras de análise
-# ═══════════════════════════════════════════════════════════════════════════════
-
-class TestDashboardAvancado:
-
-    def _df(self):
-        return pd.DataFrame({
-            "nome": ["Ana", "Bob", "Ana", "Bob"],
-            "data": ["2025-06-01", "2025-06-01", "2025-06-02", "2025-06-02"],
-            "total_horas": [9.0, 8.5, 8.0, 9.0],
-            "normal": [8.0, 8.0, 8.0, 8.0],
-            "extra_50": [1.0, 0.5, 0.0, 1.0],
-            "extra_100": [0.0, 0.0, 0.0, 0.0],
-            "turno": ["T.A", "T.A", "T.A", "T.A"],
-        })
-
-    def test_preparar_dados_retorna_dataframe(self):
-        try:
-            from utils.dashboard_avancado import preparar_dados
-        except ImportError:
-            from dashboard_avancado import preparar_dados
-        resultado = preparar_dados(self._df())
-        assert isinstance(resultado, pd.DataFrame)
-
-    def test_preparar_dados_adiciona_coluna_mes(self):
-        try:
-            from utils.dashboard_avancado import preparar_dados
-        except ImportError:
-            from dashboard_avancado import preparar_dados
-        resultado = preparar_dados(self._df())
-        assert "mes" in resultado.columns
-
-    def test_preparar_dados_adiciona_dia_semana(self):
-        try:
-            from utils.dashboard_avancado import preparar_dados
-        except ImportError:
-            from dashboard_avancado import preparar_dados
-        resultado = preparar_dados(self._df())
-        assert "dia_semana" in resultado.columns
-
-    def test_calcular_metricas_gerais_retorna_dict(self):
-        try:
-            from utils.dashboard_avancado import calcular_metricas_gerais
-        except ImportError:
-            from dashboard_avancado import calcular_metricas_gerais
-        resultado = calcular_metricas_gerais(self._df())
-        assert isinstance(resultado, dict)
-
-    def test_calcular_metricas_gerais_tem_total_horas(self):
-        try:
-            from utils.dashboard_avancado import calcular_metricas_gerais
-        except ImportError:
-            from dashboard_avancado import calcular_metricas_gerais
-        resultado = calcular_metricas_gerais(self._df())
-        assert "total_horas" in resultado
-        assert resultado["total_horas"] == pytest.approx(34.5, abs=0.1)
-
-    def test_calcular_metricas_df_vazio(self):
-        try:
-            from utils.dashboard_avancado import calcular_metricas_gerais
-        except ImportError:
-            from dashboard_avancado import calcular_metricas_gerais
-        resultado = calcular_metricas_gerais(pd.DataFrame())
-        assert isinstance(resultado, dict)
-        assert resultado.get("total_horas", 0) == 0
-
-    def test_calcular_ranking_retorna_dataframe(self):
-        try:
-            from utils.dashboard_avancado import calcular_ranking_funcionarios
-        except ImportError:
-            from dashboard_avancado import calcular_ranking_funcionarios
-        resultado = calcular_ranking_funcionarios(self._df())
-        assert isinstance(resultado, pd.DataFrame)
-
-    def test_ranking_tem_coluna_total_extra(self):
-        try:
-            from utils.dashboard_avancado import calcular_ranking_funcionarios
-        except ImportError:
-            from dashboard_avancado import calcular_ranking_funcionarios
-        resultado = calcular_ranking_funcionarios(self._df())
-        assert "total_extra" in resultado.columns
-
-    def test_ranking_ordenado_decrescente(self):
-        try:
-            from utils.dashboard_avancado import calcular_ranking_funcionarios
-        except ImportError:
-            from dashboard_avancado import calcular_ranking_funcionarios
-        resultado = calcular_ranking_funcionarios(self._df())
-        extras = resultado["total_extra"].tolist()
-        assert extras == sorted(extras, reverse=True)
-
-    def test_aplicar_filtros_todos(self):
-        try:
-            from utils.dashboard_avancado import aplicar_filtros, preparar_dados
-        except ImportError:
-            from dashboard_avancado import aplicar_filtros, preparar_dados
-        df = preparar_dados(self._df())
-        resultado = aplicar_filtros(df, "Todos", (date(2025, 1, 1), date(2025, 12, 31)), "Todos")
-        assert isinstance(resultado, pd.DataFrame)
-        assert len(resultado) == len(df)
-
-    def test_aplicar_filtros_por_funcionario(self):
-        try:
-            from utils.dashboard_avancado import aplicar_filtros, preparar_dados
-        except ImportError:
-            from dashboard_avancado import aplicar_filtros, preparar_dados
-        df = preparar_dados(self._df())
-        resultado = aplicar_filtros(df, "Ana", (date(2025, 1, 1), date(2025, 12, 31)), "Todos")
-        assert all(resultado["nome"] == "Ana")
-
-    def test_agrupar_dados_mensais(self):
-        try:
-            from utils.dashboard_avancado import agrupar_dados_temporais, preparar_dados
-        except ImportError:
-            from dashboard_avancado import agrupar_dados_temporais, preparar_dados
-        df = preparar_dados(self._df())
-        resultado = agrupar_dados_temporais(df, "Mensal")
-        assert isinstance(resultado, pd.DataFrame)
-
-    def test_gerar_pdf_relatorio_retorna_bytes(self):
-        try:
-            from utils.dashboard_avancado import gerar_pdf_relatorio, preparar_dados
-        except ImportError:
-            from dashboard_avancado import gerar_pdf_relatorio, preparar_dados
-        df = preparar_dados(self._df())
-        resultado = gerar_pdf_relatorio(df, "Ana")
-        assert isinstance(resultado, bytes)
-        assert resultado[:4] == b"%PDF"
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 5. importar_horarios.py — funções puras de conversão

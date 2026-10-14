@@ -110,8 +110,8 @@ def salvar_escala_no_banco(df: pd.DataFrame) -> int:
                 try:
                     conn.execute(
                         """INSERT OR IGNORE INTO registros_ponto
-                           (nome, data, entrada, saida, normal, tipo_escala)
-                           VALUES (?, ?, ?, ?, ?, '12x36')""",
+                           (nome, data, entrada, saida, normal, observacao)
+                           VALUES (?, ?, ?, ?, ?, 'Escala 12x36')""",
                         (r["funcionario"], r["data"], r["entrada"], r["saida"], 12.0),
                     )
                     inseridos += 1

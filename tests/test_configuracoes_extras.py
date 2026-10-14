@@ -180,10 +180,3 @@ class TestEscalaLogica:
         src = open(_resolve_src("escala.py"), encoding="utf-8").read()
         assert "_gerar_escala_mural" in src or "gerar" in src
 
-    @pytest.mark.smoke
-    def test_calculos_escala_importa(self):
-        try:
-            import calculos_escala
-            assert calculos_escala is not None
-        except ImportError:
-            pass  # Módulo pode não existir

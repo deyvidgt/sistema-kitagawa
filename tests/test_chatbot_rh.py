@@ -668,3 +668,40 @@ class TestQuemEQuando:
         assert ctx["funcionario"] == "CLEONICE APARECIDA SOUZA"
         regs = ctx["ponto_dos_meses_pedidos"][0]["registros"]
         assert [r["data"] for r in regs] == ["2026-07-01"]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Ocorrências — intenção por regra e ferramenta da API
+# ─────────────────────────────────────────────────────────────────────────────
+
+class TestOcorrencias:
+    @pytest.fixture
+    def conn_oc(self):
+        conn = sqlite3.connect(":memory:")
+        conn.executescript("""
+            CREATE TABLE ocorrencias (
+                id INTEGER PRIMARY KEY, nome_funcionario TEXT, data_ocorrencia TEXT,
+                tipo TEXT, gravidade TEXT, descricao TEXT, status TEXT DEFAULT 'Ativo');
+            INSERT INTO ocorrencias (nome_funcionario, data_ocorrencia, tipo, gravidade, descricao, status)
+            VALUES ('Ana', '2026-09-01', 'Advertência', 'Média', 'Atraso', 'Ativo');
+        """)
+
+        @contextmanager
+        def _ctx(*a, **kw):
+            yield conn
+        return _ctx
+
+    def test_resposta_regra_ocorrencia_lista_registros(self, conn_oc):
+        import chatbot_rh
+        with patch("chatbot_rh.get_connection", conn_oc):
+            resp = chatbot_rh._resposta_regra("ocorrencia", "Ana")
+        assert "Advertência" in resp
+        assert "ocorrência(s) ativa(s)" in resp
+
+    def test_ferramenta_query_ocorrencias_filtra_por_nome(self, conn_oc):
+        import chatbot_rh
+        with patch("chatbot_rh.get_connection", conn_oc):
+            out = json.loads(chatbot_rh._executar_ferramenta(
+                "query_ocorrencias", {"nome": "Ana"}, "Ana", "admin"))
+        assert "erro" not in out
+        assert out["total"] == 1

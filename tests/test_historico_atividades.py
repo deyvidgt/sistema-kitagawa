@@ -23,8 +23,8 @@ def mem_conn():
         );
         CREATE TABLE historico_salarial (
             id INTEGER PRIMARY KEY, nome_funcionario TEXT,
-            data_vigencia TEXT, salario_anterior REAL, salario_novo REAL,
-            variacao_pct REAL, motivo TEXT, responsavel TEXT
+            data_reajuste TEXT, salario_anterior REAL, salario_novo REAL,
+            motivo TEXT, responsavel TEXT
         );
         CREATE TABLE ocorrencias (
             id INTEGER PRIMARY KEY, nome_funcionario TEXT,
@@ -38,7 +38,12 @@ def mem_conn():
         );
         CREATE TABLE ferias (
             id INTEGER PRIMARY KEY, nome_funcionario TEXT,
-            data_inicio TEXT, data_fim TEXT, dias_gozados INTEGER, status TEXT
+            data_inicio TEXT, data_fim TEXT, observacao TEXT
+        );
+        CREATE TABLE epis (id INTEGER PRIMARY KEY, nome TEXT, ca_numero TEXT);
+        CREATE TABLE entrega_epi (
+            id INTEGER PRIMARY KEY, funcionario TEXT, epi_id INTEGER,
+            quantidade INTEGER, data_entrega TEXT
         );
     """)
     conn.commit()
@@ -55,9 +60,9 @@ def conn_com_dados(mem_conn):
         VALUES('TESTE SILVA', '2023-01-15', 'Ativo', 'Operador', 'A', 'T.A',
                2500.0, '1990-05-20');
 
-        INSERT INTO historico_salarial(nome_funcionario, data_vigencia,
-            salario_anterior, salario_novo, variacao_pct, motivo)
-        VALUES('TESTE SILVA', '2024-01-01', 2200.0, 2500.0, 13.6, 'Mérito');
+        INSERT INTO historico_salarial(nome_funcionario, data_reajuste,
+            salario_anterior, salario_novo, motivo)
+        VALUES('TESTE SILVA', '2024-01-01', 2200.0, 2500.0, 'Mérito');
 
         INSERT INTO ocorrencias(nome_funcionario, tipo, data_ocorrencia, descricao)
         VALUES('TESTE SILVA', 'Advertência', '2023-06-10', 'Atraso recorrente');
@@ -65,8 +70,12 @@ def conn_com_dados(mem_conn):
         INSERT INTO atestados(nome_funcionario, data_inicio, data_fim, dias, tipo, cid)
         VALUES('TESTE SILVA', '2024-03-01', '2024-03-03', 3, 'Médico', 'J00');
 
-        INSERT INTO ferias(nome_funcionario, data_inicio, data_fim, dias_gozados, status)
-        VALUES('TESTE SILVA', '2024-07-01', '2024-07-30', 30, 'Gozado');
+        INSERT INTO ferias(nome_funcionario, data_inicio, data_fim)
+        VALUES('TESTE SILVA', '2024-07-01', '2024-07-30');
+
+        INSERT INTO epis(id, nome, ca_numero) VALUES(1, 'Bota', '12345');
+        INSERT INTO entrega_epi(funcionario, epi_id, quantidade, data_entrega)
+        VALUES('TESTE SILVA', 1, 1, '2024-02-01');
     """)
     mem_conn.commit()
     return mem_conn
@@ -113,6 +122,21 @@ class TestColetarEventos:
         eventos = self._coleta("TESTE SILVA", conn_com_dados)
         tipos = [e["tipo"] for e in eventos]
         assert "ferias" in tipos
+
+    def test_ferias_mostra_dias_calculados(self, conn_com_dados):
+        eventos = self._coleta("TESTE SILVA", conn_com_dados)
+        ferias = [e for e in eventos if e["tipo"] == "ferias"]
+        assert "30 dias" in ferias[0]["titulo"]
+
+    def test_reajuste_mostra_percentual(self, conn_com_dados):
+        eventos = self._coleta("TESTE SILVA", conn_com_dados)
+        reaj = [e for e in eventos if e["tipo"] == "reajuste_salarial"]
+        assert "+13.6%" in reaj[0]["titulo"]
+
+    def test_tem_entrega_epi(self, conn_com_dados):
+        eventos = self._coleta("TESTE SILVA", conn_com_dados)
+        epi = [e for e in eventos if e["tipo"] == "epi"]
+        assert epi and "Bota" in epi[0]["titulo"]
 
     def test_ordenado_por_data_decrescente(self, conn_com_dados):
         eventos = self._coleta("TESTE SILVA", conn_com_dados)

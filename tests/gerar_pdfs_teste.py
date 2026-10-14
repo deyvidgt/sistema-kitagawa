@@ -282,10 +282,6 @@ def main() -> None:
     ])
     run("cracha_lote", lambda: gerar_cracha_lote(_df_lote, empresa="Kitagawa"))
 
-    # ── dashboard: relatório individual ──────────────────────────────────────
-    from utils.dashboard_avancado import gerar_pdf_relatorio
-    run("dashboard_relatorio", lambda: gerar_pdf_relatorio(_df_ponto(22), NOME_LONGO))
-
     # ── ficha cadastral do funcionário ───────────────────────────────────────
     from utils.funcionarios_exportacao import _gerar_pdf_ficha_funcionario
     run("ficha_funcionario", lambda: _gerar_pdf_ficha_funcionario(FUNC_NORMAL, cidade="São Francisco de Sales"))

@@ -84,7 +84,8 @@ def _coletar_features() -> pd.DataFrame:
             # Saldo banco de horas
             try:
                 df_bh = pd.read_sql(
-                    "SELECT nome_funcionario AS nome, saldo_horas FROM banco_horas",
+                    "SELECT nome_funcionario AS nome, SUM(CASE tipo WHEN 'CREDITO' THEN horas WHEN 'DEBITO' THEN -horas ELSE 0 END) AS saldo_horas "
+                    "FROM banco_horas GROUP BY nome_funcionario",
                     conn,
                 )
             except Exception:
@@ -93,8 +94,8 @@ def _coletar_features() -> pd.DataFrame:
             # Último aumento salarial
             try:
                 df_hist = pd.read_sql(
-                    """SELECT funcionario AS nome, MAX(data_alteracao) AS ultimo_aumento
-                       FROM historico_salarial GROUP BY funcionario""",
+                    """SELECT nome_funcionario AS nome, MAX(data_reajuste) AS ultimo_aumento
+                       FROM historico_salarial GROUP BY nome_funcionario""",
                     conn,
                 )
             except Exception:
@@ -364,21 +365,6 @@ def listar_planos_retencao(status: str | None = None) -> "pd.DataFrame":
         logger.warning("listar_planos_retencao: %s", e)
         return pd.DataFrame()
     return df
-
-
-def _atualizar_score_planos(df_planos: "pd.DataFrame", df_scores: "pd.DataFrame") -> "pd.DataFrame":
-    """Adiciona score_atual ao DataFrame de planos cruzando com scores recalculados."""
-    if df_scores.empty or df_planos.empty:
-        return df_planos
-    mapa_score = df_scores.set_index("nome")["score_risco"].to_dict()
-    df_planos = df_planos.copy()
-    df_planos["score_atual"] = df_planos["funcionario"].map(mapa_score)
-    df_planos["delta_score"] = df_planos.apply(
-        lambda r: r["score_atual"] - r["score_antes"]
-        if pd.notna(r.get("score_atual")) and r["score_antes"] > 0 else None,
-        axis=1,
-    )
-    return df_planos
 
 
 def resolver_plano(plano_id: int, status: str, score_depois: float | None = None) -> tuple[bool, str]:

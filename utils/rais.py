@@ -120,8 +120,11 @@ def carregar_vinculos(ano_base: int) -> pd.DataFrame:
     """Retorna DataFrame com todos os vínculos ativos no ano_base."""
     try:
         with get_connection() as conn:
+            # O cadastro não tem coluna 'sexo' em todo banco — sem ela, cai no padrão 'M'
+            _cols = [r[1] for r in conn.execute("PRAGMA table_info(funcionarios)").fetchall()]
+            _sexo = "COALESCE(sexo, 'M')" if "sexo" in _cols else "'M'"
             # Todos que foram admitidos até 31/dez do ano ou não desligados antes
-            rows = conn.execute("""
+            rows = conn.execute(f"""
                 SELECT
                     nome,
                     cpf,
@@ -132,7 +135,7 @@ def carregar_vinculos(ano_base: int) -> pd.DataFrame:
                     COALESCE(cbo, '515110') AS cbo,
                     COALESCE(pcd, 0) AS pcd,
                     COALESCE(tipo_cota, '') AS tipo_cota,
-                    COALESCE(sexo, 'M') AS sexo,
+                    {_sexo} AS sexo,
                     status
                 FROM funcionarios
                 WHERE (
