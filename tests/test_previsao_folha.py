@@ -18,6 +18,8 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import date
 
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -50,8 +52,9 @@ def _conn_vazio():
     conn = sqlite3.connect(":memory:")
     conn.executescript("""
         CREATE TABLE folha_mensal (
-            id INTEGER PRIMARY KEY, competencia TEXT,
-            total_bruto REAL, funcionario TEXT
+            id INTEGER PRIMARY KEY, funcionario TEXT, mes INTEGER, ano INTEGER,
+            salario_base REAL, proventos_json TEXT, descontos_json TEXT,
+            fgts REAL, liquido REAL, status TEXT
         );
         CREATE TABLE funcionarios (
             id INTEGER PRIMARY KEY, nome TEXT,
@@ -68,8 +71,9 @@ def _conn_com_funcionarios(salario: float = 3_000.0, qtd: int = 5):
     conn = sqlite3.connect(":memory:")
     conn.executescript(f"""
         CREATE TABLE folha_mensal (
-            id INTEGER PRIMARY KEY, competencia TEXT,
-            total_bruto REAL, funcionario TEXT
+            id INTEGER PRIMARY KEY, funcionario TEXT, mes INTEGER, ano INTEGER,
+            salario_base REAL, proventos_json TEXT, descontos_json TEXT,
+            fgts REAL, liquido REAL, status TEXT
         );
         CREATE TABLE funcionarios (
             id INTEGER PRIMARY KEY, nome TEXT,
@@ -349,3 +353,44 @@ class TestColetarHistorico:
             monkeypatch.setattr(pf, "get_connection", _fake)
             df = pf._coletar_historico()
         assert df["total_bruto"].sum() == 0.0
+
+
+class TestColetarHistoricoFolhaMensal:
+    """Fonte primária: a folha lançada em folha_mensal (schema real: mes/ano + JSON)."""
+
+    @staticmethod
+    def _coleta(monkeypatch, linhas):
+        from utils import previsao_folha as pf
+        with _conn_com_funcionarios() as conn:
+            for func, mes, ano, sal, prov in linhas:
+                conn.execute(
+                    "INSERT INTO folha_mensal (funcionario, mes, ano, salario_base, proventos_json) "
+                    "VALUES (?, ?, ?, ?, ?)", (func, mes, ano, sal, prov))
+            @contextmanager
+            def _fake(): yield conn
+            monkeypatch.setattr(pf, "get_connection", _fake)
+            return pf._coletar_historico()
+
+    def test_soma_total_proventos_por_mes(self, monkeypatch):
+        df = self._coleta(monkeypatch, [
+            ("ANA", 1, 2026, 3000.0, json.dumps({"total_proventos": 3500.0})),
+            ("BIA", 1, 2026, 2000.0, json.dumps({"total_proventos": 2100.0})),
+            ("ANA", 2, 2026, 3000.0, json.dumps({"total_proventos": 3200.0})),
+        ])
+        assert list(zip(df["ano"], df["mes"])) == [(2026, 1), (2026, 2)]
+        assert df["total_bruto"].tolist() == [5600.0, 3200.0]
+        assert df["headcount"].tolist() == [2, 1]
+
+    def test_sem_total_proventos_usa_salario_base(self, monkeypatch):
+        df = self._coleta(monkeypatch, [
+            ("ANA", 3, 2026, 3000.0, None),
+            ("BIA", 3, 2026, 2000.0, "json quebrado"),
+        ])
+        assert df["total_bruto"].tolist() == [5000.0]
+
+    def test_ordena_por_competencia(self, monkeypatch):
+        df = self._coleta(monkeypatch, [
+            ("ANA", 1, 2026, 1000.0, None),
+            ("ANA", 12, 2025, 1000.0, None),
+        ])
+        assert list(zip(df["ano"], df["mes"])) == [(2025, 12), (2026, 1)]

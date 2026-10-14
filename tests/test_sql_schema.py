@@ -25,7 +25,6 @@ _PERMITIDOS = {
     ("utils/ppp.py", "no such table"),          # tenta vários nomes de tabela de ASO/EPI/riscos
     ("utils/migrations.py", "no such column"),  # migração 2.6: só roda se a coluna antiga existir
     ("utils/db.py", "no such column: alm_"),    # cópia das colunas legadas alm_ida/alm_ret
-    ("utils/previsao_folha.py", "no such column: competencia"),        # fallback: salários × 1.30
     ("utils/relatorio_executivo.py", "no such column: total_bruto"),  # fallback: soma de salários
 }
 

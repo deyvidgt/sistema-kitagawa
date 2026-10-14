@@ -16,6 +16,7 @@ Target: total_bruto
 """
 from __future__ import annotations
 
+import json
 import logging
 from datetime import date, timedelta
 from typing import Optional
@@ -40,28 +41,38 @@ logger = logging.getLogger(__name__)
 # COLETA DE DADOS HISTÓRICOS
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _bruto_da_linha(salario_base, proventos_json) -> float:
+    """Total bruto de uma linha da folha_mensal."""
+    try:
+        total = json.loads(proventos_json or "{}").get("total_proventos")
+    except (ValueError, TypeError, AttributeError):
+        total = None
+    return float(total if total is not None else (salario_base or 0.0))
+
+
 def _coletar_historico() -> pd.DataFrame:
     """Coleta histórico de folha + headcount por mês."""
     registros = []
     try:
         with get_connection() as conn:
-            # Tenta folha_mensal
+            # Fonte primária: folha lançada (uma linha por funcionário/mês).
+            # Bruto = total_proventos do JSON; sem ele, o salário base (como no PDF da folha).
             try:
-                df_fm = pd.read_sql(
-                    """SELECT strftime('%Y', competencia) AS ano,
-                              strftime('%m', competencia) AS mes,
-                              SUM(total_bruto) AS total_bruto,
-                              COUNT(*) AS headcount
-                       FROM folha_mensal
-                       GROUP BY ano, mes ORDER BY ano, mes""",
-                    conn,
-                )
-                if not df_fm.empty:
-                    df_fm["ano"] = df_fm["ano"].astype(int)
-                    df_fm["mes"] = df_fm["mes"].astype(int)
-                    return df_fm
-            except Exception:
-                pass
+                rows_fm = conn.execute(
+                    "SELECT ano, mes, salario_base, proventos_json FROM folha_mensal"
+                ).fetchall()
+                if rows_fm:
+                    df_fm = pd.DataFrame(
+                        [(int(r[0]), int(r[1]), _bruto_da_linha(r[2], r[3])) for r in rows_fm],
+                        columns=["ano", "mes", "total_bruto"],
+                    )
+                    return (
+                        df_fm.groupby(["ano", "mes"], as_index=False)
+                        .agg(total_bruto=("total_bruto", "sum"), headcount=("total_bruto", "size"))
+                        .sort_values(["ano", "mes"]).reset_index(drop=True)
+                    )
+            except Exception as e:
+                logger.warning("_coletar_historico: folha_mensal ilegível, usando estimativa — %s", e)
 
             # Fallback: estima pela soma de salários mensalmente a partir de admissões
             rows = conn.execute(
