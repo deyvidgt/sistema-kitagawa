@@ -36,6 +36,17 @@
 
 ### Corrigido
 - **Alerta de backup na nuvem**: olhava a pasta `backups/` do servidor, que na nuvem não recebe backups, e acusava backup ausente. Na nuvem, agora vale o backup do Turso no Drive (alerta *SISTEMA*)
+- **🔒 API REST (modo servidor, porta 8001)**:
+  - sem a variável `KITAGAWA_API_KEY` ela recusa as requisições (503); antes aceitava a chave pública `kitagawa-dev-key`, que estava no código, e expunha salários para a rede local;
+  - `/funcionarios/ativos` e `POST /ponto` passaram a exigir a chave;
+  - a página do QR escapa o nome;
+  - a chave é comparada em tempo constante;
+  - o horário de Brasília vale também quando a API sobe direto pelo uvicorn
+- **📱 PWA**:
+  - o service worker nunca registrava (caminho `/static/sw.js` errado); agora usa `./sw.js` e só guarda a "casca" do app (página, scripts, estilos, imagens e fontes), nunca dados;
+  - ícone *maskable* próprio, com margem de segurança (antes era cópia do normal e o Android cortava o logo);
+  - orientação livre;
+  - o manifest injetado na nuvem passa a ter endereços absolutos para os ícones e o início
 - **`health.health_para_alertas`** (saúde do sistema → alertas do RH): não gerava nada (comparava pelo nome errado do check e criava o alerta com parâmetros inexistentes). Ainda não é chamada por nenhuma tela
 - **Recrutamento**: ao adicionar um candidato a seleção da vaga podia pular para outra (o rótulo com o número de candidatos era o valor do seletor) e a vaga recém-aberta não ficava selecionada
 - **Aprovações aplicam o que aprovam**: férias aprovadas entram na tela Férias e na escala; abono vira *Dispensa* na escala; troca de escala troca Trabalho/Folga (e marca o substituto, agora escolhido da lista). Hora extra continua como autorização (o ponto já lança no banco de horas). Pedidos de férias/abono vindos do Portal apareciam como "None → None" para o gestor

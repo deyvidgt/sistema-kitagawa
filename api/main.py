@@ -9,9 +9,10 @@ Iniciar:
     uvicorn api.main:app --host 0.0.0.0 --port 8001
 
 Autenticação:
-    Header: X-API-Key <chave>
-    Padrão dev: "kitagawa-dev-key"
-    Produção: defina a variável de ambiente KITAGAWA_API_KEY
+    Header: X-API-Key <chave> — a variável de ambiente KITAGAWA_API_KEY.
+    Sem ela (ou com a antiga chave pública "kitagawa-dev-key") a API recusa tudo (503):
+    o launcher a abre em 0.0.0.0, então qualquer PC da rede chegaria aos dados.
+    Sem chave: só /ping e /qr (o QR traz um token de uso único).
 
 Endpoints:
     GET  /health
@@ -53,6 +54,13 @@ try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
+
+# Horário de Brasília também quando subida direto pelo uvicorn (sem api/run.py nem launcher)
+try:
+    from utils.tz import aplicar_fuso_brasil
+    aplicar_fuso_brasil()
+except ImportError:
+    pass
 
 logger = logging.getLogger(__name__)
 
@@ -102,11 +110,10 @@ async def _log_requests(request: Request, call_next):
 
 @app.on_event("startup")
 def _startup() -> None:
-    key = os.environ.get("KITAGAWA_API_KEY", "")
-    if not key or key == "kitagawa-dev-key":
+    if not _chave_configurada():
         logger.warning(
-            "⚠️  KITAGAWA_API_KEY não configurada ou usando chave padrão de desenvolvimento. "
-            "Defina a variável de ambiente KITAGAWA_API_KEY antes de publicar em produção."
+            "⚠️  KITAGAWA_API_KEY não configurada (ou é a antiga chave pública): a API vai "
+            "recusar as requisições (503). Defina a variável de ambiente KITAGAWA_API_KEY."
         )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -152,9 +159,20 @@ _API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False)
 _NOME_RE = __import__("re").compile(r"^[A-ZÀ-Ú][A-ZÀ-Ú\s]{1,118}[A-ZÀ-Ú]$")
 
 
+_CHAVE_PUBLICA_ANTIGA = "kitagawa-dev-key"  # estava no código e no terminal: nunca vale
+
+
+def _chave_configurada() -> str:
+    chave = os.environ.get("KITAGAWA_API_KEY", "").strip()
+    return "" if chave == _CHAVE_PUBLICA_ANTIGA else chave
+
+
 def _verify_api_key(api_key: Optional[str] = Depends(_API_KEY_HEADER)) -> str:
-    expected = os.environ.get("KITAGAWA_API_KEY", "kitagawa-dev-key")
-    if not api_key or api_key != expected:
+    expected = _chave_configurada()
+    if not expected:
+        raise HTTPException(status_code=503,
+                            detail="API desativada: defina a variável de ambiente KITAGAWA_API_KEY no servidor.")
+    if not api_key or not __import__("hmac").compare_digest(api_key.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Chave de API inválida ou ausente.")
     if not _rate_limiter.check(api_key):
         raise HTTPException(
@@ -216,8 +234,8 @@ def health(_: str = Depends(_verify_api_key)):
 
 
 @app.get("/funcionarios/ativos", tags=["Funcionários"])
-def funcionarios_ativos() -> dict:
-    """Lista nomes dos funcionários ativos — endpoint público para o app de ponto."""
+def funcionarios_ativos(_: str = Depends(_verify_api_key)) -> dict:
+    """Lista nomes dos funcionários ativos (para o app de ponto)."""
     with get_connection() as conn:
         rows = conn.execute(
             """
@@ -230,8 +248,8 @@ def funcionarios_ativos() -> dict:
 
 
 @app.post("/ponto", tags=["Ponto"])
-async def registrar_ponto_app(request: Request) -> dict:
-    """Recebe registro de ponto do app móvel (sem autenticação — rede local interna)."""
+async def registrar_ponto_app(request: Request, _: str = Depends(_verify_api_key)) -> dict:
+    """Recebe registro de ponto do app móvel."""
     try:
         dados = await request.json()
     except Exception:
@@ -726,6 +744,7 @@ async def confirmar_qr(token: str = Query(...), tipo: str = Query(...)):
     Página de confirmação QR para celular — sem autenticação, sem Streamlit.
     Retorna HTML puro → carrega instantaneamente no celular.
     """
+    import html as _html
     from fastapi.responses import HTMLResponse
     from datetime import datetime, date
 
@@ -779,7 +798,7 @@ async def confirmar_qr(token: str = Query(...), tipo: str = Query(...)):
         </style></head><body>
         <div style="font-size:5rem">{icone}</div>
         <div class="badge">{label}</div>
-        <h2 style="color:#2c3e50;margin:.5rem 0;font-size:1.6rem">{dados["nome"].title()}</h2>
+        <h2 style="color:#2c3e50;margin:.5rem 0;font-size:1.6rem">{_html.escape(str(dados["nome"]).title())}</h2>
         <p class="hora">{hora_atual}</p>
         <p style="color:#95a5a6;font-size:.9rem">{data_atual}</p>
         <div class="card"><p style="color:#27ae60;font-size:.85rem;margin:0">✅ Ponto registrado com sucesso</p></div>

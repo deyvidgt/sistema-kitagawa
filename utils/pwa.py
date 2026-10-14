@@ -45,7 +45,8 @@ def _injetar_manifest_web() -> None:
     """Injeta manifest PWA via Blob URL no ambiente web (sem escrita em disco).
 
     Cria um Blob URL do manifest.json e anexa <link rel="manifest"> no
-    document.head da página pai via st.components.v1.html (mesmo origem).
+    document.head da página pai via st.iframe (mesma origem). Um manifest em blob:
+    não resolve caminhos relativos, então ícones e start_url viram endereços absolutos.
     No-op silencioso se manifest.json não existir ou fora do contexto Streamlit.
     """
     try:
@@ -64,9 +65,14 @@ def _injetar_manifest_web() -> None:
   try {{
     if (window.parent && window.parent.document) {{
       var d = window.parent.document;
+      var abs = function(u) {{ return new URL(u, d.baseURI).href; }};
       if (!d.querySelector('link[rel="manifest"]')) {{
-        var data = atob('{manifest_b64}');
-        var blob = new Blob([data], {{type:'application/manifest+json'}});
+        // atob devolve bytes: decodifica o UTF-8 (acentos do nome) antes do JSON
+        var man = JSON.parse(decodeURIComponent(escape(atob('{manifest_b64}'))));
+        (man.icons || []).forEach(function(i) {{ i.src = abs(i.src); }});
+        man.start_url = abs(man.start_url || './');
+        man.scope = abs(man.scope || './');
+        var blob = new Blob([JSON.stringify(man)], {{type:'application/manifest+json'}});
         var url  = URL.createObjectURL(blob);
         var link = d.createElement('link');
         link.rel  = 'manifest';
@@ -78,7 +84,8 @@ def _injetar_manifest_web() -> None:
         d.head.appendChild(meta);
       }}
       if ('serviceWorker' in navigator) {{
-        navigator.serviceWorker.register('/static/sw.js', {{scope: '/'}}).catch(function(){{}});
+        // O Streamlit serve a pasta static/ dele na raiz: o sw.js copiado fica em ./sw.js
+        navigator.serviceWorker.register(abs('./sw.js'), {{scope: abs('./')}}).catch(function(){{}});
       }}
     }}
   }} catch(e) {{ /* cross-origin ou sem contexto — ignorado */ }}
