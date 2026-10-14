@@ -30,8 +30,9 @@ def render():
                 st.error("Condutor já existe.")
 
         _df_atual = db.get_condutores()
-        _ja = set(_df_atual["nome"].tolist()) if not _df_atual.empty and "nome" in _df_atual.columns else set()
-        do_rh = [n for n in sincronia_rh.funcionarios_ativos() if n.upper().strip() not in _ja]
+        _ja = ({sincronia_rh.chave(n) for n in _df_atual["nome"]}
+               if not _df_atual.empty and "nome" in _df_atual.columns else set())
+        do_rh = [n for n in sincronia_rh.funcionarios_ativos() if sincronia_rh.chave(n) not in _ja]
         if do_rh:
             c3, c4 = st.columns([3, 1], vertical_alignment="bottom")
             sel_rh = c3.selectbox("Ou escolha um funcionário do RH", do_rh, key="cond_rh_sel",
@@ -52,8 +53,16 @@ def render():
 
     nomes = df["nome"].tolist()
     tabela = df[["nome"]].rename(columns={"nome": "Nome"})
+    situacoes = [sincronia_rh.texto_rh(n) for n in nomes]
+    if any(situacoes):  # sem ligação com o RH a coluna ficaria vazia
+        tabela["Situação no RH"] = situacoes
     tabela["CNH (cadastro do RH)"] = [sincronia_rh.texto_cnh(n) for n in nomes]
     st.dataframe(tabela, width="stretch", hide_index=True)
+    desligados = [n for n in nomes if sincronia_rh.situacao_rh(n) == "desligado"]
+    if desligados:
+        st.warning(f"{len(desligados)} condutor(es) desligado(s) no RH não aparecem mais em "
+                   f"Novo Registro: {', '.join(desligados)}. Exclua do cadastro se não voltar.",
+                   icon=":material/person_off:")
 
     col_edit, col_del = st.columns(2)
 

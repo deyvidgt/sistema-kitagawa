@@ -59,6 +59,8 @@ com as instruções. No **🧪 Modo Demonstração** a aba usa dados de exemplo 
 - Em **👷 Condutores**, além de digitar o nome, dá para **escolher um funcionário do RH** (só os ativos que ainda não são condutores) e clicar em **Adicionar do RH**.
 - A lista de condutores mostra a **CNH** de cada um, conforme a tela *🚗 CNH* do RH: ✅ válida, 🟡 vence em até 30 dias, 🔴 vencida ou *sem CNH no RH*.
 - No **Novo lançamento**, se a CNH do condutor escolhido estiver vencida ou vencendo, aparece um aviso — o lançamento não é bloqueado.
+- A lista de condutores mostra a **Situação no RH**: ✅ ativo, 🔴 desligado no RH ou *não está no RH (terceiro)*. O nome é comparado sem acento e sem diferença de maiúsculas (*José* = *JOSE*).
+- Condutor **desligado no RH** sai da lista do **Novo lançamento** (os lançamentos antigos dele continuam). Terceiros continuam aparecendo normalmente.
 
 ## Filtro de período e exportação
 

@@ -69,6 +69,8 @@ def render():
     df_cond = db.get_condutores()
     veiculos   = df_veic["placa"].tolist() if not df_veic.empty else []
     condutores = df_cond["nome"].tolist()  if not df_cond.empty else []
+    # Desligado no RH não abastece mais (o histórico dele continua com o nome)
+    condutores = [n for n in condutores if sincronia_rh.situacao_rh(n) != "desligado"]
 
     # Labels com modelo para facilitar identificação
     def label_v(placa):
