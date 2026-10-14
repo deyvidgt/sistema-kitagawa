@@ -144,6 +144,20 @@ def _criar_tabelas(cursor):
         """
     )
 
+    # Plano de revisões por horas (revisoes.py): a cada Intervalo_Horas, desde a última execução
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS plano_revisoes (
+            ID TEXT PRIMARY KEY,
+            Maquina TEXT NOT NULL,
+            Servico TEXT NOT NULL,
+            Intervalo_Horas INTEGER NOT NULL,
+            Ultima_Horas INTEGER DEFAULT 0,
+            Ultima_Data TEXT DEFAULT '',
+            Ativo INTEGER DEFAULT 1
+        )
+        """
+    )
     cursor.execute("CREATE TABLE IF NOT EXISTS configuracoes (Chave TEXT PRIMARY KEY, Valor TEXT)")
     cursor.execute(
         """

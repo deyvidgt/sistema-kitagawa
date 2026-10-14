@@ -72,7 +72,7 @@ def _sem_erros(at):
 
 
 TELAS_MECANICA = ["inicio", "movimentar", "consultar", "reposicao", "historico", "cadastro", "fornecedores",
-                  "pedidos", "relatorios", "os", "pneus", "indicadores", "cadastros", "exportar"]
+                  "pedidos", "relatorios", "os", "pneus", "revisoes", "indicadores", "cadastros", "exportar"]
 
 
 @pytest.mark.parametrize("tela", TELAS_MECANICA)

@@ -11,7 +11,7 @@ import uuid
 
 import streamlit as st
 
-from . import banco_pedidos, configuracoes, estoque, oficina, pedidos
+from . import banco_pedidos, configuracoes, estoque, oficina, pedidos, revisoes
 from . import database as db
 from .menu import _contagem_alertas, renderizar_cabecalho
 from .navegacao import CHAVE_PAGINA, PAGINAS, Pagina
@@ -39,7 +39,7 @@ CSS = """
 SECOES = [
     ("📦 Estoque", ["inicio", "movimentar", "consultar", "reposicao", "historico", "cadastro"]),
     ("📑 Gestão", ["pedidos", "fornecedores", "relatorios"]),
-    ("🔧 Oficina", ["os", "pneus", "indicadores", "cadastros", "exportar"]),
+    ("🔧 Oficina", ["os", "pneus", "revisoes", "indicadores", "cadastros", "exportar"]),
 ]
 
 
@@ -113,10 +113,13 @@ def _ligar_pessoas_rh():
 
 @st.cache_data(ttl=300, show_spinner=False)
 def resumo_alertas() -> dict:
-    """Contagens para o Início do RH: {"em_falta": n, "repor": n}. Só lê o banco da mecânica."""
+    """Contagens para o Início do RH: peças em falta/a repor e revisões vencidas/perto.
+    Lê o banco da mecânica (e o horímetro do Abastecimento, para as revisões)."""
     _preparar_banco(db.configuracao_banco(), db.VERSAO_ESQUEMA)
+    _ligar_pessoas_rh()  # o horímetro das máquinas da frota vem do Abastecimento
     em_falta, repor = _contagem_alertas()
-    return {"em_falta": em_falta, "repor": repor}
+    vencidas, perto = revisoes.contagem()
+    return {"em_falta": em_falta, "repor": repor, "revisoes_vencidas": vencidas, "revisoes_perto": perto}
 
 
 def aba_estoque_pecas():
@@ -145,6 +148,7 @@ def aba_estoque_pecas():
         "relatorios": Pagina("relatorios", estoque.pagina_relatorios, "Relatórios", "📊"),
         "os": Pagina("os", oficina.pagina_ordens_servico, "Ordem de Serviço", "🔧"),
         "pneus": Pagina("pneus", oficina.pagina_pneus, "Pneus", "🛞"),
+        "revisoes": Pagina("revisoes", oficina.pagina_revisoes, "Revisões", "🗓️"),
         "indicadores": Pagina("indicadores", oficina.pagina_dashboard_manutencao, "Indicadores", "📈"),
         "cadastros": Pagina("cadastros", oficina.pagina_cadastros, "Máquinas e Pessoas", "📋"),
         "exportar": Pagina("exportar", oficina.pagina_exportar, "Exportar", "📥"),

@@ -6,16 +6,16 @@ PAGINAS_POR_PERFIL = {
     "admin": None,
     "almoxarife": {
         "inicio", "movimentar", "consultar", "reposicao", "historico", "cadastro", "fornecedores", "pedidos", "relatorios",
-        "os", "pneus", "indicadores", "cadastros", "exportar", "minha_conta",
+        "os", "pneus", "revisoes", "indicadores", "cadastros", "exportar", "minha_conta",
     },
-    "mecanico": {"inicio", "movimentar", "consultar", "os", "pneus", "minha_conta"},
+    "mecanico": {"inicio", "movimentar", "consultar", "os", "pneus", "revisoes", "minha_conta"},
     "consulta": {"inicio", "consultar", "historico", "relatorios", "indicadores", "minha_conta"},
 }
 
 # Ações dentro das telas
 ACOES_POR_PERFIL = {
-    "admin": {"editar_pecas", "estornar", "entrada", "saida", "ajuste"},
-    "almoxarife": {"editar_pecas", "estornar", "entrada", "saida", "ajuste"},
+    "admin": {"editar_pecas", "estornar", "entrada", "saida", "ajuste", "editar_plano"},
+    "almoxarife": {"editar_pecas", "estornar", "entrada", "saida", "ajuste", "editar_plano"},
     "mecanico": {"saida"},
     "consulta": set(),
 }

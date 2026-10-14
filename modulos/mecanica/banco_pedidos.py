@@ -637,7 +637,7 @@ def obter_lista(tipo):
 
 # Onde cada nome das listas aparece: renomear troca em tudo, inclusive nos lançamentos e O.S. antigos.
 _USOS_DO_NOME = {
-    "lista_maquinas": [("compatibilidade_pecas", "Maquina"), ("controle_pneus", "Maquina"),
+    "lista_maquinas": [("compatibilidade_pecas", "Maquina"), ("controle_pneus", "Maquina"), ("plano_revisoes", "Maquina"),
                        ("registro_manutencao", "Maquina"), ("movimentacoes_estoque", "Maquina")],
     "lista_mecanicos": [("registro_manutencao", "Mecanico"), ("movimentacoes_estoque", "Responsavel")],
     "lista_destinos": [("movimentacoes_estoque", "Destino")],

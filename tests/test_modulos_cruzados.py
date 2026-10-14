@@ -204,3 +204,77 @@ def test_backup_modulos_sem_drive(monkeypatch):
     from utils import backup_modulos, backup_turso
     monkeypatch.setattr(backup_turso, "drive_disponivel", lambda: False)
     assert backup_modulos.executar_backup_automatico() == {"*": "sem_drive"}
+
+
+# ── Plano de revisões por horas ──────────────────────────────────────────────
+
+def test_revisoes_situacao_com_horimetro_do_abastecimento(mecanica):
+    from modulos.mecanica import revisoes
+    oleo = revisoes.salvar_item("ABC1234 — VOLVO FH", "Troca de óleo", 250, ultima_horas=15000)
+    filtro = revisoes.salvar_item("ABC1234 — VOLVO FH", "Filtro de ar", 500, ultima_horas=14800)
+    revisoes.salvar_item("Trator Sem Leitura", "Graxa", 50)
+    _sql("INSERT OR REPLACE INTO historico_horimetros VALUES ('ABC1234 — VOLVO FH', 15100, '01/10/2026')")
+    mecanica.fonte_horimetros = lambda: {"ABC1234": {"horimetro": 15260.0, "data": "10/10/2026"}}
+
+    s = revisoes.situacao().set_index("ID")
+    assert s.loc[oleo, "Atual"] == 15260.0          # a leitura do Abastecimento é mais nova que a da O.S.
+    assert s.loc[oleo, "Situacao"] == revisoes.VENCIDA and s.loc[oleo, "Faltam"] == -10
+    assert s.loc[filtro, "Situacao"] == revisoes.AVISO  # faltam 40 h de 500 (≤ 10%)
+    graxa = s[s["Servico"] == "Graxa"].iloc[0]
+    assert graxa["Situacao"] == revisoes.SEM_HORIMETRO
+    assert revisoes.contagem() == (1, 1)
+    assert revisoes.situacao().iloc[0]["ID"] == oleo  # vencidas primeiro
+
+    revisoes.registrar_execucao([oleo], 15260)
+    assert revisoes.situacao().set_index("ID").loc[oleo, "Situacao"] == revisoes.EM_DIA
+    revisoes.remover_item(filtro)
+    assert filtro not in set(revisoes.listar_plano()["ID"])
+
+
+def test_revisao_valida_dados(mecanica):
+    from modulos.mecanica import revisoes
+    with pytest.raises(ValueError):
+        revisoes.salvar_item("Trator", "", 100)
+    with pytest.raises(ValueError):
+        revisoes.salvar_item("Trator", "Óleo", 0)
+
+
+def test_renomear_maquina_leva_o_plano(mecanica):
+    from modulos.mecanica import revisoes
+    _sql("INSERT OR IGNORE INTO lista_maquinas (Maquina) VALUES ('TRATOR VELHO')")
+    revisoes.salvar_item("TRATOR VELHO", "Troca de óleo", 250)
+    mecanica.renomear_item_lista("lista_maquinas", "TRATOR VELHO", "TRATOR NOVO")
+    assert list(revisoes.listar_plano()["Maquina"]) == ["TRATOR NOVO"]
+
+
+def test_os_preventiva_registra_a_revisao(mecanica):
+    from streamlit.testing.v1 import AppTest
+    from modulos.mecanica import revisoes
+    oleo = revisoes.salvar_item("Trator Transbordo T1", "Troca de óleo", 250, ultima_horas=1000)
+    at = AppTest.from_string("from modulos.mecanica import oficina\noficina.pagina_ordens_servico()\n",
+                             default_timeout=60).run()
+    [s for s in at.selectbox if s.label == "Máquina:"][0].select("Trator Transbordo T1").run()
+    at.radio[0].set_value("Preventiva").run()
+    [m for m in at.multiselect if "Revisões do plano" in m.label][0].select(oleo).run()
+    [n for n in at.number_input if "Horímetro" in n.label][0].set_value(1260)
+    at.text_area[0].input("Troca de óleo e filtro")
+    [b for b in at.button if "Gravar Ordem" in b.label][0].click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert not at.error, [e.value for e in at.error]
+    item = revisoes.listar_plano().set_index("ID").loc[oleo]
+    assert int(item["Ultima_Horas"]) == 1260 and item["Ultima_Data"]
+
+
+def test_tela_revisoes_cadastra_item(mecanica):
+    from streamlit.testing.v1 import AppTest
+    from modulos.mecanica import revisoes
+    at = AppTest.from_string("from modulos.mecanica import oficina\noficina.pagina_revisoes()\n",
+                             default_timeout=60).run()
+    assert not at.exception, [e.value for e in at.exception]
+    at.selectbox(key="rev_maquina").select("Trator Transbordo T1")
+    at.text_input(key="rev_servico").input("Filtro de combustível")
+    at.number_input(key="rev_intervalo").set_value(500)
+    at.button(key="rev_salvar").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert list(revisoes.listar_plano()["Servico"]) == ["Filtro de combustível"]
+    assert at.dataframe  # a tabela de situação aparece
