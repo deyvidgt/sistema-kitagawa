@@ -1,11 +1,12 @@
 """Telas da oficina: indicadores de manutenção, ordens de serviço, pneus, cadastros e exportação."""
 import uuid
+from datetime import timedelta
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from . import banco_pedidos
+from . import banco_pedidos, revisoes
 from . import database as db
 from .database import (
     atualizar_estoque,
@@ -17,6 +18,7 @@ from .database import (
     obter_estoque_item,
     obter_lista,
 )
+from .permissoes import pode
 from .telas_comum import avisar, campo_almoxarifado, mostrar_aviso
 from .estoque_logica import fmt_qtd, numero_qtd, qtd_permitida
 from .utils import (
@@ -58,8 +60,30 @@ def simular_whatsapp(mecanico, maquina, peca_nome, status):
 # 📊 Indicadores de manutenção
 # ---------------------------------------------------------------------------
 
+def _secao_custo_por_maquina():
+    with st.expander("💰 Custo por máquina — peças + Abastecimento", expanded=True):
+        hoje = agora_brasilia().date()
+        periodo = st.date_input("Período", value=(hoje - timedelta(days=90), hoje), format="DD/MM/YYYY",
+                                key="custo_maq_periodo")
+        if not isinstance(periodo, (list, tuple)) or len(periodo) != 2:
+            st.caption("Escolha a data inicial e a final.")
+            return
+        df = banco_pedidos.custo_por_maquina(periodo[0], periodo[1])
+        if df.empty:
+            st.info("Nenhum gasto no período.")
+            return
+        dinheiro = st.column_config.NumberColumn(format="R$ %.2f")
+        st.dataframe(df, hide_index=True, width="stretch", column_config={
+            "Peças (R$)": dinheiro, "Abastecimento (R$)": dinheiro, "Total (R$)": dinheiro,
+            "Litros": st.column_config.NumberColumn(format="%.0f")})
+        st.caption("Peças: saídas e O.S. com a máquina informada (sem estornos). Abastecimento: tudo o que foi "
+                   "lançado para a mesma placa no ⛽ Abastecimento (combustível, ARLA, filtros...). "
+                   "Máquinas fora da frota do Abastecimento mostram só as peças.")
+
+
 def pagina_dashboard_manutencao():
     st.title("📊 Indicadores de Manutenção")
+    _secao_custo_por_maquina()
     df_manut = ler_df(f"SELECT * FROM registro_manutencao ORDER BY {_ordem_data_br('Data_Hora')} DESC")
     df_pecas = ler_df("SELECT * FROM pecas_utilizadas")
 
@@ -125,8 +149,21 @@ def pagina_ordens_servico():
         st.subheader("Nova Ordem de Serviço")
         mecanico_sel = st.selectbox("Mecânico Responsável:", obter_lista("mecanicos"))
         maquina_sel = st.selectbox("Máquina:", obter_lista("maquinas"))
-        horimetro_val = st.number_input("Horímetro Atual (Horas):", min_value=0, step=1)
+        leitura = banco_pedidos.horimetro_da_frota(maquina_sel)
+        horimetro_val = st.number_input("Horímetro Atual (Horas):", min_value=0, step=1,
+                                        value=int(leitura[0]) if leitura else 0)
+        if leitura:
+            st.caption(f"⛽ Último lançado no Abastecimento: {leitura[0]:,.0f} em {leitura[1]} "
+                       "— confira antes de gravar.".replace(",", "."))
         tipo_sel = st.radio("Tipo:", ["Corretiva", "Preventiva", "Preditiva"], horizontal=True)
+        revisoes_feitas = []
+        if tipo_sel == "Preventiva":
+            plano_maq = revisoes.listar_plano(maquina_sel)
+            if not plano_maq.empty:
+                servicos = dict(zip(plano_maq["ID"], plano_maq["Servico"]))
+                revisoes_feitas = st.multiselect("Revisões do plano feitas nesta O.S.:", list(servicos),
+                                                 format_func=servicos.get,
+                                                 help="Ficam registradas no horímetro desta O.S. (tela 🗓️ Revisões).")
         status_sel = st.selectbox("Status Final:", ["✅ Liberado", "🔧 Em Manutenção", "⚠️ Parado por Falta de Peça"])
         diagnostico_val = st.text_area("Diagnóstico / Serviço realizado:")
 
@@ -243,6 +280,7 @@ def pagina_ordens_servico():
                 (id_os_atual, agora, maquina_sel, mecanico_sel, int(horimetro_val), tipo_sel, status_sel, diagnostico_val),
             )
             atualizar_ultimo_horimetro(maquina_sel, horimetro_val, conn)
+            revisoes.registrar_execucao(revisoes_feitas, horimetro_val, conn)
             for row_peca in st.session_state.pecas_temp:
                 conn.execute(
                     "INSERT INTO pecas_utilizadas (ID, ID_OS, Codigo_Peca, Nome_Peca, Marca, Modelo_Medidas, Quantidade) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -279,6 +317,85 @@ def pagina_ordens_servico():
 # ---------------------------------------------------------------------------
 # 🛞 Pneus e lagartas
 # ---------------------------------------------------------------------------
+
+def _fmt_horas(valor):
+    return "—" if pd.isna(valor) else f"{valor:,.0f} h".replace(",", ".")
+
+
+def pagina_revisoes():
+    mostrar_aviso()
+    st.title("🗓️ Revisões por horas")
+    st.caption("Plano de manutenção preventiva de cada máquina: a cada X horas desde a última vez. "
+               "O horímetro atual é o mais novo entre a última O.S. e o ⛽ Abastecimento.")
+
+    sit = revisoes.situacao()
+    if sit.empty:
+        st.info("Nenhuma revisão no plano ainda." + (" Cadastre abaixo." if pode("editar_plano") else ""))
+    else:
+        vencidas, perto = int((sit["Situacao"] == revisoes.VENCIDA).sum()), int((sit["Situacao"] == revisoes.AVISO).sum())
+        c1, c2, c3 = st.columns(3)
+        c1.metric("🔴 Vencidas", vencidas)
+        c2.metric("🟡 Perto (até 10% do intervalo)", perto)
+        c3.metric("Itens no plano", len(sit))
+        tabela = pd.DataFrame({
+            "Situação": sit["Situacao"], "Máquina": sit["Maquina"], "Serviço": sit["Servico"],
+            "A cada": sit["Intervalo_Horas"].map(_fmt_horas),
+            "Última vez": [f"{_fmt_horas(h)} em {d}" if d else _fmt_horas(h)
+                           for h, d in zip(sit["Ultima_Horas"], sit["Ultima_Data"].fillna(""))],
+            "Horímetro atual": sit["Atual"].map(_fmt_horas), "Próxima": sit["Proxima"].map(_fmt_horas),
+            "Faltam": sit["Faltam"].map(_fmt_horas)})
+        st.dataframe(tabela, hide_index=True, width="stretch")
+        st.caption("Para registrar uma revisão feita, grave uma **O.S. Preventiva** e marque o serviço "
+                   "em *Revisões do plano feitas nesta O.S.*")
+
+    if not pode("editar_plano"):
+        return
+
+    st.divider()
+    with st.expander("➕ Adicionar revisão ao plano", expanded=sit.empty):
+        maquinas = obter_lista("maquinas")
+        if not maquinas:
+            st.info("Cadastre a máquina em **Máquinas e Pessoas** primeiro.")
+        else:
+            c1, c2 = st.columns(2)
+            maquina = c1.selectbox("Máquina", maquinas, key="rev_maquina")
+            servico = c2.text_input("Serviço", placeholder="Ex.: Troca de óleo do motor e filtro", key="rev_servico")
+            c3, c4 = st.columns(2)
+            intervalo = c3.number_input("A cada (horas)", min_value=1, value=250, step=50, key="rev_intervalo")
+            atual = revisoes.horimetros_atuais().get(maquina)
+            ultima = c4.number_input("Feita pela última vez com (horas)", min_value=0, step=1,
+                                     value=int(atual or 0), key=f"rev_ultima_{maquina}",
+                                     help="Se não sabe, deixe o horímetro atual: a próxima vence daqui a um intervalo.")
+            if st.button("💾 Adicionar ao plano", type="primary", key="rev_salvar"):
+                try:
+                    revisoes.salvar_item(maquina, servico, intervalo, ultima)
+                    avisar("success", f"Revisão '{servico.strip()}' adicionada para {maquina}.")
+                    st.rerun()
+                except ValueError as erro:
+                    st.error(str(erro))
+
+    if sit.empty:
+        return
+    rotulos = {r.ID: f"{r.Maquina} — {r.Servico} (a cada {r.Intervalo_Horas:.0f} h)" for r in sit.itertuples()}
+    col_a, col_b = st.columns(2)
+    with col_a, st.expander("✅ Registrar revisão feita (sem O.S.)"):
+        sel = st.selectbox("Revisão", list(rotulos), format_func=rotulos.get, key="rev_feita_sel")
+        maq = sit.loc[sit["ID"] == sel, "Maquina"].iloc[0]
+        horas = st.number_input("Feita com (horas)", min_value=0, step=1,
+                                value=int(revisoes.horimetros_atuais().get(maq) or 0), key=f"rev_feita_h_{sel}")
+        if st.button("Registrar", key="rev_feita_btn"):
+            revisoes.registrar_execucao([sel], horas)
+            avisar("success", "Revisão registrada.")
+            st.rerun()
+    with col_b, st.expander("🗑️ Tirar do plano"):
+        sel_rm = st.selectbox("Revisão", list(rotulos), format_func=rotulos.get, key="rev_rm_sel")
+        st.warning("⚠️ A revisão sai do plano e para de gerar avisos.")
+        conf = st.checkbox("Confirmar", key=f"rev_rm_conf_{sel_rm}")
+        if st.button("🗑️ Tirar", key="rev_rm_btn", type="secondary", disabled=not conf):
+            revisoes.remover_item(sel_rm)
+            avisar("success", "Revisão tirada do plano.")
+            st.rerun()
+
 
 def pagina_pneus():
     mostrar_aviso()
@@ -319,6 +436,10 @@ def pagina_pneus():
             st.info("Nenhum registro de pneus cadastrado.")
             return
         ultimo = pd.to_numeric(df_pneus["Ultimo_Horimetro"], errors="coerce")
+        # Máquina da frota: vale a leitura mais nova entre a O.S. e o Abastecimento
+        do_abastecimento = pd.to_numeric(df_pneus["Maquina"].map(
+            lambda m: (banco_pedidos.horimetro_da_frota(m) or (None,))[0]), errors="coerce")
+        ultimo = pd.concat([ultimo, do_abastecimento], axis=1).max(axis=1)
         instalacao = pd.to_numeric(df_pneus["Horimetro_Instalacao"], errors="coerce")
         df_pneus["Horas_Rodadas"] = (ultimo - instalacao).where(lambda s: s >= 0)
 

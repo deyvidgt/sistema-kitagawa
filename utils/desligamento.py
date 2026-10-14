@@ -63,6 +63,26 @@ def pendencias(nome: str) -> dict[str, pd.DataFrame]:
         }
 
 
+_MODULOS = (("🔧 Peças", "modulos.mecanica.integracao"),
+            ("⛽ Abastecimento", "modulos.abastecimento.integracao"))
+
+
+def pendencias_modulos(nome: str) -> dict[str, list[str]]:
+    """{"🔧 Peças": ["O.S. ... em aberto"], ...} — o que o funcionário tem nos módulos de estoque.
+    Módulo sem banco ou fora do ar fica de fora (o desligamento não depende disso)."""
+    import importlib
+    achados = {}
+    for rotulo, pacote in _MODULOS:
+        try:
+            itens = importlib.import_module(pacote).pendencias_funcionario(nome)
+        except Exception as e:
+            logger.warning("desligamento: %s indisponível: %s", rotulo, e)
+            continue
+        if itens:
+            achados[rotulo] = itens
+    return achados
+
+
 def devolver(tipo: str, reg_id: int, motivo: str = "Desligamento") -> None:
     """Registra a devolução e repõe o estoque (mesma regra das telas de EPI/Uniformes/Ferramentas)."""
     hoje = str(date.today())

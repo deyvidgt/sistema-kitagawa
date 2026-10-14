@@ -98,6 +98,14 @@ def aba_desligamento() -> None:
     if total:
         st.caption("Itens consumidos ou perdidos podem ficar em aberto: o desligamento não depende disso.")
 
+    # Módulos de estoque (cada um no seu banco): só conferência, não impede o desligamento
+    nos_modulos = dsl.pendencias_modulos(nome)
+    if nos_modulos:
+        st.markdown("**📦 Nos módulos de estoque**")
+        for modulo, itens in nos_modulos.items():
+            for item in itens:
+                st.write(f"{modulo}: {item}")
+
     # 2. Verbas
     st.markdown("#### 2️⃣ Verbas rescisórias")
     if st.button("🧮 Abrir a Calculadora de Rescisão neste funcionário", key="dsl_rescisao"):

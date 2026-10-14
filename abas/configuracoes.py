@@ -576,8 +576,8 @@ atendendo ~35 colaboradores com cobertura de SST, folha, FGTS, ponto e CAGED.
             linhas.append({"Módulo": pacote, "Versão": "—", "Onde ficam os dados": f"indisponível: {e}"})
     import pandas as _pd  # a função tem um "import pandas as pd" mais abaixo: pd é local aqui
     st.dataframe(_pd.DataFrame(linhas), hide_index=True, width="stretch")
-    st.caption("Cada módulo tem banco próprio: o backup do RH não inclui esses dados — "
-               "use o backup de cada módulo. Novidades de todos: menu 📋 Changelog.")
+    st.caption("Cada módulo tem banco próprio, fora do backup do RH. Na nuvem, o backup diário "
+               "de cada um vai para o Google Drive (pasta backups_modulos/). Novidades de todos: menu 📋 Changelog.")
 
     st.divider()
 

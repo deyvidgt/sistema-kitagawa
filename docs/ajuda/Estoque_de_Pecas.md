@@ -21,7 +21,7 @@ O acesso vem do **perfil do usuário no RH** (⚙️ Configurações → Usuári
 |---|---|
 | Administrador / Gestor | Tudo, inclusive configurações do módulo |
 | 📦 Almoxarifado | Todo o estoque e a oficina, menos configurações |
-| 🔧 Mecânico | Consultar peças, registrar saídas, O.S. e pneus |
+| 🔧 Mecânico | Consultar peças, registrar saídas, O.S., pneus e o plano de revisões |
 | Outros perfis | Não veem a aba |
 
 ---
@@ -72,6 +72,9 @@ Canto direito: resumo "X em falta · Y repor" (clique para ver a lista de compra
 
 - **Ordem de Serviço:** as peças aplicadas na O.S. **saem do estoque automaticamente**.
 - **Pneus e Lagartas**, **Indicadores**, **Máquinas e Pessoas** (listas usadas nos lançamentos) e **Exportação**.
+- **Horímetro do Abastecimento:** para máquina da frota, a O.S. já abre com a **última leitura lançada no ⛽ Abastecimento** (confira antes de gravar). As horas rodadas dos pneus usam a leitura mais nova entre a O.S. e o Abastecimento.
+- **🗓️ Revisões** (plano de manutenção preventiva por horas): cadastre, para cada máquina, o **serviço** (troca de óleo, filtros...) e **a cada quantas horas**. A tela mostra a situação de cada uma: 🔴 vencida, 🟡 perto (faltam até 10% do intervalo), 🟢 em dia ou ⚪ sem horímetro. O horímetro atual é o mais novo entre a última O.S. e o ⛽ Abastecimento. Para registrar que foi feita, grave uma **O.S. Preventiva** e marque o serviço em *Revisões do plano feitas nesta O.S.*, ou use *Registrar revisão feita*. As vencidas e as que estão perto aparecem no **🏠 Início** do RH. Admin, gestor, almoxarifado e mecânicos mexem no plano.
+- **💰 Custo por máquina** (em Indicadores): no período escolhido, soma as **peças** que saíram para cada máquina (saídas e O.S., sem estornos) com o que foi lançado para a **mesma placa no Abastecimento** (combustível, ARLA, filtros...).
 
 ### Ajustes do administrador
 

@@ -454,7 +454,9 @@ def _cartoes_estoque(pode_acessar_fn) -> list:
             continue
         if aba == "Estoque de Peças":
             partes = ([f"🔴 {r['em_falta']} peça(s) em falta"] if r["em_falta"] else []) + \
-                     ([f"🟡 {r['repor']} a repor"] if r["repor"] else [])
+                     ([f"🟡 {r['repor']} a repor"] if r["repor"] else []) + \
+                     ([f"🗓️ {r['revisoes_vencidas']} revisão(ões) vencida(s)"] if r.get("revisoes_vencidas") else []) + \
+                     ([f"🗓️ {r['revisoes_perto']} revisão(ões) perto de vencer"] if r.get("revisoes_perto") else [])
         else:
             partes = ([f"📉 {r['estoque']} insumo(s) acabando ou abaixo do mínimo"] if r["estoque"] else []) + \
                      ([f"⏰ {r['validade']} vencido(s) ou vencendo"] if r["validade"] else []) + \

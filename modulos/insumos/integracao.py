@@ -200,3 +200,10 @@ def sobre() -> dict:
     except Exception:  # Secrets ilegíveis: o Sobre do RH não pode quebrar por isso
         banco = "não identificado"
     return {"modulo": "🌱 Insumos Agrícolas", "versao": VERSAO, "data": DATA, "banco": banco}
+
+
+def gerar_backup() -> bytes:
+    """O mesmo .zip do botão de backup do módulo (restaura pela tela de dados do Insumos)."""
+    from .paginas import dados
+    db.iniciar()
+    return dados.gerar_backup()
