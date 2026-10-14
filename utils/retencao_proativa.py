@@ -128,20 +128,6 @@ def resolver_acao(acao_id: int, status: str, score_depois: float, obs: str = "")
         return False
 
 
-def _acoes_pendentes_por_funcionario() -> dict[str, int]:
-    """Retorna {nome: qtd_pendentes} para badge na tabela principal."""
-    _garantir_tabela()
-    try:
-        with get_connection() as conn:
-            rows = conn.execute(
-                "SELECT funcionario, COUNT(*) FROM retencao_acoes "
-                "WHERE status IN ('pendente','em_andamento') GROUP BY funcionario"
-            ).fetchall()
-        return {r[0]: r[1] for r in rows}
-    except Exception:
-        return {}
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # UI
 # ─────────────────────────────────────────────────────────────────────────────

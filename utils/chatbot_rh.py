@@ -800,6 +800,8 @@ def _resposta_regra(intencao: str, nome: str, nivel: str = "funcionario") -> str
         except Exception as e:
             logger.warning("chatbot salario: %s", e)
             return "Não consegui acessar os dados de salário agora. Tente mais tarde."
+
+    if intencao == "ocorrencia":
         try:
             with get_connection() as conn:
                 rows = conn.execute(
@@ -1074,7 +1076,7 @@ def _executar_ferramenta(tool_name: str, tool_input: dict, nome_ctx: str, nivel:
 
                 # NR vencidos
                 nrs = conn.execute(
-                    "SELECT curso, data_vencimento FROM cursos_nr WHERE nome_funcionario=? AND ativo=1 AND data_vencimento < ?",
+                    "SELECT nr_nome, data_vencimento FROM cursos_nr WHERE nome_funcionario=? AND ativo=1 AND data_vencimento < ?",
                     (nome, str(hoje)),
                 ).fetchall()
                 for nr in nrs:
@@ -1180,7 +1182,7 @@ def _executar_ferramenta(tool_name: str, tool_input: dict, nome_ctx: str, nivel:
             with get_connection() as conn:
                 rows = conn.execute(
                     """SELECT tipo, gravidade, data_ocorrencia, status, descricao
-                    FROM ocorrencias WHERE funcionario = ?
+                    FROM ocorrencias WHERE nome_funcionario = ?
                     ORDER BY data_ocorrencia DESC LIMIT ?""",
                     (nome, limit),
                 ).fetchall()

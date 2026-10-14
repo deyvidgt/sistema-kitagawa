@@ -130,7 +130,7 @@ def aba_nine_box() -> None:
             ).fetchall()]
             ciclos_rows = conn.execute(
                 "SELECT id, nome FROM avaliacao_ciclos ORDER BY criado_em DESC"
-            ).fetchall() if True else []
+            ).fetchall()
     except Exception:
         nomes, ciclos_rows = [], []
 

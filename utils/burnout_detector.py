@@ -251,10 +251,10 @@ def calcular_score_burnout(nome: str) -> Optional[ScoreBurnout]:
             # 6. Banco de horas
             try:
                 row = conn.execute(
-                    "SELECT saldo_horas FROM banco_horas WHERE nome_funcionario=?",
+                    "SELECT SUM(CASE tipo WHEN 'CREDITO' THEN horas WHEN 'DEBITO' THEN -horas ELSE 0 END) FROM banco_horas WHERE nome_funcionario=?",
                     (nome,),
                 ).fetchone()
-                dados["saldo_bh"] = float(row[0]) if row else 0.0
+                dados["saldo_bh"] = float(row[0]) if row and row[0] is not None else 0.0
             except Exception:
                 dados["saldo_bh"] = 0.0
 

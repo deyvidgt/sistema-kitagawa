@@ -85,7 +85,7 @@ def aplicar_reajuste(df_reajuste: pd.DataFrame, motivo: str, usuario: str) -> in
                 try:
                     conn.execute(
                         """INSERT OR IGNORE INTO historico_salarial
-                           (funcionario, data_alteracao, salario_anterior, salario_novo, motivo, registrado_por)
+                           (nome_funcionario, data_reajuste, salario_anterior, salario_novo, motivo, responsavel)
                            VALUES (?, ?, ?, ?, ?, ?)""",
                         (
                             row["nome"],

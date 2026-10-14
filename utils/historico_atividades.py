@@ -124,11 +124,13 @@ def _coletar_eventos(nome_func: str) -> list[dict]:
             # 2. Histórico salarial
             try:
                 rows_sal = conn.execute(
-                    """SELECT data_vigencia, salario_anterior, salario_novo,
-                              variacao_pct, motivo, responsavel
+                    """SELECT data_reajuste, salario_anterior, salario_novo,
+                              CASE WHEN salario_anterior > 0
+                                   THEN (salario_novo - salario_anterior) / salario_anterior * 100
+                              END, motivo, responsavel
                        FROM historico_salarial
                        WHERE nome_funcionario=?
-                       ORDER BY data_vigencia""",
+                       ORDER BY data_reajuste""",
                     (nome_func,),
                 ).fetchall()
                 for r in rows_sal:
@@ -199,7 +201,9 @@ def _coletar_eventos(nome_func: str) -> list[dict]:
             # 5. Férias gozadas
             try:
                 rows_fer = conn.execute(
-                    """SELECT data_inicio, data_fim, dias_gozados, status
+                    """SELECT data_inicio, data_fim,
+                              CAST(julianday(data_fim) - julianday(data_inicio) + 1 AS INTEGER),
+                              NULL
                        FROM ferias
                        WHERE nome_funcionario=?
                        ORDER BY data_inicio""",
@@ -220,10 +224,10 @@ def _coletar_eventos(nome_func: str) -> list[dict]:
             # 6. Entregas de EPI
             try:
                 rows_epi = conn.execute(
-                    """SELECT data_entrega, item_nome, quantidade, ca_numero
-                       FROM epi_entregas
-                       WHERE nome_funcionario=?
-                       ORDER BY data_entrega""",
+                    """SELECT e.data_entrega, p.nome, e.quantidade, p.ca_numero
+                       FROM entrega_epi e LEFT JOIN epis p ON p.id = e.epi_id
+                       WHERE e.funcionario=?
+                       ORDER BY e.data_entrega""",
                     (nome_func,),
                 ).fetchall()
                 for r in rows_epi:

@@ -76,7 +76,8 @@ def _coletar_dataset(meses: int = 12) -> pd.DataFrame:
             # Banco de horas
             try:
                 df_bh = pd.read_sql(
-                    "SELECT nome_funcionario, saldo_horas FROM banco_horas",
+                    "SELECT nome_funcionario, SUM(CASE tipo WHEN 'CREDITO' THEN horas WHEN 'DEBITO' THEN -horas ELSE 0 END) AS saldo_horas "
+                    "FROM banco_horas GROUP BY nome_funcionario",
                     conn,
                 )
             except Exception:

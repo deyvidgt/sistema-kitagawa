@@ -41,7 +41,7 @@ try:
         # Hash
         _verificar_senha, _hash_senha,
         # DB
-        _conn, _criar_tabela_usuarios, _contar_usuarios, _registrar_acesso,
+        _conn, _criar_tabela_usuarios, _contar_usuarios, _existe_algum_usuario, _registrar_acesso,
         _buscar_usuario, _listar_usuarios,
         # Gestão pública
         criar_usuario, alterar_senha, alterar_senha_gestor,
@@ -55,7 +55,7 @@ except (ImportError, KeyError):
         _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
         _restaurar_sessao_do_token, _gerar_token,
         _verificar_senha, _hash_senha,
-        _conn, _criar_tabela_usuarios, _contar_usuarios, _registrar_acesso,
+        _conn, _criar_tabela_usuarios, _contar_usuarios, _existe_algum_usuario, _registrar_acesso,
         _buscar_usuario, _listar_usuarios,
         criar_usuario, alterar_senha, alterar_senha_gestor,
         desativar_usuario, reativar_usuario, excluir_usuario,
@@ -427,6 +427,9 @@ def _tela_setup_inicial() -> None:
                 st.error("Informe um nome de usuário.")
             elif senha != senha2:
                 st.error("As senhas não coincidem.")
+            elif _existe_algum_usuario():
+                # Outro navegador concluiu o primeiro acesso enquanto este estava aberto
+                st.error("O administrador já foi configurado. Recarregue a página e faça login.")
             else:
                 ok, msg = criar_usuario(usuario.strip(), senha, "gestor")
                 if ok:
@@ -566,7 +569,7 @@ def exigir_login() -> None:
     if st.session_state.pop("_kit_logout", False):
         # Injeta limpeza do localStorage (reforço ao JS assíncrono do logout)
         _apagar_cookie()
-        if _contar_usuarios() == 0:
+        if not _existe_algum_usuario():
             _tela_setup_inicial()
         else:
             _tela_login()
@@ -581,7 +584,7 @@ def exigir_login() -> None:
     # Sessão não encontrada — injeta leitor de cookie e mostra login
     _injetar_leitor_cookie()
 
-    if _contar_usuarios() == 0:
+    if not _existe_algum_usuario():
         _tela_setup_inicial()
     else:
         _tela_login()

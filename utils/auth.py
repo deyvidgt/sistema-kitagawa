@@ -60,7 +60,7 @@ _reexportar(
         # DB
         "_get_users_db_path", "_get_db_path", "_conn",
         "_criar_tabela_usuarios", "_migrar_usuarios_do_banco_principal",
-        "_contar_usuarios", "_registrar_acesso", "_buscar_usuario", "_listar_usuarios",
+        "_contar_usuarios", "_existe_algum_usuario", "_registrar_acesso", "_buscar_usuario", "_listar_usuarios",
         # Gestão pública
         "criar_usuario", "alterar_senha", "alterar_senha_gestor",
         "desativar_usuario", "reativar_usuario", "excluir_usuario",
@@ -83,6 +83,6 @@ __all__ = [
     "obter_log_acessos", "NIVEIS", "ABAS_OPERADOR",
     # Privados usados em reset_usuario.py e testes
     "_hash_senha", "_verificar_senha", "_get_users_db_path", "_get_db_path",
-    "_criar_tabela_usuarios", "_buscar_usuario", "_contar_usuarios",
+    "_criar_tabela_usuarios", "_buscar_usuario", "_contar_usuarios", "_existe_algum_usuario",
     "_listar_usuarios", "_USERS_DB_NAME",
 ]

@@ -143,7 +143,7 @@ def _kpis_mes(mes: int, ano: int) -> dict:
             try:
                 row_he = conn.execute(
                     """SELECT COALESCE(SUM(horas), 0) FROM banco_horas
-                       WHERE tipo='CREDITO' AND competencia LIKE ?""",
+                       WHERE tipo='CREDITO' AND data LIKE ?""",
                     (f"{periodo}%",),
                 ).fetchone()
                 k["horas_extras"] = round(row_he[0] or 0, 1)

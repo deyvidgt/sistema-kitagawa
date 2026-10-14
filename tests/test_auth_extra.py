@@ -386,3 +386,51 @@ class TestFechamentoMes:
             ok, msg = _etapa_banco_horas(3, 2026)
         assert ok is False
         assert len(msg) > 0
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Primeiro acesso — só com a tabela realmente vazia
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class TestExisteAlgumUsuario:
+
+    def test_falso_sem_usuarios(self, tmp_users_db):
+        from utils.auth_core import _existe_algum_usuario
+        assert _existe_algum_usuario() is False
+
+    def test_verdadeiro_mesmo_com_todos_inativos(self, tmp_users_db):
+        """Usuários todos desativados NÃO podem reabrir a tela de 1º acesso
+        (ela deixa qualquer um criar um gestor)."""
+        from utils.auth_core import _existe_algum_usuario
+        _inserir_usuario(tmp_users_db, "admin", "senha123", "gestor")
+        conn = sqlite3.connect(tmp_users_db)
+        conn.execute("UPDATE usuarios_sistema SET ativo=0")
+        conn.commit()
+        conn.close()
+        assert _existe_algum_usuario() is True
+
+
+class TestCriarUsuarioDuplicado:
+
+    def test_duplicado_nao_tenta_insert(self, tmp_users_db):
+        """Duplicata é detectada antes do INSERT: no Turso a violação de UNIQUE
+        vira um ERROR no log do db_core mesmo sendo tratada."""
+        import utils.auth_core as ac
+        from contextlib import contextmanager
+        _inserir_usuario(tmp_users_db, "Admin", "senha123", "gestor")
+        comandos = []
+        _orig = ac._conn
+
+        @contextmanager
+        def _espiao():
+            with _orig() as conn:
+                class _C:
+                    def execute(self, sql, *a):
+                        comandos.append(sql)
+                        return conn.execute(sql, *a)
+                yield _C()
+
+        with patch.object(ac, "_conn", _espiao):
+            ok, msg = ac.criar_usuario("admin", "outrasenha", "operador")
+        assert not ok and "já existe" in msg
+        assert not [c for c in comandos if c.lstrip().upper().startswith("INSERT")]

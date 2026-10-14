@@ -6,8 +6,8 @@ Testes para módulos remanescentes:
   — pcmso._calcular_status_vigencia   lógica pura de status de documento
   — pcmso._badge_vigencia             formatação de badge
   — pcmso._exportar_periodicidade_excel geração de bytes Excel
-  — calculos_escala.verificar_dia_escala   H1/H2/H3 por tipo de escala
-  — calculos_escala.verificar_status_escala trabalho/folga por ciclo
+  — calculos.verificar_dia_escala   H1/H2/H3 por tipo de escala
+  — calculos.verificar_status_escala trabalho/folga por ciclo
   — calculos.obter_feriados           integração com banco
   — migrations v3.3                   view v_ponto_unificado
 
@@ -198,12 +198,12 @@ class TestExportarPeriodicidadeExcel:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# calculos_escala — verificar_dia_escala (H1/H2/H3)
+# calculos — verificar_dia_escala (H1/H2/H3)
 # ═══════════════════════════════════════════════════════════════════════════════
 class TestVerificarDiaEscala:
 
     def _dia(self, data, inicio=None, tipo="5x2"):
-        from calculos_escala import verificar_dia_escala
+        from calculos import verificar_dia_escala
         return verificar_dia_escala(data, inicio, tipo)
 
     def test_segunda_e_h1(self):
@@ -249,12 +249,12 @@ class TestVerificarDiaEscala:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# calculos_escala — verificar_status_escala (Trabalho/Folga)
+# calculos — verificar_status_escala (Trabalho/Folga)
 # ═══════════════════════════════════════════════════════════════════════════════
 class TestVerificarStatusEscala:
 
     def _status(self, data, inicio=None, tipo="5x2"):
-        from calculos_escala import verificar_status_escala
+        from calculos import verificar_status_escala
         return verificar_status_escala(data, inicio, tipo)
 
     def test_segunda_5x2_trabalho(self):
@@ -446,10 +446,6 @@ class TestImportacao:
                     "_exportar_periodicidade_excel"):
             assert hasattr(pcmso, sym)
 
-    def test_calculos_escala_importa(self):
-        import calculos_escala
-        for sym in ("verificar_dia_escala", "verificar_status_escala"):
-            assert hasattr(calculos_escala, sym)
 
     def test_escala_importa(self):
         import escala

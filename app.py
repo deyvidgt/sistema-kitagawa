@@ -219,27 +219,28 @@ def aba_compliance():
 def importar_da_planilha(*a, **kw):
     from utils.importar import importar_da_planilha as _fn
     return _fn(*a, **kw)
-def _importar_auth():  # noqa: E402
-    """Import resiliente de utils.auth.
+def _importar_resiliente(nome: str, limpar: tuple = ()):  # noqa: E402
+    """Import resiliente a módulos removidos do sys.modules a meio do import.
 
-    Na Streamlit Cloud, o cold start às vezes levanta KeyError('utils.auth')
-    em importlib._load_unlocked — o módulo é removido do sys.modules a meio do
-    import (reentrância). Limpar o estado parcial de auth + auth_ui + auth_core
-    e re-tentar resolve, pois na 2ª passada os módulos já estão carregados.
-    """
+    Na Streamlit Cloud, a cada push o file watcher do Streamlit descarrega TODOS
+    os módulos do projeto (sys.modules.pop). Se outra sessão (ou a thread de
+    sync/backup) estiver importando nesse instante, o importlib levanta
+    KeyError('utils.xxx') em _load_unlocked. Descartar o estado parcial e
+    re-tentar resolve — na 2ª passada o import roda sem a corrida.
     import importlib
     import sys as _sys
+    """
     ultimo = None
     for _ in range(3):
         try:
-            return importlib.import_module("utils.auth")
+            return _importlib.import_module(nome)
         except (ImportError, KeyError) as _e:
             ultimo = _e
-            for _m in ("utils.auth", "utils.auth_ui", "utils.auth_core"):
-                _sys.modules.pop(_m, None)
+            for _m in (nome, *limpar):
+                sys.modules.pop(_m, None)
     raise ultimo
 
-_auth = _importar_auth()
+_auth = _importar_resiliente("utils.auth", ("utils.auth_ui", "utils.auth_core"))
 exigir_login    = _auth.exigir_login
 logout          = _auth.logout
 nivel_acesso    = _auth.nivel_acesso
@@ -261,9 +262,10 @@ except Exception:
 
 # ── Feature 6: Produtividade por equipe (import lazy dentro de _aba_produtividade) ──
 
-from utils.audit import audit  # noqa: E402
-from utils.qrponto import processar_qr_se_presente  # noqa: E402 — necessário no boot (antes do login)
-from utils.portal_colaborador import processar_portal_se_presente  # noqa: E402 — portal por token, antes do login
+audit = _importar_resiliente("utils.audit").audit
+# necessários no boot (antes do login): batida QR e portal do colaborador por token
+processar_qr_se_presente = _importar_resiliente("utils.qrponto").processar_qr_se_presente
+processar_portal_se_presente = _importar_resiliente("utils.portal_colaborador").processar_portal_se_presente
 
 from datetime import datetime, date  # ✅ restaurado — necessário em toda a lógica de app.py
 
@@ -390,11 +392,13 @@ def _aba_produtividade():
     secao_produtividade_equipe()
 
 # Imports de utilitários KITAGAWA (padronizados)
-from utils.db import init_db, migrar_banco, get_connection  # noqa: E402
-from utils.migrations import inicializar_banco_otimizado    # noqa: E402
-from utils.cache import get_funcionarios_cached, invalidar   # noqa: E402
+_db = _importar_resiliente("utils.db")
+init_db, migrar_banco, get_connection = _db.init_db, _db.migrar_banco, _db.get_connection
+inicializar_banco_otimizado = _importar_resiliente("utils.migrations").inicializar_banco_otimizado
+_cache = _importar_resiliente("utils.cache")
+get_funcionarios_cached, invalidar = _cache.get_funcionarios_cached, _cache.invalidar
 
-from utils.calculos import JORNADA_PADRAO  # noqa: E402  (após sys.path configurado)
+JORNADA_PADRAO = _importar_resiliente("utils.calculos").JORNADA_PADRAO
 from config import Config
 
 # Inicializa diretórios e logging uma única vez por processo
@@ -1858,8 +1862,7 @@ def main():
     def _lazy(modulo: str, funcao: str):
         """Carrega o módulo só quando a aba for acessada — reduz tempo de boot."""
         def _fn():
-            import importlib
-            mod = importlib.import_module(f"utils.{modulo}")
+            mod = _importar_resiliente(f"utils.{modulo}")
             return getattr(mod, funcao)()
         return _fn
 
@@ -1999,7 +2002,20 @@ def main():
             faixa_alerta_em_resolucao(escolha)  # veio pelo "Resolver" da Central de Alertas
         except ImportError:
             pass
-        fn()
+        try:
+            fn()
+        except KeyError as _e:
+            # Corrida do file watcher após um push (ver _importar_resiliente):
+            # o módulo da aba sumiu do sys.modules a meio do import. Recarrega a
+            # página uma vez em vez de mostrar o traceback.
+            _nome = str(_e.args[0]) if _e.args else ""
+            if (_nome.startswith(("utils.", "abas.", "modulos."))
+                    and _nome not in sys.modules
+                    and not st.session_state.get("_rerun_import_corrida")):
+                st.session_state["_rerun_import_corrida"] = True
+                st.rerun()
+            raise
+        st.session_state.pop("_rerun_import_corrida", None)
     elif escolha and escolha != "---":
         st.warning(f"Aba '{escolha}' não encontrada.")
 

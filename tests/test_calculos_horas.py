@@ -6,32 +6,28 @@ from datetime import date, time
 
 class TestImportacoes:
     def test_calcular_horas_trabalhadas(self):
-        from utils.calculos_horas import calcular_horas_trabalhadas
+        from utils.calculos import calcular_horas_trabalhadas
         assert callable(calcular_horas_trabalhadas)
 
     def test_calcular_adicional_noturno(self):
-        from utils.calculos_horas import calcular_adicional_noturno
+        from utils.calculos import calcular_adicional_noturno
         assert callable(calcular_adicional_noturno)
 
     def test_obter_feriados(self):
-        from utils.calculos_horas import obter_feriados
+        from utils.calculos import obter_feriados
         assert callable(obter_feriados)
 
     def test_verificar_dia_escala(self):
-        from utils.calculos_horas import verificar_dia_escala
+        from utils.calculos import verificar_dia_escala
         assert callable(verificar_dia_escala)
 
     def test_jornada_padrao_positiva(self):
-        from utils.calculos_horas import JORNADA_PADRAO
+        from utils.calculos import JORNADA_PADRAO
         assert JORNADA_PADRAO > 0
 
     def test_jornada_mensal_maior_que_padrao(self):
-        from utils.calculos_horas import JORNADA_PADRAO, JORNADA_MENSAL
+        from utils.calculos import JORNADA_PADRAO, JORNADA_MENSAL
         assert JORNADA_MENSAL > JORNADA_PADRAO
-
-    def test_all_declarado(self):
-        import utils.calculos_horas as m
-        assert hasattr(m, "__all__")
 
 
 class TestCalcularHorasTrabalhadas:
@@ -39,7 +35,7 @@ class TestCalcularHorasTrabalhadas:
     Retorna Dict com chaves como 'normal', 'extra_50', etc."""
 
     def _calc(self, entrada="08:00", saida="17:00", almoco_ida=None, almoco_ret=None):
-        from utils.calculos_horas import calcular_horas_trabalhadas
+        from utils.calculos import calcular_horas_trabalhadas
         h_ent = time(*map(int, entrada.split(":")))
         h_sai = time(*map(int, saida.split(":")))
         h_alm = time(*map(int, almoco_ida.split(":"))) if almoco_ida else None
@@ -67,7 +63,7 @@ class TestCalcularHorasTrabalhadas:
 
 class TestAdicionalNoturno:
     def _noturno(self, entrada, saida):
-        from utils.calculos_horas import calcular_adicional_noturno
+        from utils.calculos import calcular_adicional_noturno
         h_ent = time(*map(int, entrada.split(":")))
         h_sai = time(*map(int, saida.split(":")))
         return calcular_adicional_noturno(h_ent, h_sai, date.today())
@@ -84,18 +80,18 @@ class TestAdicionalNoturno:
 
 class TestObterFeriados:
     def test_retorna_colecao(self):
-        from utils.calculos_horas import obter_feriados
+        from utils.calculos import obter_feriados
         resultado = obter_feriados()
         assert isinstance(resultado, (list, dict, set))
 
     def test_aceita_estado(self):
-        from utils.calculos_horas import obter_feriados
+        from utils.calculos import obter_feriados
         assert isinstance(obter_feriados("SP"), (list, dict, set))
 
 
 class TestVerificarDiaEscala:
     def _verifica(self, data=None, tipo="5x2", inicio=None):
-        from utils.calculos_horas import verificar_dia_escala
+        from utils.calculos import verificar_dia_escala
         from datetime import date
         return verificar_dia_escala(
             data_alvo=data or date(2025, 1, 6),
@@ -110,7 +106,7 @@ class TestVerificarDiaEscala:
         assert self._verifica().strip() != ""
 
     def test_sem_data_inicio_nao_lanca(self):
-        from utils.calculos_horas import verificar_dia_escala
+        from utils.calculos import verificar_dia_escala
         try:
             resultado = verificar_dia_escala(
                 data_alvo=date(2025, 1, 6),

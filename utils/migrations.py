@@ -166,6 +166,7 @@ def migrar_para_2_3(conn: sqlite3.Connection):
             responsavel      TEXT    DEFAULT '',
             testemunhas      TEXT    DEFAULT '',
             dias_suspensao   INTEGER DEFAULT 0,
+            artigo_violado   TEXT    DEFAULT '',
             ciencia_func     INTEGER DEFAULT 0,
             arquivo_bytes    BLOB,
             arquivo_nome     TEXT    DEFAULT '',
@@ -817,12 +818,15 @@ def executar_migracoes() -> None:
                     "CREATE INDEX IF NOT EXISTS idx_sst_tipo_ano ON sst_documentos(tipo, ano_base)",
                     # 2) pcmso_medico
                     """CREATE TABLE IF NOT EXISTS pcmso_medico (
-                        id            INTEGER PRIMARY KEY AUTOINCREMENT,
-                        doc_id        INTEGER NOT NULL,
-                        nome          TEXT    DEFAULT '',
-                        crm           TEXT    DEFAULT '',
-                        especialidade TEXT    DEFAULT 'Medicina do Trabalho',
-                        FOREIGN KEY (doc_id) REFERENCES sst_documentos(id)
+                        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                        doc_id          INTEGER REFERENCES sst_documentos(id) ON DELETE CASCADE,
+                        nome_medico     TEXT,
+                        crm             TEXT,
+                        especialidade   TEXT DEFAULT 'Medicina do Trabalho',
+                        telefone        TEXT,
+                        email           TEXT,
+                        vigencia_inicio TEXT,
+                        vigencia_fim    TEXT
                     )""",
                     # 3) pcmso_funcoes
                     """CREATE TABLE IF NOT EXISTS pcmso_funcoes (
@@ -884,14 +888,22 @@ def executar_migracoes() -> None:
                     """CREATE TABLE IF NOT EXISTS historico_salarial (
                         id               INTEGER PRIMARY KEY AUTOINCREMENT,
                         nome_funcionario TEXT    NOT NULL,
-                        salario          REAL    NOT NULL,
-                        data_vigencia    TEXT    NOT NULL,
-                        motivo           TEXT    DEFAULT '',
-                        usuario_registro TEXT    DEFAULT '',
+                        data_reajuste    TEXT    NOT NULL DEFAULT (date('now')),
+                        salario_anterior REAL    NOT NULL DEFAULT 0.0,
+                        salario_novo     REAL    NOT NULL DEFAULT 0.0,
+                        percentual       REAL    GENERATED ALWAYS AS (
+                            CASE WHEN salario_anterior > 0
+                                 THEN ROUND((salario_novo - salario_anterior) / salario_anterior * 100, 2)
+                                 ELSE 0.0
+                            END
+                        ) VIRTUAL,
+                        motivo           TEXT    NOT NULL DEFAULT '',
+                        observacao       TEXT    DEFAULT '',
+                        responsavel      TEXT    DEFAULT '',
                         created_at       TEXT    DEFAULT (datetime('now','localtime'))
                     )""",
                     "CREATE INDEX IF NOT EXISTS idx_hist_sal_func ON historico_salarial(nome_funcionario)",
-                    "CREATE INDEX IF NOT EXISTS idx_hist_sal_data ON historico_salarial(data_vigencia)",
+                    "CREATE INDEX IF NOT EXISTS idx_hist_sal_data ON historico_salarial(data_reajuste)",
                     # 7) historico_alteracoes (auditoria de edições em funcionários)
                     """CREATE TABLE IF NOT EXISTS historico_alteracoes (
                         id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -904,18 +916,15 @@ def executar_migracoes() -> None:
                     )""",
                     # 8) convocacoes_urgencia
                     """CREATE TABLE IF NOT EXISTS convocacoes_urgencia (
-                        id               INTEGER PRIMARY KEY AUTOINCREMENT,
-                        titulo           TEXT    NOT NULL,
-                        descricao        TEXT    DEFAULT '',
-                        data_convocacao  TEXT    NOT NULL,
-                        data_evento      TEXT    NOT NULL,
-                        hora_evento      TEXT    DEFAULT '',
-                        local_evento     TEXT    DEFAULT '',
-                        status           TEXT    DEFAULT 'Ativa',
-                        criado_por       TEXT    DEFAULT '',
-                        created_at       TEXT    DEFAULT (datetime('now','localtime'))
+                        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+                        data_hora           TEXT,
+                        equipe              TEXT,
+                        mensagem            TEXT,
+                        total_destinatarios INTEGER,
+                        destinatarios       TEXT,
+                        usuario             TEXT
                     )""",
-                    "CREATE INDEX IF NOT EXISTS idx_convoc_status ON convocacoes_urgencia(status)",
+                    "CREATE INDEX IF NOT EXISTS idx_convoc_data ON convocacoes_urgencia(data_hora)",
                     # View de compatibilidade: normaliza campo 'funcionario' → 'nome_funcionario'
                     # (entrega_epi usa 'funcionario'; todos os outros módulos usam 'nome_funcionario')
                     """CREATE VIEW IF NOT EXISTS v_entrega_epi AS

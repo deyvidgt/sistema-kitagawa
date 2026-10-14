@@ -18,8 +18,6 @@ Re-exportadas aqui para compatibilidade retroativa com qualquer
   utils/calculos_pagamento.py  — calcular_pagamento, DSR, noturno, extras
   utils/calculos_validacao.py  — validar_horarios, compliance
   utils/calculos_lote.py       — recalcular_horas_dia, recalcular_mes_lote
-  utils/calculos_horas.py      — re-exportações (já existia)
-  utils/calculos_escala.py     — re-exportações (já existia)
 """
 # ✅ PERF: holidays importado lazily — carrega banco de dados de feriados sob demanda
 try:
