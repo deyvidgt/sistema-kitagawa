@@ -17,6 +17,7 @@ Novo em relação à versão anterior:
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import sqlite3
 import time
@@ -455,70 +456,73 @@ def verificar_saude_resumida() -> dict:
     return resultado
 
 
+_TTL_ALERTAS = 1800  # a central de Alertas regera a cada 5 min; o check-up completo não precisa tanto
+_cache_alertas: dict = {"quando": 0.0, "alertas": []}
+
+
 def health_para_alertas() -> list:
     """
-    Converte o resultado do health check em AlertaRH para uso no dashboard.
+    Converte a saúde do sistema em AlertaRH para a central de Alertas / Página Inicial
+    (chamada por GeradorAlertasRH.gerar_todos_alertas, que roda em segundo plano).
 
-    Integra o sistema de diagnóstico técnico (health.py) com o sistema de
-    alertas do RH (dashboard_alertas.py). Quando algum check crítico falha
-    (banco corrompido, disco cheio, backup vencido, tabela faltando), um
-    alerta CRÍTICO aparece automaticamente na Página Inicial.
-
-    Returns:
-        Lista de objetos AlertaRH prontos para injetar em gerar_todos_alertas().
-        Vazia se o sistema estiver saudável.
-
-    Exemplo de uso em dashboard_alertas.py:
-        from utils.health import health_para_alertas
-        self.alertas.extend(health_para_alertas())
+    Entra: banco do RH (inexistente, corrompido, sem tabelas, migração pendente), disco,
+    WAL/tamanho do banco, os bancos dos módulos de estoque e — só na nuvem — o backup
+    do Turso no Drive (no computador quem avisa é GeradorAlertasRH.verificar_backup).
+    O resultado fica em cache por 30 min: o check-up acessa a rede.
     """
+    agora = time.monotonic()
+    if _cache_alertas["quando"] and agora - _cache_alertas["quando"] < _TTL_ALERTAS:
+        return list(_cache_alertas["alertas"])
     try:
         from utils.dashboard_alertas import AlertaRH
     except Exception:
         return []
 
-    saude = verificar_saude_sistema()
-    alertas = []
-
-    # Mapeamento: status do check → severidade do alerta
     _SEV = {"error": "CRÍTICA", "warning": "ALTA"}
-    # Checks que justificam alerta imediato na Página Inicial
     _CHECKS_CRITICOS = {  # chave = "nome" devolvido pelo check
         "Banco de dados":       "Banco de dados não encontrado — sistema inoperante",
         "Integridade do banco": "Banco de dados corrompido — risco de perda de dados",
         "Estrutura do banco":   "Tabelas críticas ausentes — execute as migrações",
         "Versão do banco":      "Migração do banco pendente",
         "Espaço em disco":      "Espaço em disco crítico — backups e uploads em risco",
-        "Backup recente":       "Backup atrasado — risco de perda de dados",
         "Arquivo WAL":          "Arquivo WAL do banco muito grande — otimização necessária",
         "Tamanho do banco":     "Banco de dados muito grande — considere arquivamento",
     }
+    if _nuvem():  # no computador o backup é avisado por verificar_backup (pasta backups/)
+        _CHECKS_CRITICOS["Backup recente"] = "Backup da nuvem atrasado — risco de perda de dados"
 
-    for check in saude.get("checks", []):
+    checks = list(verificar_saude_sistema().get("checks", []))
+    try:
+        modulos = verificar_modulos_estoque()
+    except Exception as e:
+        logger.warning("health_para_alertas: módulos indisponíveis: %s", e)
+        modulos = []
+    for c in modulos:
+        if c["mensagem"].startswith("Banco não configurado"):
+            continue  # módulo que a empresa não usa: não é problema
+        _CHECKS_CRITICOS[c["nome"]] = f"Banco do módulo {c['nome']} com problema"
+        checks.append(c)
+
+    alertas = []
+    for check in checks:
         status = check.get("status", "ok")
         nome   = check.get("nome", "")
         msg    = check.get("mensagem", "")
-
         if status == "ok" or nome not in _CHECKS_CRITICOS:
             continue
-
-        severidade = _SEV.get(status, "MÉDIA")
-        descricao  = _CHECKS_CRITICOS[nome]
+        descricao = _CHECKS_CRITICOS[nome]
         if msg and msg != descricao:
             descricao = f"{descricao} — {msg}"
-
         alertas.append(AlertaRH(
-            tipo="⚙️ Sistema",
-            severidade=severidade,
+            tipo="SISTEMA",
+            severidade=_SEV.get(status, "MÉDIA"),
+            funcionario=re.sub(r"^\W+", "", nome),  # sem o emoji dos módulos (o card agrupado usa a 1ª palavra)
             mensagem=descricao,
-            funcionario="Sistema",
-            acao_sugerida=(
-                "Acesse ⚙️ Configurações e Backup → aba Saúde do Sistema "
-                "para diagnóstico completo."
-            ),
+            acao_sugerida="Abra ❤️ Saúde do Sistema → 🔄 Verificar agora para o diagnóstico completo.",
         ))
 
-    return alertas
+    _cache_alertas.update(quando=agora, alertas=alertas)
+    return list(alertas)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
