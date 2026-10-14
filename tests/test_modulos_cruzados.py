@@ -278,3 +278,9 @@ def test_tela_revisoes_cadastra_item(mecanica):
     assert not at.exception, [e.value for e in at.exception]
     assert list(revisoes.listar_plano()["Servico"]) == ["Filtro de combustível"]
     assert at.dataframe  # a tabela de situação aparece
+
+
+def test_mecanico_pode_mexer_no_plano():
+    from modulos.mecanica.permissoes import ACOES_POR_PERFIL, PAGINAS_POR_PERFIL
+    assert "editar_plano" in ACOES_POR_PERFIL["mecanico"] and "revisoes" in PAGINAS_POR_PERFIL["mecanico"]
+    assert "editar_plano" not in ACOES_POR_PERFIL["consulta"]

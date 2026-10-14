@@ -11,7 +11,7 @@
 - **Módulos sem página "Configurações"**: cada ajuste foi para a tela onde é usado. Insumos: regras dos avisos e do estoque mínimo dentro de 🔔 Avisos. Estoque de Peças (sai o grupo ⚙️ Sistema): regras em Reposição, almoxarifados como aba de Cadastrar Peça, nome da empresa em Pedidos de Compra, backup em Exportar. Abastecimento: o backup virou aba de 📥 Importar / Backup. Os "Sobre" (só a versão) saíram — a versão está no Changelog do RH
 
 ### Adicionado
-- **🗓️ Revisões por horas** (Estoque de Peças → Oficina): plano de manutenção preventiva por máquina (serviço a cada X horas). Mostra vencida, perto ou em dia pelo horímetro mais novo entre a O.S. e o Abastecimento. A **O.S. Preventiva** registra as revisões feitas, e as vencidas ou perto de vencer aparecem no Início do RH
+- **🗓️ Revisões por horas** (Estoque de Peças → Oficina): plano de manutenção preventiva por máquina (serviço a cada X horas). Mostra vencida, perto ou em dia pelo horímetro mais novo entre a O.S. e o Abastecimento. A **O.S. Preventiva** registra as revisões feitas, e as vencidas ou perto de vencer aparecem no Início do RH. Mecânicos também cadastram
 - **⛽ → 🔧 Horímetro do Abastecimento na Mecânica**: para máquina da frota, a O.S. abre com a última leitura lançada no Abastecimento, e as horas rodadas dos pneus usam a leitura mais nova
 - **💰 Custo por máquina** (Estoque de Peças → Indicadores): peças que saíram para a máquina + o lançado para a mesma placa no Abastecimento, por período
 - **Desligamento → 📦 Nos módulos de estoque**: O.S. abertas em nome do funcionário (Peças), e se ele é condutor e os abastecimentos dos últimos 30 dias (Abastecimento)

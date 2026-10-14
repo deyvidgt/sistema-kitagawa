@@ -16,14 +16,14 @@ PAGINAS_POR_PERFIL = {
 ACOES_POR_PERFIL = {
     "admin": {"editar_pecas", "estornar", "entrada", "saida", "ajuste", "editar_plano"},
     "almoxarife": {"editar_pecas", "estornar", "entrada", "saida", "ajuste", "editar_plano"},
-    "mecanico": {"saida"},
+    "mecanico": {"saida", "editar_plano"},
     "consulta": set(),
 }
 
 DESCRICAO_PERFIS = {
     "admin": "Acesso total, inclusive usuários e configurações.",
     "almoxarife": "Tudo do estoque e da oficina, menos usuários e configurações.",
-    "mecanico": "Consulta peças, registra saídas, O.S. e pneus.",
+    "mecanico": "Consulta peças, registra saídas, O.S., pneus e o plano de revisões.",
     "consulta": "Só visualiza estoque, histórico e relatórios. Não altera nada.",
 }
 
