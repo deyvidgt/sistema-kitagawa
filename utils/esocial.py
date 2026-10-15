@@ -30,6 +30,13 @@ try:
 except ImportError:
     from cpf_cripto import decifrar_cpf
 
+try:
+    from utils.calculos_trabalhistas import calcular_inss, calcular_irrf
+    from utils.constantes_trabalhistas import FGTS_ALIQUOTA
+except ImportError:
+    from calculos_trabalhistas import calcular_inss, calcular_irrf
+    from constantes_trabalhistas import FGTS_ALIQUOTA
+
 logger = logging.getLogger(__name__)
 
 _VERSAO_LEIAUTE = "S-1.3"
@@ -523,11 +530,14 @@ def aba_esocial() -> None:
         salario_bruto    = st.number_input("Salário bruto (R$)", value=salario_default,
                                             min_value=0.0, step=100.0, key="es_rem_sal")
         c_i1, c_i2, c_i3 = st.columns(3)
-        inss_val = c_i1.number_input("INSS (R$)",  value=round(salario_bruto * 0.075, 2),
+        _inss_sug = round(calcular_inss(salario_bruto), 2)
+        _irrf_res = calcular_irrf(salario_bruto, deducao_inss=_inss_sug)
+        _irrf_sug = round(_irrf_res["irrf"] if isinstance(_irrf_res, dict) else _irrf_res, 2)
+        inss_val = c_i1.number_input("INSS (R$)",  value=_inss_sug,
                                       min_value=0.0, step=10.0, key="es_rem_inss")
-        irrf_val = c_i2.number_input("IRRF (R$)",  value=0.0,
+        irrf_val = c_i2.number_input("IRRF (R$)",  value=_irrf_sug,
                                       min_value=0.0, step=10.0, key="es_rem_irrf")
-        fgts_val = c_i3.number_input("FGTS (R$)", value=round(salario_bruto * 0.08, 2),
+        fgts_val = c_i3.number_input("FGTS (R$)", value=round(salario_bruto * FGTS_ALIQUOTA, 2),
                                       min_value=0.0, step=10.0, key="es_rem_fgts")
 
         if st.button("⚙️ Gerar S-1200", key="es_gerar_rem"):

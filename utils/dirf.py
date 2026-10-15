@@ -245,6 +245,11 @@ def aba_dirf() -> None:
         subtitulo="Gera o informe de rendimentos anual por funcionário (IRRF retido, INSS, FGTS).",
         icone="📊",
     )
+    st.warning(
+        "⚠️ **A declaração DIRF foi extinta** a partir do ano-calendário 2025 — os dados seguem "
+        "à Receita pelo eSocial e pela EFD-Reinf. O **informe de rendimentos** entregue ao "
+        "funcionário continua obrigatório: use esta tela para gerá-lo. Confirme com o contador."
+    )
 
     c1, c2, c3 = st.columns(3)
     with c1:
@@ -262,17 +267,13 @@ def aba_dirf() -> None:
         return
 
     # Calcula INSS e IRRF se não houver na fonte
-    if "inss" not in df.columns:
-        df["inss"] = df.get("salario_base", df.get("bruto", 0) / 12).apply(
-            lambda s: calcular_inss_mensal(s) * 12
-        )
-    if "irrf" not in df.columns:
-        df["irrf"] = df.apply(
-            lambda r: calcular_irrf_mensal(
-                r.get("salario_base", r.get("bruto", 0) / 12) - r.get("inss", 0) / 12
-            ) * 12,
-            axis=1,
-        )
+    if "inss" not in df.columns or "irrf" not in df.columns:
+        _sal = df.get("salario_base", df.get("bruto", 0) / 12)
+        _est = _sal.apply(lambda s: _estimar_mes(float(s or 0), int(ano), 12))
+        if "inss" not in df.columns:
+            df["inss"] = _est.apply(lambda t: t[0] * 12)
+        if "irrf" not in df.columns:
+            df["irrf"] = _est.apply(lambda t: t[1] * 12)
 
     # ── KPIs ──────────────────────────────────────────────────────────────────
     k1, k2, k3, k4 = st.columns(4)

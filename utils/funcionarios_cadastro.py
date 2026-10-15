@@ -390,7 +390,7 @@ def secao_cadastro() -> None:
                                         from ordem_servico import gerar_pdf_os
                                     _pdf_os = gerar_pdf_os(
                                         nome_funcionario=nome_cad.upper().strip(),
-                                        funcao=funcao_cad if "funcao_cad" in dir() else "",
+                                        funcao=(func_cad or "").upper().strip(),
                                         data_emissao=str(__import__("datetime").date.today()),
                                     )
                                     st.download_button(
