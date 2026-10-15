@@ -17,6 +17,7 @@ Funções:
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import sqlite3
 from datetime import datetime
@@ -118,8 +119,10 @@ def listar_backups_validos(backup_dir: Optional[Path] = None) -> list[Path]:
         p for p in list(backup_dir.glob("*.db")) + list(backup_dir.glob("*.zip"))
         if p.stat().st_size > 1024
     ]
-    # st_ctime = data de criação no Windows (nunca preservada por shutil.copy2)
-    backups = sorted(candidatos, key=lambda p: p.stat().st_ctime, reverse=True)
+    # st_ctime = data de criação no Windows (nunca preservada por shutil.copy2).
+    # No Linux (nuvem) st_ctime é a última mudança de metadados — usar st_mtime.
+    _data = (lambda p: p.stat().st_ctime) if os.name == "nt" else (lambda p: p.stat().st_mtime)
+    backups = sorted(candidatos, key=_data, reverse=True)
     return [b for b in backups if verificar_backup(b)]
 
 
