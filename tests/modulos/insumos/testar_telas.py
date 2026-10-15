@@ -19,8 +19,8 @@ dados_exemplo._popular()
 with db.conectado() as con:
     ADMIN = auth._dados_usuario(con.execute("SELECT * FROM usuarios WHERE usuario = 'admin'").fetchone())
 
-PAGINAS = ["painel", "avisos", "estoque", "validades", "movimentar", "historico", "relatorios", "cadastros",
-           "auditoria", "dados"]
+PAGINAS = ["painel", "avisos", "estoque", "validades", "movimentar", "historico", "relatorios", "lavoura",
+           "cadastros", "auditoria", "dados"]
 
 
 def roda_pagina(nome, pasta):

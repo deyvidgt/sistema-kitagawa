@@ -11,7 +11,7 @@ import streamlit as st
 
 from . import auth, avisos, conexao, db, importar, popup_avisos, sincronia_rh
 from .paginas import (auditoria, avisos as pg_avisos, cadastros, dados, estoque,
-                      historico, movimentar, painel, relatorios, validades)
+                      historico, lavoura, movimentar, painel, relatorios, validades)
 
 CHAVE_PAGINA = "_ins_pagina"
 
@@ -170,6 +170,7 @@ def aba_insumos():
         "movimentar": ("🔄 Movimentar", movimentar.pagina),
         "historico": ("📜 Histórico", historico.pagina),
         "relatorios": ("📈 Relatórios", relatorios.pagina),
+        "lavoura": ("🌾 Lavoura", lavoura.pagina),
         "cadastros": ("🗂️ Cadastros", cadastros.pagina),
     }
     if auth.eh_admin():

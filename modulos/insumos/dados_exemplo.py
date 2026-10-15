@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 from . import auth
 from . import db
+from . import lavoura
 
 
 PRODUTOS = [
@@ -83,3 +84,20 @@ def _popular():
         db.registrar(con, data=hoje - timedelta(days=5), tipo="AJUSTE", produto_id=pids[7], quantidade=-5,
                      local_id=loc[0], motivo="Avaria", observacao="Bombona furada", origem="demo",
                      usuario="admin")
+        # lavoura: chuvas dos últimos 60 dias, colheita, aplicações aéreas e chegadas a granel
+        for d in range(0, 60, 4):
+            for f, fid in enumerate(faz):
+                if (d + f) % 3:
+                    lavoura.gravar_chuva(con, hoje - timedelta(days=d), fid, 5 + (d * 7 + f * 11) % 40,
+                                         origem="demo", usuario="operador")
+        for d in range(5):
+            lavoura.gravar_colheita(con, hoje - timedelta(days=20 - d), faz[d % len(faz)], 450 + 90 * d, "FRENTE 67",
+                                    155 + d, 0.55 + d / 100, origem="demo", usuario="operador")
+        lavoura.gravar_aplicacao(con, hoje - timedelta(days=30), faz[0], "Drone", "Maturador", 42,
+                                 "Triplex 1,05 L/ha", origem="demo", usuario="admin")
+        lavoura.gravar_aplicacao(con, hoje - timedelta(days=15), faz[1], "Avião", "Pré-seca", 120,
+                                 origem="demo", usuario="admin")
+        calcario = db.obter_ou_criar_produto(con, "CALCÁRIO DOLOMÍTICO", unidade="KG")
+        for d, f, kg in ((25, 0, 48440), (25, 0, 47000), (18, 1, 55060)):
+            lavoura.gravar_granel(con, hoje - timedelta(days=d), calcario, kg, faz[f], talhao="Soqueira",
+                                  origem="demo", usuario="operador")

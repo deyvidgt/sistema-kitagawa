@@ -167,7 +167,7 @@ def _popular_insumos():
                              origem="teste", usuario="admin")
 
 
-TELAS_INSUMOS = ["painel", "avisos", "estoque", "validades", "movimentar", "historico", "relatorios",
+TELAS_INSUMOS = ["painel", "avisos", "estoque", "validades", "movimentar", "historico", "relatorios", "lavoura",
                  "cadastros", "auditoria", "dados"]
 
 
