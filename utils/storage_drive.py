@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 
 # ── cache de serviço e pastas (por sessão) ───────────────────────────────────
 _service_cache = None
+_DRIVE_PASTA_URL = "https://drive.google.com/drive/folders/"
 _pasta_cache: dict[str, str] = {}   # "parent_id/nome" → drive_folder_id
 
 
@@ -261,6 +262,35 @@ def garantir_pasta_funcionario_drive(nome_sanitizado: str) -> Optional[str]:
     except Exception as exc:
         logger.error("storage_drive: garantir_pasta_funcionario: %s", exc)
         return None
+
+
+def url_pasta(caminho_logico: str = "") -> Optional[str]:
+    """Link da pasta `caminho_logico` (ex.: "uploads/AMBIENTAL") dentro da pasta
+    configurada em GDRIVE_FOLDER_ID; vazio = a própria pasta configurada.
+    Cria as subpastas que faltarem. None se o Drive não estiver configurado."""
+    secrets = _obter_secrets()
+    if secrets is None:
+        return None
+    partes = [p for p in caminho_logico.replace("\\", "/").split("/") if p]
+    if not partes:
+        return _DRIVE_PASTA_URL + secrets["folder_id"]
+    service = _get_service()
+    if service is None:
+        return None
+    try:
+        return _DRIVE_PASTA_URL + _navegar_pastas(service, partes, secrets["folder_id"])
+    except Exception as exc:
+        logger.error("storage_drive: url_pasta %s: %s", caminho_logico, exc)
+        return None
+
+
+def url_pasta_local(caminho_local: Path) -> Optional[str]:
+    """Link no Drive da pasta local equivalente (mesmo caminho relativo do sync)."""
+    try:
+        rel = str(Path(caminho_local).relative_to(_raiz_local())).replace(os.sep, "/")
+    except ValueError:
+        rel = ""
+    return url_pasta(rel)
 
 
 def url_pasta_funcionario_drive(nome_sanitizado: str) -> Optional[str]:

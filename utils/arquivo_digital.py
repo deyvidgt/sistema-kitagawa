@@ -46,12 +46,13 @@ try:
         garantir_pastas as _garantir_pastas,
         garantir_pastas_todos_funcionarios as _garantir_todos,
         CATEGORIAS_FUNCIONARIO as _CATS_FUNC,
-        DRIVE_URL_GLOBAL as _DRIVE_URL_GLOBAL,
+        url_drive as _url_drive,
     )
     _UPLOADS_MGR = True
 except Exception:
     _UPLOADS_MGR = False
-    _DRIVE_URL_GLOBAL = "https://drive.google.com/drive/folders/1QFL1NshnW6-w4Dh02ZClJPLIBM0ZrR5C"
+    def _url_drive(_pasta):
+        return None
 
 logger = logging.getLogger(__name__)
 
@@ -626,11 +627,9 @@ def aba_arquivo_digital() -> None:
                     _df_g.columns = ["Funcionário","Arquivo","Tamanho (KB)","Modificado"]
                     st.dataframe(_df_g, width="stretch", hide_index=True)
 
-                    st.link_button(
-                        f"📂 Abrir no Drive",
-                        url=_DRIVE_URL_GLOBAL,
-                        width="stretch",
-                    )
+                    _url = _url_drive(pasta_global(pasta_sel))
+                    if _url:
+                        st.link_button("📂 Abrir no Drive", url=_url, width="stretch")
         except Exception as _e_list:
             st.warning(f"Não foi possível listar a pasta: {_e_list}")
 

@@ -28,7 +28,7 @@ try:
     from utils.uploads_manager import (
         pasta_global, salvar_em_pasta_global, listar_pasta_global,
         abrir_pasta_global, garantir_pastas_globais, SUBPASTAS_GLOBAIS,
-        pasta_uploads_ambiental,
+        pasta_uploads_ambiental, url_drive,
     )
     _OK = True
 except ImportError:
@@ -36,7 +36,7 @@ except ImportError:
         from uploads_manager import (
             pasta_global, salvar_em_pasta_global, listar_pasta_global,
             abrir_pasta_global, garantir_pastas_globais, SUBPASTAS_GLOBAIS,
-            pasta_uploads_ambiental,
+            pasta_uploads_ambiental, url_drive,
         )
         _OK = True
     except ImportError:
@@ -260,11 +260,9 @@ def aba_ambiental() -> None:
                     ultimo = arqs[0]
                     st.caption(f"Último: {ultimo['nome']} ({ultimo['data_mod']})")
 
-        st.link_button(
-            "📂 Abrir AMBIENTAL no Drive",
-            url="https://drive.google.com/drive/folders/10iwQL14vtnDB0n4mcUezBh2VhJte9yJt",
-            width="stretch",
-        )
+        _url = url_drive(pasta_uploads_ambiental()) if _OK else None
+        if _url:
+            st.link_button("📂 Abrir AMBIENTAL no Drive", url=_url, width="stretch")
 
 
 def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> None:

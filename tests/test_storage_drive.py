@@ -235,3 +235,42 @@ class TestParsearCaminho:
         from storage_drive import _parsear_caminho
         pastas, nome = _parsear_caminho("exports\\folha\\jan.pdf")
         assert nome == "jan.pdf" and "exports" in pastas
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# url_pasta — links "Abrir no Drive" saem da pasta configurada (GDRIVE_FOLDER_ID)
+# ══════════════════════════════════════════════════════════════════════════════
+
+class TestUrlPasta:
+    SECRETS = {"client_id": "c", "client_secret": "", "refresh_token": "r", "folder_id": "RAIZ_NOVA"}
+
+    def test_sem_drive_nao_ha_link(self, raiz):
+        import storage_drive as _m
+        assert _m.url_pasta("uploads/AMBIENTAL") is None
+
+    def test_raiz_e_subpasta_dentro_da_pasta_configurada(self, raiz, monkeypatch):
+        import storage_drive as _m
+        monkeypatch.setattr(_m, "_obter_secrets", lambda: self.SECRETS)
+        monkeypatch.setattr(_m, "_get_service", lambda: object())
+        caminhos = []
+
+        def _navegar(service, partes, root_id):
+            caminhos.append((partes, root_id))
+            return "ID_" + "_".join(partes)
+        monkeypatch.setattr(_m, "_navegar_pastas", _navegar)
+
+        assert _m.url_pasta("") == "https://drive.google.com/drive/folders/RAIZ_NOVA"
+        assert _m.url_pasta_local(raiz / "uploads" / "AMBIENTAL") == \
+            "https://drive.google.com/drive/folders/ID_uploads_AMBIENTAL"
+        assert caminhos == [(["uploads", "AMBIENTAL"], "RAIZ_NOVA")]
+
+    def test_nenhum_link_fixo_de_pasta_no_codigo(self):
+        """Todo 'Abrir no Drive' tem que nascer de GDRIVE_FOLDER_ID: trocar a pasta
+        nos Secrets precisa bastar."""
+        import re
+        raiz_proj = Path(__file__).parent.parent
+        fixos = [f"{p.relative_to(raiz_proj)}"
+                 for pasta in ("utils", "abas") for p in (raiz_proj / pasta).glob("*.py")
+                 if re.search(r"drive\.google\.com/drive/folders/[A-Za-z0-9_-]{20,}",
+                              p.read_text(encoding="utf-8"))]
+        assert fixos == []

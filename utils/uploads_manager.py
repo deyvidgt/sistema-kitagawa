@@ -96,16 +96,18 @@ SUBPASTAS: list[str] = [
     "PGRTR,PCMSO,LTCAT",
 ]
 
-# URLs Google Drive por subpasta (abre em nova aba ao clicar em Abrir)
-_DRIVE_BASE = "https://drive.google.com/drive/folders/"
-DRIVE_URLS: dict[str, str] = {
-    "AMBIENTAL":           _DRIVE_BASE + "10iwQL14vtnDB0n4mcUezBh2VhJte9yJt",
-    "ASO (admissional)":   _DRIVE_BASE + "1MLUmrDR4V2XEtTY27KL0xI8ZQHITFjJn",
-    "CURSOS, CERTIFICADOS": _DRIVE_BASE + "1L9YGPORIlI0BVe3uyw4rxiCdNYY1hFyn",
-    "Ficha de EPI":        _DRIVE_BASE + "1Tq4tWA_5IaccI27qm9nCD3OX-oDWH_ad",
-    "PGRTR,PCMSO,LTCAT":   _DRIVE_BASE + "1xN8oMa_uFd8spgk4HqOB10pebrHQzf-o",
-}
-DRIVE_URL_GLOBAL = _DRIVE_BASE + "1QFL1NshnW6-w4Dh02ZClJPLIBM0ZrR5C"
+
+def url_drive(pasta_local: Path) -> Optional[str]:
+    """Link no Google Drive da pasta local (dentro da pasta configurada em
+    GDRIVE_FOLDER_ID). None sem Drive configurado — o botão não aparece."""
+    sd = _get_sd()
+    if sd is None:
+        return None
+    try:
+        return sd.url_pasta_local(pasta_local)
+    except Exception as exc:
+        logger.warning("uploads_manager: link do Drive: %s", exc)
+        return None
 
 # Subpastas internas (nível 2): pasta_pai → [subpastas]
 SUBPASTAS_INTERNAS: dict[str, list[str]] = {
@@ -953,11 +955,9 @@ def widget_explorador_uploads() -> None:
                 st.markdown(f"**{ico} {sub}**")
                 st.caption(desc)
                 st.metric("Arquivos", len(arquivos))
-                st.link_button(
-                    "📂 Abrir no Drive",
-                    url=DRIVE_URLS.get(sub, DRIVE_URL_GLOBAL),
-                    width="stretch",
-                )
+                _url = url_drive(pasta_uploads() / sub)
+                if _url:
+                    st.link_button("📂 Abrir no Drive", url=_url, width="stretch")
 
     # Listagem expandida
     with st.expander("📋 Listar todos os arquivos", expanded=False):
