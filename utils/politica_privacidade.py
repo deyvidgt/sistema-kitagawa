@@ -8,7 +8,7 @@ que acessa o Google Drive.
 """
 from __future__ import annotations
 
-CONTATO = "nilsondavid45@gmail.com"
+CONTATO = "nilsondavid45@gmail.com · deyvidgustavo77@gmail.com"
 
 TEXTO = f"""
 # Política de Privacidade — Sistema RH Kitagawa
