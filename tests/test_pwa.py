@@ -76,3 +76,42 @@ def test_injecao_web_roda_em_toda_sessao(ambiente, monkeypatch):
     pwa.inicializar_pwa()
     pwa.inicializar_pwa()  # 2ª sessão no mesmo processo
     assert len(chamadas) == 2
+
+
+
+def test_static_so_leitura_um_aviso_sem_copiar(ambiente, monkeypatch, caplog):
+    """Streamlit Cloud: site-packages só leitura → uma linha de log, não 6 avisos."""
+    pwa, _raiz, static = ambiente
+    monkeypatch.setattr(pwa.os, "access", lambda p, modo: False)
+    monkeypatch.setattr(pwa, "_static_ok", True)
+    with caplog.at_level("INFO"):
+        pwa._instalar_no_static()
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+    assert not (static / "sw.js").exists()
+    assert pwa._static_ok is False
+
+
+def test_manifesto_na_nuvem_leva_icones_embutidos_e_sem_service_worker(tmp_path, monkeypatch):
+    """Sem os arquivos no servidor, /icon-192.png daria 404: o ícone vai como data URI."""
+    import base64
+    import json
+    import re
+    import sys
+    from PIL import Image
+    import utils.pwa as pwa
+    (tmp_path / "pwa").mkdir()
+    Image.new("RGB", (192, 192), "#1e5099").save(tmp_path / "pwa" / "icon-192.png")
+    (tmp_path / "pwa" / "manifest.json").write_text(json.dumps(
+        {"name": "Kitagawa", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]}), encoding="utf-8")
+    monkeypatch.setattr(pwa, "_app_root", lambda: tmp_path)
+    monkeypatch.setattr(pwa, "_static_ok", False)
+    monkeypatch.setattr(pwa, "_cache_icones", {})
+    capturado = []
+    monkeypatch.setattr(sys.modules["streamlit"], "iframe",
+                        lambda html, **kw: capturado.append(html), raising=False)
+    pwa._injetar_manifest_web()
+    assert capturado, "o script do manifesto não foi injetado"
+    b64 = re.search(r"atob\('([^']+)'\)", capturado[0]).group(1)
+    man = json.loads(base64.b64decode(b64).decode("utf-8"))
+    assert man["icons"][0]["src"].startswith("data:image/png;base64,")
+    assert "if (false && 'serviceWorker'" in capturado[0]

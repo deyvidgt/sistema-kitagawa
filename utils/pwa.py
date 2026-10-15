@@ -20,6 +20,10 @@ import sys
 logger = logging.getLogger(__name__)
 
 _pwa_inicializado = False
+# False quando os arquivos não chegaram ao static/ do Streamlit (no Streamlit Cloud
+# o site-packages é só leitura): aí os ícones vão embutidos no manifesto e não há
+# service worker (ele precisaria estar na raiz do site).
+_static_ok = True
 
 # O static/ do Streamlit 1.65 já tem um manifest.json (manifesto do build): o nosso
 # vai com outro nome para não sobrescrevê-lo nem ser confundido com ele.
@@ -63,7 +67,14 @@ def _injetar_manifest_web() -> None:
         if not manifest_path.exists():
             return
 
-        manifest_b64 = base64.b64encode(manifest_path.read_bytes()).decode()
+        manifest_bytes = manifest_path.read_bytes()
+        if not _static_ok:
+            man = json.loads(manifest_bytes.decode("utf-8"))
+            for icone in man.get("icons", []):
+                icone["src"] = _icone_data_uri(icone.get("src", "")) or icone.get("src", "")
+            manifest_bytes = json.dumps(man, ensure_ascii=False).encode("utf-8")
+        manifest_b64 = base64.b64encode(manifest_bytes).decode()
+        registrar_sw = "true" if _static_ok else "false"
         st.iframe(
             f"""<script>
 (function(){{
@@ -90,7 +101,7 @@ def _injetar_manifest_web() -> None:
         meta.content = '#1e5099';
         d.head.appendChild(meta);
       }}
-      if ('serviceWorker' in navigator) {{
+      if ({registrar_sw} && 'serviceWorker' in navigator) {{
         // O Streamlit serve a pasta static/ dele na raiz: o sw.js copiado fica em ./sw.js
         navigator.serviceWorker.register(abs('./sw.js'), {{scope: abs('./')}}).catch(function(){{}});
       }}
@@ -102,6 +113,32 @@ def _injetar_manifest_web() -> None:
         )
     except Exception:
         pass
+
+
+_cache_icones: dict[str, str] = {}
+
+
+def _icone_data_uri(src: str) -> str:
+    """Ícone de pwa/ como data URI PNG com paleta (≈5× menor), 1× por processo."""
+    nome = pathlib.Path(src).name
+    if nome in _cache_icones:
+        return _cache_icones[nome]
+    caminho = _app_root() / "pwa" / nome
+    uri = ""
+    if caminho.is_file():
+        try:
+            import io
+            from PIL import Image
+            img = Image.open(caminho).convert("RGBA").quantize(256, method=Image.Quantize.FASTOCTREE)
+            buf = io.BytesIO()
+            img.save(buf, "PNG", optimize=True)
+            dados = buf.getvalue()
+        except Exception:
+            dados = caminho.read_bytes()
+        import base64
+        uri = "data:image/png;base64," + base64.b64encode(dados).decode()
+    _cache_icones[nome] = uri
+    return uri
 
 
 def inicializar_pwa() -> None:
@@ -125,9 +162,16 @@ def _instalar_no_static() -> None:
         logger.warning("pwa: pasta pwa/ não encontrada em %s", _app_root())
         return
 
+    global _static_ok
     st_static = _st_static()
     if not st_static:
+        _static_ok = False
         logger.warning("pwa: pasta static do Streamlit não encontrada — sem service worker.")
+        return
+    if not os.access(st_static, os.W_OK):
+        _static_ok = False
+        logger.info("pwa: static do Streamlit é só leitura (nuvem) — ícones embutidos no "
+                    "manifesto, sem service worker.")
         return
 
     # Copia quando o conteúdo difere (a data não serve: a reinstalação do Streamlit
@@ -142,6 +186,7 @@ def _instalar_no_static() -> None:
             shutil.copyfile(src, dest)
             logger.info("pwa: copiado %s → %s", src.name, dest)
         except Exception as e:
+            _static_ok = False
             logger.warning("pwa: não foi possível copiar %s para %s: %s", src.name, st_static, e)
 
     # ── Patcha index.html ─────────────────────────────────────────────────────
