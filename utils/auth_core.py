@@ -141,8 +141,10 @@ def _secret_key() -> bytes:
 
 def _gerar_token(usuario: str, nivel: str) -> str:
     """Gera token assinado: base64url(payload) + '.' + hmac."""
-    exp = int(time.time()) + _TOKEN_TTL_HORAS * 3600
-    payload = json.dumps({"u": usuario, "n": nivel, "exp": exp}, separators=(",", ":"))
+    agora = int(time.time())
+    exp = agora + _TOKEN_TTL_HORAS * 3600
+    # "at" = última atividade: o token é renovado durante o uso (_renovar_token_se_antigo)
+    payload = json.dumps({"u": usuario, "n": nivel, "exp": exp, "at": agora}, separators=(",", ":"))
     payload_b64 = payload.encode().hex()
     sig = hmac.new(_secret_key(), payload_b64.encode(), hashlib.sha256).hexdigest()
     return f"{payload_b64}.{sig}"
@@ -161,6 +163,11 @@ def _validar_token(token: str) -> Optional[dict]:
         payload = json.loads(bytes.fromhex(payload_b64).decode())
         if time.time() >= payload.get("exp", 0):
             return None
+        # Inatividade: fechar a aba e voltar depois do timeout não restaura a sessão
+        if SESSION_TIMEOUT_MINUTES > 0:
+            ultima = payload.get("at") or (payload.get("exp", 0) - _TOKEN_TTL_HORAS * 3600)
+            if time.time() - ultima > SESSION_TIMEOUT_MINUTES * 60:
+                return None
         return payload
     except Exception:
         return None
@@ -768,6 +775,24 @@ def _atualizar_atividade() -> None:
     st.session_state["_kit_last_active"] = _dt.now().timestamp()
 
 
+_RENOVAR_TOKEN_SEG = 300
+
+
+def _renovar_token_se_antigo() -> None:
+    """Regera o token do navegador a cada 5 min de uso, para o "at" refletir a
+    última atividade (exigir_login grava o novo token no cookie)."""
+    if not st.session_state.get("_kit_tok_gravar"):
+        return
+    agora = time.time()
+    if agora - st.session_state.get("_kit_tok_ts", 0) < _RENOVAR_TOKEN_SEG:
+        return
+    usuario = st.session_state.get("usuario_logado")
+    nivel = st.session_state.get("nivel_acesso")
+    if usuario and nivel:
+        st.session_state["_kit_tok_gravar"] = _gerar_token(usuario, nivel)
+        st.session_state["_kit_tok_ts"] = agora
+
+
 def esta_autenticado() -> bool:
     """
     Retorna True se há sessão autenticada ativa e dentro do prazo de inatividade.
@@ -790,6 +815,7 @@ def esta_autenticado() -> bool:
             return False
 
     _atualizar_atividade()
+    _renovar_token_se_antigo()
     return True
 
 
@@ -873,7 +899,7 @@ def logout() -> None:
 # LOG DE ACESSOS
 # ─────────────────────────────────────────────────────────────────────────────
 
-def obter_log_acessos(limit: int = 200) -> "pd.DataFrame":
+def obter_log_acessos(limit: int = 200) -> "pd.DataFrame":  # noqa: F821 — pandas importado dentro
     """Retorna os últimos  registros de acesso ao sistema."""
     try:
         import pandas as pd
