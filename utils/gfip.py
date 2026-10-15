@@ -32,9 +32,10 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-_FGTS_ALIQ      = 0.08
-_INSS_PATRONAL  = 0.20
-_RAT_PADRAO     = 0.03  # RAT ajustado médio
+try:
+    from utils.constantes_trabalhistas import FGTS_ALIQUOTA as _FGTS_ALIQ, encargos_patronais
+except ImportError:
+    from constantes_trabalhistas import FGTS_ALIQUOTA as _FGTS_ALIQ, encargos_patronais
 
 
 def calcular_gfip_mes(mes: int, ano: int) -> pd.DataFrame:
@@ -58,8 +59,9 @@ def calcular_gfip_mes(mes: int, ano: int) -> pd.DataFrame:
         return df
 
     df["fgts"]          = (df["salario_base"] * _FGTS_ALIQ).round(2)
-    df["inss_patronal"] = (df["salario_base"] * _INSS_PATRONAL).round(2)
-    df["rat"]           = (df["salario_base"] * _RAT_PADRAO).round(2)
+    _enc = encargos_patronais()
+    df["inss_patronal"] = (df["salario_base"] * _enc["patronal"]).round(2)
+    df["rat"]           = (df["salario_base"] * _enc["rat"]).round(2)
     df["total_guia"]    = (df["fgts"] + df["inss_patronal"] + df["rat"]).round(2)
     df["competencia"]   = f"{mes:02d}/{ano}"
     return df
@@ -146,8 +148,13 @@ def aba_gfip() -> None:
         from ui_estilo import cabecalho_pagina
     cabecalho_pagina(
         "GFIP / SEFIP",
-        subtitulo="Calcula FGTS (8%) e INSS patronal (20%) por competência e gera guia e arquivo SEFIP.",
+        subtitulo="Calcula FGTS e INSS patronal por competência e gera guia e arquivo SEFIP.",
         icone="🏦",
+    )
+    st.warning(
+        "⚠️ **Obsoleto para competências novas:** desde 03/2024 o FGTS é recolhido pelo "
+        "**FGTS Digital** (tela *Guias do FGTS Digital*) e a previdência pela **DCTFWeb**. "
+        "Use esta tela só para competências antigas ou conferência. Confirme com o contador."
     )
 
     c1, c2, c3, c4 = st.columns(4)

@@ -1,12 +1,9 @@
 import io
 import os
 import re
-import urllib.error
-import urllib.request
 
 # Logo única, na raiz do sistema RH
 CAMINHO_LOGO = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "logo.png")
-CAMINHO_CACHE_IMAGENS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache_imagens")
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -34,12 +31,6 @@ except ImportError:
         DDGS_AVAILABLE = True
     except ImportError:
         DDGS_AVAILABLE = False
-
-try:
-    from PIL import Image
-    PIL_AVAILABLE = True
-except ImportError:
-    PIL_AVAILABLE = False
 
 FUSO_BRASILIA = ZoneInfo("America/Sao_Paulo")
 
@@ -99,60 +90,6 @@ def scanner_botao(session_key, rotulo="📷 Escanear Código de Barras"):
         if st.button(rotulo, key=f"abrir_{session_key}", width="stretch"):
             st.session_state[scan_key] = True
             st.rerun()
-
-
-def buscar_imagem_peca(nome_peca, maquina=""):
-    if not nome_peca or not str(nome_peca).strip():
-        return None
-
-    cache_dir = CAMINHO_CACHE_IMAGENS
-    os.makedirs(cache_dir, exist_ok=True)
-    nome_arquivo = f"{_slugify(nome_peca)}.jpg"
-    caminho_local = os.path.join(cache_dir, nome_arquivo)
-
-    if os.path.exists(caminho_local) and os.path.getsize(caminho_local) > 0:
-        return caminho_local
-
-    if not DDGS_AVAILABLE:
-        return None
-
-    termo_busca = f"{maquina} {nome_peca}".strip()
-
-    try:
-        with DDGS() as ddgs:
-            resultados = list(ddgs.images(termo_busca, region="br-pt", max_results=5))
-    except Exception:
-        return None
-
-    if not resultados:
-        return None
-
-    for resultado in resultados:
-        url_imagem = resultado.get("image")
-        if not url_imagem:
-            continue
-        try:
-            requisicao = urllib.request.Request(url_imagem, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(requisicao, timeout=6) as resposta:
-                dados_imagem = resposta.read()
-            if not dados_imagem:
-                continue
-            if PIL_AVAILABLE:
-                try:
-                    imagem = Image.open(io.BytesIO(dados_imagem))
-                    imagem = imagem.convert("RGB")
-                    imagem.thumbnail((600, 600), Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.ANTIALIAS)
-                    imagem.save(caminho_local, format="JPEG", quality=80)
-                except Exception:
-                    with open(caminho_local, "wb") as arquivo:
-                        arquivo.write(dados_imagem)
-            else:
-                with open(caminho_local, "wb") as arquivo:
-                    arquivo.write(dados_imagem)
-            return caminho_local
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ConnectionError, ValueError, OSError):
-            continue
-    return None
 
 
 def gerar_excel_completo(conn):

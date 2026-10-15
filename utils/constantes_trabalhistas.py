@@ -59,7 +59,9 @@ MULTIPLICADOR_HE_100: float = 2.00      # = 1 + ADICIONAL_100
 # ADICIONAL NOTURNO  (CLT art. 73 / NR-6)
 # Horário noturno: 22:00 às 05:00 (urbano) ou 20:00 às 04:00 (rural)
 # ─────────────────────────────────────────────────────────────────────────────
-ADICIONAL_NOTURNO:      float = 0.20    # +20% sobre valor-hora
+# Valores URBANOS (CLT art. 73). O horário e o percentual usados nos cálculos
+# vêm de calculos_pagamento.regra_noturno() (padrão rural lavoura 21h–5h/25%).
+ADICIONAL_NOTURNO:      float = 0.20    # +20% sobre valor-hora (urbano)
 MULTIPLICADOR_NOTURNO:  float = 1.20
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -226,3 +228,48 @@ def salario_minimo_vigente() -> float:
         return float(Config.finance.SALARIO_MINIMO_BR)
     except Exception:
         return SALARIO_MINIMO
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ENCARGOS PATRONAIS (INSS da empresa) — configuração "encargos_patronais"
+# ─────────────────────────────────────────────────────────────────────────────
+# Fonte única para provisões, GFIP e DCTFWeb. Os percentuais são editáveis em
+# Configurações → Tabelas Legais; confirme com o contador o regime da empresa.
+#   folha:             CPP 20% + RAT (1–3% × FAP) + terceiros (conforme FPAS)
+#   produtor_rural_pf: contribuição sobre a receita da produção (FUNRURAL), fora
+#                      da folha; sobre a folha restam só os terceiros (FPAS 604:
+#                      salário-educação 2,5% + INCRA 0,2%)
+REGIMES_PREVIDENCIARIOS: dict[str, dict] = {
+    "folha": {
+        "rotulo": "Contribuição sobre a folha (CPP 20% + RAT + terceiros)",
+        "patronal": 0.20, "rat": 0.03, "terceiros": 0.058,
+    },
+    "produtor_rural_pf": {
+        "rotulo": "Produtor rural pessoa física — FUNRURAL sobre a receita",
+        "patronal": 0.0, "rat": 0.0, "terceiros": 0.027,
+    },
+}
+REGIME_PREVIDENCIARIO_PADRAO = "folha"
+
+
+def encargos_patronais() -> dict:
+    """{regime, rotulo, patronal, rat, terceiros} salvos pela empresa (frações)."""
+    padrao = REGIMES_PREVIDENCIARIOS[REGIME_PREVIDENCIARIO_PADRAO]
+    try:
+        try:
+            from utils.db_config import get_json_config
+        except ImportError:
+            from db_config import get_json_config
+        salvo = get_json_config("encargos_patronais", None) or {}
+    except Exception:
+        salvo = {}
+    regime = salvo.get("regime", REGIME_PREVIDENCIARIO_PADRAO)
+    base = REGIMES_PREVIDENCIARIOS.get(regime, padrao)
+    resultado = {"regime": regime if regime in REGIMES_PREVIDENCIARIOS else REGIME_PREVIDENCIARIO_PADRAO,
+                 "rotulo": base["rotulo"]}
+    for campo in ("patronal", "rat", "terceiros"):
+        try:
+            resultado[campo] = float(salvo.get(campo, base[campo]))
+        except (TypeError, ValueError):
+            resultado[campo] = base[campo]
+    return resultado

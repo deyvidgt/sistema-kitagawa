@@ -25,6 +25,11 @@ except ImportError:
     from calculos_trabalhistas import calcular_inss
 
 
+try:
+    from utils.constantes_trabalhistas import encargos_patronais
+except ImportError:
+    from constantes_trabalhistas import encargos_patronais
+
 TERCEIROS_PADRAO = 0.058  # Sistema S + salário-educação + INCRA (varia por FPAS)
 
 
@@ -107,7 +112,7 @@ def aba_dctfweb() -> None:
                                   max_value=hoje.year, step=1, key="dctf_ano"))
     with c3:
         terceiros_pct = st.number_input(
-            "Terceiros (%)", value=TERCEIROS_PADRAO * 100, min_value=0.0,
+            "Terceiros (%)", value=round(encargos_patronais()["terceiros"] * 100, 2), min_value=0.0,
             max_value=20.0, step=0.1, key="dctf_terc",
             help="Alíquota de contribuição a terceiros conforme o FPAS da empresa.")
 
@@ -121,7 +126,8 @@ def aba_dctfweb() -> None:
     k1, k2, k3 = st.columns(3)
     k1.metric("Base de cálculo", formatar_moeda(tot["base"]))
     k2.metric("INSS segurados", formatar_moeda(tot["inss_segurados"]))
-    k3.metric("CPP patronal (20%)", formatar_moeda(tot["cpp_patronal"]))
+    k3.metric(f"CPP patronal ({encargos_patronais()['patronal'] * 100:g}%)",
+              formatar_moeda(tot["cpp_patronal"]))
     k4, k5, k6 = st.columns(3)
     k4.metric("RAT", formatar_moeda(tot["rat"]))
     k5.metric("Terceiros", formatar_moeda(tot["terceiros"]))

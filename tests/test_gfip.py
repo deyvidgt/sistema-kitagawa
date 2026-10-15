@@ -83,12 +83,12 @@ class TestConstantes:
         assert _FGTS_ALIQ == 0.08
 
     def test_inss_patronal_vinte_pct(self):
-        from gfip import _INSS_PATRONAL
-        assert _INSS_PATRONAL == 0.20
+        from constantes_trabalhistas import REGIMES_PREVIDENCIARIOS, REGIME_PREVIDENCIARIO_PADRAO
+        assert REGIMES_PREVIDENCIARIOS[REGIME_PREVIDENCIARIO_PADRAO]["patronal"] == 0.20
 
     def test_rat_padrao_tres_pct(self):
-        from gfip import _RAT_PADRAO
-        assert _RAT_PADRAO == 0.03
+        from constantes_trabalhistas import REGIMES_PREVIDENCIARIOS, REGIME_PREVIDENCIARIO_PADRAO
+        assert REGIMES_PREVIDENCIARIOS[REGIME_PREVIDENCIARIO_PADRAO]["rat"] == 0.03
 
 
 # ══════════════════════════════════════════════════════════════════════════════

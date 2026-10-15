@@ -1,6 +1,7 @@
 """Fotos das peças: guardadas no banco da mecânica (sobrevivem ao reinício da nuvem).
 
 - Busca automática na internet (DuckDuckGo) depois do cadastro/importação e na 1ª abertura da ficha.
+- Na O.S., peça digitada só pelo nome (sem cadastro) guarda a foto pela chave "NOME:<nome>".
 - Na ficha, "🖼️ Foto" deixa escolher entre opções da internet, enviar um arquivo ou tirar com a câmera.
 
 A foto fica em `imagens_pecas` como JPEG (até 600 px) em base64 — texto funciona igual no SQLite e no Turso.
@@ -102,6 +103,29 @@ def _ja_tem_registro(codigo):
 
 def marcar_sem_foto(codigo):
     salvar_imagem(codigo, None, NAO_ENCONTRADA)
+
+
+def chave_por_nome(nome):
+    """Chave da foto de uma peça sem cadastro (digitada só pelo nome na O.S.)."""
+    return "NOME:" + " ".join(str(nome).split()).upper()
+
+
+_LEGENDA = {ENVIADA: "📷 Foto enviada", WEB: "🌐 Foto da internet"}
+
+
+def mostrar_foto(chave, peca, largura=220):
+    """Mostra a foto; sem registro ainda, busca uma na internet (uma vez só por peça)."""
+    registro = obter_registro(chave)
+    if registro is None and busca_web_permitida():
+        with st.spinner("🔍 Procurando uma foto da peça na internet..."):
+            buscar_automatica(chave, peca)
+        registro = obter_registro(chave)
+    if not registro or not registro["Imagem"]:
+        return
+    legenda = _LEGENDA.get(registro["Origem"], "Foto")
+    if registro["Origem"] == WEB and not registro["Confirmada"]:
+        legenda += " (achada automaticamente — confira em 🖼️ Foto)"
+    st.image(registro["Imagem"], width=largura, caption=legenda)
 
 
 # ---------------------------------------------------------------------------

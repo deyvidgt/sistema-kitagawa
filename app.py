@@ -644,6 +644,16 @@ def main():
     except Exception as _e_af:
         logging.getLogger(__name__).warning("aviso de férias por WhatsApp: %s", _e_af)
 
+    # ── Resumo semanal de vencimentos no WhatsApp: 1×/sessão, em segundo plano (vencimentos.py) ──
+    if not st.session_state.get("_venc_semanal_verificado"):
+        st.session_state["_venc_semanal_verificado"] = True
+        try:
+            import threading as _th_venc
+            from utils.vencimentos import verificar_e_enviar_semanal
+            _th_venc.Thread(target=verificar_e_enviar_semanal, daemon=True).start()
+        except Exception as _e_venc:
+            logging.getLogger(__name__).warning("aviso semanal de vencimentos: %s", _e_venc)
+
     # ── PWA: manifest + ícones instaláveis ───────────────────────────────
     try:
         from utils.pwa import inicializar_pwa as _pwa
@@ -1228,6 +1238,7 @@ def main():
             "Calculadora de Rescisão": "🧮",
             "CAT": "🚨",
             "Compliance SST": "✅",
+            "Vencimentos": "📅",
             "Advertências": "📋",
             "Onboarding": "🧭",
             "Afastamentos": "🏥",
@@ -1279,6 +1290,7 @@ def main():
             "Uniformes":                "uniforme roupa vestimenta camisa calca bota bone macacao colete entrega tamanho renovacao nr31",
             "Calculadora de Rescisão":  "rescisao calcular verba trabalhista aviso previo ferias 13 salario demissao pedido justa causa acordo fgts multa inss irrf",
             "Compliance SST":           "compliance sst vencimento cnh nr epi ca certificado ferias pendente auditoria semaforo",
+            "Vencimentos":              "vencimento validade vencer vencido aso exame nr curso cnh experiencia contrato epi ca documento whatsapp semanal",
             "CAT":                      "cat acidente trabalho comunicacao inss lesao obito afastamento tipico trajeto doenca ocupacional",
             "Advertências":             "advertencia suspensao disciplinar formal termo escrito verbal clt 474 482 falta comportamento reincidencia",
             "Onboarding":               "onboarding integracao novo funcionario checklist admissao documentos epi treinamento crachá acesso boas vindas",
@@ -1907,6 +1919,7 @@ def main():
         "Calculadora de Rescisão": aba_rescisao,
         "CAT":                     _lazy("cat",                "aba_cat"),
         "Compliance SST":          aba_compliance,
+        "Vencimentos":             _lazy("vencimentos",        "aba_vencimentos"),
         "NR-31 Rural":             _lazy("nr31",          "aba_nr31"),
         "Ferramentas Rastreáveis": _lazy("ferramentas",   "aba_ferramentas"),
         "Monitoramento de Calor":  _lazy("wbgt",          "aba_wbgt"),

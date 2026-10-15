@@ -622,7 +622,6 @@ def aba_arquivo_digital() -> None:
                 if not _arqs_g:
                     st.info(f"Nenhum arquivo em {pasta_sel} ainda.")
                 else:
-                    import pandas as pd
                     _df_g = pd.DataFrame(_arqs_g)[["funcionario","nome","tamanho_kb","data_mod"]]
                     _df_g.columns = ["Funcionário","Arquivo","Tamanho (KB)","Modificado"]
                     st.dataframe(_df_g, width="stretch", hide_index=True)

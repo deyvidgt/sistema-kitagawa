@@ -28,13 +28,14 @@ except ImportError:
 
 try:
     from utils.calculos_trabalhistas import calcular_inss, calcular_irrf
-    from utils.constantes_trabalhistas import SALARIO_MINIMO
+    from utils.constantes_trabalhistas import SALARIO_MINIMO, FGTS_ALIQUOTA
 except ImportError:
     try:
         from calculos_trabalhistas import calcular_inss, calcular_irrf
-        from constantes_trabalhistas import SALARIO_MINIMO
+        from constantes_trabalhistas import SALARIO_MINIMO, FGTS_ALIQUOTA
     except ImportError:
         SALARIO_MINIMO = 1621.0
+        FGTS_ALIQUOTA = 0.08
         def calcular_inss(s): return s * 0.09
         def calcular_irrf(s, d=0): return max(0.0, s * 0.075 - 142.80)
 
@@ -62,7 +63,7 @@ STATUS_FOLHA = {
 
 # Percentuais padrão de adicionais
 PERCENTUAL_DSR = 1/6          # adicional DSR sobre HE
-FGTS_RATE = 0.08
+FGTS_RATE = FGTS_ALIQUOTA
 HORAS_MES = 220.0
 
 

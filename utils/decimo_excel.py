@@ -214,7 +214,7 @@ def gerar_excel_dre_provisoes(
         ("FGTS (8%)",               "provisao_fgts"),
         ("Multa FGTS (est. 40%)",   "provisao_multa_fgts"),
         ("INSS Patronal (20%)",     "provisao_inss_patronal"),
-        ("RAT + Terceiros (~5,8%)", "provisao_rat_terceiros"),
+        ("RAT + Terceiros", "provisao_rat_terceiros"),
         ("Total Encargos",          "total_encargos"),
         ("Custo Total Mensal",      "custo_total_mensal"),
     ]

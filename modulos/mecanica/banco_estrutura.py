@@ -1,5 +1,4 @@
 """Banco: criação/migração das tabelas e dados de demonstração de um banco novo."""
-import os
 import random
 import uuid
 from datetime import timedelta
@@ -16,7 +15,7 @@ from .banco_conexao import (
 )
 from .banco_usuarios import _garantir_admin_padrao
 from .imagens_pecas import criar_tabela as _criar_tabela_imagens
-from .utils import CAMINHO_CACHE_IMAGENS, agora_brasilia
+from .utils import agora_brasilia
 
 
 # ---------------------------------------------------------------------------
@@ -293,7 +292,6 @@ def _criar_tabelas(cursor):
 
 
 def inicializar_banco_dados():
-    os.makedirs(CAMINHO_CACHE_IMAGENS, exist_ok=True)
     validar_configuracao_banco()
 
     conn = get_db_connection()

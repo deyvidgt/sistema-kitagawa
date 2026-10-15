@@ -1,0 +1,42 @@
+# Roda os testes e o linter em todo push e pull request.
+# Sem segredos do Turso/Drive/WhatsApp: tudo usa SQLite temporário e nada é
+# enviado para serviços reais (a planilha do ponto só recebe dados com Turso ativo).
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Instalar dependências
+        # Índice CPU do PyTorch: evita baixar a versão com CUDA (vários GB)
+        run: |
+          python -m pip install --upgrade pip
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
+
+      - name: Linter (nomes indefinidos e variáveis usadas antes de existir)
+        run: ruff check utils abas api modulos app.py --select F821,F822,F823 --output-format github
+
+      - name: Testes do RH
+        run: pytest tests/ -q -n auto -p no:cacheprovider
+
+      - name: Testes da mecânica
+        run: pytest tests/modulos/mecanica -q -n auto -p no:cacheprovider
+
+      - name: Testes do abastecimento
+        run: pytest tests/modulos/abastecimento -q -p no:cacheprovider
