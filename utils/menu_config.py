@@ -103,6 +103,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Agenda de Exames",         "clipboard-heart"),
     # ── Obrigações Legais ─────────────────────────────────────────────────────
     ("Contrato PDF",             "file-earmark-pdf"),
+    ("Assinaturas gov.br",       "pen"),
     ("Validação de Cadastro",    "clipboard-check"),
     ("e-Social XML",             "cloud-upload"),
     ("DIRF",                     "file-earmark-ruled"),
@@ -162,6 +163,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Desligamento":              "Funcionários",
     "Organograma":               "Funcionários",
     "Contrato PDF":              "Funcionários",
+    "Assinaturas gov.br":        "Funcionários",
     "Validação de Cadastro":     "Funcionários",
     "Gestão de Contratos":       "Funcionários",
     "Histórico Salarial":        "Funcionários",
@@ -607,6 +609,7 @@ def construir_opcoes_e_icones(
         "Ocorrências":              "gestao",
         "WhatsApp":                 "gestao",
         "Advertências":             "gestao",
+        "Assinaturas gov.br":       "gestao",
         "Afastamentos":             "gestao",
         "Absenteísmo":              "gestao",
         # ── SST / Compliance ─────────────────────────────────────────────

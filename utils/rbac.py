@@ -38,7 +38,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
 
     "rh_estrategico": frozenset({
         "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações", "Recrutamento", "Desligamento",
-        "Organograma", "Onboarding", "Afastamentos", "Advertências", "Portal do Colaborador",
+        "Organograma", "Onboarding", "Afastamentos", "Advertências", "Assinaturas gov.br", "Portal do Colaborador",
         "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas", "Ponto App Móvel",
         "Período Operacional", "Feriados", "Jornada 12x36",
         "Pagamentos e Trabalhistas", "Guia do FGTS", "Fechamento de Mês",
@@ -66,7 +66,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
 
     "rh_operacional": frozenset({
         "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações", "Recrutamento", "Desligamento",
-        "Organograma", "Onboarding", "Afastamentos", "Advertências", "Portal do Colaborador",
+        "Organograma", "Onboarding", "Afastamentos", "Advertências", "Assinaturas gov.br", "Portal do Colaborador",
         "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas", "Ponto App Móvel",
         "Período Operacional", "Feriados", "Jornada 12x36",
         "Férias", "Calculadora de Rescisão", "Tabelas Legais", "CAGED",

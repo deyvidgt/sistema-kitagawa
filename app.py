@@ -1240,6 +1240,7 @@ def main():
             "Compliance SST": "✅",
             "Vencimentos": "📅",
             "Advertências": "📋",
+            "Assinaturas gov.br": "✍️",
             "Onboarding": "🧭",
             "Afastamentos": "🏥",
             "Folha Mensal": "💼",
@@ -1292,6 +1293,7 @@ def main():
             "Compliance SST":           "compliance sst vencimento cnh nr epi ca certificado ferias pendente auditoria semaforo",
             "Vencimentos":              "vencimento validade vencer vencido aso exame nr curso cnh experiencia contrato epi ca documento whatsapp semanal",
             "CAT":                      "cat acidente trabalho comunicacao inss lesao obito afastamento tipico trajeto doenca ocupacional",
+            "Assinaturas gov.br":       "assinatura assinar gov.br govbr iti assinador digital eletronica contrato ordem servico os nr01 advertencia epi recibo pdf",
             "Advertências":             "advertencia suspensao disciplinar formal termo escrito verbal clt 474 482 falta comportamento reincidencia",
             "Onboarding":               "onboarding integracao novo funcionario checklist admissao documentos epi treinamento crachá acesso boas vindas",
             "Afastamentos":             "afastamento inss auxilio doenca b31 b91 maternidade paternidade licenca cid protocolo beneficio previdencia",
@@ -1958,6 +1960,7 @@ def main():
         "Agenda de Exames":        _lazy("agenda_exames",         "aba_agenda_exames"),
         # ── Obrigações Legais ─────────────────────────────────────────────────
         "Contrato PDF":            _lazy("contrato_pdf",          "aba_contrato_pdf"),
+        "Assinaturas gov.br":      _lazy("assinaturas",           "aba_assinaturas"),
         "Validação de Cadastro":   _lazy("validacao_cadastro",     "aba_validacao_cadastro"),
         "e-Social XML":            _lazy("esocial",               "aba_esocial"),
         "DIRF":                    _lazy("dirf",                  "aba_dirf"),

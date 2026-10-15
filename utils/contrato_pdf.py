@@ -280,6 +280,12 @@ def aba_contrato_pdf() -> None:
             key="ct_dl",
         )
         try:
+            from utils.assinaturas import botao_enviar_assinatura as _assinar
+        except ImportError:
+            from assinaturas import botao_enviar_assinatura as _assinar
+        _assinar("contrato", nome_sel, "Contrato de trabalho", _arq_ct,
+                 st.session_state["_ct_pdf"], key="ct_assinar")
+        try:
             from utils.email_envio import botao_enviar as _enviar_email
         except ImportError:
             from email_envio import botao_enviar as _enviar_email

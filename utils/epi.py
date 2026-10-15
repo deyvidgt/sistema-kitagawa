@@ -530,6 +530,12 @@ def _secao_ficha() -> None:
             mime="application/pdf",
             type="primary",
         )
+        try:
+            from utils.assinaturas import botao_enviar_assinatura as _assinar
+        except ImportError:
+            from assinaturas import botao_enviar_assinatura as _assinar
+        _assinar("recibo_epi", func_sel, f"Ficha de EPI ({date.today().strftime('%d/%m/%Y')})",
+                 _nome_pdf, pdf_bytes, key="epi_assinar")
 
     # Export Excel
     if not df_ficha.empty:
