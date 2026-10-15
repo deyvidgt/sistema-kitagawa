@@ -15,6 +15,9 @@ if PROGRAMA not in sys.path:
     sys.path.insert(0, PROGRAMA)
 import modulos.mecanica as _pacote  # noqa: E402
 
+# Fotos das peças: os testes nunca buscam na internet.
+os.environ["KITAGAWA_SEM_BUSCA_IMAGENS"] = "1"
+
 for _info in pkgutil.iter_modules(_pacote.__path__):
     if not _info.ispkg:
         sys.modules[_info.name] = importlib.import_module(f"modulos.mecanica.{_info.name}")

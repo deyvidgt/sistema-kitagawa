@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from . import database as db
+from . import imagens_pecas
 from .estoque_logica import (
     EMBALAGENS_PADRAO,
     brl,
@@ -156,6 +157,7 @@ def ficha_peca(codigo, maquinas_por_peca=None):
     with st.container(border=True):
         st.markdown(f"### {situacao(atual, minimo)} · {peca['Nome']}")
         st.caption(f"Código `{peca['Codigo']}` · {peca['Marca'] or 'sem marca'} · {peca['Modelo_Medidas'] or 'sem modelo/medidas'}")
+        _foto_na_ficha(codigo, peca)
 
         m1, m2, m3, m4 = st.columns(4)
         m1.metric(f"Saldo em {local_ficha}" if local_ficha else "Saldo", fmt_qtd(atual, unidade))
@@ -193,6 +195,7 @@ def ficha_peca(codigo, maquinas_por_peca=None):
             botoes.append(("⚖️ Ajustar", "aju", lambda: ir_para("movimentar", mov_tipo=db.AJUSTE, mov_codigo=codigo)))
         if pode("editar_pecas"):
             botoes.append(("✏️ Editar", "edit", lambda: dialogo_editar_peca(codigo)))
+            botoes.append(("🖼️ Foto", "foto", lambda: dialogo_foto_peca(codigo)))
             botoes.append(("🗄️ Arquivar", "arq", lambda: dialogo_arquivar_peca(codigo)))
         if botoes:
             for coluna, (rotulo, sufixo, acao) in zip(st.columns(len(botoes)), botoes):
@@ -220,6 +223,96 @@ def ficha_peca(codigo, maquinas_por_peca=None):
             resumo_uso_peca(movs, unidade)
             st.markdown("**Últimos lançamentos**")
             st.dataframe(tabela_movimentacoes(movs.head(15)), hide_index=True, width="stretch")
+
+
+_LEGENDA_FOTO = {
+    imagens_pecas.ENVIADA: "📷 Foto enviada",
+    imagens_pecas.WEB: "🌐 Foto da internet",
+}
+
+
+def _foto_na_ficha(codigo, peca):
+    """Mostra a foto da peça; na 1ª abertura sem foto, busca uma na internet (uma vez só por peça)."""
+    registro = imagens_pecas.obter_registro(codigo)
+    if registro is None and imagens_pecas.busca_web_permitida():
+        with st.spinner("🔍 Procurando uma foto da peça na internet..."):
+            imagens_pecas.buscar_automatica(codigo, peca)
+        registro = imagens_pecas.obter_registro(codigo)
+    if not registro or not registro["Imagem"]:
+        return
+    legenda = _LEGENDA_FOTO.get(registro["Origem"], "Foto")
+    if registro["Origem"] == imagens_pecas.WEB and not registro["Confirmada"]:
+        legenda += " (achada automaticamente — confira em 🖼️ Foto)"
+    st.image(registro["Imagem"], width=220, caption=legenda)
+
+
+def _usar_foto(codigo, dados, origem, url_fonte=""):
+    try:
+        jpeg = imagens_pecas.para_jpeg(dados)
+    except Exception:
+        st.error("Esse arquivo não é uma imagem que eu consiga abrir. Tente JPG ou PNG.")
+        return
+    imagens_pecas.salvar_imagem(codigo, jpeg, origem, url_fonte, confirmada=True)
+    st.session_state.pop(f"foto_cand_{codigo}", None)
+    st.rerun()
+
+
+@st.dialog("🖼️ Foto da peça", width="large")
+def dialogo_foto_peca(codigo):
+    peca = db.obter_peca(codigo)
+    if peca is None:
+        st.error("Peça não encontrada.")
+        return
+    st.markdown(f"**{peca['Nome']}** · `{peca['Codigo']}`")
+    registro = imagens_pecas.obter_registro(codigo)
+    tem_foto = bool(registro and registro["Imagem"])
+    if tem_foto:
+        st.image(registro["Imagem"], width=200, caption="Foto atual")
+
+    aba_web, aba_arquivo, aba_camera = st.tabs(["🌐 Buscar na internet", "📤 Enviar arquivo", "📷 Tirar foto"])
+    with aba_web:
+        if not imagens_pecas.busca_web_permitida():
+            st.info("A busca na internet não está disponível aqui. Envie um arquivo ou tire uma foto.")
+        else:
+            termo = st.text_input("Procurar por", value=imagens_pecas.termo_busca(peca), key=f"foto_termo_{codigo}",
+                                  help="Marca e part number acham a peça certa bem mais que só o nome.")
+            if st.button("🔍 Buscar fotos", key=f"foto_buscar_{codigo}"):
+                with st.spinner("Buscando..."):
+                    st.session_state[f"foto_cand_{codigo}"] = imagens_pecas.buscar_candidatas(termo, 8)
+            candidatas = st.session_state.get(f"foto_cand_{codigo}")
+            if candidatas == []:
+                st.warning("Nenhuma foto encontrada. Tente outras palavras (ex.: só a marca e o código).")
+            elif candidatas:
+                st.caption("Toque em **Usar esta** na foto que mostra a peça certa.")
+                colunas = st.columns(4)
+                for i, cand in enumerate(candidatas):
+                    with colunas[i % 4]:
+                        st.image(cand.get("thumbnail") or cand.get("image"), width="stretch")
+                        if st.button("Usar esta", key=f"foto_usar_{codigo}_{i}", width="stretch"):
+                            jpeg = imagens_pecas.baixar_jpeg(cand.get("image", "")) or                                 imagens_pecas.baixar_jpeg(cand.get("thumbnail", ""))
+                            if not jpeg:
+                                st.error("Não consegui baixar essa foto; escolha outra.")
+                            else:
+                                imagens_pecas.salvar_imagem(codigo, jpeg, imagens_pecas.WEB, cand.get("image", ""),
+                                                            confirmada=True)
+                                st.session_state.pop(f"foto_cand_{codigo}", None)
+                                st.rerun()
+    with aba_arquivo:
+        arquivo = st.file_uploader("Foto da peça", type=["jpg", "jpeg", "png", "webp"], key=f"foto_arquivo_{codigo}")
+        if arquivo is not None and st.button("💾 Usar este arquivo", type="primary", key=f"foto_salvar_arq_{codigo}"):
+            _usar_foto(codigo, arquivo.getvalue(), imagens_pecas.ENVIADA)
+    with aba_camera:
+        st.caption("No celular, fotografe a peça na prateleira — é a foto mais confiável.")
+        # Só liga a câmera quando pedida (as abas desenham tudo de uma vez e o navegador pediria permissão ao abrir).
+        foto = None
+        if st.toggle("📷 Abrir câmera", key=f"foto_camera_on_{codigo}"):
+            foto = st.camera_input("Foto da peça", key=f"foto_camera_{codigo}")
+        if foto is not None and st.button("💾 Usar esta foto", type="primary", key=f"foto_salvar_cam_{codigo}"):
+            _usar_foto(codigo, foto.getvalue(), imagens_pecas.ENVIADA)
+
+    if tem_foto and st.button("🗑️ Tirar a foto da peça", key=f"foto_remover_{codigo}"):
+        imagens_pecas.marcar_sem_foto(codigo)
+        st.rerun()
 
 
 def resumo_uso_peca(movs, unidade):

@@ -894,6 +894,7 @@ def excluir_peca_definitivo(codigo):
             raise ValueError("Esta peça está num pedido de compra ainda não recebido; cancele o pedido ou use 'Arquivar'.")
         conn.execute("DELETE FROM compatibilidade_pecas WHERE upper(Codigo) = ?", (cod,))
         conn.execute("DELETE FROM saldos_almoxarifado WHERE upper(Codigo) = ?", (cod,))
+        conn.execute("DELETE FROM imagens_pecas WHERE Codigo = ?", (cod,))
         conn.execute("DELETE FROM estoque_pecas WHERE upper(Codigo) = ?", (cod,))
         conn.commit()
     except Exception:
