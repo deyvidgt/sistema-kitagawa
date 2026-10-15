@@ -108,7 +108,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
 
     # ── Cabeçalho da ficha ────────────────────────────────────────────────────
     _nome_san = _sanitizar_nome(nome)
-    _caminho_rel = f"uploads/<tipo>/<ano>/{_nome_san} - …"
+    _caminho_rel = f"uploads/{_nome_san}/<tipo>/<ano>/"
     col_h1, col_h2 = st.columns([4, 1])
     with col_h1:
         st.subheader(f"📁 {nome}")

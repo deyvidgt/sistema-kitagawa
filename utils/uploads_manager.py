@@ -7,13 +7,14 @@ Gerenciamento dos documentos enviados — Sistema Kitagawa
 Estrutura ÚNICA (local em uploads/ e, com Drive configurado, a mesma dentro da
 pasta GDRIVE_FOLDER_ID):
 
-  uploads/<TIPO>/<ANO>/<NOME DO FUNCIONÁRIO> - <arquivo>
+  uploads/<NOME>/<TIPO>/<ANO>/<NOME> - <arquivo>       (documentos de funcionário)
+  uploads/<TIPO>/<ANO>/<NOME> - <arquivo>              (idem, enviados antes de 2026-10-15)
   uploads/<TIPO>/<ANO>/<arquivo>                      (documentos da empresa)
   uploads/AMBIENTAL/<subpasta>/<ANO>/<arquivo>
 
   TIPO = PASTAS_TIPO (ASO, CNH, CURSOS NR, EPI, ORDEM DE SERVIÇO, PGRTR-PCMSO-LTCAT…)
-  ANO  = ano do envio. Não há pasta por funcionário: o nome vai no arquivo e a
-         ficha do funcionário junta os arquivos dele pelo prefixo.
+  ANO  = ano do envio. O nome também vai no arquivo: a ficha do funcionário junta
+         os arquivos dele pelo prefixo, nos dois jeitos de organizar.
   Cada arquivo é gravado uma vez só: o mesmo conteúdo no mesmo destino não
   duplica (telas que salvavam em dois lugares agora caem no mesmo arquivo).
 
@@ -335,9 +336,16 @@ def caminho_documento(
     ano: Optional[int] = None,
     subpasta: str = "",
 ) -> Path:
-    """Destino padrão: uploads/<TIPO>/[<subpasta>/]<ANO>/[<FUNCIONÁRIO> - ]<arquivo>."""
+    """Destino padrão:
+      com funcionário: uploads/<FUNCIONÁRIO>/<TIPO>/[<subpasta>/]<ANO>/<FUNCIONÁRIO> - <arquivo>
+      sem funcionário: uploads/<TIPO>/[<subpasta>/]<ANO>/<arquivo>
+    (arquivos de funcionário enviados antes de 2026-10-15 ficam em uploads/<TIPO>/…;
+    as listagens entendem os dois jeitos — ver _pasta_tipo)."""
     from datetime import date as _date
     pasta = pasta_para_tipo(tipo)
+    nome_pasta = _sanitizar_nome(funcionario) if funcionario else ""
+    if nome_pasta:
+        pasta = pasta_uploads() / nome_pasta / pasta.name
     if subpasta:
         pasta = pasta / subpasta
     return pasta / str(ano or _date.today().year) / _nome_com_funcionario(funcionario, nome_arquivo)
@@ -394,9 +402,23 @@ def salvar_arquivo_disco(
     return _gravar(caminho_documento(tipo_doc, nome_arquivo, nome_funcionario), conteudo, sobrescrever)
 
 
+def _pasta_tipo(partes) -> str:
+    """Pasta de tipo de um arquivo, a partir das partes do caminho dentro de uploads/:
+    uploads/<TIPO>/… (antigo / sem funcionário) ou uploads/<FUNCIONÁRIO>/<TIPO>/…"""
+    if partes and partes[0] in SUBPASTAS:
+        return partes[0]
+    return partes[1] if len(partes) > 2 and partes[1] in SUBPASTAS else ""
+
+
+def _com_tipo(item: dict) -> dict:
+    """Corrige 'pasta' de um item do Drive (que toma a 1ª pasta após uploads/)."""
+    item["pasta"] = _pasta_tipo(item["caminho_logico"].split("/")[1:])
+    return item
+
+
 def _item_arquivo(arq: Path) -> dict:
     from datetime import datetime
-    pasta_tipo = arq.relative_to(pasta_uploads()).parts[0]
+    pasta_tipo = _pasta_tipo(arq.relative_to(pasta_uploads()).parts)
     funcionario = arq.name.split(" - ", 1)[0] if " - " in arq.name else ""
     return {
         "nome":        arq.name,
@@ -432,7 +454,7 @@ def juntar_drive(itens: list[dict], pasta: Path) -> list[dict]:
         return itens
     try:
         vistos = {i.get("caminho_logico") or _rel(i["caminho"]) for i in itens}
-        return itens + [i for i in sd.listar_documentos_pasta(_rel(pasta))
+        return itens + [_com_tipo(i) for i in sd.listar_documentos_pasta(_rel(pasta))
                         if i["caminho_logico"] not in vistos]
     except Exception as exc:
         logger.warning("uploads_manager: listar %s no Drive: %s", pasta, exc)
@@ -451,14 +473,15 @@ def ler_arquivo(item: dict) -> bytes:
 
 
 def listar_arquivos(subpasta: Optional[str] = None) -> list[dict]:
-    """Arquivos de um tipo (ou de todos), com pasta, ano e funcionário — disco + Drive."""
+    """Arquivos de um tipo (ou de todos), com pasta, ano e funcionário — disco + Drive.
+    Inclui os das pastas por funcionário (uploads/<FUNCIONÁRIO>/<TIPO>/…)."""
     garantir_pastas()
+    itens = [_item_arquivo(arq) for arq in _arquivos_em(pasta_uploads())]
+    itens = [i for i in juntar_drive(itens, pasta_uploads()) if i["pasta"] in SUBPASTAS]
     if subpasta is not None:
-        pasta = pasta_para_tipo(subpasta)
-        return juntar_drive([_item_arquivo(arq) for arq in _arquivos_em(pasta)], pasta)
-    itens = [_item_arquivo(arq) for p in PASTAS_TIPO.values()
-             for arq in _arquivos_em(pasta_uploads() / p)]
-    return [i for i in juntar_drive(itens, pasta_uploads()) if i["pasta"] in SUBPASTAS]
+        alvo = pasta_para_tipo(subpasta).name
+        itens = [i for i in itens if i["pasta"] == alvo]
+    return itens
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -482,7 +505,7 @@ def salvar_em_pasta_global(
     *,
     subfuncionario: Optional[str] = None,
 ) -> Path:
-    """Salva em uploads/<TIPO>/<ANO>/[<FUNCIONÁRIO> - ]<arquivo>.
+    """Salva no destino de caminho_documento (pasta do funcionário, se houver).
 
     Telas que salvavam na pasta do funcionário E na pasta global caem no mesmo
     arquivo (não duplica). Levanta OSError se não conseguir gravar.
@@ -494,10 +517,9 @@ def salvar_em_pasta_global(
 
 
 def listar_pasta_global(nome_pasta: str) -> list[dict]:
-    """Arquivos de uploads/<TIPO>/ (todos os anos, disco + Drive), mais recentes primeiro."""
-    pasta = pasta_global(nome_pasta)
-    itens = juntar_drive([_item_arquivo(arq) for arq in _arquivos_em(pasta)], pasta)
-    return sorted(itens, key=lambda i: i["modificado"], reverse=True)
+    """Arquivos do tipo (todos os anos, inclusive nas pastas por funcionário,
+    disco + Drive), mais recentes primeiro."""
+    return sorted(listar_arquivos(nome_pasta), key=lambda i: i["modificado"], reverse=True)
 
 
 def widget_baixar_arquivo(itens: list[dict], key: str) -> None:
@@ -834,7 +856,7 @@ def listar_pasta_funcionario(nome: str) -> dict[str, list[dict]]:
             for item in sd.listar_documentos_funcionario(prefixo):
                 if item["caminho_logico"] in vistos:
                     continue
-                cat = por_pasta.get(item["pasta"], "Documentos Pessoais")
+                cat = por_pasta.get(_com_tipo(item)["pasta"], "Documentos Pessoais")
                 resultado.setdefault(cat, []).append(item)
         except Exception as exc:
             logger.warning("uploads_manager: arquivos do funcionário no Drive: %s", exc)
@@ -882,7 +904,8 @@ def widget_explorador_uploads() -> None:
     st.markdown("### 📂 Pastas de Documentos")
     st.caption(
         f"Localização: `.../{pasta_uploads().name}/`  —  "
-        "uma pasta por tipo, dividida por ano; o nome do funcionário vai no nome do arquivo."
+        "uma pasta por tipo, dividida por ano; documentos de funcionário vão para a pasta "
+        "dele (uploads/<NOME>/<TIPO>/<ANO>/)."
     )
 
     # Cards por pasta de tipo, 4 por linha
