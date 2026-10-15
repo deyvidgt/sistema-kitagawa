@@ -310,10 +310,19 @@ def _tab_nova() -> None:
                 fname = f"Advertencia_{func.replace(' ','_')}_{data_oc}.pdf"
                 _dl_btn("⬇️ Baixar PDF", data=pdf_b, file_name=fname,
                         mime="application/pdf", key="adv_dl")
+                _botao_assinar(func, f"Termo de {tipo.lower()} de {data_oc}", fname, pdf_b, "adv_assinar")
             except Exception as e:
                 _exibir_erro(e, ctx="gerar PDF")
         else:
             st.error("Erro ao registrar.")
+
+
+def _botao_assinar(func: str, titulo: str, fname: str, pdf_b: bytes, key: str) -> None:
+    try:
+        from utils.assinaturas import botao_enviar_assinatura as _assinar
+    except ImportError:
+        from assinaturas import botao_enviar_assinatura as _assinar
+    _assinar("advertencia", func, titulo, fname, pdf_b, key=key)
 
 
 def _tab_historico() -> None:
@@ -345,6 +354,9 @@ def _tab_historico() -> None:
                 fname = f"Advertencia_{dados['funcionario'].replace(' ','_')}_{dados['data_ocorrencia']}.pdf"
                 _dl_btn("⬇️ Baixar PDF", data=pdf_b, file_name=fname,
                         mime="application/pdf", key="adv_dl2")
+                _botao_assinar(dados["funcionario"],
+                               f"Termo de {str(dados.get('tipo', 'advertência')).lower()} de {dados['data_ocorrencia']}",
+                               fname, pdf_b, "adv_assinar2")
             except Exception as e:
                 _exibir_erro(e, ctx="gerar PDF")
     with col_status:

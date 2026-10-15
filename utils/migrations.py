@@ -1178,6 +1178,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.16: pensão alimentícia descontada em folha ─────────
             migrar_para_4_16(conn)
 
+            # ── Migração 4.17: documentos enviados para assinatura gov.br ─────
+            migrar_para_4_17(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2497,3 +2500,42 @@ def migrar_para_4_16(conn: sqlite3.Connection) -> None:
     _salvar_versao(conn, "4.16")
     logger.info("✓ Migração 4.16 concluída (pensoes_alimenticias).")
 
+def migrar_para_4_17(conn: sqlite3.Connection) -> None:
+    """assinaturas_documentos — contrato, OS NR-01, advertência e recibo de EPI
+    enviados para o funcionário assinar no gov.br (utils/assinaturas.py)."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.17"):
+        return
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS assinaturas_documentos (
+                id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+                tipo                TEXT    NOT NULL,
+                funcionario         TEXT    NOT NULL,
+                titulo              TEXT    NOT NULL DEFAULT '',
+                arquivo_nome        TEXT    NOT NULL,
+                pdf_original        BLOB    NOT NULL,
+                hash_original       TEXT    NOT NULL,
+                status              TEXT    NOT NULL DEFAULT 'pendente',
+                criado_por          TEXT    NOT NULL DEFAULT '',
+                criado_em           TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
+                pdf_assinado        BLOB,
+                hash_assinado       TEXT,
+                signatario_nome     TEXT,
+                signatario_cpf      TEXT,
+                certificado_emissor TEXT,
+                cpf_confere         INTEGER,
+                mesmo_documento     INTEGER,
+                integridade         INTEGER,
+                conferido_por       TEXT,
+                assinado_em         TEXT,
+                observacao          TEXT    NOT NULL DEFAULT ''
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_assin_status ON assinaturas_documentos (status, funcionario)")
+    except Exception as e:
+        logger.warning("migrar_para_4_17: %s", e)
+        return  # sem gravar a versão: tenta de novo no próximo boot
+
+    _salvar_versao(conn, "4.17")
+    logger.info("✓ Migração 4.17 concluída (assinaturas_documentos).")

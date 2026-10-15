@@ -397,8 +397,31 @@ def aba_ordem_servico() -> None:
                 st.markdown(f"• {nome}")
             st.info(
                 "💡 Emita a OS em papel, colete a assinatura e registre aqui "
-                "com o PDF digitalizado."
+                "com o PDF digitalizado — ou gere abaixo e envie para assinatura no gov.br."
             )
+            _secao_os_para_assinatura(sem_os)
+
+
+def _secao_os_para_assinatura(sem_os: list[str]) -> None:
+    """Gera a OS de quem está sem e envia para assinatura gov.br (assinaturas.py)."""
+    st.markdown("**✍️ Gerar OS e enviar para assinatura gov.br**")
+    nome = st.selectbox("Funcionário", sem_os, key="os_ass_func")
+    if not nome:
+        return
+    try:
+        with get_connection() as conn:
+            rows = conn.execute("SELECT funcao FROM funcionarios WHERE nome=?", (nome,)).fetchall()
+        funcao = (rows[0][0] or "") if rows else ""
+        pdf = gerar_pdf_os(nome_funcionario=nome, funcao=funcao, data_emissao=str(date.today()))
+    except Exception as e:
+        st.error(f"❌ Não foi possível gerar a OS. Motivo: {e}")
+        return
+    try:
+        from utils.assinaturas import botao_enviar_assinatura as _assinar
+    except ImportError:
+        from assinaturas import botao_enviar_assinatura as _assinar
+    _assinar("os_nr01", nome, "Ordem de Serviço NR-01", f"OS_{nome.split()[0]}_{date.today()}.pdf",
+             pdf, key="os_ass_btn")
 
 # ── Gerador de PDF da Ordem de Serviço ────────────────────────────────────────
 

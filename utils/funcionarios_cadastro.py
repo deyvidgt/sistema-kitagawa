@@ -402,6 +402,13 @@ def secao_cadastro() -> None:
                                         type="primary",
                                         width="stretch",
                                     )
+                                    try:
+                                        from utils.assinaturas import botao_enviar_assinatura as _assinar
+                                    except ImportError:
+                                        from assinaturas import botao_enviar_assinatura as _assinar
+                                    _assinar("os_nr01", nome_cad.upper().strip(), "Ordem de Serviço NR-01",
+                                             f"OS_{nome_cad.split()[0]}_{__import__('datetime').date.today()}.pdf",
+                                             _pdf_os, key=f"os_assinar_{nome_cad}")
                                 except Exception as _e_os_adm:
                                     pass  # PDF opcional — não bloqueia o cadastro
                                 _invalidar_cache()
