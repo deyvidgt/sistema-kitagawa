@@ -90,15 +90,15 @@ def calcular_folha_funcionario(
     """
     valor_hora = salario_base / HORAS_MES
 
-    # Proventos
-    he50 = horas_extras_50 * valor_hora * 1.5
-    he100 = horas_extras_100 * valor_hora * 2.0
-    adic_not = adicional_noturno_h * valor_hora * regra_noturno()[2]
+    # Proventos (horas negativas viram 0 — não podem reduzir o salário)
+    he50 = max(0.0, horas_extras_50) * valor_hora * 1.5
+    he100 = max(0.0, horas_extras_100) * valor_hora * 2.0
+    adic_not = max(0.0, adicional_noturno_h) * valor_hora * regra_noturno()[2]
     perig = salario_base * 0.30 if adicional_periculosidade else 0.0
     _insalub_rates = {"minimo": 0.10, "medio": 0.20, "maximo": 0.40}
-    insalub = SALARIO_MINIMO * _insalub_rates.get(adicional_insalubridade, 0.0)
+    insalub = SALARIO_MINIMO * _insalub_rates.get(str(adicional_insalubridade or "").strip().lower(), 0.0)
 
-    desconto_falta = (salario_base / 30) * faltas
+    desconto_falta = min(salario_base, (salario_base / 30) * max(0, faltas))
 
     total_proventos = (
         salario_base + he50 + he100 + adic_not + perig + insalub + outros_proventos

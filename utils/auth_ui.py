@@ -501,7 +501,12 @@ def _tela_login() -> None:
 
         if st.form_submit_button("🔑 Entrar", type="primary", width="stretch"):
             u = _buscar_usuario(usuario.strip())
-            if u and _verificar_senha(senha, u["hash"], u["salt"]):
+            # Bloqueio também por usuário: o IP vem do X-Forwarded-For, que quem
+            # acessa pode trocar a cada tentativa.
+            _chave_u = "usuario:" + usuario.strip().lower()
+            if _time.time() < _tentativas.get(_chave_u, {}).get("ate", 0):
+                st.error("🔒 Muitas tentativas erradas para este usuário. Tente de novo em alguns minutos.")
+            elif u and _verificar_senha(senha, u["hash"], u["salt"]):
                 # Migração silenciosa SHA-256 → PBKDF2 no primeiro login bem-sucedido
                 if not u["hash"].startswith(_PBKDF2_PREFIX):
                     try:
@@ -516,6 +521,7 @@ def _tela_login() -> None:
                     except Exception as _e_mig:
                         logger.warning("auth: falha ao migrar senha de '%s': %s", u["usuario"], _e_mig)
                 _tentativas.pop(_ip, None)
+                _tentativas.pop(_chave_u, None)
                 from datetime import datetime as _dt
                 st.session_state["autenticado"]      = True
                 st.session_state["nivel_acesso"]     = u["nivel"]
@@ -534,6 +540,10 @@ def _tela_login() -> None:
                                falhas, _TENTATIVAS_MAX, usuario, _ip)
                 _registrar_acesso(usuario.strip(), "LOGIN_FALHA", "",
                                   f"tentativa {falhas}/{_TENTATIVAS_MAX} · IP {_ip}")
+                reg_u = _tentativas.setdefault(_chave_u, {"falhas": 0, "ate": 0})
+                reg_u["falhas"] += 1
+                if reg_u["falhas"] >= _TENTATIVAS_MAX:
+                    reg_u.update(falhas=0, ate=_time.time() + _BLOQUEIO_IP_SEG)
                 if falhas >= _TENTATIVAS_MAX:
                     registro.update(falhas=0, ate=_time.time() + _BLOQUEIO_IP_SEG)
                     _registrar_acesso(usuario.strip(), "LOGIN_BLOQUEIO_IP", "",

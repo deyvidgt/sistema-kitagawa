@@ -359,7 +359,7 @@ def validar_cpf_formato(cpf: str) -> bool:
         True se o CPF for válido (formato + dígitos verificadores corretos).
     """
     import re as _re
-    digits = _re.sub(r"\D", "", str(cpf) if cpf else "")
+    digits = _re.sub(r"[^0-9]", "", str(cpf) if cpf else "")  # \D aceitaria dígitos não-ASCII
     if len(digits) != 11 or len(set(digits)) == 1:   # todos iguais = inválido
         return False
     # Primeiro dígito verificador
@@ -378,7 +378,7 @@ def validar_pis(pis: str) -> bool:
         True se o PIS for válido.
     """
     import re as _re
-    digits = _re.sub(r"\D", "", str(pis) if pis else "")
+    digits = _re.sub(r"[^0-9]", "", str(pis) if pis else "")
     if len(digits) != 11 or len(set(digits)) == 1:
         return False
     pesos = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
@@ -395,7 +395,7 @@ def validar_cnpj(cnpj: str) -> bool:
         True se o CNPJ for válido.
     """
     import re as _re
-    digits = _re.sub(r"\D", "", str(cnpj) if cnpj else "")
+    digits = _re.sub(r"[^0-9]", "", str(cnpj) if cnpj else "")
     if len(digits) != 14 or len(set(digits)) == 1:
         return False
     pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]

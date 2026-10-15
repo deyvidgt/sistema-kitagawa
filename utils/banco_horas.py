@@ -121,7 +121,7 @@ def registrar_lancamento(
         # impede duplicatas silenciosamente; lançamentos manuais usam INSERT normal.
         _cmd = "INSERT OR IGNORE" if referencia_id is not None else "INSERT"
         with get_connection() as conn:
-            _SQL_CMD = {"INSERT": "INSERT", "UPDATE": "UPDATE"}
+            _SQL_CMD = {"INSERT": "INSERT", "INSERT OR IGNORE": "INSERT OR IGNORE"}
             _cmd_safe = _SQL_CMD.get(_cmd, "INSERT")  # nunca interpolação de input externo
             conn.execute(f"""
                 {_cmd_safe} INTO banco_horas

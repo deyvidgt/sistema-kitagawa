@@ -98,7 +98,8 @@
         "descricao": "27,5%"
       }
     ],
-    "deducao_por_dependente": 189.59
+    "deducao_por_dependente": 189.59,
+    "desconto_simplificado": 607.20
   },
   "outros": {
     "fgts_aliquota": 0.08,

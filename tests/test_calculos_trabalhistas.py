@@ -99,7 +99,8 @@ class TestCalcularIRRF:
 
     def test_deducao_inss_reduz_base(self):
         r_sem = self._irrf(3000.00)
-        r_com = self._irrf(3000.00, deducao_inss=270.00)
+        # INSS acima do desconto simplificado (R$ 607,20), senão o simplificado vale nos dois
+        r_com = self._irrf(3000.00, deducao_inss=700.00)
         assert r_com["base_tributavel"] < r_sem["base_tributavel"]
 
     def test_dependente_reduz_irrf(self):
@@ -518,12 +519,39 @@ class TestIrrfTabela2026:
 
     def test_acima_de_7350_usa_deducao_908_73(self):
         from utils.calculos_trabalhistas import calcular_irrf
-        r = calcular_irrf(10_000.0, deducao_inss=0.0)
-        assert r["irrf"] == pytest.approx(10_000 * 0.275 - 908.73, abs=0.01)
+        r = calcular_irrf(10_000.0, deducao_inss=988.09)  # INSS no teto
+        assert r["irrf"] == pytest.approx((10_000 - 988.09) * 0.275 - 908.73, abs=0.01)
 
     def test_ate_5000_isento(self):
         from utils.calculos_trabalhistas import calcular_irrf
         assert calcular_irrf(5_000.0)["irrf"] == 0.0
+
+
+class TestIrrfDescontoSimplificado:
+    """Desconto simplificado mensal (R$ 607,20) substitui as deduções legais quando é maior."""
+
+    def test_inss_menor_que_simplificado_usa_simplificado(self):
+        from utils.calculos_trabalhistas import calcular_irrf
+        r = calcular_irrf(5_500.0, deducao_inss=571.51)
+        assert r["base_tributavel"] == pytest.approx(5_500.0 - 607.20, abs=0.01)
+        assert r["desconto_simplificado"] == pytest.approx(607.20)
+        assert r["irrf"] == pytest.approx(190.47, abs=0.02)
+
+    def test_deducoes_legais_maiores_mantem_deducoes(self):
+        from utils.calculos_trabalhistas import calcular_irrf
+        r = calcular_irrf(8_000.0, deducao_inss=921.51)
+        assert r["base_tributavel"] == pytest.approx(8_000.0 - 921.51, abs=0.01)
+        assert r["desconto_simplificado"] == 0.0
+
+    def test_dependentes_somam_nas_deducoes_legais(self):
+        from utils.calculos_trabalhistas import calcular_irrf
+        # 571,51 + 1 × 189,59 = 761,10 > 607,20 → deduções legais
+        r = calcular_irrf(5_500.0, dependentes=1, deducao_inss=571.51)
+        assert r["base_tributavel"] == pytest.approx(5_500.0 - 761.10, abs=0.01)
+
+    def test_folha_5500(self):
+        from utils.folha_mensal import calcular_folha_funcionario
+        assert calcular_folha_funcionario(5_500.0)["irrf"] == pytest.approx(190.47, abs=0.02)
 
 
 class TestFolhaIrrfRedutor:
@@ -532,7 +560,8 @@ class TestFolhaIrrfRedutor:
     def test_salario_5400_tem_irrf(self):
         from utils.folha_mensal import calcular_folha_funcionario
         r = calcular_folha_funcionario(5400.0)
-        assert r["irrf"] == pytest.approx(163.32, abs=0.02)
+        # INSS 557,51 < 607,20 → desconto simplificado (era 163,32 sem ele)
+        assert r["irrf"] == pytest.approx(149.65, abs=0.02)
 
     def test_salario_5000_isento(self):
         from utils.folha_mensal import calcular_folha_funcionario

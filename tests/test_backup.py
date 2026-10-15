@@ -171,6 +171,17 @@ class TestBackupAutomaticoDiario:
         assert result is True
         mock_bk.assert_not_called()
 
+    def test_backup_zip_de_hoje_conta_como_ja_feito(self, manager: "BackupManager"):
+        # O backup diário grava .zip — antes só .db contava e cada sessão criava outro ZIP
+        hoje_str = datetime.now().strftime("%Y%m%d")
+        (manager.backup_dir / f"backup_{hoje_str}_120000.zip").touch()
+
+        with patch.object(manager, "realizar_backup") as mock_bk:
+            result = manager.backup_automatico_diario()
+
+        assert result is True
+        mock_bk.assert_not_called()
+
     def test_sem_backup_hoje_cria_novo(self, manager: "BackupManager"):
         with patch.object(manager, "realizar_backup", return_value=Path("bk.db")) as mock_bk, \
              patch.object(manager, "limpar_backups_antigos"):
@@ -205,6 +216,14 @@ class TestLimparBackupsAntigos:
         removidos = manager.limpar_backups_antigos(dias_retencao=30)
 
         assert removidos == 1
+        assert not antigo.exists()
+        assert recente.exists()
+
+    def test_remove_zip_alem_da_retencao(self, manager: "BackupManager"):
+        antigo = self._criar_backup_antigo(manager.backup_dir, 40, "backup_antigo.zip")
+        recente = self._criar_backup_antigo(manager.backup_dir, 5, "backup_recente.zip")
+
+        assert manager.limpar_backups_antigos(dias_retencao=30) == 1
         assert not antigo.exists()
         assert recente.exists()
 
@@ -405,6 +424,14 @@ class TestStatusBackup:
         assert st["nivel"] == "OK"
         assert st["ok"] is True
         assert 5.9 <= st["horas"] <= 6.1
+
+    def test_backup_zip_recente_retorna_ok(self, bkp_dir):
+        self._criar_db(bkp_dir, "backup_6h.zip", horas_atras=6)
+        with patch("utils.backup.Config.paths.BACKUP_DIR", bkp_dir):
+            from utils.backup import status_backup
+            st = status_backup(limite_horas=48)
+        assert st["nivel"] == "OK"
+        assert st["arquivo"] == "backup_6h.zip"
 
     def test_backup_30h_retorna_aviso(self, bkp_dir):
         self._criar_db(bkp_dir, "bkp_30h.db", horas_atras=30)

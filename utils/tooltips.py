@@ -68,12 +68,6 @@ TIPS: dict[str, str] = {
         "5143-20 (Vigia / Vigilante). "
         "Consulte: cbo.mte.gov.br"
     ),
-    "salario_base": (
-        "Salário mensal bruto acordado em contrato. "
-        "Para Diarista: informe o valor de 1 dia de trabalho. "
-        "Para Por Hora: informe o valor de 1 hora. "
-        "Não inclui extras, adicionais ou descontos."
-    ),
     "tipo_salario": (
         "Define como o salário é calculado:\n"
         "• Mensal: valor fixo por mês\n"
@@ -198,12 +192,6 @@ TIPS: dict[str, str] = {
     ),
 
     # ── Atestados ─────────────────────────────────────────────────────────────
-    "cid": (
-        "Código Internacional de Doenças (CID-10). "
-        "Ex: J00 (resfriado comum), M54 (dor nas costas), "
-        "Z00 (exame de rotina). "
-        "Obrigatório em atestados para afastamento ao INSS."
-    ),
     "dias_atestado": (
         "Número de dias de afastamento indicados pelo médico. "
         "Até 15 dias: empresa paga. "
@@ -264,11 +252,6 @@ TIPS: dict[str, str] = {
         "• Acima de R$ 6.101,06: 27,5%\n"
         "Calculado sobre salário bruto menos INSS e dependentes."
     ),
-    "fgts": (
-        "Fundo de Garantia por Tempo de Serviço — 8% do salário bruto. "
-        "Pago pelo empregador mensalmente à Caixa Econômica. "
-        "Em demissão sem justa causa: multa de 40% sobre o saldo."
-    ),
 
     # ── Segurança do trabalho ─────────────────────────────────────────────────
     "agente_nocivo": (
@@ -302,6 +285,7 @@ TIPS: dict[str, str] = {
     "cid": (
         "Código Internacional de Doenças (CID-10). Formato: letra + 2 dígitos + ponto + dígito. "
         "Ex.: J11.1 (gripe), M54.5 (lombalgia), Z00.0 (exame de rotina). "
+        "Obrigatório em atestados para afastamento ao INSS. "
         "Consultável em: cid10.com.br"
     ),
     "crm": (
@@ -327,7 +311,8 @@ TIPS: dict[str, str] = {
     "salario_base": (
         "Remuneração fixa mensal, sem incluir adicionais, horas extras ou benefícios. "
         "Base para cálculo de INSS, IRRF, FGTS, férias, 13° e rescisão. "
-        "Deve ser igual ou superior ao piso da categoria e ao salário mínimo."
+        "Deve ser igual ou superior ao piso da categoria e ao salário mínimo. "
+        "Para Diarista: informe o valor de 1 dia de trabalho; para Por Hora, o valor de 1 hora."
     ),
     "fgts": (
         "Fundo de Garantia do Tempo de Serviço — 8% do salário bruto mensal. "
