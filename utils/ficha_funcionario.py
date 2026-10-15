@@ -8,6 +8,7 @@ As funções públicas são reexportadas via facade em uploads_manager.py.
 from __future__ import annotations
 
 import logging
+import sys
 from datetime import date, datetime
 
 import pandas as pd
@@ -129,10 +130,14 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
                                help="Busca no Drive os arquivos com o nome do funcionário")
             else:
                 st.caption("☁️ aguardando Drive…")
-        else:
+        elif sys.platform == "win32":
             if st.button("📂 Abrir pasta", key=f"abrir_pasta_{nome}",
                          width="stretch", help="Abrir no Explorer"):
                 abrir_pasta_funcionario(nome)
+        else:
+            # Servidor (nuvem): abrir pasta rodaria no servidor, não no navegador
+            st.caption("☁️ Google Drive não configurado — confira "
+                       "GOOGLE_DRIVE_CLIENT_ID / GOOGLE_DRIVE_REFRESH_TOKEN nos Secrets.")
 
     # ── Dados do banco agrupados por origem ───────────────────────────────────
     _conn_ref: list = []
