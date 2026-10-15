@@ -401,7 +401,7 @@ def aba_cnh() -> None:
                     )
 
                 arquivo = st.file_uploader(
-                    "📎 Arquivo da CNH (PDF ou imagem) — salvo em exports/funcionarios/{Nome}/CNH/",
+                    "📎 Arquivo da CNH (PDF ou imagem) — salvo em uploads/CNH/{ano}/",
                     type=["pdf", "jpg", "jpeg", "png"],
                     key="cnh_arquivo",
                 )

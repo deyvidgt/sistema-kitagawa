@@ -2,14 +2,20 @@
 """
 utils/uploads_manager.py
 =========================
-Gerenciamento das subpastas de uploads — Sistema Kitagawa v2026.5
+Gerenciamento dos documentos enviados — Sistema Kitagawa
 
-Estrutura de pastas dentro de uploads/:
-  AMBIENTAL/              → laudos ambientais, mapas de risco
-  ASO (admissional)/      → atestados de saúde ocupacional
-  CURSOS, CERTIFICADOS/   → certificados de treinamentos NR e outros
-  Ficha de EPI/           → fichas de controle de EPI assinadas
-  PGRTR,PCMSO,LTCAT/      → programas técnicos de segurança do trabalho
+Estrutura ÚNICA (local em uploads/ e, com Drive configurado, a mesma dentro da
+pasta GDRIVE_FOLDER_ID):
+
+  uploads/<TIPO>/<ANO>/<NOME DO FUNCIONÁRIO> - <arquivo>
+  uploads/<TIPO>/<ANO>/<arquivo>                      (documentos da empresa)
+  uploads/AMBIENTAL/<subpasta>/<ANO>/<arquivo>
+
+  TIPO = PASTAS_TIPO (ASO, CNH, CURSOS NR, EPI, ORDEM DE SERVIÇO, PGRTR-PCMSO-LTCAT…)
+  ANO  = ano do envio. Não há pasta por funcionário: o nome vai no arquivo e a
+         ficha do funcionário junta os arquivos dele pelo prefixo.
+  Cada arquivo é gravado uma vez só: o mesmo conteúdo no mesmo destino não
+  duplica (telas que salvavam em dois lugares agora caem no mesmo arquivo).
 
 Funções principais:
   pasta_uploads()         → Path da pasta uploads
@@ -88,13 +94,40 @@ def _sync_drive(caminho_local: Path, conteudo: bytes) -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Subpastas dentro de uploads/
-SUBPASTAS: list[str] = [
-    "AMBIENTAL",
-    "ASO (admissional)",
-    "CURSOS, CERTIFICADOS",
-    "Ficha de EPI",
-    "PGRTR,PCMSO,LTCAT",
-]
+# Categoria (nome usado no código e nas telas) → pasta dentro de uploads/
+PASTAS_TIPO: dict[str, str] = {
+    "ASO":                "ASO",
+    "Atestados Médicos":  "ATESTADOS MÉDICOS",
+    "CNH":                "CNH",
+    "Cursos NR":          "CURSOS NR",
+    "Documentos Pessoais": "DOCUMENTOS PESSOAIS",
+    "EPI":                "EPI",
+    "folha de ponto":     "FOLHA DE PONTO",
+    "GUIA DO FGTS":       "FGTS",
+    "Histórico":          "ADVERTÊNCIAS",
+    "Ocorrências":        "OCORRÊNCIAS",
+    "ORDEM DE SERVIÇO":   "ORDEM DE SERVIÇO",
+    "PERIODICOS":         "PERIÓDICOS",
+    "AMBIENTAL":          "AMBIENTAL",
+    "PGRTR,PCMSO,LTCAT":  "PGRTR-PCMSO-LTCAT",
+}
+
+# Nomes das pastas antigas (uploads/… e exports/…) → categoria
+_PASTA_ANTIGA: dict[str, str] = {
+    "ASO (admissional)":    "ASO",
+    "CURSOS, CERTIFICADOS": "Cursos NR",
+    "Ficha de EPI":         "EPI",
+    "PGRTR,PCMSO,LTCAT":    "PGRTR,PCMSO,LTCAT",
+    "AMBIENTAL":            "AMBIENTAL",
+    "CNH":                  "CNH",
+    "folha de ponto":       "folha de ponto",
+    "GUIA DO FGTS":         "GUIA DO FGTS",
+    "ORDEM DE SERVIÇO":     "ORDEM DE SERVIÇO",
+    "PERIODICOS":           "PERIODICOS",
+}
+
+# Pastas de uploads/ (uma por tipo)
+SUBPASTAS: list[str] = list(PASTAS_TIPO.values())
 
 
 def url_drive(pasta_local: Path) -> Optional[str]:
@@ -109,30 +142,11 @@ def url_drive(pasta_local: Path) -> Optional[str]:
         logger.warning("uploads_manager: link do Drive: %s", exc)
         return None
 
-# Subpastas internas (nível 2): pasta_pai → [subpastas]
-SUBPASTAS_INTERNAS: dict[str, list[str]] = {
-    "AMBIENTAL": [
-        "DEVOLUÇÃO DE EMBALAGENS",
-        "KIT - MITIGAÇÃO AMBIENTAL (FOTOS)",
-    ],
-    "CURSOS, CERTIFICADOS": [
-        "Outros",
-        "direção defensiva",
-        "NR 01",
-        "NR 06",
-        "NR 12",
-        "NR 31",
-        "NR 35",
-        "prevenção e combate a incêndios",
-        "Primeiros Socorros",
-    ],
-}
 
 # Mapeamento: tipo de documento (de arquivo_digital.py / cursos_nr.py) → subpasta
 _TIPO_PARA_PASTA: dict[str, str] = {
     # ── ASO / Saúde ──────────────────────────────────────────────────────────
     "ASO (Atestado de Saúde Ocupacional)":  "ASO (admissional)",
-    "Atestado Médico":                       "ASO (admissional)",
     "ASO Admissional":                       "ASO (admissional)",
     "ASO Periódico":                         "ASO (admissional)",
     "ASO Demissional":                       "ASO (admissional)",
@@ -185,38 +199,28 @@ _TIPO_PARA_PASTA: dict[str, str] = {
 
 # Ícones para exibição na UI
 ICONES_PASTA: dict[str, str] = {
-    "AMBIENTAL":                            "🌿",
-    "ASO (admissional)":                    "🏥",
-    "CURSOS, CERTIFICADOS":                 "🎓",
-    "Ficha de EPI":                         "🦺",
-    "PGRTR,PCMSO,LTCAT":                    "📋",
-    "DEVOLUÇÃO DE EMBALAGENS":              "♻️",
-    "KIT - MITIGAÇÃO AMBIENTAL (FOTOS)":   "📸",
-    "direção defensiva":                    "🚗",
-    "NR 01":                                "📋",
-    "NR 06":                                "🦺",
-    "NR 31.12":                             "🌾",
-    "NR 35":                                "🧗",
-    "prevenção e combate a incêndios":      "🔥",
-    "Primeiros Socorros":                   "🩺",
+    "ASO": "🏥", "ATESTADOS MÉDICOS": "💊", "CNH": "🚗", "CURSOS NR": "🎓",
+    "DOCUMENTOS PESSOAIS": "🪪", "EPI": "🦺", "FOLHA DE PONTO": "🗓️", "FGTS": "🏦",
+    "ADVERTÊNCIAS": "📜", "OCORRÊNCIAS": "⚠️", "ORDEM DE SERVIÇO": "📋",
+    "PERIÓDICOS": "🩺", "AMBIENTAL": "🌿", "PGRTR-PCMSO-LTCAT": "📑",
 }
 
 # Descrição de cada pasta
 DESCRICOES_PASTA: dict[str, str] = {
-    "AMBIENTAL":                            "Laudos ambientais, mapas de risco, monitoramento",
-    "ASO (admissional)":                    "Atestados de Saúde Ocupacional — admissional, periódico, demissional",
-    "CURSOS, CERTIFICADOS":                 "Certificados de treinamentos NR e outros cursos",
-    "Ficha de EPI":                         "Fichas de controle de EPI com assinatura do colaborador",
-    "PGRTR,PCMSO,LTCAT":                    "Programas técnicos: PGRTR, PCMSO e LTCAT",
-    "DEVOLUÇÃO DE EMBALAGENS":              "Comprovantes e registros de devolução de embalagens",
-    "KIT - MITIGAÇÃO AMBIENTAL (FOTOS)":   "Fotos do Kit de Mitigação Ambiental",
-    "direção defensiva":                    "Certificados de Direção Defensiva",
-    "NR 01":                                "Treinamentos NR-01 — Disposições Gerais e GRO",
-    "NR 06":                                "Treinamentos NR-06 — Equipamentos de Proteção Individual",
-    "NR 31.12":                             "Treinamentos NR-31 e NR-12 — Agricultura e Máquinas",
-    "NR 35":                                "Treinamentos NR-35 — Trabalho em Altura",
-    "prevenção e combate a incêndios":      "Certificados de Prevenção e Combate a Incêndios",
-    "Primeiros Socorros":                   "Certificados de Primeiros Socorros",
+    "ASO":                 "Atestados de Saúde Ocupacional",
+    "ATESTADOS MÉDICOS":   "Atestados de afastamento",
+    "CNH":                 "Carteiras de motorista",
+    "CURSOS NR":           "Certificados de treinamentos NR e outros cursos",
+    "DOCUMENTOS PESSOAIS": "RG, CPF, CTPS, contrato e outros",
+    "EPI":                 "Fichas de EPI assinadas",
+    "FOLHA DE PONTO":      "Folhas e espelhos de ponto",
+    "FGTS":                "Guias e relatórios do FGTS",
+    "ADVERTÊNCIAS":        "Termos de advertência e histórico",
+    "OCORRÊNCIAS":         "Registros de ocorrências",
+    "ORDEM DE SERVIÇO":    "Ordens de Serviço NR-01",
+    "PERIÓDICOS":          "Exames periódicos",
+    "AMBIENTAL":           "Devolução de embalagens e kit de mitigação",
+    "PGRTR-PCMSO-LTCAT":   "Programas de SST: PGRTR, PCMSO e LTCAT",
 }
 
 
@@ -295,15 +299,70 @@ def pasta_uploads() -> Path:
     return _raiz_projeto() / "uploads"
 
 
+def _categoria(tipo: str, mapa_tipos: Optional[dict] = None) -> str:
+    """Categoria de PASTAS_TIPO para um tipo de documento, pasta antiga ou categoria."""
+    if tipo in PASTAS_TIPO:
+        return tipo
+    if tipo in _PASTA_ANTIGA:
+        return _PASTA_ANTIGA[tipo]
+    for mapa in (mapa_tipos or {}, _TIPO_PARA_CATEGORIA):
+        valor = mapa.get(tipo)
+        if valor:
+            return _categoria(valor) if valor not in PASTAS_TIPO else valor
+    for cat, pasta in PASTAS_TIPO.items():  # já é o nome da pasta nova
+        if tipo == pasta:
+            return cat
+    return "Documentos Pessoais"
+
+
 def pasta_para_tipo(tipo_doc: str) -> Path:
-    """
-    Retorna o Path da subpasta correta para o tipo de documento informado.
-    Se o tipo não tiver mapeamento ou o mapeamento for vazio, retorna uploads/.
-    """
-    sub = _TIPO_PARA_PASTA.get(tipo_doc, "")
-    if sub:
-        return pasta_uploads() / sub
-    return pasta_uploads()
+    """Pasta uploads/<TIPO>/ do tipo de documento (sem o ano)."""
+    return pasta_uploads() / PASTAS_TIPO[_categoria(tipo_doc, _TIPO_PARA_PASTA)]
+
+
+def _nome_com_funcionario(funcionario: Optional[str], nome_arquivo: str) -> str:
+    """'<NOME> - arquivo' (o nome do funcionário identifica o arquivo na pasta do tipo)."""
+    if not funcionario:
+        return nome_arquivo
+    prefixo = f"{_sanitizar_nome(funcionario)} - "
+    return nome_arquivo if nome_arquivo.startswith(prefixo) else prefixo + nome_arquivo
+
+
+def caminho_documento(
+    tipo: str,
+    nome_arquivo: str,
+    funcionario: Optional[str] = None,
+    ano: Optional[int] = None,
+    subpasta: str = "",
+) -> Path:
+    """Destino padrão: uploads/<TIPO>/[<subpasta>/]<ANO>/[<FUNCIONÁRIO> - ]<arquivo>."""
+    from datetime import date as _date
+    pasta = pasta_para_tipo(tipo)
+    if subpasta:
+        pasta = pasta / subpasta
+    return pasta / str(ano or _date.today().year) / _nome_com_funcionario(funcionario, nome_arquivo)
+
+
+def _gravar(caminho: Path, conteudo: bytes, sobrescrever: bool = False) -> Optional[Path]:
+    """Grava (e envia ao Drive). Mesmo conteúdo já gravado no destino → reaproveita."""
+    try:
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        if caminho.exists() and not sobrescrever:
+            stem, suffix, i = caminho.stem, caminho.suffix, 1
+            candidato = caminho
+            while candidato.exists():
+                if candidato.read_bytes() == conteudo:
+                    return candidato
+                candidato = caminho.with_name(f"{stem}_{i}{suffix}")
+                i += 1
+            caminho = candidato
+        caminho.write_bytes(conteudo)
+        logger.info("uploads_manager: salvo '%s'", caminho)
+        _sync_drive(caminho, conteudo)
+        return caminho
+    except Exception as exc:
+        logger.error("uploads_manager: gravar %s: %s", caminho, exc)
+        return None
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -311,14 +370,12 @@ def pasta_para_tipo(tipo_doc: str) -> Path:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def garantir_pastas() -> None:
-    """Cria toda a estrutura de subpastas se não existir. Idempotente."""
+    """Cria uploads/<TIPO>/ para todos os tipos. Idempotente."""
     base = pasta_uploads()
-    base.mkdir(parents=True, exist_ok=True)
-    for sub in SUBPASTAS:
-        (base / sub).mkdir(exist_ok=True)
-        # Subpastas internas (nível 2)
-        for interno in SUBPASTAS_INTERNAS.get(sub, []):
-            (base / sub / interno).mkdir(exist_ok=True)
+    for pasta in PASTAS_TIPO.values():
+        (base / pasta).mkdir(parents=True, exist_ok=True)
+    for sub in SUBPASTAS_GLOBAIS.get("AMBIENTAL", []):
+        (base / PASTAS_TIPO["AMBIENTAL"] / sub).mkdir(exist_ok=True)
     logger.debug("uploads_manager: estrutura de pastas verificada")
 
 
@@ -333,78 +390,41 @@ def salvar_arquivo_disco(
     nome_funcionario: Optional[str] = None,
     sobrescrever: bool = False,
 ) -> Optional[Path]:
-    """
-    Salva bytes em arquivo na subpasta correta para o tipo de documento.
+    """Salva em uploads/<TIPO>/<ANO>/[<FUNCIONÁRIO> - ]<arquivo>. None se erro."""
+    return _gravar(caminho_documento(tipo_doc, nome_arquivo, nome_funcionario), conteudo, sobrescrever)
 
-    Args:
-        tipo_doc:          Tipo do documento (chave do mapeamento).
-        nome_arquivo:      Nome do arquivo (ex.: "ASO_JOAO.pdf").
-        conteudo:          Bytes do arquivo.
-        nome_funcionario:  Se informado, cria subpasta com nome do funcionário.
-        sobrescrever:      Se False e arquivo existir, adiciona sufixo numérico.
 
-    Returns:
-        Path do arquivo salvo, ou None em caso de erro.
-    """
-    garantir_pastas()
-    destino = pasta_para_tipo(tipo_doc)
+def _item_arquivo(arq: Path) -> dict:
+    from datetime import datetime
+    pasta_tipo = arq.relative_to(pasta_uploads()).parts[0]
+    funcionario = arq.name.split(" - ", 1)[0] if " - " in arq.name else ""
+    return {
+        "nome":        arq.name,
+        "pasta":       pasta_tipo,
+        "ano":         arq.parent.name if arq.parent.name.isdigit() else "",
+        "funcionario": funcionario,
+        "caminho":     str(arq),
+        "tamanho_kb":  round(arq.stat().st_size / 1024, 1),
+        "extensao":    arq.suffix.lower(),
+        "modificado":  arq.stat().st_mtime,
+        "data_mod":    datetime.fromtimestamp(arq.stat().st_mtime).strftime("%d/%m/%Y %H:%M"),
+    }
 
-    if nome_funcionario:
-        # Sanitiza o nome para uso como nome de pasta
-        nome_seguro = "".join(
-            c for c in nome_funcionario if c.isalnum() or c in (" ", "-", "_")
-        ).strip()
-        if nome_seguro:
-            destino = destino / nome_seguro
-            destino.mkdir(exist_ok=True)
 
-    caminho = destino / nome_arquivo
-
-    # Evita sobrescrever: adiciona sufixo _1, _2...
-    if not sobrescrever and caminho.exists():
-        stem = caminho.stem
-        suffix = caminho.suffix
-        i = 1
-        while caminho.exists():
-            caminho = destino / f"{stem}_{i}{suffix}"
-            i += 1
-
-    try:
-        caminho.write_bytes(conteudo)
-        logger.info("uploads_manager: salvo '%s'", caminho)
-        _sync_drive(caminho, conteudo)
-        return caminho
-    except Exception as exc:
-        logger.error("uploads_manager.salvar_arquivo_disco: %s", exc)
-        return None
+def _arquivos_em(pasta: Path) -> list[Path]:
+    if not pasta.exists():
+        return []
+    return [p for p in sorted(pasta.rglob("*"))
+            if p.is_file() and p.name not in (".gitkeep", "Thumbs.db", "desktop.ini")
+            and not p.name.startswith(".")]
 
 
 def listar_arquivos(subpasta: Optional[str] = None) -> list[dict]:
-    """
-    Lista arquivos de uma subpasta (ou de todas se subpasta=None).
-
-    Returns:
-        Lista de dicts com: nome, pasta, caminho, tamanho_kb, extensao
-    """
+    """Arquivos de um tipo (ou de todos), com pasta, ano e funcionário."""
     garantir_pastas()
-    base = pasta_uploads()
-    pastas = [base / sub for sub in SUBPASTAS] if subpasta is None \
-        else [base / subpasta]
-
-    resultado = []
-    for pasta in pastas:
-        if not pasta.exists():
-            continue
-        for arq in sorted(pasta.rglob("*")):
-            if arq.is_file() and arq.name != ".gitkeep":
-                resultado.append({
-                    "nome":       arq.name,
-                    "pasta":      arq.parent.name,
-                    "caminho":    str(arq),
-                    "tamanho_kb": round(arq.stat().st_size / 1024, 1),
-                    "extensao":   arq.suffix.lower(),
-                })
-    return resultado
+    pastas = [pasta_uploads() / p for p in PASTAS_TIPO.values()] if subpasta is None \
+        else [pasta_para_tipo(subpasta)]
+    return [_item_arquivo(arq) for pasta in pastas for arq in _arquivos_em(pasta)]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -412,41 +432,13 @@ def listar_arquivos(subpasta: Optional[str] = None) -> list[dict]:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def garantir_pastas_globais() -> None:
-    """
-    Cria todas as pastas globais em exports/ se não existirem.
-    Chamada no startup e antes de salvar em pasta global.
-
-    Estrutura criada:
-        exports/
-        ├── CNH/
-        ├── Folha de Ponto/
-        ├── Guia do FGTS/
-        ├── Ordem de Serviço/
-        ├── Periódicos/
-        └── funcionarios/      ← já existia
-    """
-    raiz = pasta_exports()
-    raiz.mkdir(parents=True, exist_ok=True)
-    for pasta in PASTAS_GLOBAIS:
-        (raiz / pasta).mkdir(exist_ok=True)
-        # Criar subpastas de nível 2 se existirem
-        for subpasta in SUBPASTAS_GLOBAIS.get(pasta, []):
-            (raiz / pasta / subpasta).mkdir(exist_ok=True)
-    logger.debug("uploads_manager: pastas globais verificadas em %s", raiz)
+    """Compatibilidade: as pastas "globais" agora são as pastas de tipo em uploads/."""
+    garantir_pastas()
 
 
 def pasta_global(nome_pasta: str) -> Path:
-    """
-    Retorna o Path de uma pasta global em exports/.
-
-    Args:
-        nome_pasta: Um dos valores de PASTAS_GLOBAIS.
-                    Ex.: "folha de ponto", "CNH", "GUIA DO FGTS".
-
-    Returns:
-        Path absoluto para exports/{nome_pasta}/.
-    """
-    return pasta_exports() / nome_pasta
+    """Pasta uploads/<TIPO>/ correspondente ao nome (antigo ou novo) da pasta."""
+    return pasta_para_tipo(nome_pasta)
 
 
 def salvar_em_pasta_global(
@@ -456,90 +448,21 @@ def salvar_em_pasta_global(
     *,
     subfuncionario: Optional[str] = None,
 ) -> Path:
+    """Salva em uploads/<TIPO>/<ANO>/[<FUNCIONÁRIO> - ]<arquivo>.
+
+    Telas que salvavam na pasta do funcionário E na pasta global caem no mesmo
+    arquivo (não duplica). Levanta OSError se não conseguir gravar.
     """
-    Salva um arquivo em uma pasta global de exports/.
-
-    Pode organizar por funcionário dentro da pasta global:
-        exports/Folha de Ponto/NomeFuncionario/arquivo.pdf
-
-    Args:
-        nome_pasta:     Nome da pasta global (ex: "folha de ponto").
-        nome_arquivo:   Nome do arquivo com extensão (ex: "João_Fev2025.pdf").
-        conteudo:       Bytes do arquivo.
-        subfuncionario: Se informado, salva em subpasta do funcionário.
-
-    Returns:
-        Path onde o arquivo foi salvo.
-
-    Raises:
-        ValueError: se nome_pasta não for uma pasta global conhecida.
-    """
-    garantir_pastas_globais()
-
-    destino_dir = pasta_global(nome_pasta)
-    if subfuncionario:
-        destino_dir = destino_dir / _sanitizar_nome(subfuncionario)
-        destino_dir.mkdir(parents=True, exist_ok=True)
-
-    # Evitar sobrescrever arquivo existente
-    destino = destino_dir / nome_arquivo
-    if destino.exists():
-        stem = destino.stem
-        suffix = destino.suffix
-        contador = 1
-        while destino.exists():
-            destino = destino_dir / f"{stem}_{contador}{suffix}"
-            contador += 1
-
-    destino.write_bytes(conteudo)
-    logger.info(
-        "uploads_manager: arquivo salvo em pasta global '%s': %s",
-        nome_pasta, destino.name,
-    )
-    _sync_drive(destino, conteudo)
-    return destino
+    caminho = _gravar(caminho_documento(nome_pasta, nome_arquivo, subfuncionario), conteudo)
+    if caminho is None:
+        raise OSError(f"Não foi possível salvar {nome_arquivo} em {nome_pasta}")
+    return caminho
 
 
 def listar_pasta_global(nome_pasta: str) -> list[dict]:
-    """
-    Lista arquivos de uma pasta global, incluindo subpastas de funcionários.
-
-    Args:
-        nome_pasta: Nome da pasta global.
-
-    Returns:
-        Lista de dicts com: nome, tamanho_kb, data_mod, caminho, funcionario.
-    """
-    pasta = pasta_global(nome_pasta)
-    if not pasta.exists():
-        return []
-
-    arquivos: list[dict] = []
-    from datetime import datetime
-
-    # Arquivos diretos na pasta global
-    for arq in sorted(pasta.iterdir()):
-        if arq.is_file() and not arq.name.startswith("."):
-            arquivos.append({
-                "nome": arq.name,
-                "tamanho_kb": round(arq.stat().st_size / 1024, 1),
-                "data_mod": datetime.fromtimestamp(arq.stat().st_mtime).strftime("%d/%m/%Y %H:%M"),
-                "caminho": str(arq),
-                "funcionario": "",
-            })
-        elif arq.is_dir() and not arq.name.startswith("."):
-            # Subpasta de funcionário
-            for sub_arq in sorted(arq.iterdir()):
-                if sub_arq.is_file() and not sub_arq.name.startswith("."):
-                    arquivos.append({
-                        "nome": sub_arq.name,
-                        "tamanho_kb": round(sub_arq.stat().st_size / 1024, 1),
-                        "data_mod": datetime.fromtimestamp(sub_arq.stat().st_mtime).strftime("%d/%m/%Y %H:%M"),
-                        "caminho": str(sub_arq),
-                        "funcionario": arq.name,
-                    })
-
-    return arquivos
+    """Arquivos de uploads/<TIPO>/ (todos os anos), mais recentes primeiro."""
+    itens = [_item_arquivo(arq) for arq in _arquivos_em(pasta_global(nome_pasta))]
+    return sorted(itens, key=lambda i: i["modificado"], reverse=True)
 
 
 def abrir_pasta_global(nome_pasta: str) -> bool:
@@ -787,26 +710,20 @@ def pasta_uploads_ambiental(subpasta: str = "") -> Path:
 
 
 def pasta_funcionarios() -> Path:
-    """Retorna o Path de exports/funcionarios/."""
-    return pasta_exports() / "funcionarios"
+    """Compatibilidade: não há mais pasta por funcionário — os arquivos ficam em uploads/."""
+    return pasta_uploads()
 
 
 def pasta_funcionario(nome: str) -> Path:
-    """Retorna o Path da pasta individual do funcionário."""
-    return pasta_funcionarios() / _sanitizar_nome(nome)
+    """Compatibilidade: os arquivos do funcionário ficam nas pastas de tipo em uploads/,
+    identificados pelo prefixo '<NOME> - ' (ver listar_pasta_funcionario)."""
+    return pasta_uploads()
 
 
 def garantir_pasta_funcionario(nome: str) -> Path:
-    """
-    Cria a estrutura completa de pastas do funcionário se não existir.
-    Retorna o Path da pasta raiz do funcionário.
-    """
-    raiz = pasta_funcionario(nome)
-    raiz.mkdir(parents=True, exist_ok=True)
-    for cat in CATEGORIAS_FUNCIONARIO:
-        (raiz / cat).mkdir(exist_ok=True)
-    logger.debug("uploads_manager: pasta criada para '%s'", nome)
-    return raiz
+    """Compatibilidade: garante a estrutura de uploads/ (não cria pasta por pessoa)."""
+    garantir_pastas()
+    return pasta_uploads()
 
 
 def salvar_no_funcionario(
@@ -816,39 +733,8 @@ def salvar_no_funcionario(
     conteudo: bytes,
     sobrescrever: bool = False,
 ) -> Optional[Path]:
-    """
-    Salva arquivo na pasta do funcionário em exports/funcionarios/{nome}/{categoria}/.
-
-    Args:
-        nome:         Nome do funcionário (será sanitizado).
-        categoria:    Subcategoria (ASO, EPI, Cursos NR, etc.).
-        nome_arquivo: Nome do arquivo.
-        conteudo:     Bytes do arquivo.
-        sobrescrever: Se False adiciona sufixo numérico em caso de conflito.
-
-    Returns:
-        Path do arquivo salvo, ou None se erro.
-    """
-    garantir_pasta_funcionario(nome)
-    destino = pasta_funcionario(nome) / categoria
-    destino.mkdir(exist_ok=True)
-
-    caminho = destino / nome_arquivo
-    if not sobrescrever and caminho.exists():
-        stem, suffix = caminho.stem, caminho.suffix
-        i = 1
-        while caminho.exists():
-            caminho = destino / f"{stem}_{i}{suffix}"
-            i += 1
-
-    try:
-        caminho.write_bytes(conteudo)
-        logger.info("uploads_manager: funcionario '%s' → '%s'", nome, caminho)
-        _sync_drive(caminho, conteudo)
-        return caminho
-    except Exception as exc:
-        logger.error("uploads_manager.salvar_no_funcionario: %s", exc)
-        return None
+    """Salva documento do funcionário em uploads/<TIPO>/<ANO>/<NOME> - <arquivo>."""
+    return _gravar(caminho_documento(categoria, nome_arquivo, nome), conteudo, sobrescrever)
 
 
 def salvar_documento_funcionario(
@@ -867,31 +753,33 @@ def salvar_documento_funcionario(
 
 
 def listar_pasta_funcionario(nome: str) -> dict[str, list[dict]]:
-    """
-    Lista todos os arquivos na pasta do funcionário, agrupados por categoria.
+    """Arquivos do funcionário (prefixo '<NOME> - ') agrupados por categoria.
 
-    Returns:
-        Dict {categoria: [{nome, caminho, tamanho_kb, extensao, modificado}, ...]}
+    Junta o disco com o Google Drive (quando configurado): na nuvem o disco do
+    servidor é apagado a cada reinício, o Drive não. Itens só do Drive vêm com
+    caminho=None e caminho_logico para baixar via storage_drive.ler().
     """
-    raiz = pasta_funcionario(nome)
+    prefixo = f"{_sanitizar_nome(nome)} - "
+    por_pasta = {pasta: cat for cat, pasta in PASTAS_TIPO.items()}
     resultado: dict[str, list[dict]] = {cat: [] for cat in CATEGORIAS_FUNCIONARIO}
-
-    if not raiz.exists():
-        return resultado
-
-    for cat in CATEGORIAS_FUNCIONARIO:
-        pasta_cat = raiz / cat
-        if not pasta_cat.exists():
+    vistos: set[str] = set()
+    for arq in _arquivos_em(pasta_uploads()):
+        if not arq.name.startswith(prefixo):
             continue
-        for arq in sorted(pasta_cat.iterdir()):
-            if arq.is_file() and arq.name not in (".gitkeep", "Thumbs.db"):
-                resultado[cat].append({
-                    "nome":        arq.name,
-                    "caminho":     str(arq),
-                    "tamanho_kb":  round(arq.stat().st_size / 1024, 1),
-                    "extensao":    arq.suffix.lower(),
-                    "modificado":  arq.stat().st_mtime,
-                })
+        item = _item_arquivo(arq)
+        cat = por_pasta.get(item["pasta"], "Documentos Pessoais")
+        resultado.setdefault(cat, []).append(item)
+        vistos.add(str(arq.relative_to(_raiz_projeto())).replace(os.sep, "/"))
+    sd = _get_sd()
+    if sd is not None:
+        try:
+            for item in sd.listar_documentos_funcionario(prefixo):
+                if item["caminho_logico"] in vistos:
+                    continue
+                cat = por_pasta.get(item["pasta"], "Documentos Pessoais")
+                resultado.setdefault(cat, []).append(item)
+        except Exception as exc:
+            logger.warning("uploads_manager: arquivos do funcionário no Drive: %s", exc)
     return resultado
 
 
@@ -919,14 +807,9 @@ def abrir_pasta_funcionario(nome: str) -> bool:
 
 
 def garantir_pastas_todos_funcionarios(nomes: list[str]) -> int:
-    """
-    Garante que cada funcionário da lista tenha sua pasta criada.
-    Retorna a quantidade de pastas criadas/verificadas.
-    """
-    for nome in nomes:
-        garantir_pasta_funcionario(nome)
+    """Compatibilidade: garante uploads/ (não há pasta por funcionário)."""
+    garantir_pastas()
     return len(nomes)
-
 
 
 def widget_explorador_uploads() -> None:
@@ -941,13 +824,16 @@ def widget_explorador_uploads() -> None:
     st.markdown("### 📂 Pastas de Documentos")
     st.caption(
         f"Localização: `.../{pasta_uploads().name}/`  —  "
-        "organização automática por tipo de documento."
+        "uma pasta por tipo, dividida por ano; o nome do funcionário vai no nome do arquivo."
     )
 
-    # Cards por subpasta
-    cols = st.columns(len(SUBPASTAS))
-    for col, sub in zip(cols, SUBPASTAS):
-        arquivos = listar_arquivos(sub)
+    # Cards por pasta de tipo, 4 por linha
+    todos = listar_arquivos()
+    pares = []
+    for i in range(0, len(SUBPASTAS), 4):
+        pares += zip(st.columns(4), SUBPASTAS[i:i + 4])
+    for col, sub in pares:
+        arquivos = [a for a in todos if a["pasta"] == sub]
         ico = ICONES_PASTA.get(sub, "📁")
         desc = DESCRICOES_PASTA.get(sub, "")
         with col:
@@ -961,13 +847,12 @@ def widget_explorador_uploads() -> None:
 
     # Listagem expandida
     with st.expander("📋 Listar todos os arquivos", expanded=False):
-        todos = listar_arquivos()
         if not todos:
             st.info("Nenhum arquivo nas pastas de uploads ainda.")
         else:
             import pandas as pd
-            df = pd.DataFrame(todos)[["pasta", "nome", "tamanho_kb", "extensao"]]
-            df.columns = ["Pasta", "Arquivo", "Tamanho (KB)", "Ext."]
+            df = pd.DataFrame(todos)[["pasta", "ano", "funcionario", "nome", "tamanho_kb"]]
+            df.columns = ["Pasta", "Ano", "Funcionário", "Arquivo", "Tamanho (KB)"]
             st.dataframe(df, width="stretch", hide_index=True)
             st.caption(f"Total: {len(todos)} arquivo(s)")
 

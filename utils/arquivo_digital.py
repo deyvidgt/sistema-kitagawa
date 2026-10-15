@@ -301,44 +301,6 @@ def aba_arquivo_digital() -> None:
     with tab_ficha:
         st.divider()
 
-        # Botão criar pasta — cria localmente e no Drive (se configurado)
-        _c_criar, _ = st.columns([1, 5])
-        with _c_criar:
-            if st.button("📁 Criar pasta", key="criar_pasta_func",
-                         width="stretch",
-                         help="Cria a pasta do funcionário no Google Drive ou em disco"):
-                if _UPLOADS_MGR and nome_sel:
-                    _garantir_func(nome_sel)  # garante localmente sempre
-                    _drive_ok = False
-                    try:
-                        try:
-                            from utils.storage_drive import (
-                                _modo_drive as _dm,
-                                garantir_pasta_funcionario_drive as _gfd,
-                                url_pasta_funcionario_drive as _upd,
-                            )
-                        except (ImportError, KeyError):
-                            from storage_drive import (
-                                _modo_drive as _dm,
-                                garantir_pasta_funcionario_drive as _gfd,
-                                url_pasta_funcionario_drive as _upd,
-                            )
-                        if _dm():
-                            from utils.uploads_manager import _sanitizar_nome as _san
-                            _nome_san = _san(nome_sel)
-                            _fid = _gfd(_nome_san)
-                            if _fid:
-                                _url = _upd(_nome_san)
-                                if _url:
-                                    st.session_state[f"_drive_url_{_nome_san}"] = _url
-                                _drive_ok = True
-                    except Exception:
-                        pass
-                    if _drive_ok:
-                        st.success(f"✅ Pasta criada no Google Drive para **{nome_sel}**.")
-                    else:
-                        st.success(f"✅ Pasta criada/verificada em disco para **{nome_sel}**.")
-
         if nome_sel:
             if _UPLOADS_MGR:
                 _widget_ficha(nome_sel)
@@ -496,7 +458,7 @@ def aba_arquivo_digital() -> None:
                     elif _UPLOADS_MGR:
                         st.success(
                             f"✅ `{arquivo.name}` salvo no banco e em "
-                            f"`exports/funcionarios/{nome_up}/`!"
+                            f"`uploads/` (pasta do tipo, com o nome de {nome_up})!"
                         )
                     else:
                         st.success(f"✅ `{arquivo.name}` salvo com sucesso!")

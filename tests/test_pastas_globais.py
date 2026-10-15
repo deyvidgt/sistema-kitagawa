@@ -149,15 +149,16 @@ class TestOperacoesPastaGlobal:
     def test_garantir_pastas_globais_cria_dirs(self, tmp_path):
         from uploads_manager import PASTAS_GLOBAIS
 
-        with patch("uploads_manager.pasta_exports", return_value=tmp_path / "exports"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import garantir_pastas_globais
             garantir_pastas_globais()
 
-        for pasta in ["CNH", "folha de ponto", "GUIA DO FGTS", "ORDEM DE SERVIÇO", "PERIODICOS"]:
-            assert (tmp_path / "exports" / pasta).exists(), f"Pasta '{pasta}' não criada"
+        for pasta in ["CNH", "FOLHA DE PONTO", "FGTS", "ORDEM DE SERVIÇO", "PERIÓDICOS"]:
+            assert (tmp_path / "uploads" / pasta).exists(), f"Pasta '{pasta}' não criada"
+        assert not (tmp_path / "exports").exists()
 
     def test_salvar_em_pasta_global_sem_funcionario(self, tmp_path):
-        with patch("uploads_manager.pasta_exports", return_value=tmp_path / "exports"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import salvar_em_pasta_global, garantir_pastas_globais
             garantir_pastas_globais()
             caminho = salvar_em_pasta_global("CNH", "teste_CNH.pdf", b"PDF content")
@@ -167,7 +168,7 @@ class TestOperacoesPastaGlobal:
         assert caminho.read_bytes() == b"PDF content"
 
     def test_salvar_em_pasta_global_com_funcionario(self, tmp_path):
-        with patch("uploads_manager.pasta_exports", return_value=tmp_path / "exports"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import salvar_em_pasta_global, garantir_pastas_globais
             garantir_pastas_globais()
             caminho = salvar_em_pasta_global(
@@ -176,10 +177,11 @@ class TestOperacoesPastaGlobal:
             )
 
         assert caminho.exists()
-        assert "João Silva" in str(caminho) or "Jo" in str(caminho)
+        assert caminho.name == "João Silva - João_FolhaPonto_2025_09.pdf"
+        assert caminho.parent.parent.name == "FOLHA DE PONTO"
 
     def test_salvar_nao_sobrescreve(self, tmp_path):
-        with patch("uploads_manager.pasta_exports", return_value=tmp_path / "exports"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import salvar_em_pasta_global, garantir_pastas_globais
             garantir_pastas_globais()
             c1 = salvar_em_pasta_global("CNH", "dup.pdf", b"v1")
@@ -190,14 +192,14 @@ class TestOperacoesPastaGlobal:
         assert c2.read_bytes() == b"v2"
 
     def test_listar_pasta_global_vazia(self, tmp_path):
-        with patch("uploads_manager.pasta_exports", return_value=tmp_path / "exports"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import listar_pasta_global, garantir_pastas_globais
             garantir_pastas_globais()
             r = listar_pasta_global("CNH")
         assert r == []
 
     def test_listar_pasta_global_com_arquivo(self, tmp_path):
-        with patch("uploads_manager.pasta_exports", return_value=tmp_path / "exports"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import (
                 listar_pasta_global, salvar_em_pasta_global, garantir_pastas_globais
             )
@@ -211,7 +213,7 @@ class TestOperacoesPastaGlobal:
         assert "data_mod" in r[0]
 
     def test_listar_inclui_subfuncionarios(self, tmp_path):
-        with patch("uploads_manager.pasta_exports", return_value=tmp_path / "exports"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import (
                 listar_pasta_global, salvar_em_pasta_global, garantir_pastas_globais
             )
@@ -223,9 +225,9 @@ class TestOperacoesPastaGlobal:
         assert len(r) == 2
         nomes = {x["nome"] for x in r}
         assert "geral.pdf" in nomes
-        assert "func.pdf" in nomes
+        assert "Maria - func.pdf" in nomes
         func_arqs = [x for x in r if x["funcionario"]]
-        assert len(func_arqs) == 1
+        assert [x["funcionario"] for x in func_arqs] == ["Maria"]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -234,19 +236,17 @@ class TestOperacoesPastaGlobal:
 class TestCategoriasFuncionario:
 
     def test_garantir_pasta_cria_cnh(self, tmp_path):
-        with patch("uploads_manager.pasta_funcionarios", return_value=tmp_path / "funcs"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import garantir_pasta_funcionario, CATEGORIAS_FUNCIONARIO
             garantir_pasta_funcionario("Teste Func")
 
-        pasta_func = tmp_path / "funcs" / "Teste Func"
-        assert (pasta_func / "CNH").exists()
-        assert (pasta_func / "folha de ponto").exists()
-        assert (pasta_func / "GUIA DO FGTS").exists()
-        assert (pasta_func / "ORDEM DE SERVIÇO").exists()
-        assert (pasta_func / "PERIODICOS").exists()
+        # Sem pasta por pessoa: as pastas de tipo em uploads/ atendem todos
+        assert not (tmp_path / "uploads" / "Teste Func").exists()
+        for pasta in ("CNH", "FOLHA DE PONTO", "FGTS", "ORDEM DE SERVIÇO", "PERIÓDICOS"):
+            assert (tmp_path / "uploads" / pasta).exists()
 
     def test_salvar_cnh_no_funcionario(self, tmp_path):
-        with patch("uploads_manager.pasta_funcionarios", return_value=tmp_path / "funcs"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import salvar_no_funcionario, garantir_pasta_funcionario
             garantir_pasta_funcionario("Ana CNH")
             caminho = salvar_no_funcionario("Ana CNH", "CNH", "Ana_CNH.pdf", b"CNH content")
@@ -256,11 +256,13 @@ class TestCategoriasFuncionario:
         assert caminho.read_bytes() == b"CNH content"
 
     def test_salvar_folha_ponto_no_funcionario(self, tmp_path):
-        with patch("uploads_manager.pasta_funcionarios", return_value=tmp_path / "funcs"):
+        with patch("uploads_manager._raiz_projeto", return_value=tmp_path):
             from uploads_manager import salvar_no_funcionario, garantir_pasta_funcionario
             garantir_pasta_funcionario("João Ponto")
             caminho = salvar_no_funcionario(
                 "João Ponto", "folha de ponto", "João_FolhaPonto_2025_09.pdf", b"data"
             )
 
-        assert caminho.parent.name == "folha de ponto"
+        from datetime import date
+        assert caminho.parent.name == str(date.today().year)
+        assert caminho.parent.parent.name == "FOLHA DE PONTO"

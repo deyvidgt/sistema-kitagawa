@@ -89,9 +89,10 @@ class TestSalvarAmbiental:
         assert caminho.name == "recibo.pdf"
 
     def test_nao_sobrescreve_existente(self, tmp_path):
+        from datetime import date
         pasta_dst = tmp_path / "AMBIENTAL" / "DEVOLUÇÃO DE EMBALAGENS"
-        pasta_dst.mkdir(parents=True)
-        (pasta_dst / "2026-01-01_recibo.pdf").write_bytes(b"ORIGINAL")
+        (pasta_dst / str(date.today().year)).mkdir(parents=True)  # o arquivo fica na pasta do ano
+        (pasta_dst / str(date.today().year) / "2026-01-01_recibo.pdf").write_bytes(b"ORIGINAL")
         with patch("ambiental._pasta_ambiental", return_value=pasta_dst), \
              patch("ambiental.garantir_pastas_globais"):
             from ambiental import salvar_ambiental, SUBPASTA_DEVOLUCAO

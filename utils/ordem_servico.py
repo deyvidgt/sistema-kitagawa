@@ -339,7 +339,7 @@ def aba_ordem_servico() -> None:
 
                 obs  = st.text_input("💬 Observação", key="os_obs")
                 arq  = st.file_uploader(
-                    "📎 PDF da OS assinada — salvo em exports/funcionarios/{Nome}/Ordem de Serviço/",
+                    "📎 PDF da OS assinada — salvo em uploads/ORDEM DE SERVIÇO/{ano}/",
                     type=["pdf", "jpg", "jpeg", "png"], key="os_arq"
                 )
 

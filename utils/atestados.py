@@ -194,7 +194,7 @@ def _secao_novo_atestado() -> None:
             key="at_arquivo",
             help=(
                 "Para ASOs: o arquivo será salvo em "
-                "exports/funcionarios/{Nome}/ASO/{Nome}_ASO_xxx.pdf"
+                "uploads/ASO/{ano}/{NOME} - {Nome}_ASO_xxx.pdf"
             ) if tipo_e_aso else None,
         )
 
@@ -268,7 +268,7 @@ def _secao_novo_atestado() -> None:
                         st.info(
                             "ℹ️ Arquivo salvo apenas no banco. "
                             "Para salvar também em disco, certifique-se de que "
-                            "a pasta `exports/funcionarios/` existe."
+                            "a pasta `uploads/` pode ser criada."
                         )
 
                     invalidar("atestados")

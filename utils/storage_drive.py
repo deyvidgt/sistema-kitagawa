@@ -16,7 +16,7 @@ Credenciais via st.secrets (ou variáveis de ambiente como fallback):
 Caminho lógico (sempre com "/" como separador):
     "uploads/ASO (admissional)/joao.pdf"
     "exports/Folha de Ponto/jan2026.pdf"
-    "exports/funcionarios/Joao Silva/ASO/aso_admissional.pdf"
+    "uploads/ASO/2026/JOAO SILVA - aso_admissional.pdf"
 """
 from __future__ import annotations
 
@@ -244,23 +244,15 @@ def remover(caminho_logico: str) -> bool:
 
 
 def garantir_pasta_funcionario_drive(nome_sanitizado: str) -> Optional[str]:
-    """
-    Cria (se não existir) a pasta do funcionário no Drive.
-    Estrutura: GDRIVE_FOLDER_ID/exports/funcionarios/{nome_sanitizado}
-    Retorna o folder_id do Drive ou None se Drive indisponível.
-    """
+    """Compatibilidade: não há pasta por funcionário — devolve o id de uploads/
+    no Drive (criando se faltar). None se o Drive estiver indisponível."""
     service = _get_service()
     if service is None:
         return None
     try:
-        secrets = _obter_secrets()
-        root_id = secrets["folder_id"]
-        folder_id = _navegar_pastas(
-            service, ["exports", "funcionarios", nome_sanitizado], root_id
-        )
-        return folder_id
+        return _navegar_pastas(service, ["uploads"], _obter_secrets()["folder_id"])
     except Exception as exc:
-        logger.error("storage_drive: garantir_pasta_funcionario: %s", exc)
+        logger.error("storage_drive: garantir uploads/: %s", exc)
         return None
 
 
@@ -294,22 +286,12 @@ def url_pasta_local(caminho_local: Path) -> Optional[str]:
 
 
 def url_pasta_funcionario_drive(nome_sanitizado: str) -> Optional[str]:
-    """
-    Retorna o link web (webViewLink) da pasta do funcionário no Drive.
-    Cria a pasta se não existir. Retorna None se Drive indisponível.
-    """
-    service = _get_service()
-    if service is None:
+    """Busca do Drive pelos arquivos do funcionário ('<NOME> - …' nas pastas de tipo).
+    None se o Drive não estiver configurado."""
+    if not _modo_drive():
         return None
-    try:
-        folder_id = garantir_pasta_funcionario_drive(nome_sanitizado)
-        if folder_id is None:
-            return None
-        resp = service.files().get(fileId=folder_id, fields="webViewLink").execute()
-        return resp.get("webViewLink")
-    except Exception as exc:
-        logger.error("storage_drive: url_pasta_funcionario: %s", exc)
-        return None
+    from urllib.parse import quote
+    return "https://drive.google.com/drive/search?q=" + quote(f'"{nome_sanitizado} - "')
 
 
 def upload_documento_funcionario(
@@ -319,40 +301,91 @@ def upload_documento_funcionario(
     dados: bytes,
     mime: str = "application/octet-stream",
 ) -> bool:
-    """
-    Faz upload de um documento para a pasta do funcionário no Drive.
-    Hierarquia: GDRIVE/exports/funcionarios/{nome_san}/{tipo_doc}/{arquivo}
-    Retorna True se OK. No-op silencioso (True) se Drive indisponível.
-    """
+    """Envia ao Drive em uploads/<TIPO>/<ANO>/<NOME> - <arquivo> (mesmo caminho
+    que o salvamento em disco usa: o arquivo não duplica).
+    No-op (True) se o Drive não estiver configurado."""
     if not _modo_drive():
         return True
-    service = _get_service()
-    if service is None:
-        return True
     try:
-        secrets = _obter_secrets()
-        root_id = secrets["folder_id"]
-        tipo_san = tipo_doc.replace("/", "-").replace("\\", "-").strip()
-        parent_id = _navegar_pastas(
-            service,
-            ["exports", "funcionarios", nome_sanitizado, tipo_san],
-            root_id,
-        )
-        from googleapiclient.http import MediaInMemoryUpload
-        media = MediaInMemoryUpload(dados, mimetype=mime, resumable=False)
-        fid = _buscar_arquivo(service, nome_arquivo, parent_id)
-        if fid:
-            service.files().update(fileId=fid, media_body=media).execute()
-        else:
-            meta = {"name": nome_arquivo, "parents": [parent_id]}
-            service.files().create(body=meta, media_body=media).execute()
-        logger.info(
-            "storage_drive: upload OK → %s/%s/%s", nome_sanitizado, tipo_san, nome_arquivo
-        )
-        return True
+        try:
+            from utils import uploads_manager as _um
+        except ImportError:
+            import uploads_manager as _um
+        destino = _um.caminho_documento(_um._categoria(tipo_doc), nome_arquivo, nome_sanitizado)
+        rel = str(destino.relative_to(_um._raiz_projeto())).replace(os.sep, "/")
+        return _salvar_drive(rel, dados)
     except Exception as exc:
         logger.error("storage_drive: upload_documento_funcionario: %s", exc)
         return False
+
+
+_PASTA_MIME = "application/vnd.google-apps.folder"
+
+
+def _pastas_de_uploads(service, root_id: str) -> dict[str, str]:
+    """{folder_id: 'uploads/<TIPO>/…'} de todas as pastas dentro de uploads/."""
+    uploads_id = _navegar_pastas(service, ["uploads"], root_id)
+    mapa, fila = {uploads_id: "uploads"}, [uploads_id]
+    while fila:
+        pai = fila.pop()
+        token = None
+        while True:
+            resp = service.files().list(
+                q=f"'{pai}' in parents and mimeType='{_PASTA_MIME}' and trashed=false",
+                fields="nextPageToken, files(id, name)", pageSize=1000, pageToken=token,
+            ).execute()
+            for f in resp.get("files", []):
+                mapa[f["id"]] = f"{mapa[pai]}/{f['name']}"
+                fila.append(f["id"])
+            token = resp.get("nextPageToken")
+            if not token:
+                break
+    return mapa
+
+
+def listar_documentos_funcionario(prefixo: str) -> list[dict]:
+    """Arquivos '<NOME> - …' em uploads/ no Drive. [] sem Drive configurado.
+
+    Cada item: nome, pasta (tipo), ano, caminho_logico, caminho=None, tamanho_kb,
+    extensao, modificado (timestamp), data_mod, funcionario.
+    """
+    if not _modo_drive():
+        return []
+    service = _get_service()
+    if service is None:
+        return []
+    from datetime import datetime
+    pastas = _pastas_de_uploads(service, _obter_secrets()["folder_id"])
+    termo = prefixo.split(" - ")[0].replace("\\", "\\\\").replace("'", "\\'")
+    itens, token = [], None
+    while True:
+        resp = service.files().list(
+            q=f"name contains '{termo}' and mimeType!='{_PASTA_MIME}' and trashed=false",
+            fields="nextPageToken, files(id, name, parents, size, modifiedTime)",
+            pageSize=1000, pageToken=token,
+        ).execute()
+        for f in resp.get("files", []):
+            pai = (f.get("parents") or [None])[0]
+            if pai not in pastas or not f["name"].startswith(prefixo):
+                continue
+            partes = pastas[pai].split("/")
+            mod = datetime.fromisoformat(f["modifiedTime"].replace("Z", "+00:00")).astimezone()
+            itens.append({
+                "nome":           f["name"],
+                "pasta":          partes[1] if len(partes) > 1 else "",
+                "ano":            partes[-1] if partes[-1].isdigit() else "",
+                "funcionario":    prefixo[:-3],
+                "caminho":        None,
+                "caminho_logico": f"{pastas[pai]}/{f['name']}",
+                "tamanho_kb":     round(int(f.get("size") or 0) / 1024, 1),
+                "extensao":       Path(f["name"]).suffix.lower(),
+                "modificado":     mod.timestamp(),
+                "data_mod":       mod.strftime("%d/%m/%Y %H:%M"),
+            })
+        token = resp.get("nextPageToken")
+        if not token:
+            break
+    return itens
 
 
 def sync_se_disponivel(caminho_local: Path, conteudo: bytes, raiz: Optional[Path] = None) -> None:

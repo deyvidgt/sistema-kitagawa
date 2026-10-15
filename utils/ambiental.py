@@ -66,7 +66,7 @@ def salvar_ambiental(
     prefixo_data: bool = True,
 ) -> Path:
     """
-    Salva arquivo em uploads/AMBIENTAL/{subpasta}/.
+    Salva arquivo em uploads/AMBIENTAL/{subpasta}/{ano}/.
 
     Args:
         subpasta:     SUBPASTA_DEVOLUCAO ou SUBPASTA_KIT
@@ -84,7 +84,7 @@ def salvar_ambiental(
         ext  = Path(nome_arquivo).suffix
         nome_arquivo = f"{hoje}_{stem}{ext}"
 
-    pasta = _pasta_ambiental(subpasta)
+    pasta = _pasta_ambiental(subpasta) / str(date.today().year)
     pasta.mkdir(parents=True, exist_ok=True)
 
     dest = pasta / nome_arquivo
@@ -112,12 +112,12 @@ def salvar_ambiental(
 
 
 def listar_ambiental(subpasta: str) -> list[dict]:
-    """Lista arquivos de uma subpasta de AMBIENTAL."""
+    """Lista arquivos de uma subpasta de AMBIENTAL (todos os anos), mais recentes primeiro."""
     pasta = _pasta_ambiental(subpasta)
     if not pasta.exists():
         return []
     arquivos = []
-    for arq in sorted(pasta.iterdir(), reverse=True):
+    for arq in sorted(pasta.rglob("*"), key=lambda p: p.name, reverse=True):
         if arq.is_file() and not arq.name.startswith("."):
             arquivos.append({
                 "nome":        arq.name,
