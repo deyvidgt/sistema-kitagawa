@@ -60,6 +60,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     ("Cursos NR",                "mortarboard"),
     ("PGRTR / PCMSO / LTCAT",   "clipboard2-pulse"),
     ("Compliance SST",           "check-circle"),
+    ("Vencimentos",              "calendar-x"),
     ("NR-31 Rural",              "leaf"),
     ("Ferramentas Rastreáveis",  "tools"),
     ("Monitoramento de Calor",   "thermometer-half"),
@@ -204,6 +205,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "CAT":                       "Saúde Ocupacional",
     "PPP":                       "Saúde Ocupacional",
     "Compliance SST":            "Saúde Ocupacional",
+    "Vencimentos":               "Saúde Ocupacional",
     # Segurança do Trabalho
     "EPI":                       "Segurança do Trabalho",
     "Uniformes":                 "Segurança do Trabalho",
@@ -617,6 +619,7 @@ def construir_opcoes_e_icones(
         "CAT":                      "sst",
         "PPP":                      "sst",
         "Compliance SST":           "sst",
+        "Vencimentos":              "sst",
         "NR-31 Rural":              "sst",
         "Ferramentas Rastreáveis":  "sst",
         "Monitoramento de Calor":   "sst",

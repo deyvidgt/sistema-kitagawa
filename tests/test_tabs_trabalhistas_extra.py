@@ -200,9 +200,10 @@ class TestCalcularProvisoesMensais:
         r = self._prov(salario=3000.0)
         assert abs(r["provisao_inss_patronal"] - 3000.0 * 0.20) < 0.05
 
-    def test_rat_terceiros_5_8_porcento(self):
+    def test_rat_terceiros_seguem_o_regime(self):
+        # Regime padrão "folha": RAT 3% + terceiros 5,8% (mesma fonte da GFIP/DCTFWeb)
         r = self._prov(salario=3000.0)
-        assert abs(r["provisao_rat_terceiros"] - 3000.0 * 0.058) < 0.05
+        assert abs(r["provisao_rat_terceiros"] - 3000.0 * (0.03 + 0.058)) < 0.05
 
     # ── Totais ────────────────────────────────────────────────────────────────
     def test_custo_total_maior_que_salario(self):
