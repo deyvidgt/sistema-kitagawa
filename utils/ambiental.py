@@ -28,7 +28,7 @@ try:
     from utils.uploads_manager import (
         pasta_global, salvar_em_pasta_global, listar_pasta_global,
         abrir_pasta_global, garantir_pastas_globais, SUBPASTAS_GLOBAIS,
-        pasta_uploads_ambiental,
+        pasta_uploads_ambiental, url_drive,
     )
     _OK = True
 except ImportError:
@@ -36,7 +36,7 @@ except ImportError:
         from uploads_manager import (
             pasta_global, salvar_em_pasta_global, listar_pasta_global,
             abrir_pasta_global, garantir_pastas_globais, SUBPASTAS_GLOBAIS,
-            pasta_uploads_ambiental,
+            pasta_uploads_ambiental, url_drive,
         )
         _OK = True
     except ImportError:
@@ -66,7 +66,7 @@ def salvar_ambiental(
     prefixo_data: bool = True,
 ) -> Path:
     """
-    Salva arquivo em uploads/AMBIENTAL/{subpasta}/.
+    Salva arquivo em uploads/AMBIENTAL/{subpasta}/{ano}/.
 
     Args:
         subpasta:     SUBPASTA_DEVOLUCAO ou SUBPASTA_KIT
@@ -84,7 +84,7 @@ def salvar_ambiental(
         ext  = Path(nome_arquivo).suffix
         nome_arquivo = f"{hoje}_{stem}{ext}"
 
-    pasta = _pasta_ambiental(subpasta)
+    pasta = _pasta_ambiental(subpasta) / str(date.today().year)
     pasta.mkdir(parents=True, exist_ok=True)
 
     dest = pasta / nome_arquivo
@@ -112,12 +112,12 @@ def salvar_ambiental(
 
 
 def listar_ambiental(subpasta: str) -> list[dict]:
-    """Lista arquivos de uma subpasta de AMBIENTAL."""
+    """Lista arquivos de uma subpasta de AMBIENTAL (todos os anos), mais recentes primeiro."""
     pasta = _pasta_ambiental(subpasta)
     if not pasta.exists():
         return []
     arquivos = []
-    for arq in sorted(pasta.iterdir(), reverse=True):
+    for arq in sorted(pasta.rglob("*"), key=lambda p: p.name, reverse=True):
         if arq.is_file() and not arq.name.startswith("."):
             arquivos.append({
                 "nome":        arq.name,
@@ -260,11 +260,9 @@ def aba_ambiental() -> None:
                     ultimo = arqs[0]
                     st.caption(f"Último: {ultimo['nome']} ({ultimo['data_mod']})")
 
-        st.link_button(
-            "📂 Abrir AMBIENTAL no Drive",
-            url="https://drive.google.com/drive/folders/10iwQL14vtnDB0n4mcUezBh2VhJte9yJt",
-            width="stretch",
-        )
+        _url = url_drive(pasta_uploads_ambiental()) if _OK else None
+        if _url:
+            st.link_button("📂 Abrir AMBIENTAL no Drive", url=_url, width="stretch")
 
 
 def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> None:

@@ -177,10 +177,16 @@ class TestPastaParaTipo:
         p = self._pasta("PGRTR")
         assert "PGRTR" in p.name or "PCMSO" in p.name
 
-    def test_tipo_desconhecido_retorna_raiz_uploads(self):
+    def test_tipo_desconhecido_vai_para_documentos_pessoais(self):
         from uploads_manager import pasta_uploads
         p = self._pasta("Tipo Completamente Inexistente")
-        assert p == pasta_uploads()
+        assert p == pasta_uploads() / "DOCUMENTOS PESSOAIS"
+
+    def test_pastas_antigas_viram_as_novas(self):
+        assert self._pasta("ASO (admissional)").name == "ASO"
+        assert self._pasta("CURSOS, CERTIFICADOS").name == "CURSOS NR"
+        assert self._pasta("PCMSO").name == "PGRTR-PCMSO-LTCAT"
+        assert self._pasta("Atestado Médico").name == "ATESTADOS MÉDICOS"
 
     def test_todos_tipos_aso_mapeados(self):
         from uploads_manager import _SUFIXO_ASO, pasta_para_tipo
@@ -202,12 +208,12 @@ class TestGarantirPastaFuncionario:
         assert p.exists()
         assert p.is_dir()
 
-    def test_cria_todas_categorias(self, raiz):
-        from uploads_manager import garantir_pasta_funcionario, CATEGORIAS_FUNCIONARIO
+    def test_cria_as_pastas_de_tipo_e_nao_uma_pasta_por_pessoa(self, raiz):
+        from uploads_manager import garantir_pasta_funcionario, PASTAS_TIPO, pasta_uploads
         p = garantir_pasta_funcionario("Maria Santos")
-        criadas = [d.name for d in p.iterdir() if d.is_dir()]
-        for cat in CATEGORIAS_FUNCIONARIO:
-            assert cat in criadas, f"Categoria '{cat}' não foi criada"
+        assert p == pasta_uploads()
+        criadas = {d.name for d in p.iterdir() if d.is_dir()}
+        assert criadas == set(PASTAS_TIPO.values())
 
     def test_idempotente(self, raiz):
         from uploads_manager import garantir_pasta_funcionario
@@ -226,11 +232,9 @@ class TestGarantirPastaFuncionario:
         resultado = garantir_pasta_funcionario("Teste")
         assert isinstance(resultado, Path)
 
-    def test_numero_correto_categorias(self, raiz):
-        from uploads_manager import garantir_pasta_funcionario, CATEGORIAS_FUNCIONARIO
-        p = garantir_pasta_funcionario("Ana Paula")
-        cats = [d for d in p.iterdir() if d.is_dir()]
-        assert len(cats) == len(CATEGORIAS_FUNCIONARIO)
+    def test_toda_categoria_da_ficha_tem_pasta(self):
+        from uploads_manager import CATEGORIAS_FUNCIONARIO, PASTAS_TIPO
+        assert set(CATEGORIAS_FUNCIONARIO) <= set(PASTAS_TIPO)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -260,10 +264,19 @@ class TestSalvarNoFuncionario:
         resultado = salvar_no_funcionario(self.NOME, self.CAT, self.ARQ, self.CONT)
         assert isinstance(resultado, Path)
 
-    def test_arquivo_na_categoria_correta(self, raiz):
-        from uploads_manager import salvar_no_funcionario
+    def test_vai_para_tipo_ano_com_nome_do_funcionario(self, raiz):
+        from datetime import date
+        from uploads_manager import salvar_no_funcionario, pasta_uploads
         caminho = salvar_no_funcionario(self.NOME, self.CAT, self.ARQ, self.CONT)
-        assert caminho.parent.name == self.CAT
+        assert caminho == pasta_uploads() / "ASO" / str(date.today().year) / f"{self.NOME} - {self.ARQ}"
+
+    def test_mesmo_conteudo_nao_duplica(self, raiz):
+        """CNH e OS salvavam na pasta do funcionário E na global: agora cai no mesmo arquivo."""
+        from uploads_manager import salvar_no_funcionario, salvar_em_pasta_global
+        c1 = salvar_no_funcionario(self.NOME, "CNH", "cnh.pdf", self.CONT)
+        c2 = salvar_em_pasta_global("CNH", "cnh.pdf", self.CONT, subfuncionario=self.NOME)
+        assert c1 == c2
+        assert len(list(c1.parent.iterdir())) == 1
 
     def test_anticolisao_adiciona_sufixo(self, raiz):
         from uploads_manager import salvar_no_funcionario
@@ -283,7 +296,7 @@ class TestSalvarNoFuncionario:
         from uploads_manager import salvar_no_funcionario
         salvar_no_funcionario(self.NOME, self.CAT, self.ARQ, b"original")
         c2 = salvar_no_funcionario(self.NOME, self.CAT, self.ARQ, b"novo", sobrescrever=True)
-        assert c2.name == self.ARQ
+        assert c2.name == f"{self.NOME} - {self.ARQ}"
         assert c2.read_bytes() == b"novo"
 
     def test_bytes_vazios_cria_arquivo(self, raiz):
@@ -292,11 +305,10 @@ class TestSalvarNoFuncionario:
         assert c is not None
         assert c.exists()
 
-    def test_categoria_inexistente_cria_pasta(self, raiz):
+    def test_categoria_inexistente_vai_para_documentos_pessoais(self, raiz):
         from uploads_manager import salvar_no_funcionario
         c = salvar_no_funcionario(self.NOME, "NovaCat", "arq.pdf", b"x")
-        assert c.parent.name == "NovaCat"
-        assert c.parent.exists()
+        assert c.parent.parent.name == "DOCUMENTOS PESSOAIS"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -309,37 +321,37 @@ class TestSalvarDocumentoFuncionario:
     def test_aso_vai_para_aso(self, raiz):
         from uploads_manager import salvar_documento_funcionario
         c = salvar_documento_funcionario("Ana", "ASO Admissional", "Ana_ASO_adm.pdf", b"pdf")
-        assert c.parent.name == "ASO"
+        assert c.parent.parent.name == "ASO"
 
     def test_atestado_vai_para_atestados_medicos(self, raiz):
         from uploads_manager import salvar_documento_funcionario
         c = salvar_documento_funcionario("Ana", "Atestado Médico", "atestado.pdf", b"pdf")
-        assert c.parent.name == "Atestados Médicos"
+        assert c.parent.parent.name == "ATESTADOS MÉDICOS"
 
     def test_epi_vai_para_epi(self, raiz):
         from uploads_manager import salvar_documento_funcionario
         c = salvar_documento_funcionario("Ana", "Ficha de EPI", "epi.pdf", b"pdf")
-        assert c.parent.name == "EPI"
+        assert c.parent.parent.name == "EPI"
 
     def test_curso_vai_para_cursos_nr(self, raiz):
         from uploads_manager import salvar_documento_funcionario
         c = salvar_documento_funcionario("Ana", "Certificado de Treinamento", "cert.pdf", b"pdf")
-        assert c.parent.name == "Cursos NR"
+        assert c.parent.parent.name == "CURSOS NR"
 
     def test_advertencia_vai_para_historico(self, raiz):
         from uploads_manager import salvar_documento_funcionario
         c = salvar_documento_funcionario("Ana", "Termo de Advertência", "adv.pdf", b"pdf")
-        assert c.parent.name == "Histórico"
+        assert c.parent.parent.name == "ADVERTÊNCIAS"
 
     def test_rg_vai_para_documentos_pessoais(self, raiz):
         from uploads_manager import salvar_documento_funcionario
         c = salvar_documento_funcionario("Ana", "RG / Identidade", "rg.pdf", b"pdf")
-        assert c.parent.name == "Documentos Pessoais"
+        assert c.parent.parent.name == "DOCUMENTOS PESSOAIS"
 
     def test_tipo_desconhecido_vai_para_documentos_pessoais(self, raiz):
         from uploads_manager import salvar_documento_funcionario
         c = salvar_documento_funcionario("Ana", "Tipo Inexistente XYZ", "doc.pdf", b"pdf")
-        assert c.parent.name == "Documentos Pessoais"
+        assert c.parent.parent.name == "DOCUMENTOS PESSOAIS"
 
     def test_retorna_path(self, raiz):
         from uploads_manager import salvar_documento_funcionario
@@ -376,7 +388,13 @@ class TestListarPastaFuncionario:
         salvar_no_funcionario(self.NOME, "ASO", "aso.pdf", b"pdf")
         r = listar_pasta_funcionario(self.NOME)
         assert len(r["ASO"]) == 1
-        assert r["ASO"][0]["nome"] == "aso.pdf"
+        assert r["ASO"][0]["nome"] == f"{self.NOME} - aso.pdf"
+
+    def test_nao_mistura_funcionarios_na_mesma_pasta(self, raiz):
+        from uploads_manager import salvar_no_funcionario, listar_pasta_funcionario
+        salvar_no_funcionario(self.NOME, "ASO", "aso.pdf", b"1")
+        salvar_no_funcionario("Outro Nome", "ASO", "aso.pdf", b"2")
+        assert [a["nome"] for a in listar_pasta_funcionario(self.NOME)["ASO"]] == [f"{self.NOME} - aso.pdf"]
 
     def test_multiplos_arquivos_mesma_categoria(self, raiz):
         from uploads_manager import salvar_no_funcionario, listar_pasta_funcionario
@@ -462,12 +480,11 @@ class TestGarantirPastas:
         garantir_pastas()
         garantir_pastas()
 
-    def test_cria_subpastas_internas(self, raiz):
-        from uploads_manager import garantir_pastas, SUBPASTAS_INTERNAS, pasta_uploads
+    def test_cria_subpastas_do_ambiental(self, raiz):
+        from uploads_manager import garantir_pastas, SUBPASTAS_GLOBAIS, pasta_uploads
         garantir_pastas()
-        for pai, internos in SUBPASTAS_INTERNAS.items():
-            for interno in internos:
-                assert (pasta_uploads() / pai / interno).exists()
+        for interno in SUBPASTAS_GLOBAIS["AMBIENTAL"]:
+            assert (pasta_uploads() / "AMBIENTAL" / interno).exists()
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -562,3 +579,38 @@ class TestImportacao:
         ]
         for sym in simbolos:
             assert hasattr(uploads_manager, sym), f"'{sym}' não exportado"
+
+
+@pytest.mark.integracao
+class TestFichaJuntaDiscoEDrive:
+    """Na nuvem o disco do servidor é apagado a cada reinício: a ficha também lê do Drive."""
+    NOME = "Pedro Alves"
+
+    def test_drive_entra_sem_duplicar_o_que_esta_em_disco(self, raiz, monkeypatch):
+        import uploads_manager as um
+        from datetime import date
+        ano = date.today().year
+        local = um.salvar_no_funcionario(self.NOME, "ASO", "aso.pdf", b"pdf")
+        rel_local = str(local.relative_to(raiz)).replace("\\", "/")
+
+        class _SD:
+            def listar_documentos_funcionario(self, prefixo):
+                assert prefixo == f"{TestFichaJuntaDiscoEDrive.NOME} - "
+                return [
+                    {"nome": local.name, "pasta": "ASO", "caminho": None, "caminho_logico": rel_local},
+                    {"nome": f"{prefixo}cnh.pdf", "pasta": "CNH", "caminho": None,
+                     "caminho_logico": f"uploads/CNH/{ano}/{prefixo}cnh.pdf"},
+                ]
+        monkeypatch.setattr(um, "_get_sd", lambda: _SD())
+        r = um.listar_pasta_funcionario(self.NOME)
+        assert [a["nome"] for a in r["ASO"]] == [local.name]          # não duplicou
+        assert r["CNH"][0]["caminho_logico"] == f"uploads/CNH/{ano}/{self.NOME} - cnh.pdf"
+
+
+def test_ficha_baixa_arquivo_que_so_existe_no_drive(monkeypatch):
+    import ficha_funcionario as ff
+    import storage_drive
+    monkeypatch.setattr(storage_drive, "ler", lambda rel: b"DRIVE" if rel == "uploads/CNH/2026/X - a.pdf" else None)
+    assert ff._ler_arquivo({"caminho": None, "caminho_logico": "uploads/CNH/2026/X - a.pdf"}) == b"DRIVE"
+    with pytest.raises(FileNotFoundError):
+        ff._ler_arquivo({"caminho": None, "caminho_logico": "uploads/nada.pdf"})

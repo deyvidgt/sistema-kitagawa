@@ -235,3 +235,111 @@ class TestParsearCaminho:
         from storage_drive import _parsear_caminho
         pastas, nome = _parsear_caminho("exports\\folha\\jan.pdf")
         assert nome == "jan.pdf" and "exports" in pastas
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# url_pasta — links "Abrir no Drive" saem da pasta configurada (GDRIVE_FOLDER_ID)
+# ══════════════════════════════════════════════════════════════════════════════
+
+class TestUrlPasta:
+    SECRETS = {"client_id": "c", "client_secret": "", "refresh_token": "r", "folder_id": "RAIZ_NOVA"}
+
+    def test_sem_drive_nao_ha_link(self, raiz):
+        import storage_drive as _m
+        assert _m.url_pasta("uploads/AMBIENTAL") is None
+
+    def test_raiz_e_subpasta_dentro_da_pasta_configurada(self, raiz, monkeypatch):
+        import storage_drive as _m
+        monkeypatch.setattr(_m, "_obter_secrets", lambda: self.SECRETS)
+        monkeypatch.setattr(_m, "_get_service", lambda: object())
+        caminhos = []
+
+        def _navegar(service, partes, root_id):
+            caminhos.append((partes, root_id))
+            return "ID_" + "_".join(partes)
+        monkeypatch.setattr(_m, "_navegar_pastas", _navegar)
+
+        assert _m.url_pasta("") == "https://drive.google.com/drive/folders/RAIZ_NOVA"
+        assert _m.url_pasta_local(raiz / "uploads" / "AMBIENTAL") == \
+            "https://drive.google.com/drive/folders/ID_uploads_AMBIENTAL"
+        assert caminhos == [(["uploads", "AMBIENTAL"], "RAIZ_NOVA")]
+
+    def test_nenhum_link_fixo_de_pasta_no_codigo(self):
+        """Todo 'Abrir no Drive' tem que nascer de GDRIVE_FOLDER_ID: trocar a pasta
+        nos Secrets precisa bastar."""
+        import re
+        raiz_proj = Path(__file__).parent.parent
+        fixos = [f"{p.relative_to(raiz_proj)}"
+                 for pasta in ("utils", "abas") for p in (raiz_proj / pasta).glob("*.py")
+                 if re.search(r"drive\.google\.com/drive/folders/[A-Za-z0-9_-]{20,}",
+                              p.read_text(encoding="utf-8"))]
+        assert fixos == []
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Estrutura única uploads/<TIPO>/<ANO>/<NOME> - <arquivo> no Drive
+# ══════════════════════════════════════════════════════════════════════════════
+
+class _ServicoFalso:
+    """files().list/execute mínimos: pastas em uploads/ e arquivos do Drive."""
+
+    def __init__(self, pastas, arquivos):
+        self.pastas, self.arquivos = pastas, arquivos  # {id: (nome, pai)}, [dict]
+
+    def files(self):
+        return self
+
+    def list(self, q, fields=None, pageSize=None, pageToken=None):
+        self._q = q
+        return self
+
+    def execute(self):
+        if "mimeType='application/vnd.google-apps.folder'" in self._q:
+            pai = self._q.split("'")[1]
+            return {"files": [{"id": i, "name": n} for i, (n, p) in self.pastas.items() if p == pai]}
+        termo = self._q.split("'")[1]
+        return {"files": [f for f in self.arquivos if termo in f["name"]]}
+
+
+class TestEstruturaUnicaNoDrive:
+    SECRETS = {"client_id": "c", "client_secret": "", "refresh_token": "r", "folder_id": "RAIZ"}
+
+    @pytest.fixture
+    def drive(self, raiz, monkeypatch):
+        import storage_drive as _m
+        monkeypatch.setattr(_m, "_obter_secrets", lambda: self.SECRETS)
+        monkeypatch.setattr(_m, "_modo_drive", lambda: True)
+        return _m
+
+    def test_upload_vai_para_tipo_ano_com_nome(self, drive, monkeypatch):
+        from datetime import date
+        enviados = []
+        monkeypatch.setattr(drive, "_salvar_drive", lambda rel, dados: enviados.append(rel) or True)
+        assert drive.upload_documento_funcionario("ANA SILVA", "ASO Admissional", "aso.pdf", b"x")
+        assert enviados == [f"uploads/ASO/{date.today().year}/ANA SILVA - aso.pdf"]
+
+    def test_link_do_funcionario_e_a_busca_pelo_nome(self, drive):
+        url = drive.url_pasta_funcionario_drive("ANA SILVA")
+        assert url.startswith("https://drive.google.com/drive/search?q=")
+        assert "ANA%20SILVA%20-%20" in url
+
+    def test_lista_arquivos_do_funcionario_so_dentro_de_uploads(self, drive, monkeypatch):
+        pastas = {"UP": ("uploads", "RAIZ"), "ASO": ("ASO", "UP"), "A25": ("2025", "ASO"),
+                  "CNH": ("CNH", "UP"), "C26": ("2026", "CNH")}
+        arquivos = [
+            {"id": "1", "name": "ANA SILVA - aso.pdf", "parents": ["A25"], "size": "2048",
+             "modifiedTime": "2025-03-01T12:00:00Z"},
+            {"id": "2", "name": "ANA SILVA - cnh.pdf", "parents": ["C26"], "size": "1024",
+             "modifiedTime": "2026-01-01T12:00:00Z"},
+            {"id": "3", "name": "ANA SILVANA - outro.pdf", "parents": ["C26"], "size": "1",
+             "modifiedTime": "2026-01-01T12:00:00Z"},                    # outra pessoa
+            {"id": "4", "name": "ANA SILVA - fora.pdf", "parents": ["OUTRA"], "size": "1",
+             "modifiedTime": "2026-01-01T12:00:00Z"},                    # fora de uploads/
+        ]
+        monkeypatch.setattr(drive, "_get_service", lambda: _ServicoFalso(pastas, arquivos))
+        monkeypatch.setattr(drive, "_navegar_pastas", lambda s, partes, root: "UP")
+        itens = drive.listar_documentos_funcionario("ANA SILVA - ")
+        assert sorted(i["caminho_logico"] for i in itens) == [
+            "uploads/ASO/2025/ANA SILVA - aso.pdf", "uploads/CNH/2026/ANA SILVA - cnh.pdf"]
+        aso = next(i for i in itens if i["pasta"] == "ASO")
+        assert (aso["ano"], aso["caminho"], aso["tamanho_kb"]) == ("2025", None, 2.0)

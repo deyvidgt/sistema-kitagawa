@@ -67,6 +67,21 @@ logger = logging.getLogger(__name__)
 # FICHA DIGITAL DO FUNCIONÁRIO
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _ler_arquivo(item: dict) -> bytes:
+    """Bytes de um item de listar_pasta_funcionario (disco ou só no Drive)."""
+    if item.get("caminho"):
+        with open(item["caminho"], "rb") as arq:
+            return arq.read()
+    try:
+        from utils.storage_drive import ler as _ler_drive
+    except ImportError:
+        from storage_drive import ler as _ler_drive
+    dados = _ler_drive(item["caminho_logico"])
+    if dados is None:
+        raise FileNotFoundError(item["caminho_logico"])
+    return dados
+
+
 def widget_ficha_funcionario(nome: str) -> None:
     """
     Renderiza a pasta digital completa de um funcionário no Streamlit.
@@ -92,7 +107,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
 
     # ── Cabeçalho da ficha ────────────────────────────────────────────────────
     _nome_san = _sanitizar_nome(nome)
-    _caminho_rel = f"exports/funcionarios/{_nome_san}"
+    _caminho_rel = f"uploads/<tipo>/<ano>/{_nome_san} - …"
     col_h1, col_h2 = st.columns([4, 1])
     with col_h1:
         st.subheader(f"📁 {nome}")
@@ -110,8 +125,8 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
                 if _url:
                     st.session_state[_url_key] = _url
             if _url:
-                st.link_button("📂 Abrir no Drive", url=_url,
-                               width="stretch")
+                st.link_button("🔎 Ver no Drive", url=_url, width="stretch",
+                               help="Busca no Drive os arquivos com o nome do funcionário")
             else:
                 st.caption("☁️ aguardando Drive…")
         else:
@@ -404,8 +419,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
     # ── ABA 7: TODOS OS ARQUIVOS EM DISCO ────────────────────────────────────
     with abas[6]:
         if total_arqs == 0:
-            st.info("Nenhum arquivo em disco para este funcionário ainda.")
-            st.caption(f"📂 Pasta: `{pasta_funcionario(nome)}`")
+            st.info("Nenhum arquivo deste funcionário ainda.")
         else:
             for cat in CATEGORIAS_FUNCIONARIO:
                 lista = arqs.get(cat, [])
@@ -427,8 +441,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
                         )
                         if c2.button("⬇️", key=f"dl_disk_{nome}_{cat}_{a['nome']}"):
                             try:
-                                with open(a["caminho"], "rb") as f:
-                                    bts = f.read()
+                                bts = _ler_arquivo(a)
                                 st.download_button(
                                     f"💾 {a['nome']}", data=bts,
                                     file_name=a["nome"], mime="application/octet-stream",
@@ -437,7 +450,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
                             except Exception as ex:
                                 st.error(f"Erro: {ex}")
         st.caption(
-            f"📂 Localização: `exports/funcionarios/{_sanitizar_nome(nome)}/`"
+            f"📂 Localização: `uploads/<tipo>/<ano>/{_sanitizar_nome(nome)} - …`"
         )
 
 
