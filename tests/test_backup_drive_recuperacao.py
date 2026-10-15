@@ -278,3 +278,20 @@ class TestVerificarBackup:
         db = tmp_path / "bad.db"
         db.write_bytes(b"SQLite format 3\x00" + b"\xFF" * 2048)
         assert not self._verifica(db)
+
+
+def test_no_linux_ordena_pela_data_de_modificacao(tmp_path, monkeypatch):
+    """No Linux st_ctime muda a cada os.utime/chmod: a ordem saía aleatória (CI e nuvem)."""
+    try:
+        import utils.recuperacao_emergencia as rec
+    except ImportError:
+        import recuperacao_emergencia as rec  # type: ignore
+    bk = tmp_path / "backups"
+    bk.mkdir()
+    antigo, recente = bk / "z_antigo.db", bk / "a_recente.db"
+    for arq in (recente, antigo):               # 'antigo' criado por último: ctime maior
+        _criar_db_valido(arq)
+    os.utime(antigo, (1_700_000_000, 1_700_000_000))
+    os.utime(recente, (1_700_100_000, 1_700_100_000))
+    monkeypatch.setattr(rec.os, "name", "posix")
+    assert rec.listar_backups_validos(bk) == [recente, antigo]
