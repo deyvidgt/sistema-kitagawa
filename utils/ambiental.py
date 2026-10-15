@@ -28,7 +28,8 @@ try:
     from utils.uploads_manager import (
         pasta_global, salvar_em_pasta_global, listar_pasta_global,
         abrir_pasta_global, garantir_pastas_globais, SUBPASTAS_GLOBAIS,
-        pasta_uploads_ambiental, url_drive,
+        pasta_uploads_ambiental, url_drive, juntar_drive, ler_arquivo,
+        widget_baixar_arquivo,
     )
     _OK = True
 except ImportError:
@@ -36,7 +37,8 @@ except ImportError:
         from uploads_manager import (
             pasta_global, salvar_em_pasta_global, listar_pasta_global,
             abrir_pasta_global, garantir_pastas_globais, SUBPASTAS_GLOBAIS,
-            pasta_uploads_ambiental, url_drive,
+            pasta_uploads_ambiental, url_drive, juntar_drive, ler_arquivo,
+            widget_baixar_arquivo,
         )
         _OK = True
     except ImportError:
@@ -112,22 +114,36 @@ def salvar_ambiental(
 
 
 def listar_ambiental(subpasta: str) -> list[dict]:
-    """Lista arquivos de uma subpasta de AMBIENTAL (todos os anos), mais recentes primeiro."""
+    """Lista arquivos de uma subpasta de AMBIENTAL (todos os anos, disco + Drive),
+    mais recentes primeiro. Itens só do Drive: caminho=None (ver _imagem)."""
     pasta = _pasta_ambiental(subpasta)
     if not pasta.exists():
         return []
     arquivos = []
-    for arq in sorted(pasta.rglob("*"), key=lambda p: p.name, reverse=True):
+    for arq in pasta.rglob("*"):
         if arq.is_file() and not arq.name.startswith("."):
             arquivos.append({
                 "nome":        arq.name,
                 "tamanho_kb":  round(arq.stat().st_size / 1024, 1),
                 "data_mod":    datetime.fromtimestamp(arq.stat().st_mtime).strftime("%d/%m/%Y %H:%M"),
                 "caminho":     str(arq),
-                "extensao":    arq.suffix.lower().lstrip("."),
-                "is_imagem":   arq.suffix.lower().lstrip(".") in TIPOS_IMAGEM,
+                "extensao":    arq.suffix.lower(),
             })
-    return arquivos
+    arquivos = juntar_drive(arquivos, pasta)
+    for a in arquivos:
+        a["extensao"] = a["extensao"].lstrip(".")
+        a["is_imagem"] = a["extensao"] in TIPOS_IMAGEM
+    return sorted(arquivos, key=lambda a: a["nome"], reverse=True)
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _bytes_drive(caminho_logico: str) -> bytes:
+    return ler_arquivo({"caminho": None, "caminho_logico": caminho_logico})
+
+
+def _imagem(item: dict):
+    """Caminho (disco) ou bytes (Drive, guardados 30 min) para st.image/zip."""
+    return item["caminho"] or _bytes_drive(item["caminho_logico"])
 
 
 # ── Interface Streamlit ───────────────────────────────────────────────────────
@@ -285,7 +301,7 @@ def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> No
             _buf = io.BytesIO()
             with _zf.ZipFile(_buf, "w", _zf.ZIP_DEFLATED) as _zobj:
                 for _a in imgs:
-                    try: _zobj.write(_a["caminho"], arcname=_a["nome"])
+                    try: _zobj.writestr(_a["nome"], ler_arquivo(_a))
                     except Exception as _ez: logger.warning("ambiental: falha ao zipar %s: %s", _a.get("nome"), _ez)
             st.download_button(
                 f"⬇️ Exportar {len(imgs)} foto(s) em ZIP",
@@ -303,7 +319,7 @@ def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> No
                 _foto = next((_a for _a in imgs if _a["nome"] == _sel), None)
                 if _foto:
                     try:
-                        st.image(_foto["caminho"],
+                        st.image(_imagem(_foto),
                                  caption=f"{_foto['nome']} · {_foto['tamanho_kb']} KB · {_foto['data_mod']}",
                                  width="stretch")
                     except Exception:
@@ -313,7 +329,7 @@ def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> No
             for i, img in enumerate(imgs):
                 with cols[i % 3]:
                     try:
-                        st.image(img["caminho"],
+                        st.image(_imagem(img),
                                  caption=f"{img['nome']}\n{img['tamanho_kb']} KB",
                                  width="stretch")
                     except Exception:
@@ -327,6 +343,7 @@ def _renderizar_galeria(subpasta: str, titulo: str, galeria: bool = False) -> No
         df = pd.DataFrame(arqs)[["nome","tamanho_kb","data_mod","extensao"]]
         df.columns = ["Arquivo","Tamanho (KB)","Modificado","Tipo"]
         st.dataframe(df, width="stretch", hide_index=True)
+    widget_baixar_arquivo(arqs, f"amb_baixar_{subpasta[:8]}")
 
     if st.button(f"📂 Abrir no Explorer", key=f"amb_abrir_{subpasta[:8]}"):
         try:

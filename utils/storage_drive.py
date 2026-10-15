@@ -31,6 +31,8 @@ logger = logging.getLogger(__name__)
 _service_cache = None
 _DRIVE_PASTA_URL = "https://drive.google.com/drive/folders/"
 _pasta_cache: dict[str, str] = {}   # "parent_id/nome" → drive_folder_id
+_lista_cache: dict[str, tuple[float, list[dict]]] = {}  # pasta → (quando, itens)
+_LISTA_TTL = 120  # s — limpo ao salvar/remover
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -354,7 +356,6 @@ def listar_documentos_funcionario(prefixo: str) -> list[dict]:
     service = _get_service()
     if service is None:
         return []
-    from datetime import datetime
     pastas = _pastas_de_uploads(service, _obter_secrets()["folder_id"])
     termo = prefixo.split(" - ")[0].replace("\\", "\\\\").replace("'", "\\'")
     itens, token = [], None
@@ -368,23 +369,67 @@ def listar_documentos_funcionario(prefixo: str) -> list[dict]:
             pai = (f.get("parents") or [None])[0]
             if pai not in pastas or not f["name"].startswith(prefixo):
                 continue
-            partes = pastas[pai].split("/")
-            mod = datetime.fromisoformat(f["modifiedTime"].replace("Z", "+00:00")).astimezone()
-            itens.append({
-                "nome":           f["name"],
-                "pasta":          partes[1] if len(partes) > 1 else "",
-                "ano":            partes[-1] if partes[-1].isdigit() else "",
-                "funcionario":    prefixo[:-3],
-                "caminho":        None,
-                "caminho_logico": f"{pastas[pai]}/{f['name']}",
-                "tamanho_kb":     round(int(f.get("size") or 0) / 1024, 1),
-                "extensao":       Path(f["name"]).suffix.lower(),
-                "modificado":     mod.timestamp(),
-                "data_mod":       mod.strftime("%d/%m/%Y %H:%M"),
-            })
+            itens.append(_item_drive(f, pastas[pai]))
         token = resp.get("nextPageToken")
         if not token:
             break
+    return itens
+
+
+def _item_drive(f: dict, pasta_rel: str) -> dict:
+    """Item no formato de uploads_manager._item_arquivo para um arquivo do Drive
+    (caminho=None: baixar por caminho_logico com ler())."""
+    from datetime import datetime
+    partes = pasta_rel.split("/")
+    mod = datetime.fromisoformat(f["modifiedTime"].replace("Z", "+00:00")).astimezone()
+    return {
+        "nome":           f["name"],
+        "pasta":          partes[1] if len(partes) > 1 else "",
+        "ano":            partes[-1] if partes[-1].isdigit() else "",
+        "funcionario":    f["name"].split(" - ", 1)[0] if " - " in f["name"] else "",
+        "caminho":        None,
+        "caminho_logico": f"{pasta_rel}/{f['name']}",
+        "tamanho_kb":     round(int(f.get("size") or 0) / 1024, 1),
+        "extensao":       Path(f["name"]).suffix.lower(),
+        "modificado":     mod.timestamp(),
+        "data_mod":       mod.strftime("%d/%m/%Y %H:%M"),
+    }
+
+
+def listar_documentos_pasta(pasta: str) -> list[dict]:
+    """Arquivos da pasta `pasta` do Drive (ex.: "uploads/ASO") e das subpastas (anos),
+    no formato de listar_documentos_funcionario. [] sem Drive configurado.
+    Guarda o resultado por 2 min (cada listagem são várias idas à rede)."""
+    if not _modo_drive():
+        return []
+    import time
+    pasta = pasta.replace("\\", "/").strip("/")
+    guardado = _lista_cache.get(pasta)
+    if guardado and time.monotonic() - guardado[0] < _LISTA_TTL:
+        return guardado[1]
+    service = _get_service()
+    if service is None:
+        return []
+    raiz_id = _navegar_pastas(service, pasta.split("/"), _obter_secrets()["folder_id"])
+    itens, fila = [], [(raiz_id, pasta)]
+    while fila:
+        pai, rel = fila.pop()
+        token = None
+        while True:
+            resp = service.files().list(
+                q=f"'{pai}' in parents and trashed=false",
+                fields="nextPageToken, files(id, name, mimeType, size, modifiedTime)",
+                pageSize=1000, pageToken=token,
+            ).execute()
+            for f in resp.get("files", []):
+                if f["mimeType"] == _PASTA_MIME:
+                    fila.append((f["id"], f"{rel}/{f['name']}"))
+                else:
+                    itens.append(_item_drive(f, rel))
+            token = resp.get("nextPageToken")
+            if not token:
+                break
+    _lista_cache[pasta] = (time.monotonic(), itens)
     return itens
 
 
@@ -493,6 +538,7 @@ def _salvar_drive(caminho_logico: str, dados: bytes) -> bool:
         else:
             meta = {"name": nome_arquivo, "parents": [parent_id]}
             service.files().create(body=meta, media_body=media).execute()
+        _lista_cache.clear()
         return True
     except Exception as exc:
         logger.error("storage_drive: upload Drive falhou: %s", exc)
@@ -598,6 +644,7 @@ def _remover_drive(caminho_logico: str) -> bool:
         fid = _buscar_arquivo(service, nome_arquivo, parent_id)
         if fid:
             service.files().delete(fileId=fid).execute()
+            _lista_cache.clear()
         return True
     except Exception as exc:
         logger.error("storage_drive: remover Drive: %s", exc)

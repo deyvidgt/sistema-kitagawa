@@ -614,3 +614,61 @@ def test_ficha_baixa_arquivo_que_so_existe_no_drive(monkeypatch):
     assert ff._ler_arquivo({"caminho": None, "caminho_logico": "uploads/CNH/2026/X - a.pdf"}) == b"DRIVE"
     with pytest.raises(FileNotFoundError):
         ff._ler_arquivo({"caminho": None, "caminho_logico": "uploads/nada.pdf"})
+
+
+class TestTelasJuntamDiscoEDrive:
+    """Painel de pastas, pasta global (Arquivo Digital, PGRTR-PCMSO-LTCAT) e
+    Ambiental listam também o que só está no Drive."""
+
+    def _sd(self, um, monkeypatch, por_pasta):
+        class _SD:
+            pedidas = []
+            def listar_documentos_pasta(self, rel):
+                _SD.pedidas.append(rel)
+                return por_pasta.get(rel, [])
+            def ler(self, rel):
+                return b"DRIVE" if rel.endswith("so_drive.pdf") else None
+        monkeypatch.setattr(um, "_get_sd", lambda: _SD())
+        return _SD
+
+    @staticmethod
+    def _item(rel):
+        return {"nome": rel.rsplit("/", 1)[1], "pasta": rel.split("/")[1], "ano": "2025",
+                "funcionario": "", "caminho": None, "caminho_logico": rel,
+                "tamanho_kb": 1.0, "extensao": ".pdf", "modificado": 0.0, "data_mod": ""}
+
+    def test_pasta_global_soma_drive_sem_duplicar(self, raiz, monkeypatch):
+        import uploads_manager as um
+        local = um.salvar_em_pasta_global("PGRTR,PCMSO,LTCAT", "pgrtr.pdf", b"x")
+        rel_local = str(local.relative_to(raiz)).replace("\\", "/")
+        self._sd(um, monkeypatch, {"uploads/PGRTR-PCMSO-LTCAT": [
+            self._item(rel_local), self._item("uploads/PGRTR-PCMSO-LTCAT/2025/so_drive.pdf")]})
+        r = um.listar_pasta_global("PGRTR,PCMSO,LTCAT")
+        assert sorted(a["nome"] for a in r) == ["pgrtr.pdf", "so_drive.pdf"]
+        drive = next(a for a in r if a["nome"] == "so_drive.pdf")
+        assert drive["caminho"] is None and um.ler_arquivo(drive) == b"DRIVE"
+        assert um.ler_arquivo(next(a for a in r if a["nome"] == "pgrtr.pdf")) == b"x"
+
+    def test_painel_lista_tudo_numa_ida_ao_drive(self, raiz, monkeypatch):
+        import uploads_manager as um
+        sd = self._sd(um, monkeypatch, {"uploads": [
+            self._item("uploads/CNH/2025/so_drive.pdf"),
+            {**self._item("uploads/solto.pdf"), "pasta": ""}]})   # fora das pastas de tipo
+        assert [a["nome"] for a in um.listar_arquivos()] == ["so_drive.pdf"]
+        assert sd.pedidas == ["uploads"]
+
+    def test_drive_fora_do_ar_lista_so_o_disco(self, raiz, monkeypatch):
+        import uploads_manager as um
+        um.salvar_em_pasta_global("CNH", "a.pdf", b"x")
+
+        class _SD:
+            def listar_documentos_pasta(self, rel):
+                raise RuntimeError("sem rede")
+        monkeypatch.setattr(um, "_get_sd", lambda: _SD())
+        assert [a["nome"] for a in um.listar_pasta_global("CNH")] == ["a.pdf"]
+
+    def test_arquivo_sumiu_do_drive(self, raiz, monkeypatch):
+        import uploads_manager as um
+        self._sd(um, monkeypatch, {})
+        with pytest.raises(FileNotFoundError):
+            um.ler_arquivo({"caminho": None, "caminho_logico": "uploads/CNH/2025/x.pdf"})
