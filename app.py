@@ -266,6 +266,7 @@ audit = _importar_resiliente("utils.audit").audit
 # necessários no boot (antes do login): batida QR e portal do colaborador por token
 processar_qr_se_presente = _importar_resiliente("utils.qrponto").processar_qr_se_presente
 processar_portal_se_presente = _importar_resiliente("utils.portal_colaborador").processar_portal_se_presente
+processar_privacidade_se_presente = _importar_resiliente("utils.politica_privacidade").processar_privacidade_se_presente
 
 from datetime import datetime, date  # ✅ restaurado — necessário em toda a lógica de app.py
 
@@ -2037,6 +2038,9 @@ def main():
 
 
 
+
+# Política de Privacidade pública (link exigido pelo Google para o app do Drive)
+processar_privacidade_se_presente()
 
 # Processa batida QR antes de qualquer auth/render (funciona sem login no celular)
 processar_qr_se_presente()
