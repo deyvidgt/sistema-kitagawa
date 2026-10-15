@@ -12,7 +12,7 @@ ponto_funcionarios.db
 
 # ── Segredos e chaves (LGPD / credenciais) ───────────────────
 .streamlit/secrets.toml
-.streamlit/
+.streamlit/*
 secrets.toml
 kitagawa_secrets.env
 kitagawa.secret
@@ -81,6 +81,7 @@ temp_ocr_*.jpg
 # secrets.toml NUNCA deve ser versionado (já listado acima)
 # secrets.toml.example DEVE ser versionado (template sem valores reais)
 !.streamlit/secrets.toml.example
+!.streamlit/config.toml
 
 _internal/
 .agents/

@@ -65,6 +65,7 @@ except Exception:
     _TOKEN_TTL_HORAS = _TTL_CONFIG   # DB indisponível (primeiro boot / testes)
 
 _STORAGE_KEY     = "kit_sess" # chave no localStorage
+LEMBRAR_DIAS     = 30         # "Lembrar por 30 dias" na tela de login
 
 def _secret_key() -> bytes:
     """Chave HMAC para assinatura de tokens de sessão.
@@ -139,12 +140,19 @@ def _secret_key() -> bytes:
         return hashlib.sha256(_fallback.encode()).digest()
 
 
-def _gerar_token(usuario: str, nivel: str) -> str:
-    """Gera token assinado: base64url(payload) + '.' + hmac."""
+def _gerar_token(usuario: str, nivel: str, lembrar: bool = False) -> str:
+    """Gera token assinado: base64url(payload) + '.' + hmac.
+
+    lembrar=True ("Lembrar por 30 dias"): vale LEMBRAR_DIAS desde o login e não
+    cai por inatividade.
+    """
     agora = int(time.time())
-    exp = agora + _TOKEN_TTL_HORAS * 3600
+    exp = agora + (LEMBRAR_DIAS * 86400 if lembrar else _TOKEN_TTL_HORAS * 3600)
     # "at" = última atividade: o token é renovado durante o uso (_renovar_token_se_antigo)
-    payload = json.dumps({"u": usuario, "n": nivel, "exp": exp, "at": agora}, separators=(",", ":"))
+    dados = {"u": usuario, "n": nivel, "exp": exp, "at": agora}
+    if lembrar:
+        dados["l"] = 1
+    payload = json.dumps(dados, separators=(",", ":"))
     payload_b64 = payload.encode().hex()
     sig = hmac.new(_secret_key(), payload_b64.encode(), hashlib.sha256).hexdigest()
     return f"{payload_b64}.{sig}"
@@ -164,7 +172,8 @@ def _validar_token(token: str) -> Optional[dict]:
         if time.time() >= payload.get("exp", 0):
             return None
         # Inatividade: fechar a aba e voltar depois do timeout não restaura a sessão
-        if SESSION_TIMEOUT_MINUTES > 0:
+        # (exceto "Lembrar por 30 dias")
+        if SESSION_TIMEOUT_MINUTES > 0 and not payload.get("l"):
             ultima = payload.get("at") or (payload.get("exp", 0) - _TOKEN_TTL_HORAS * 3600)
             if time.time() - ultima > SESSION_TIMEOUT_MINUTES * 60:
                 return None
@@ -210,7 +219,11 @@ def _injetar_gravador_cookie(token: str) -> None:
     """
     _key_js   = json.dumps(_STORAGE_KEY)
     _token_js = json.dumps(token)
-    _max_age = _TOKEN_TTL_HORAS * 3600
+    try:  # o cookie dura o mesmo que o token (8 h ou 30 dias)
+        _exp = json.loads(bytes.fromhex(token.split(".")[0]).decode())["exp"]
+        _max_age = max(0, int(_exp - time.time()))
+    except Exception:
+        _max_age = _TOKEN_TTL_HORAS * 3600
     st.iframe(f"""
     <script>
     (function() {{
@@ -274,8 +287,10 @@ def _restaurar_sessao_do_token() -> bool:
     st.session_state["nivel_acesso"]     = dados["n"]
     st.session_state["usuario_logado"]   = dados["u"]
     st.session_state["_kit_last_active"] = _dt.now().timestamp()
-    # Grava token renovado (reseta o TTL) — injetado por exigir_login() a cada render
-    st.session_state["_kit_tok_gravar"] = _gerar_token(dados["u"], dados["n"])
+    st.session_state["_kit_lembrar"]     = bool(dados.get("l"))
+    # Grava token renovado (reseta o TTL) — injetado por exigir_login() a cada render.
+    # "Lembrar por 30 dias" mantém o token original: os 30 dias contam do login.
+    st.session_state["_kit_tok_gravar"] = tok if dados.get("l") else _gerar_token(dados["u"], dados["n"])
     logger.info("auth: sessão restaurada via token para '%s'.", dados["u"])
     return True
 
@@ -781,7 +796,7 @@ _RENOVAR_TOKEN_SEG = 300
 def _renovar_token_se_antigo() -> None:
     """Regera o token do navegador a cada 5 min de uso, para o "at" refletir a
     última atividade (exigir_login grava o novo token no cookie)."""
-    if not st.session_state.get("_kit_tok_gravar"):
+    if not st.session_state.get("_kit_tok_gravar") or st.session_state.get("_kit_lembrar"):
         return
     agora = time.time()
     if agora - st.session_state.get("_kit_tok_ts", 0) < _RENOVAR_TOKEN_SEG:
@@ -801,7 +816,7 @@ def esta_autenticado() -> bool:
     if not st.session_state.get("autenticado"):
         return False
 
-    if SESSION_TIMEOUT_MINUTES > 0:
+    if SESSION_TIMEOUT_MINUTES > 0 and not st.session_state.get("_kit_lembrar"):
         from datetime import datetime as _dt
         ultimo = st.session_state.get("_kit_last_active", 0)
         inativo_seg = _dt.now().timestamp() - ultimo
@@ -878,7 +893,7 @@ def logout() -> None:
     st.session_state["_kit_logout"] = True
     st.session_state["_kit_cookie_off"] = True
     for chave in ("autenticado", "nivel_acesso", "usuario_logado", "_rbac_perfil_cache",
-                  "_kit_tok_gravar"):
+                  "_kit_tok_gravar", "_kit_lembrar"):
         st.session_state.pop(chave, None)
     # Remove token da URL se presente
     try:

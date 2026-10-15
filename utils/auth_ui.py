@@ -34,7 +34,7 @@ except (ImportError, KeyError):
 try:
     from utils.auth_core import (
         # Constantes
-        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX,
+        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX, LEMBRAR_DIAS,
         # Token / cookie
         _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
         _restaurar_sessao_do_token, _gerar_token,
@@ -51,7 +51,7 @@ try:
     )
 except (ImportError, KeyError):
     from auth_core import (
-        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX,
+        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX, LEMBRAR_DIAS,
         _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
         _restaurar_sessao_do_token, _gerar_token,
         _verificar_senha, _hash_senha,
@@ -366,14 +366,14 @@ _CSS_LOGIN_CLARO = """
 def _alternar_tema_login() -> None:
     """Botão da tela de login: troca o login entre escuro e claro e o sistema abre no mesmo tema
     (só nesta sessão; o tema padrão de todos continua o de ⚙️ Configurações)."""
-    claro = not st.session_state.get("_login_claro", False)
+    claro = not st.session_state.get("_login_claro", True)
     st.session_state["_login_claro"] = claro
     st.session_state["_tema_kitagawa"] = "🌞 Claro" if claro else "🌙 Escuro"
 
 
 def _botao_tema_login() -> None:
-    """Botão claro/escuro no canto da tela de login (a tela é escura até a pessoa trocar)."""
-    claro = st.session_state.get("_login_claro", False)
+    """Botão claro/escuro no canto da tela de login (a tela é clara até a pessoa trocar)."""
+    claro = st.session_state.get("_login_claro", True)
     st.markdown("""<style>
       .st-key-login_btn_tema { margin-left: auto !important; width: fit-content !important; }
       .st-key-login_btn_tema button { background: rgba(255,255,255,0.08) !important; color: #ffffff !important;
@@ -495,6 +495,9 @@ def _tela_login() -> None:
     with st.form("form_login", clear_on_submit=True):  # senha errada: usuário e senha voltam vazios
         usuario = st.text_input("Usuário", placeholder="Digite seu usuário")
         senha   = st.text_input("Senha", type="password", placeholder="Digite sua senha")
+        lembrar = st.checkbox(f"Lembrar por {LEMBRAR_DIAS} dias",
+                              help="Não pede a senha neste navegador por 30 dias. "
+                                   "Não marque em computador compartilhado.")
 
         if st.form_submit_button("🔑 Entrar", type="primary", width="stretch"):
             u = _buscar_usuario(usuario.strip())
@@ -518,7 +521,8 @@ def _tela_login() -> None:
                 st.session_state["nivel_acesso"]     = u["nivel"]
                 st.session_state["usuario_logado"]   = u["usuario"]
                 st.session_state["_kit_last_active"] = _dt.now().timestamp()  # ← timestamp inicial
-                st.session_state["_kit_tok_gravar"] = _gerar_token(u["usuario"], u["nivel"])
+                st.session_state["_kit_lembrar"]     = lembrar
+                st.session_state["_kit_tok_gravar"] = _gerar_token(u["usuario"], u["nivel"], lembrar)
                 logger.info("auth: login de '%s' (%s).", u["usuario"], u["nivel"])
                 _registrar_acesso(u["usuario"], "LOGIN_OK", u["nivel"])
                 st.rerun()
