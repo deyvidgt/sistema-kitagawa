@@ -157,7 +157,7 @@ def ficha_peca(codigo, maquinas_por_peca=None):
     with st.container(border=True):
         st.markdown(f"### {situacao(atual, minimo)} · {peca['Nome']}")
         st.caption(f"Código `{peca['Codigo']}` · {peca['Marca'] or 'sem marca'} · {peca['Modelo_Medidas'] or 'sem modelo/medidas'}")
-        _foto_na_ficha(codigo, peca)
+        imagens_pecas.mostrar_foto(codigo, peca)
 
         m1, m2, m3, m4 = st.columns(4)
         m1.metric(f"Saldo em {local_ficha}" if local_ficha else "Saldo", fmt_qtd(atual, unidade))
@@ -223,27 +223,6 @@ def ficha_peca(codigo, maquinas_por_peca=None):
             resumo_uso_peca(movs, unidade)
             st.markdown("**Últimos lançamentos**")
             st.dataframe(tabela_movimentacoes(movs.head(15)), hide_index=True, width="stretch")
-
-
-_LEGENDA_FOTO = {
-    imagens_pecas.ENVIADA: "📷 Foto enviada",
-    imagens_pecas.WEB: "🌐 Foto da internet",
-}
-
-
-def _foto_na_ficha(codigo, peca):
-    """Mostra a foto da peça; na 1ª abertura sem foto, busca uma na internet (uma vez só por peça)."""
-    registro = imagens_pecas.obter_registro(codigo)
-    if registro is None and imagens_pecas.busca_web_permitida():
-        with st.spinner("🔍 Procurando uma foto da peça na internet..."):
-            imagens_pecas.buscar_automatica(codigo, peca)
-        registro = imagens_pecas.obter_registro(codigo)
-    if not registro or not registro["Imagem"]:
-        return
-    legenda = _LEGENDA_FOTO.get(registro["Origem"], "Foto")
-    if registro["Origem"] == imagens_pecas.WEB and not registro["Confirmada"]:
-        legenda += " (achada automaticamente — confira em 🖼️ Foto)"
-    st.image(registro["Imagem"], width=220, caption=legenda)
 
 
 def _usar_foto(codigo, dados, origem, url_fonte=""):

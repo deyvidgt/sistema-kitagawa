@@ -139,3 +139,36 @@ def test_dialogo_foto_abre_sem_internet(ip):
     assert not at.exception, [e.value for e in at.exception]
     assert any("não está disponível" in i.value for i in at.info)  # sem internet nos testes
     assert at.toggle(key="foto_camera_on_AXE24510").value is False  # câmera só quando pedida
+
+
+def test_chave_por_nome_ignora_espacos_e_caixa(ip):
+    assert ip.chave_por_nome("  filtro   de  Óleo ") == ip.chave_por_nome("FILTRO DE ÓLEO") == "NOME:FILTRO DE ÓLEO"
+
+
+def _os_com_peca(selecionada=None, nome=None):
+    at = AppTest.from_string("import oficina\noficina.pagina_ordens_servico()\n", default_timeout=60).run()
+    if selecionada:
+        at.selectbox(key="peca_estoque_sel").set_value(selecionada)
+    if nome:
+        at.text_input(key="nome_peca_input").input(nome)
+    next(b for b in at.button if "Adicionar Peça" in b.label).click()
+    return at.run()
+
+
+def test_os_mostra_foto_da_peca_do_estoque(ip):
+    ip.salvar_imagem("AXE24510", ip.para_jpeg(_png()), ip.ENVIADA, confirmada=True)
+    at = _os_com_peca(selecionada="AXE24510")
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Foto enviada" in str(i.proto) for i in at.get("image"))
+
+
+def test_os_nome_sem_cadastro_guarda_foto_no_banco(ip, internet):
+    at = _os_com_peca(nome="Mangueira hidráulica 3/4")
+    assert not at.exception, [e.value for e in at.exception]
+    reg = ip.obter_registro(ip.chave_por_nome("mangueira hidráulica 3/4"))
+    assert reg["Imagem"] and reg["Origem"] == ip.WEB
+    assert at.get("image")
+    # 2ª vez vem do banco, sem buscar de novo
+    buscas = len(internet)
+    _os_com_peca(nome="MANGUEIRA  HIDRÁULICA 3/4")
+    assert len(internet) == buscas

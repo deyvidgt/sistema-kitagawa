@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from . import banco_pedidos, revisoes
+from . import banco_pedidos, imagens_pecas, revisoes
 from . import database as db
 from .database import (
     atualizar_estoque,
@@ -25,7 +25,6 @@ from .utils import (
     FPDF_AVAILABLE,
     _slugify,
     agora_brasilia,
-    buscar_imagem_peca,
     gerar_excel_completo,
     gerar_pdf_completo,
     scanner_botao,
@@ -184,12 +183,6 @@ def pagina_ordens_servico():
                 codigo_input = st.text_input("Ou digite o Código (Part Number):", key="codigo_peca_input")
                 nome_input = st.text_input("Ou digite o Nome da Peça:", key="nome_peca_input")
 
-                if nome_input and nome_input.strip():
-                    with st.spinner("🔍 Buscando imagem de referência da peça..."):
-                        caminho_imagem = buscar_imagem_peca(nome_input, maquina_sel)
-                    if caminho_imagem:
-                        st.image(caminho_imagem, width=180, caption="Imagem de referência (salva localmente)")
-
                 marca_auto, modelo_auto = "", ""
                 estoque_info = None
                 if peca_estoque_sel != OPCAO_SEM_PECA:
@@ -216,6 +209,14 @@ def pagina_ordens_servico():
                     if estoque_info is not None:
                         codigo_input = codigo_input or estoque_info["Codigo"]
                         nome_input = nome_input or estoque_info["Nome"]
+
+                # Foto de referência (do banco): a da peça cadastrada ou, sem cadastro, a guardada pelo nome.
+                if estoque_info is not None:
+                    imagens_pecas.mostrar_foto(estoque_info["Codigo"], estoque_info, largura=180)
+                elif str(nome_input).strip():
+                    imagens_pecas.mostrar_foto(imagens_pecas.chave_por_nome(nome_input),
+                                               {"Nome": nome_input, "Marca": marca_auto, "Modelo_Medidas": modelo_auto},
+                                               largura=180)
 
                 unidade_peca = "un"
                 if estoque_info is not None:
