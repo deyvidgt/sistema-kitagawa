@@ -23,12 +23,14 @@ import pytest
 # Usa setdefault para não substituir o módulo real se já estiver carregado
 # (evita poluir testes de outros módulos que importam st.cache_data real)
 if "streamlit" not in sys.modules:
-    def _cache_decorator(**kw):
-        """Decorator identidade que preserva .clear() como no-op."""
+    def _cache_decorator(func=None, **kw):
+        """Decorator identidade que preserva .clear() como no-op.
+        Aceita @st.cache_resource e @st.cache_resource(...) — o mock fica no
+        sys.modules e outros testes do mesmo processo (mecânica) usam a 1ª forma."""
         def _wrap(f):
             f.clear = lambda: None
             return f
-        return _wrap
+        return _wrap(func) if callable(func) else _wrap
 
     _st_mock = MagicMock()
     _st_mock.cache_data = _cache_decorator
