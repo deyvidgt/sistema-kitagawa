@@ -366,14 +366,14 @@ _CSS_LOGIN_CLARO = """
 def _alternar_tema_login() -> None:
     """Botão da tela de login: troca o login entre escuro e claro e o sistema abre no mesmo tema
     (só nesta sessão; o tema padrão de todos continua o de ⚙️ Configurações)."""
-    claro = not st.session_state.get("_login_claro", False)
+    claro = not st.session_state.get("_login_claro", True)
     st.session_state["_login_claro"] = claro
     st.session_state["_tema_kitagawa"] = "🌞 Claro" if claro else "🌙 Escuro"
 
 
 def _botao_tema_login() -> None:
-    """Botão claro/escuro no canto da tela de login (a tela é escura até a pessoa trocar)."""
-    claro = st.session_state.get("_login_claro", False)
+    """Botão claro/escuro no canto da tela de login (a tela é clara até a pessoa trocar)."""
+    claro = st.session_state.get("_login_claro", True)
     st.markdown("""<style>
       .st-key-login_btn_tema { margin-left: auto !important; width: fit-content !important; }
       .st-key-login_btn_tema button { background: rgba(255,255,255,0.08) !important; color: #ffffff !important;

@@ -1,0 +1,12 @@
+# Tema claro como padrão (na nuvem, sem este arquivo o Streamlit segue o modo
+# claro/escuro do aparelho de quem acessa). Cores = tema "🌞 Claro".
+[theme]
+base                     = "light"
+primaryColor             = "#1a3a5c"
+backgroundColor          = "#ffffff"
+secondaryBackgroundColor = "#eaf1fb"
+textColor                = "#1a2035"
+font                     = "sans serif"
+
+[browser]
+gatherUsageStats = false
