@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from . import database as db
+from . import imagens_pecas
 from .estoque_logica import (
     COLUNAS_IMPORTACAO,
     EMBALAGENS_PADRAO,
@@ -138,6 +139,7 @@ def _formulario_nova_peca():
         except ValueError as erro:
             st.error(str(erro))
             return
+        imagens_pecas.buscar_em_segundo_plano([{"Codigo": cod, "Nome": nome, "Marca": marca, "Modelo_Medidas": modelo}])
         compra = descrever_embalagem(embalagem, fator, unidade)
         avisar("success", f"Peça {cod} — {nome.strip()} cadastrada com saldo {fmt_qtd(saldo, unidade)}"
                           + (f" · compra em {compra}" if compra else "") + ".")
@@ -215,6 +217,7 @@ def _importar_planilha():
 
     if st.button(f"📥 Importar {novas + atualizar} peça(s)", type="primary", disabled=(novas + atualizar) == 0):
         resultado = importar_pecas(preparado, existentes)
+        _buscar_fotos_das_novas(existentes["Codigo"])
         resumo = (f"Importação concluída: {resultado['novas']} nova(s), {resultado['atualizadas']} atualizada(s), "
                   f"{resultado['ajustes']} ajuste(s) de saldo.")
         if resultado["erros"]:
@@ -417,17 +420,29 @@ def _importar_planilha_almoxarifado(arquivo=None):
     if st.button(rotulo, type="primary", width="stretch", disabled=not (total_pecas or ajustar),
                  key=f"{prefixo}_ok"):
         pecas = catalogo[~catalogo["Acao"].str.startswith("Erro")].to_dict("records") + novas_das_saidas.to_dict("records")
+        codigos_antes = db.obter_pecas(incluir_inativas=True)["Codigo"]
         try:
             resultado = db.importar_planilha_almoxarifado(pecas, prontas.to_dict("records"), ajustar_existentes=ajustar,
                                                           listas=listas)
         except Exception as erro:  # nada foi gravado (transação única)
             st.error(f"Nada foi importado: {erro}")
             return
+        _buscar_fotos_das_novas(codigos_antes)
         avisar("success", f"Importação concluída: {resultado['novas']} peça(s), {resultado['saidas']} saída(s) no histórico, "
                           f"{resultado['ajustes']} ajuste(s), {resultado['almoxarifados']} almoxarifado(s) criado(s).")
         st.session_state.pop("impalm_arquivo", None)
         st.session_state.pop("import_arquivo", None)
         st.rerun()
+
+
+def _buscar_fotos_das_novas(codigos_antes):
+    """Depois de uma importação, busca (em segundo plano) a foto de cada peça que entrou agora."""
+    if not imagens_pecas.busca_web_permitida():
+        return
+    antes = set(pd.Series(codigos_antes, dtype=str).str.upper())
+    todas = db.obter_pecas(incluir_inativas=True)
+    novas = todas[~todas["Codigo"].astype(str).str.upper().isin(antes)]
+    imagens_pecas.buscar_em_segundo_plano(novas.to_dict("records"))
 
 
 _NUMEROS_IMPORTACAO = ("Quantidade_Atual", "Quantidade_Minima", "Estoque_Maximo", "Custo_Unitario")

@@ -26,7 +26,7 @@ CAMINHO_BANCO_LOCAL_PADRAO = os.path.join(os.path.dirname(os.path.abspath(__file
 
 # Aumente sempre que a estrutura do banco mudar: força rodar a migração de novo,
 # mesmo num servidor que já estava aberto (a preparação fica em cache).
-VERSAO_ESQUEMA = 10
+VERSAO_ESQUEMA = 11
 
 # Marca gravada em `configuracoes` depois da primeira preparação (os exemplos não voltam mais).
 CHAVE_BANCO_PREPARADO = "_banco_preparado_em"

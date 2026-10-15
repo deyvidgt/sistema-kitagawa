@@ -120,7 +120,7 @@ def buscar_imagem_peca(nome_peca, maquina=""):
 
     try:
         with DDGS() as ddgs:
-            resultados = list(ddgs.images(keywords=termo_busca, region="br-pt", max_results=5))
+            resultados = list(ddgs.images(termo_busca, region="br-pt", max_results=5))
     except Exception:
         return None
 

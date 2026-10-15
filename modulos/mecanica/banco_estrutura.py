@@ -15,6 +15,7 @@ from .banco_conexao import (
     validar_configuracao_banco,
 )
 from .banco_usuarios import _garantir_admin_padrao
+from .imagens_pecas import criar_tabela as _criar_tabela_imagens
 from .utils import CAMINHO_CACHE_IMAGENS, agora_brasilia
 
 
@@ -281,6 +282,8 @@ def _criar_tabelas(cursor):
         )
         """
     )
+
+    _criar_tabela_imagens(cursor)
 
     # Migração: acrescenta as colunas novas em bancos antigos sem perder dados.
     existentes = _colunas_tabela(cursor, "estoque_pecas")

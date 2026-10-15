@@ -38,6 +38,7 @@ def bancos_temporarios(tmp_path, monkeypatch):
     import streamlit as st
 
     monkeypatch.setenv("KITAGAWA_DB_LOCAL", str(tmp_path / "mecanica.db"))
+    monkeypatch.setenv("KITAGAWA_SEM_BUSCA_IMAGENS", "1")  # fotos das peças: sem internet
     monkeypatch.delenv("DATABASE_URL", raising=False)
     from modulos.insumos import conexao
     from modulos.insumos import db as db_insumos
