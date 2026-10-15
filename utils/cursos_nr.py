@@ -23,7 +23,7 @@ from __future__ import annotations
 import io
 import logging
 from datetime import date, datetime
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 import streamlit as st

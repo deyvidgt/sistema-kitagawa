@@ -157,7 +157,7 @@ def ultimas_leituras_horimetro() -> list[dict]:
 # GOOGLE SHEETS — leitura
 # ─────────────────────────────────────────────────────────────────────────────
 
-def buscar_do_sheets(csv_url: str) -> "pd.DataFrame":
+def buscar_do_sheets(csv_url: str) -> "pd.DataFrame":  # noqa: F821 — pandas importado dentro
     import pandas as pd
     if os.environ.get("KITAGAWA_DEMO") == "1":
         return pd.DataFrame()  # modo demonstração: nunca lê a planilha real (traria nomes de funcionários reais)

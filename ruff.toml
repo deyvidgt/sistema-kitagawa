@@ -1,0 +1,7 @@
+# Exceções conhecidas e conferidas — não são bugs:
+[lint.per-file-ignores]
+# __all__ lista nomes reexportados dinamicamente por _reexportar()
+"utils/auth.py" = ["F822"]
+# Cópias antigas das funções de caminho; o uploads_manager redefine todas
+# (código morto — candidato a remoção)
+"utils/uploads_paths.py" = ["F821"]
