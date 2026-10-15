@@ -25,7 +25,7 @@ from utils.download_utils import download_button as _dl_button
 try:
     from utils.uploads_manager import (
         pasta_global, salvar_em_pasta_global, listar_pasta_global,
-        abrir_pasta_global, garantir_pastas_globais,
+        abrir_pasta_global, garantir_pastas_globais, widget_baixar_arquivo,
         PASTAS_GLOBAIS, ICONES_PASTA_GLOBAL,
         gerar_nome_folha_ponto, gerar_nome_guia_fgts,
         gerar_nome_ordem_servico, gerar_nome_periodico, gerar_nome_cnh,
@@ -588,6 +588,7 @@ def aba_arquivo_digital() -> None:
                     _df_g = pd.DataFrame(_arqs_g)[["funcionario","nome","tamanho_kb","data_mod"]]
                     _df_g.columns = ["Funcionário","Arquivo","Tamanho (KB)","Modificado"]
                     st.dataframe(_df_g, width="stretch", hide_index=True)
+                    widget_baixar_arquivo(_arqs_g, "arqdig_baixar_global")
 
                     _url = _url_drive(pasta_global(pasta_sel))
                     if _url:

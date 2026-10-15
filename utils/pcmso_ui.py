@@ -480,6 +480,33 @@ def _secao_planilha_periodicidade() -> None:
 # PONTO DE ENTRADA
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _secao_arquivos_pasta() -> None:
+    """Arquivos da pasta PGRTR-PCMSO-LTCAT (disco + Google Drive), inclusive os
+    que foram postos direto no Drive sem passar pelo cadastro acima."""
+    try:
+        from utils.uploads_manager import listar_pasta_global, widget_baixar_arquivo, url_drive, pasta_global
+    except ImportError:
+        from uploads_manager import listar_pasta_global, widget_baixar_arquivo, url_drive, pasta_global
+    st.markdown("### 📂 Arquivos na pasta PGRTR-PCMSO-LTCAT")
+    st.caption("Tudo o que está na pasta, inclusive o que foi enviado direto ao Drive. "
+               "Para o documento entrar no painel de vigência, cadastre-o em ➕ Novo.")
+    try:
+        arqs = listar_pasta_global("PGRTR,PCMSO,LTCAT")
+    except Exception as e:
+        st.warning(f"Não foi possível listar a pasta: {e}")
+        return
+    if not arqs:
+        st.info("Nenhum arquivo na pasta ainda.")
+    else:
+        df = pd.DataFrame(arqs)[["ano", "nome", "tamanho_kb", "data_mod"]]
+        df.columns = ["Ano", "Arquivo", "Tamanho (KB)", "Modificado"]
+        st.dataframe(df, width="stretch", hide_index=True)
+        widget_baixar_arquivo(arqs, "pcmso_baixar_pasta")
+    url = url_drive(pasta_global("PGRTR,PCMSO,LTCAT"))
+    if url:
+        st.link_button("📂 Abrir no Drive", url=url, width="stretch")
+
+
 def aba_pcmso() -> None:
     """Aba principal de gestão de PGRTR, PCMSO e LTCAT."""
     try:
@@ -524,6 +551,8 @@ def aba_pcmso() -> None:
                 _secao_upload(tipo)
 
             st.markdown("---")
+
+        _secao_arquivos_pasta()
 
     # ── Tab 2: Dados PCMSO ──────────────────────────────────────────────────
     with tab_pcmso:

@@ -419,12 +419,46 @@ def _arquivos_em(pasta: Path) -> list[Path]:
             and not p.name.startswith(".")]
 
 
+def _rel(caminho) -> str:
+    return str(Path(caminho).relative_to(_raiz_projeto())).replace(os.sep, "/")
+
+
+def juntar_drive(itens: list[dict], pasta: Path) -> list[dict]:
+    """Soma aos itens do disco os arquivos de `pasta` que só estão no Google Drive
+    (na nuvem o disco do servidor é apagado a cada reinício; o Drive não).
+    Itens só do Drive vêm com caminho=None — ler com ler_arquivo()."""
+    sd = _get_sd()
+    if sd is None:
+        return itens
+    try:
+        vistos = {i.get("caminho_logico") or _rel(i["caminho"]) for i in itens}
+        return itens + [i for i in sd.listar_documentos_pasta(_rel(pasta))
+                        if i["caminho_logico"] not in vistos]
+    except Exception as exc:
+        logger.warning("uploads_manager: listar %s no Drive: %s", pasta, exc)
+        return itens
+
+
+def ler_arquivo(item: dict) -> bytes:
+    """Bytes de um item das listagens (do disco ou, se caminho=None, do Drive)."""
+    if item.get("caminho"):
+        return Path(item["caminho"]).read_bytes()
+    sd = _get_sd()
+    dados = sd.ler(item["caminho_logico"]) if sd is not None else None
+    if dados is None:
+        raise FileNotFoundError(item["caminho_logico"])
+    return dados
+
+
 def listar_arquivos(subpasta: Optional[str] = None) -> list[dict]:
-    """Arquivos de um tipo (ou de todos), com pasta, ano e funcionário."""
+    """Arquivos de um tipo (ou de todos), com pasta, ano e funcionário — disco + Drive."""
     garantir_pastas()
-    pastas = [pasta_uploads() / p for p in PASTAS_TIPO.values()] if subpasta is None \
-        else [pasta_para_tipo(subpasta)]
-    return [_item_arquivo(arq) for pasta in pastas for arq in _arquivos_em(pasta)]
+    if subpasta is not None:
+        pasta = pasta_para_tipo(subpasta)
+        return juntar_drive([_item_arquivo(arq) for arq in _arquivos_em(pasta)], pasta)
+    itens = [_item_arquivo(arq) for p in PASTAS_TIPO.values()
+             for arq in _arquivos_em(pasta_uploads() / p)]
+    return [i for i in juntar_drive(itens, pasta_uploads()) if i["pasta"] in SUBPASTAS]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -460,9 +494,33 @@ def salvar_em_pasta_global(
 
 
 def listar_pasta_global(nome_pasta: str) -> list[dict]:
-    """Arquivos de uploads/<TIPO>/ (todos os anos), mais recentes primeiro."""
-    itens = [_item_arquivo(arq) for arq in _arquivos_em(pasta_global(nome_pasta))]
+    """Arquivos de uploads/<TIPO>/ (todos os anos, disco + Drive), mais recentes primeiro."""
+    pasta = pasta_global(nome_pasta)
+    itens = juntar_drive([_item_arquivo(arq) for arq in _arquivos_em(pasta)], pasta)
     return sorted(itens, key=lambda i: i["modificado"], reverse=True)
+
+
+def widget_baixar_arquivo(itens: list[dict], key: str) -> None:
+    """Escolhe um arquivo da listagem e oferece o download (disco ou Drive)."""
+    import streamlit as st
+
+    if not itens:
+        return
+    idx = st.selectbox(
+        "⬇️ Baixar arquivo", range(len(itens)), index=None, key=key,
+        format_func=lambda k: f"{itens[k]['nome']}  ·  {itens[k].get('data_mod', '')}",
+        placeholder="Escolha o arquivo…",
+    )
+    if idx is None:
+        return
+    item = itens[idx]
+    try:
+        dados = ler_arquivo(item)
+    except Exception as exc:
+        st.warning(f"Não foi possível abrir {item['nome']}: {exc}")
+        return
+    st.download_button(f"💾 Baixar {item['nome']}", data=dados,
+                       file_name=item["nome"], key=f"{key}_dl")
 
 
 def abrir_pasta_global(nome_pasta: str) -> bool:
@@ -855,6 +913,7 @@ def widget_explorador_uploads() -> None:
             df.columns = ["Pasta", "Ano", "Funcionário", "Arquivo", "Tamanho (KB)"]
             st.dataframe(df, width="stretch", hide_index=True)
             st.caption(f"Total: {len(todos)} arquivo(s)")
+            widget_baixar_arquivo(todos, "upl_baixar")
 
 
 def widget_ficha_funcionario(nome: str) -> None:

@@ -343,3 +343,68 @@ class TestEstruturaUnicaNoDrive:
             "uploads/ASO/2025/ANA SILVA - aso.pdf", "uploads/CNH/2026/ANA SILVA - cnh.pdf"]
         aso = next(i for i in itens if i["pasta"] == "ASO")
         assert (aso["ano"], aso["caminho"], aso["tamanho_kb"]) == ("2025", None, 2.0)
+
+
+class _ServicoPasta:
+    """files().list devolvendo os filhos de uma pasta: {pai_id: [arquivos]}."""
+
+    def __init__(self, filhos):
+        self.filhos, self.chamadas = filhos, 0
+
+    def files(self):
+        return self
+
+    def list(self, q, fields=None, pageSize=None, pageToken=None):
+        self._pai = q.split("'")[1]
+        return self
+
+    def execute(self):
+        self.chamadas += 1
+        return {"files": self.filhos.get(self._pai, [])}
+
+
+class TestListarDocumentosPasta:
+    SECRETS = {"client_id": "c", "client_secret": "", "refresh_token": "r", "folder_id": "RAIZ"}
+    PASTA = "application/vnd.google-apps.folder"
+
+    @pytest.fixture
+    def drive(self, raiz, monkeypatch):
+        import storage_drive as _m
+        monkeypatch.setattr(_m, "_obter_secrets", lambda: self.SECRETS)
+        monkeypatch.setattr(_m, "_modo_drive", lambda: True)
+        monkeypatch.setattr(_m, "_navegar_pastas", lambda s, partes, root: "AMB")
+        _m._lista_cache.clear()
+        return _m
+
+    def _servico(self):
+        return _ServicoPasta({
+            "AMB": [{"id": "K", "name": "KIT", "mimeType": self.PASTA},
+                    {"id": "1", "name": "solto.pdf", "mimeType": "application/pdf", "size": "1024",
+                     "modifiedTime": "2026-01-02T10:00:00Z"}],
+            "K": [{"id": "A", "name": "2026", "mimeType": self.PASTA}],
+            "A": [{"id": "2", "name": "20260105_Kit_foto.jpg", "mimeType": "image/jpeg",
+                   "size": "2048", "modifiedTime": "2026-01-05T10:00:00Z"}],
+        })
+
+    def test_sem_drive_lista_vazio(self, raiz):
+        import storage_drive as _m
+        assert _m.listar_documentos_pasta("uploads/ASO") == []
+
+    def test_desce_nas_subpastas_e_monta_o_caminho(self, drive, monkeypatch):
+        monkeypatch.setattr(drive, "_get_service", self._servico)
+        itens = drive.listar_documentos_pasta("uploads/AMBIENTAL")
+        assert sorted(i["caminho_logico"] for i in itens) == [
+            "uploads/AMBIENTAL/KIT/2026/20260105_Kit_foto.jpg", "uploads/AMBIENTAL/solto.pdf"]
+        foto = next(i for i in itens if i["extensao"] == ".jpg")
+        assert (foto["pasta"], foto["ano"], foto["caminho"], foto["tamanho_kb"]) == ("AMBIENTAL", "2026", None, 2.0)
+
+    def test_guarda_a_lista_por_2_minutos(self, drive, monkeypatch):
+        servico = self._servico()
+        monkeypatch.setattr(drive, "_get_service", lambda: servico)
+        drive.listar_documentos_pasta("uploads/AMBIENTAL")
+        idas = servico.chamadas
+        drive.listar_documentos_pasta("uploads/AMBIENTAL")
+        assert servico.chamadas == idas                      # veio do cache
+        drive._lista_cache["uploads/AMBIENTAL"] = (0.0, [])  # simula 2 min depois
+        drive.listar_documentos_pasta("uploads/AMBIENTAL")
+        assert servico.chamadas == 2 * idas

@@ -185,3 +185,19 @@ class TestListarAmbiental:
             resultado = listar_ambiental(SUBPASTA_KIT)
         # Mais recente primeiro
         assert resultado[0]["nome"] == "b.jpg"
+
+
+def test_lista_tambem_o_que_so_esta_no_drive(tmp_path):
+    """Na nuvem o disco é apagado a cada reinício: as fotos do Drive aparecem."""
+    pasta = tmp_path / "KIT"
+    pasta.mkdir()
+    (pasta / "20260101_Kit_a.jpg").write_bytes(b"IMG")
+    so_drive = {"nome": "20260301_Kit_b.jpg", "caminho": None, "extensao": ".jpg",
+                "caminho_logico": "uploads/AMBIENTAL/KIT/2026/20260301_Kit_b.jpg",
+                "tamanho_kb": 1.0, "data_mod": ""}
+    with patch("ambiental._pasta_ambiental", return_value=pasta), \
+         patch("ambiental.juntar_drive", side_effect=lambda itens, p: itens + [dict(so_drive)]):
+        from ambiental import listar_ambiental, SUBPASTA_KIT
+        r = listar_ambiental(SUBPASTA_KIT)
+    assert [a["nome"] for a in r] == ["20260301_Kit_b.jpg", "20260101_Kit_a.jpg"]
+    assert r[0]["caminho"] is None and r[0]["is_imagem"] and r[0]["extensao"] == "jpg"

@@ -230,8 +230,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
                 if c2.button("⬇️", key=f"dl_aso_{nome}_{a['nome']}",
                               help="Baixar arquivo"):
                     try:
-                        with open(a["caminho"], "rb") as f:
-                            st.session_state[f"_bytes_aso_{a['nome']}"] = f.read()
+                        st.session_state[f"_bytes_aso_{a['nome']}"] = _ler_arquivo(a)
                     except Exception:
                         pass
                 bkey = f"_bytes_aso_{a['nome']}"
