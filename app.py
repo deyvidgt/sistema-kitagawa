@@ -1307,7 +1307,8 @@ def main():
             "PPP":                      "ppp perfil profissiografico previdenciario in inss 128 riscos epi aso historico ocupacional demissao aposentadoria especial",
             "Tabelas Legais":           "tabelas legais inss irrf aliquota faixa salario minimo teto competencia vigencia legislacao 2026",
             "Estoque de Peças":         "pecas peca estoque oficina mecanica maquina os ordem servico pneu filtro almoxarifado compra fornecedor",
-            "Insumos Agrícolas":        "insumos insumo adubo fertilizante defensivo agrotoxico semente estoque aplicacao talhao fazenda validade",
+            "Insumos Agrícolas":        "insumos insumo adubo fertilizante defensivo agrotoxico semente estoque aplicacao talhao fazenda validade "
+                                        "lavoura chuva pluviometro colheita atr drone aviao maturador calcario gesso granel",
             "Abastecimento":            "abastecimento combustivel diesel gasolina etanol arla litros frota veiculo placa condutor motorista consumo km horimetro",
             "Transporte Rural":         "transporte rural onibus van viagem passageiros vistoria nr31 veiculo placa motorista",
             "Aprovações":               "aprovacao aprovar pedido solicitacao pendente portal ferias hora extra abono",
