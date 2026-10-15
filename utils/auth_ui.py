@@ -34,7 +34,7 @@ except (ImportError, KeyError):
 try:
     from utils.auth_core import (
         # Constantes
-        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX,
+        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX, LEMBRAR_DIAS,
         # Token / cookie
         _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
         _restaurar_sessao_do_token, _gerar_token,
@@ -51,7 +51,7 @@ try:
     )
 except (ImportError, KeyError):
     from auth_core import (
-        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX,
+        _STORAGE_KEY, _TOKEN_TTL_HORAS, NIVEIS, ABAS_OPERADOR, _PBKDF2_PREFIX, LEMBRAR_DIAS,
         _injetar_leitor_cookie, _injetar_gravador_cookie, _apagar_cookie,
         _restaurar_sessao_do_token, _gerar_token,
         _verificar_senha, _hash_senha,
@@ -495,6 +495,9 @@ def _tela_login() -> None:
     with st.form("form_login", clear_on_submit=True):  # senha errada: usuário e senha voltam vazios
         usuario = st.text_input("Usuário", placeholder="Digite seu usuário")
         senha   = st.text_input("Senha", type="password", placeholder="Digite sua senha")
+        lembrar = st.checkbox(f"Lembrar por {LEMBRAR_DIAS} dias",
+                              help="Não pede a senha neste navegador por 30 dias. "
+                                   "Não marque em computador compartilhado.")
 
         if st.form_submit_button("🔑 Entrar", type="primary", width="stretch"):
             u = _buscar_usuario(usuario.strip())
@@ -518,7 +521,8 @@ def _tela_login() -> None:
                 st.session_state["nivel_acesso"]     = u["nivel"]
                 st.session_state["usuario_logado"]   = u["usuario"]
                 st.session_state["_kit_last_active"] = _dt.now().timestamp()  # ← timestamp inicial
-                st.session_state["_kit_tok_gravar"] = _gerar_token(u["usuario"], u["nivel"])
+                st.session_state["_kit_lembrar"]     = lembrar
+                st.session_state["_kit_tok_gravar"] = _gerar_token(u["usuario"], u["nivel"], lembrar)
                 logger.info("auth: login de '%s' (%s).", u["usuario"], u["nivel"])
                 _registrar_acesso(u["usuario"], "LOGIN_OK", u["nivel"])
                 st.rerun()

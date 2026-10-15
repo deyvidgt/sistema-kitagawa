@@ -49,3 +49,53 @@ def test_uso_renova_o_token(relogio, monkeypatch):
     assert estado["_kit_tok_gravar"] != tok1
     relogio["t"] += 110 * 60         # 110 min após a última renovação → ainda vale
     assert auth_core._validar_token(estado["_kit_tok_gravar"]) is not None
+
+
+# ── "Lembrar por 30 dias" ────────────────────────────────────────────────────
+
+def test_lembrar_vale_30_dias_sem_cair_por_inatividade(relogio):
+    tok = auth_core._gerar_token("maria", "gestor", lembrar=True)
+    relogio["t"] += 29 * 86400            # 29 dias sem abrir o sistema
+    assert auth_core._validar_token(tok)["u"] == "maria"
+    relogio["t"] += 2 * 86400             # passou dos 30 dias
+    assert auth_core._validar_token(tok) is None
+
+
+def test_sem_lembrar_continua_8h_e_120min(relogio):
+    tok = auth_core._gerar_token("maria", "gestor")
+    relogio["t"] += 121 * 60
+    assert auth_core._validar_token(tok) is None
+
+
+def test_lembrar_nao_renova_nem_expira_a_aba_parada(relogio, monkeypatch):
+    import streamlit as st
+    from datetime import datetime
+    tok = auth_core._gerar_token("maria", "gestor", lembrar=True)
+    estado = {"autenticado": True, "usuario_logado": "maria", "nivel_acesso": "gestor",
+              "_kit_lembrar": True, "_kit_tok_gravar": tok,
+              "_kit_last_active": datetime.now().timestamp() - 5 * 3600}   # aba parada 5 h
+    monkeypatch.setattr(st, "session_state", estado)
+    assert auth_core.esta_autenticado() is True
+    assert estado["_kit_tok_gravar"] == tok   # os 30 dias contam do login
+
+
+def test_restaurar_lembrado_mantem_o_token_original(relogio, monkeypatch):
+    import streamlit as st
+    tok = auth_core._gerar_token("maria", "gestor", lembrar=True)
+    relogio["t"] += 10 * 86400
+    estado = {}
+    monkeypatch.setattr(st, "session_state", estado)
+    monkeypatch.setattr(st, "query_params", {"_kit_tok": tok})
+    assert auth_core._restaurar_sessao_do_token() is True
+    assert estado["_kit_lembrar"] is True and estado["_kit_tok_gravar"] == tok
+
+
+def test_logout_esquece_o_lembrar(monkeypatch):
+    import streamlit as st
+    estado = {"autenticado": True, "usuario_logado": "maria", "_kit_lembrar": True}
+    monkeypatch.setattr(st, "session_state", estado)
+    monkeypatch.setattr(st, "query_params", {})
+    monkeypatch.setattr(auth_core, "_apagar_cookie", lambda: None)
+    monkeypatch.setattr(auth_core, "_registrar_acesso", lambda *a, **k: None)
+    auth_core.logout()
+    assert "_kit_lembrar" not in estado and "autenticado" not in estado
