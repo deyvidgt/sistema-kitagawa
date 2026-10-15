@@ -265,16 +265,8 @@ def aba_arquivo_digital() -> None:
         st.info("Nenhum funcionário cadastrado.")
         return
 
-    tab_360, tab_ficha, tab_upload, tab_alert, tab_pastas, tab_global = st.tabs([
-        "🎯 Visão 360°",
-        "🗂️ Ficha Detalhada",
-        "📤 Upload de Documentos",
-        "⚠️ Validade Próxima",
-        "📂 Pastas por Categoria",
-        "🗄️ Pastas Globais",
-    ])
-
-    # Selectbox compartilhado ENTRE as tabs — definido fora delas
+    # Selectbox compartilhado ENTRE as tabs — criado antes delas para ficar no topo
+    # (o Streamlit desenha na ordem de criação: depois das tabs, ia para baixo de tudo)
     _func_ativo = st.session_state.get("kitagawa_func_ativo")
     _idx_inicial = nomes.index(_func_ativo) if _func_ativo and _func_ativo in nomes else 0
     col_sel_top, col_btn_top = st.columns([4, 1])
@@ -292,6 +284,15 @@ def aba_arquivo_digital() -> None:
                      help="Voltar para lista de Funcionários"):
             st.session_state["_navegar_para_aba"] = "Funcionários"
             st.rerun()
+
+    tab_360, tab_ficha, tab_upload, tab_alert, tab_pastas, tab_global = st.tabs([
+        "🎯 Visão 360°",
+        "🗂️ Ficha Detalhada",
+        "📤 Upload de Documentos",
+        "⚠️ Validade Próxima",
+        "📂 Pastas por Categoria",
+        "🗄️ Pastas Globais",
+    ])
 
     # ── ABA PAINEL 360° ──────────────────────────────────────────────────
     with tab_360:
