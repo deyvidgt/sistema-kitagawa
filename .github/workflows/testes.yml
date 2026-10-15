@@ -12,6 +12,9 @@ jobs:
   testes:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Os testes de vencimento contam dias a partir de "hoje" no horário de Brasília
+      TZ: America/Sao_Paulo
     steps:
       - uses: actions/checkout@v4
 
@@ -33,7 +36,11 @@ jobs:
         run: ruff check utils abas api modulos app.py --select F821,F822,F823 --output-format github
 
       - name: Testes do RH
-        run: pytest tests/ -q -n auto -p no:cacheprovider
+        # test_sql_schema monta o banco pelas migrações e falha quando divide o
+        # processo com outros testes (estado de módulo compartilhado): roda à parte.
+        run: |
+          pytest tests/ -q -n auto -p no:cacheprovider --deselect tests/test_sql_schema.py::test_todo_sql_compila_contra_o_schema
+          pytest tests/test_sql_schema.py -q -p no:cacheprovider
 
       - name: Testes da mecânica
         run: pytest tests/modulos/mecanica -q -n auto -p no:cacheprovider
