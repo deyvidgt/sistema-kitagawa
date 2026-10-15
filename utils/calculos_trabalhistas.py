@@ -39,11 +39,13 @@ try:
     from utils.constantes_trabalhistas import (
         SALARIO_MINIMO, JORNADA_MENSAL, FGTS_ALIQUOTA,
         ADICIONAL_NOTURNO, MULTIPLICADOR_HE_50, MULTIPLICADOR_HE_100,
+        encargos_patronais,
     )
 except ImportError:
     from constantes_trabalhistas import (
         SALARIO_MINIMO, JORNADA_MENSAL, FGTS_ALIQUOTA,
         ADICIONAL_NOTURNO, MULTIPLICADOR_HE_50, MULTIPLICADOR_HE_100,
+        encargos_patronais,
     )
 
 logger = logging.getLogger(__name__)
@@ -869,9 +871,10 @@ def calcular_provisoes_mensais(
     provisao_multa_fgts = round(provisao_fgts * 0.40, 2)          # provisão mensal (fluxo)
     passivo_multa_fgts  = round(fgts_saldo_estimado * 0.40, 2)    # passivo total acumulado
 
-    # INSS patronal: 20% sobre salário bruto (+ RAT + terceiros ~5,8%)
-    provisao_inss_patronal = round(salario_base * 0.20, 2)
-    provisao_rat_terceiros = round(salario_base * 0.058, 2)
+    # INSS patronal + RAT + terceiros conforme o regime da empresa (Configurações)
+    _enc = encargos_patronais()
+    provisao_inss_patronal = round(salario_base * _enc["patronal"], 2)
+    provisao_rat_terceiros = round(salario_base * (_enc["rat"] + _enc["terceiros"]), 2)
 
     total_encargos = round(
         provisao_13 + provisao_13_terco +

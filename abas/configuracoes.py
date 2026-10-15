@@ -115,6 +115,10 @@ def _tab_legais() -> None:
     _secao_regra_noturno()
 
     _divisor()
+    _card("Encargos Patronais (INSS da empresa)", "🏛️")
+    _secao_encargos_patronais()
+
+    _divisor()
     _card("Recálculo em Lote", "🔄")
     st.caption("Recalcula horas extras de todos os registros usando as regras atuais.")
     _secao_recalcular_lote()
@@ -151,6 +155,45 @@ def _secao_regra_noturno() -> None:
                 st.error("❌ Falha ao salvar.")
     st.caption("O percentual vale na hora para os cálculos de valores. As horas noturnas de "
                "registros já lançados só mudam depois do 🔄 Recálculo em Lote abaixo.")
+
+
+def _secao_encargos_patronais() -> None:
+    try:
+        from utils.constantes_trabalhistas import REGIMES_PREVIDENCIARIOS, encargos_patronais
+        from utils.db_config import set_json_config
+    except ImportError:
+        from constantes_trabalhistas import REGIMES_PREVIDENCIARIOS, encargos_patronais
+        from db_config import set_json_config
+    st.caption("Usado nas provisões, no custo por equipe, na GFIP e na DCTFWeb. "
+               "**Confirme com o contador** o regime e os percentuais da empresa.")
+    atual = encargos_patronais()
+    regimes = list(REGIMES_PREVIDENCIARIOS)
+    regime = st.selectbox("Regime previdenciário", regimes, index=regimes.index(atual["regime"]),
+                          format_func=lambda r: REGIMES_PREVIDENCIARIOS[r]["rotulo"],
+                          key="cfg_enc_regime")
+    # Ao trocar de regime, os campos partem dos percentuais sugeridos para ele
+    base = atual if regime == atual["regime"] else REGIMES_PREVIDENCIARIOS[regime]
+    c1, c2, c3 = st.columns(3)
+    patronal = c1.number_input("CPP patronal (%)", 0.0, 30.0, base["patronal"] * 100, 0.1,
+                               key=f"cfg_enc_pat_{regime}")
+    rat = c2.number_input("RAT × FAP (%)", 0.0, 6.0, base["rat"] * 100, 0.1,
+                          key=f"cfg_enc_rat_{regime}",
+                          help="RAT de 1%, 2% ou 3% multiplicado pelo FAP da empresa.")
+    terceiros = c3.number_input("Terceiros (%)", 0.0, 10.0, base["terceiros"] * 100, 0.1,
+                                key=f"cfg_enc_ter_{regime}",
+                                help="Conforme o FPAS (salário-educação, INCRA, Sistema S).")
+    if regime == "produtor_rural_pf":
+        st.info("No produtor rural PF a contribuição patronal (FUNRURAL) incide sobre a "
+                "receita da venda da produção e não aparece nos cálculos da folha.", icon="🌾")
+    novo = {"regime": regime, "patronal": round(patronal / 100, 6),
+            "rat": round(rat / 100, 6), "terceiros": round(terceiros / 100, 6)}
+    mudou = any(abs(novo[k] - atual[k]) > 1e-9 for k in ("patronal", "rat", "terceiros"))         or regime != atual["regime"]
+    if st.button("💾 Salvar encargos", key="btn_enc_patronais", disabled=not mudou):
+        if set_json_config("encargos_patronais", novo):
+            st.success("✅ Encargos salvos.")
+            st.rerun()
+        else:
+            st.error("❌ Falha ao salvar.")
 
 
 def _turso_ativo() -> bool:
