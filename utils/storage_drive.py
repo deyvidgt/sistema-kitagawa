@@ -22,13 +22,17 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from pathlib import Path
 from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-# ── cache de serviço e pastas (por sessão) ───────────────────────────────────
-_service_cache = None
+# ── cache de serviço e pastas ────────────────────────────────────────────────
+_local = threading.local()   # serviço Drive por thread (ver _get_service)
+_HTTP_TIMEOUT = 120          # s por requisição (padrão da biblioteca: 60)
+_TENTATIVAS = 3              # repetições em falha de rede / 5xx
+_PARTE_UPLOAD = 5 * 1024 * 1024
 _DRIVE_PASTA_URL = "https://drive.google.com/drive/folders/"
 _pasta_cache: dict[str, str] = {}   # "parent_id/nome" → drive_folder_id
 _lista_cache: dict[str, tuple[float, list[dict]]] = {}  # pasta → (quando, itens)
@@ -119,17 +123,27 @@ def _obter_creds():
 
 
 def _get_service():
-    """Retorna serviço Drive (lazy, singleton por processo) ou None."""
-    global _service_cache
-    if _service_cache is not None:
-        return _service_cache
+    """Serviço Drive da thread atual (lazy) ou None.
+
+    Um por thread: a conexão httplib2 não aguenta duas threads ao mesmo tempo
+    (sessões do Streamlit, backup automático) — as requisições se atropelam e
+    estouram o tempo ("The read operation timed out").
+    """
+    servico = getattr(_local, "servico", None)
+    if servico is not None:
+        return servico
     creds = _obter_creds()
     if creds is None:
         return None
     try:
+        import httplib2
+        from google_auth_httplib2 import AuthorizedHttp
         from googleapiclient.discovery import build
-        _service_cache = build("drive", "v3", credentials=creds)
-        return _service_cache
+        http = httplib2.Http(timeout=_HTTP_TIMEOUT)
+        http.redirect_codes = http.redirect_codes - {308}  # 308 = upload em partes (como build_http)
+        _local.servico = build("drive", "v3", http=AuthorizedHttp(creds, http=http),
+                               cache_discovery=False)
+        return _local.servico
     except Exception as exc:
         logger.error("storage_drive: falha ao criar serviço Drive: %s", exc)
         return None
@@ -149,7 +163,7 @@ def _obter_ou_criar_pasta(service, nome: str, parent_id: str) -> str:
         f"name='{nome_esc}' and '{parent_id}' in parents "
         "and mimeType='application/vnd.google-apps.folder' and trashed=false"
     )
-    resp = service.files().list(q=q, fields="files(id)", pageSize=1).execute()
+    resp = service.files().list(q=q, fields="files(id)", pageSize=1).execute(num_retries=_TENTATIVAS)
     files = resp.get("files", [])
     if files:
         fid = files[0]["id"]
@@ -159,7 +173,7 @@ def _obter_ou_criar_pasta(service, nome: str, parent_id: str) -> str:
             "mimeType": "application/vnd.google-apps.folder",
             "parents": [parent_id],
         }
-        fid = service.files().create(body=meta, fields="id").execute()["id"]
+        fid = service.files().create(body=meta, fields="id").execute(num_retries=_TENTATIVAS)["id"]
     _pasta_cache[cache_key] = fid
     return fid
 
@@ -176,7 +190,7 @@ def _buscar_arquivo(service, nome: str, parent_id: str) -> Optional[str]:
     """Drive fileId de `nome` em `parent_id`, ou None se não encontrado."""
     nome_esc = nome.replace("'", "\\'")
     q = f"name='{nome_esc}' and '{parent_id}' in parents and trashed=false"
-    resp = service.files().list(q=q, fields="files(id)", pageSize=1).execute()
+    resp = service.files().list(q=q, fields="files(id)", pageSize=1).execute(num_retries=_TENTATIVAS)
     files = resp.get("files", [])
     return files[0]["id"] if files else None
 
@@ -335,7 +349,7 @@ def _pastas_de_uploads(service, root_id: str) -> dict[str, str]:
             resp = service.files().list(
                 q=f"'{pai}' in parents and mimeType='{_PASTA_MIME}' and trashed=false",
                 fields="nextPageToken, files(id, name)", pageSize=1000, pageToken=token,
-            ).execute()
+            ).execute(num_retries=_TENTATIVAS)
             for f in resp.get("files", []):
                 mapa[f["id"]] = f"{mapa[pai]}/{f['name']}"
                 fila.append(f["id"])
@@ -364,7 +378,7 @@ def listar_documentos_funcionario(prefixo: str) -> list[dict]:
             q=f"name contains '{termo}' and mimeType!='{_PASTA_MIME}' and trashed=false",
             fields="nextPageToken, files(id, name, parents, size, modifiedTime)",
             pageSize=1000, pageToken=token,
-        ).execute()
+        ).execute(num_retries=_TENTATIVAS)
         for f in resp.get("files", []):
             pai = (f.get("parents") or [None])[0]
             if pai not in pastas or not f["name"].startswith(prefixo):
@@ -420,7 +434,7 @@ def listar_documentos_pasta(pasta: str) -> list[dict]:
                 q=f"'{pai}' in parents and trashed=false",
                 fields="nextPageToken, files(id, name, mimeType, size, modifiedTime)",
                 pageSize=1000, pageToken=token,
-            ).execute()
+            ).execute(num_retries=_TENTATIVAS)
             for f in resp.get("files", []):
                 if f["mimeType"] == _PASTA_MIME:
                     fila.append((f["id"], f"{rel}/{f['name']}"))
@@ -530,14 +544,15 @@ def _salvar_drive(caminho_logico: str, dados: bytes) -> bool:
 
         from googleapiclient.http import MediaInMemoryUpload
         # Upload simples aceita até 5 MB; acima disso precisa ser resumable
-        media = MediaInMemoryUpload(dados, resumable=len(dados) > 5 * 1024 * 1024)
+        media = MediaInMemoryUpload(dados, chunksize=_PARTE_UPLOAD,
+                                    resumable=len(dados) > _PARTE_UPLOAD)
 
         fid = _buscar_arquivo(service, nome_arquivo, parent_id)
         if fid:
-            service.files().update(fileId=fid, media_body=media).execute()
+            service.files().update(fileId=fid, media_body=media).execute(num_retries=_TENTATIVAS)
         else:
             meta = {"name": nome_arquivo, "parents": [parent_id]}
-            service.files().create(body=meta, media_body=media).execute()
+            service.files().create(body=meta, media_body=media).execute(num_retries=_TENTATIVAS)
         _lista_cache.clear()
         return True
     except Exception as exc:
@@ -564,7 +579,7 @@ def _ler_drive(caminho_logico: str) -> Optional[bytes]:
         dl = MediaIoBaseDownload(buf, req)
         done = False
         while not done:
-            _, done = dl.next_chunk()
+            _, done = dl.next_chunk(num_retries=_TENTATIVAS)
         return buf.getvalue()
     except Exception as exc:
         logger.error("storage_drive: download Drive: %s", exc)
@@ -600,7 +615,7 @@ def _listar_drive_recursivo(service, folder_id: str, caminho_base: str) -> list[
         }
         if page_token:
             params["pageToken"] = page_token
-        resp = service.files().list(**params).execute()
+        resp = service.files().list(**params).execute(num_retries=_TENTATIVAS)
         for f in resp.get("files", []):
             path = f"{caminho_base}/{f['name']}".lstrip("/")
             if f["mimeType"] == "application/vnd.google-apps.folder":

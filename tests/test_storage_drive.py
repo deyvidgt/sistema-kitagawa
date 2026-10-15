@@ -27,7 +27,7 @@ def raiz(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent))
     import storage_drive as _m
     monkeypatch.setattr(_m, "_raiz_local", lambda: tmp_path)
-    _m._service_cache = None
+    _m._local.__dict__.clear()
     _m._pasta_cache.clear()
     return tmp_path
 
@@ -293,7 +293,7 @@ class _ServicoFalso:
         self._q = q
         return self
 
-    def execute(self):
+    def execute(self, **kw):
         if "mimeType='application/vnd.google-apps.folder'" in self._q:
             pai = self._q.split("'")[1]
             return {"files": [{"id": i, "name": n} for i, (n, p) in self.pastas.items() if p == pai]}
@@ -316,7 +316,7 @@ class TestEstruturaUnicaNoDrive:
         enviados = []
         monkeypatch.setattr(drive, "_salvar_drive", lambda rel, dados: enviados.append(rel) or True)
         assert drive.upload_documento_funcionario("ANA SILVA", "ASO Admissional", "aso.pdf", b"x")
-        assert enviados == [f"uploads/ASO/{date.today().year}/ANA SILVA - aso.pdf"]
+        assert enviados == [f"uploads/ANA SILVA/ASO/{date.today().year}/ANA SILVA - aso.pdf"]
 
     def test_link_do_funcionario_e_a_busca_pelo_nome(self, drive):
         url = drive.url_pasta_funcionario_drive("ANA SILVA")
@@ -358,7 +358,7 @@ class _ServicoPasta:
         self._pai = q.split("'")[1]
         return self
 
-    def execute(self):
+    def execute(self, **kw):
         self.chamadas += 1
         return {"files": self.filhos.get(self._pai, [])}
 
@@ -408,3 +408,21 @@ class TestListarDocumentosPasta:
         drive._lista_cache["uploads/AMBIENTAL"] = (0.0, [])  # simula 2 min depois
         drive.listar_documentos_pasta("uploads/AMBIENTAL")
         assert servico.chamadas == 2 * idas
+
+
+def test_cada_thread_tem_o_seu_servico_drive(raiz, monkeypatch):
+    """httplib2 não é thread-safe: sessões e backup não podem dividir a conexão."""
+    import threading
+    import storage_drive as _m
+    import googleapiclient.discovery as disc
+    criados = []
+    monkeypatch.setattr(_m, "_obter_creds", lambda: object())
+    monkeypatch.setattr("google_auth_httplib2.AuthorizedHttp", lambda creds, http: http)
+    monkeypatch.setattr(disc, "build", lambda *a, http=None, **k: criados.append(http) or object())
+    principal = _m._get_service()
+    assert _m._get_service() is principal                    # mesma thread → reaproveita
+    outro = []
+    t = threading.Thread(target=lambda: outro.append(_m._get_service()))
+    t.start(); t.join()
+    assert outro[0] is not principal and len(criados) == 2   # outra thread → outro serviço
+    assert criados[0].timeout == _m._HTTP_TIMEOUT and 308 not in criados[0].redirect_codes

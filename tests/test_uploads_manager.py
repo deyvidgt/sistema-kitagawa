@@ -264,11 +264,18 @@ class TestSalvarNoFuncionario:
         resultado = salvar_no_funcionario(self.NOME, self.CAT, self.ARQ, self.CONT)
         assert isinstance(resultado, Path)
 
-    def test_vai_para_tipo_ano_com_nome_do_funcionario(self, raiz):
+    def test_vai_para_pasta_do_funcionario_tipo_ano(self, raiz):
         from datetime import date
         from uploads_manager import salvar_no_funcionario, pasta_uploads
         caminho = salvar_no_funcionario(self.NOME, self.CAT, self.ARQ, self.CONT)
-        assert caminho == pasta_uploads() / "ASO" / str(date.today().year) / f"{self.NOME} - {self.ARQ}"
+        assert caminho == (pasta_uploads() / self.NOME / "ASO" / str(date.today().year)
+                           / f"{self.NOME} - {self.ARQ}")
+
+    def test_sem_funcionario_continua_na_pasta_do_tipo(self, raiz):
+        from datetime import date
+        from uploads_manager import salvar_em_pasta_global, pasta_uploads
+        caminho = salvar_em_pasta_global("PGRTR,PCMSO,LTCAT", "pgrtr.pdf", b"x")
+        assert caminho == pasta_uploads() / "PGRTR-PCMSO-LTCAT" / str(date.today().year) / "pgrtr.pdf"
 
     def test_mesmo_conteudo_nao_duplica(self, raiz):
         """CNH e OS salvavam na pasta do funcionário E na global: agora cai no mesmo arquivo."""
@@ -641,7 +648,7 @@ class TestTelasJuntamDiscoEDrive:
         import uploads_manager as um
         local = um.salvar_em_pasta_global("PGRTR,PCMSO,LTCAT", "pgrtr.pdf", b"x")
         rel_local = str(local.relative_to(raiz)).replace("\\", "/")
-        self._sd(um, monkeypatch, {"uploads/PGRTR-PCMSO-LTCAT": [
+        self._sd(um, monkeypatch, {"uploads": [
             self._item(rel_local), self._item("uploads/PGRTR-PCMSO-LTCAT/2025/so_drive.pdf")]})
         r = um.listar_pasta_global("PGRTR,PCMSO,LTCAT")
         assert sorted(a["nome"] for a in r) == ["pgrtr.pdf", "so_drive.pdf"]
@@ -672,3 +679,48 @@ class TestTelasJuntamDiscoEDrive:
         self._sd(um, monkeypatch, {})
         with pytest.raises(FileNotFoundError):
             um.ler_arquivo({"caminho": None, "caminho_logico": "uploads/CNH/2025/x.pdf"})
+
+
+class TestPastaPorFuncionarioJuntoComAntigos:
+    """Novos documentos vão para uploads/<NOME>/<TIPO>/<ANO>/; os já enviados ficam em
+    uploads/<TIPO>/<ANO>/. Ficha, painel e pasta por tipo enxergam os dois."""
+    NOME = "Pedro Alves"
+
+    def _antigo(self, raiz, tipo, arq):
+        p = raiz / "uploads" / tipo / "2025" / f"{self.NOME} - {arq}"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"velho")
+        return p
+
+    def test_ficha_lista_antigos_e_novos(self, raiz):
+        import uploads_manager as um
+        self._antigo(raiz, "ASO", "aso_2025.pdf")
+        um.salvar_no_funcionario(self.NOME, "ASO", "aso_2026.pdf", b"novo")
+        um.salvar_no_funcionario(self.NOME, "CNH", "cnh.pdf", b"novo")
+        r = um.listar_pasta_funcionario(self.NOME)
+        assert sorted(a["nome"] for a in r["ASO"]) == [f"{self.NOME} - aso_2025.pdf", f"{self.NOME} - aso_2026.pdf"]
+        assert [a["pasta"] for a in r["CNH"]] == ["CNH"]
+
+    def test_pasta_por_tipo_e_painel_incluem_pasta_do_funcionario(self, raiz):
+        import uploads_manager as um
+        self._antigo(raiz, "CNH", "cnh_velha.pdf")
+        um.salvar_no_funcionario(self.NOME, "CNH", "cnh_nova.pdf", b"novo")
+        um.salvar_no_funcionario(self.NOME, "ASO", "aso.pdf", b"novo")
+        assert sorted(a["nome"] for a in um.listar_pasta_global("CNH")) == [
+            f"{self.NOME} - cnh_nova.pdf", f"{self.NOME} - cnh_velha.pdf"]
+        todos = um.listar_arquivos()
+        assert sorted((a["pasta"], a["funcionario"]) for a in todos) == [
+            ("ASO", self.NOME), ("CNH", self.NOME), ("CNH", self.NOME)]
+
+    def test_drive_na_pasta_do_funcionario_cai_no_tipo_certo(self, raiz, monkeypatch):
+        import uploads_manager as um
+        rel = f"uploads/{self.NOME}/EPI/2026/{self.NOME} - ficha_epi.pdf"
+
+        class _SD:
+            def listar_documentos_funcionario(self, prefixo):
+                return [{"nome": rel.rsplit("/", 1)[1], "pasta": self_nome(), "caminho": None,
+                         "caminho_logico": rel}]
+        self_nome = lambda: self.NOME   # storage_drive põe a 1ª pasta após uploads/
+        monkeypatch.setattr(um, "_get_sd", lambda: _SD())
+        r = um.listar_pasta_funcionario(self.NOME)
+        assert [a["caminho_logico"] for a in r["EPI"]] == [rel]

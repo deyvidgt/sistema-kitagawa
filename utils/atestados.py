@@ -194,7 +194,7 @@ def _secao_novo_atestado() -> None:
             key="at_arquivo",
             help=(
                 "Para ASOs: o arquivo será salvo em "
-                "uploads/ASO/{ano}/{NOME} - {Nome}_ASO_xxx.pdf"
+                "uploads/{NOME}/ASO/{ano}/{NOME} - {Nome}_ASO_xxx.pdf"
             ) if tipo_e_aso else None,
         )
 
