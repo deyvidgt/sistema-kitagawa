@@ -84,4 +84,4 @@ def mostrar(dados: dict[str, pd.DataFrame]):
         st.rerun()
     if c2.button("Fechar", width="stretch", key="popup_fechar"):
         st.rerun()
-    st.caption("Estes avisos abrem sozinhos ao entrar (uma vez por dia). Depois ficam recolhidos no bloco 🔔 Avisos.")
+    st.caption("Estes avisos abrem sozinhos ao entrar (uma vez por dia). Depois ficam na aba 🔔 Avisos.")

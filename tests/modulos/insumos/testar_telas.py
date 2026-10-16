@@ -34,9 +34,11 @@ def roda_pagina(nome, pasta):
     importlib.import_module(f"modulos.insumos.paginas.{nome}").pagina()
 
 
-def abrir(nome):
+def abrir(nome, aba=None):
     at = AppTest.from_function(roda_pagina, args=(nome, str(base.PROGRAMA)), default_timeout=90)
     at.session_state["usuario"] = ADMIN
+    if aba:  # Cadastros só monta a aba aberta
+        at.session_state["aba_cadastros_ativa"] = aba
     at.run()
     return at
 
@@ -57,14 +59,15 @@ def n_mov():
 
 
 secao("Abrir cada tela e clicar em cada botão")
-for p in PAGINAS:
-    at = abrir(p)
-    sem_erro(at, f"abrir {p}")
+ABAS_CADASTROS = ["🏠 Locais de estoque", "🌾 Fazendas", "👷 Funcionários", "🔗 Mesclar duplicados"]
+for p, aba in [(p, None) for p in PAGINAS] + [("cadastros", a) for a in ABAS_CADASTROS]:
+    at = abrir(p, aba)
+    sem_erro(at, f"abrir {p}" + (f" › {aba}" if aba else ""))
     rotulos = [b.label for b in at.button if not b.disabled]
     for i, rotulo in enumerate(rotulos):
         if "Sair" in rotulo or "Desconectar" in rotulo:
             continue
-        at = abrir(p)
+        at = abrir(p, aba)
         botoes = [b for b in at.button if not b.disabled]
         if i >= len(botoes) or botoes[i].label != rotulo:
             continue
@@ -122,7 +125,7 @@ checa(db.saldo(P, L1) == round(s1 - 1, 4), "perda desconta do saldo")
 
 secao("Mesclar pela tela (sugestão)")
 db.salvar_simples("fazendas", "Boa Vista 2")
-at = abrir("cadastros")
+at = abrir("cadastros", "🔗 Mesclar duplicados")
 widget(at.radio, "O que mesclar").set_value("fazendas").run()
 sugestao = [b for b in at.button if "⟷" in b.label and "BOA VISTA" in b.label]
 checa(bool(sugestao), "sugere BOA VISTA e BOA VISTA 2 como duplicados")
@@ -212,13 +215,22 @@ widget(at.text_input, "Nome").input("Boa Vista 2")  # nome antigo (mesclado acim
 clicar(at, "Salvar")
 checa(any("nome antigo" in e.value for e in at.error), "fazenda com nome antigo mostra qual é a certa")
 
-reg = f"{{'id': {P}, 'nome': 'PREMIO', 'n': 5, 'ativo': 1}}"
+reg = f"[{{'id': {P}, 'nome': 'PREMIO', 'n': 5, 'ativo': 1}}]"
 at = janela(f"import paginas.cadastros as c\nc.dialogo_excluir('produtos', {reg})")
 checa(any("Não é possível excluir" in e.value for e in at.error), "excluir produto com lançamentos oferece desativar")
 fz_j = db.escalar("SELECT id FROM fazendas WHERE chave = 'FAZENDAJANELA'")
-at = janela(f"import paginas.cadastros as c\nc.dialogo_excluir('fazendas', {{'id': {fz_j}, 'nome': 'FAZENDA JANELA', 'n': 0}})")
+at = janela(f"import paginas.cadastros as c\nc.dialogo_excluir('fazendas', [{{'id': {fz_j}, 'nome': 'FAZENDA JANELA', 'n': 0}}])")
 clicar(at, "Sim, excluir")
 checa(not db.escalar("SELECT COUNT(*) FROM fazendas WHERE id = ?", (fz_j,)), "excluir fazenda sem lançamentos")
+db.salvar_simples("fazendas", "Multi A")
+db.salvar_simples("fazendas", "Multi B")
+fz_a = db.escalar("SELECT id FROM fazendas WHERE chave = 'MULTIA'")
+fz_b = db.escalar("SELECT id FROM fazendas WHERE chave = 'MULTIB'")
+regs = f"[{{'id': {fz_a}, 'nome': 'MULTI A', 'n': 0}}, {{'id': {fz_b}, 'nome': 'MULTI B', 'n': 0}}]"
+at = janela(f"import paginas.cadastros as c\nc.dialogo_excluir('fazendas', {regs})")
+clicar(at, "Sim, excluir 2")
+checa(not db.escalar("SELECT COUNT(*) FROM fazendas WHERE id IN (?, ?)", (fz_a, fz_b)),
+      "excluir 2 fazendas marcadas de uma vez")
 
 at = janela("import popup_avisos as p\np.mostrar(p.coletar())")
 sem_erro(at, "abrir a janela de avisos importantes")

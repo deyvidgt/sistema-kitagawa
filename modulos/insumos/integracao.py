@@ -86,30 +86,12 @@ def resumo_alertas() -> dict:
     return {"estoque": r["total"], "acabou": r["acabou"], "validade": r["validade"], "aplicacao": r["aplicacao"]}
 
 
-def _bloco_avisos(resumo: dict, aviso_rh: bool) -> None:
-    """Um só bloco retrátil no topo: estoque/validade/aplicações e o aviso de ligar ao RH.
-    Abre sozinho na 1ª entrada do dia (ou pelo botão); fechado, mostra só o resumo (sem consultar o banco)."""
-    n_criticos = resumo["acabou"] + resumo["critico"] + resumo["validade"] + resumo["aplicacao"]
-    aberto = bool(st.session_state.get("_ins_popup_aberto"))
-    if not (resumo["total"] or n_criticos or aviso_rh or aberto):
-        return
-    partes = []
-    if resumo["total"]:
-        partes.append(f"{resumo['total']} produto(s) acabando ou abaixo do mínimo")
-    if resumo["validade"]:
-        partes.append(f"{resumo['validade']} vencidos/vencendo")
-    if resumo["aplicacao"]:
-        partes.append(f"{resumo['aplicacao']} aplicação(ões) com restrição")
-    titulo = "🔔 Avisos" + (" — " + " · ".join(partes) if partes else "")
-    with st.expander(titulo, expanded=aberto):
-        if aviso_rh:
-            st.info("👥 Ligue os funcionários do Insumos ao cadastro do RH: **🗂️ Cadastros › 👷 Funcionários**.")
-        if aberto:
+def _quadro_avisos_do_dia() -> None:
+    """Quadro "Avisos importantes": só na 1ª entrada do dia, até Fechar / Ver todos os avisos.
+    Fora disso não há nada no topo — os avisos ficam na aba 🔔 Avisos (com o contador no nome)."""
+    if st.session_state.get("_ins_popup_aberto"):
+        with st.container(border=True):
             popup_avisos.mostrar.__wrapped__(popup_avisos.coletar())
-        elif resumo["total"] or n_criticos:
-            if st.button("🔔 Ver alertas importantes", key="abrir_popup"):
-                st.session_state["_abrir_popup"] = True
-                st.rerun()
 
 
 def _entrar() -> dict | None:
@@ -150,8 +132,6 @@ def aba_insumos():
     usuario = _entrar()
     if not usuario:
         return
-    perfil = usuario["perfil"]
-    aviso_rh = perfil == "admin" and db.config(sincronia_rh.CHAVE_CONFIRMADO) != "1"
 
     # Primeira vez: carrega a planilha da pasta do sistema automaticamente.
     if db.banco_vazio() and importar.PLANILHA_PADRAO.exists() and not st.session_state.get("_import_auto"):
@@ -163,11 +143,8 @@ def aba_insumos():
 
     resumo = avisos.resumo_cache()
 
-    # Popup de avisos importantes: ao entrar (uma vez por dia por usuário) ou pelo botão 🔔
-    abrir_popup = st.session_state.pop("_abrir_popup", False)
-    if st.session_state.pop("_boas_vindas_ins", False):
-        abrir_popup = abrir_popup or not popup_avisos.ja_viu_hoje(usuario["id"])
-    if abrir_popup:
+    # Avisos importantes: ao entrar (uma vez por dia por usuário)
+    if st.session_state.pop("_boas_vindas_ins", False) and not popup_avisos.ja_viu_hoje(usuario["id"]):
         dados_popup = popup_avisos.coletar()
         if popup_avisos.tem_algo(dados_popup):
             popup_avisos.marcar_visto(usuario["id"])
@@ -201,7 +178,7 @@ def aba_insumos():
     if st.session_state.get(CHAVE_PAGINA) not in paginas:
         st.session_state[CHAVE_PAGINA] = "painel"
 
-    _bloco_avisos(resumo, aviso_rh)
+    _quadro_avisos_do_dia()
 
     # Abas sem as bolinhas do st.radio. Não é st.tabs: ele desenharia (e consultaria o banco de)
     # todas as páginas a cada clique, e não deixa trocar de página por código (Ver todos os avisos).

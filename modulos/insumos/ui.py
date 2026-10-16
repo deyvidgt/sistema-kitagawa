@@ -155,23 +155,28 @@ def ok_e_recarregar(msg: str):
     st.rerun()
 
 
-def tabela_selecionavel(df: pd.DataFrame, key: str, colunas: list, config: dict, altura: int = 460):
-    """Tabela em que o usuário clica numa linha; devolve a linha escolhida (ou None)."""
+def tabela_selecionavel(df: pd.DataFrame, key: str, colunas: list, config: dict, altura: int = 460,
+                        multiplo: bool = False):
+    """Tabela em que o usuário clica numa linha; devolve a linha escolhida (ou None).
+    Com multiplo=True marca várias linhas (caixinhas) e devolve um DataFrame com as marcadas (pode ser vazio)."""
     ev = st.dataframe(df[colunas], hide_index=True, width="stretch", height=altura, column_config=config,
-                      on_select="rerun", selection_mode="single-row", key=key)
-    linhas = ev.selection.rows if ev and ev.selection else []
-    return df.iloc[linhas[0]] if linhas and linhas[0] < len(df) else None
+                      on_select="rerun", selection_mode="multi-row" if multiplo else "single-row", key=key)
+    linhas = [i for i in (ev.selection.rows if ev and ev.selection else []) if i < len(df)]
+    if multiplo:
+        return df.iloc[linhas]
+    return df.iloc[linhas[0]] if linhas else None
 
 
-def barra_acoes(prefixo: str, selecionado, rotulo_novo: str | None = None):
-    """Botões ➕ Novo / ✏️ Editar / 🗑️ Excluir. Editar e Excluir agem sobre a linha selecionada."""
+def barra_acoes(prefixo: str, selecionado, rotulo_novo: str | None = None, pode_editar: bool = True):
+    """Botões ➕ Novo / ✏️ Editar / 🗑️ Excluir. Editar e Excluir agem sobre a linha selecionada.
+    pode_editar=False desativa só o Editar (ex.: várias linhas marcadas)."""
     cols = st.columns([1.3, 1, 1, 3] if rotulo_novo else [1, 1, 3])
     novo = False
     if rotulo_novo:
         novo = cols[0].button(f"➕ {rotulo_novo}", key=f"{prefixo}_novo", type="primary", width="stretch")
         cols = cols[1:]
-    editar = cols[0].button("✏️ Editar", key=f"{prefixo}_editar", disabled=selecionado is None,
-                            width="stretch")
+    editar = cols[0].button("✏️ Editar", key=f"{prefixo}_editar", disabled=selecionado is None or not pode_editar,
+                            width="stretch", help=None if pode_editar else "Marque só 1 linha para editar.")
     excluir = cols[1].button("🗑️ Excluir", key=f"{prefixo}_excluir", disabled=selecionado is None,
                              width="stretch")
     cols[2].caption("👆 Clique numa linha da tabela para editar ou excluir." if selecionado is None

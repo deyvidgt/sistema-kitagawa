@@ -167,6 +167,7 @@ def _gerenciar_fazendas(prefixo: str, coluna=st):
                      help="Renomear, desativar ou juntar fazendas duplicadas (🌱 Insumos Agrícolas → 🗂️ Cadastros)"):
         st.session_state["_navegar_para_aba"] = "Insumos Agrícolas"
         st.session_state["_ins_pagina"] = "cadastros"
+        st.session_state["aba_cadastros_ativa"] = "🌾 Fazendas"
         st.rerun()
 
 
