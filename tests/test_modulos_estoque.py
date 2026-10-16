@@ -245,19 +245,23 @@ def test_lavoura_editar_pela_janela(bancos_temporarios, tipo, campo, novo):
 
 
 def _quadro_avisos_aberto(at) -> bool:
-    """Os detalhes (cartões de contagem) só são desenhados com o bloco 🔔 Avisos aberto."""
+    """Os cartões de contagem só são desenhados com o quadro "Avisos importantes" aberto."""
     return any("Estoque crítico / acabou" in m.label for m in at.metric)
 
 
-def test_insumos_avisos_importantes_em_bloco_unico(bancos_temporarios):
-    """Os avisos ficam num só bloco retrátil no topo (não st.dialog: no 1.40 a janela aberta sozinha perdia
-    o fragment). Abre sozinho na 1ª entrada do dia; o aviso de ligar ao RH fica dentro dele."""
+def _banner_avisos(at) -> bool:
+    """O antigo bloco fixo "🔔 Avisos — N produto(s)..." acima do menu (removido: a aba Avisos já mostra)."""
+    return any(e.label.startswith("🔔 Avisos") for e in at.expander)
+
+
+def test_insumos_avisos_so_na_aba_e_no_quadro_do_dia(bancos_temporarios):
+    """Sem banner fixo no topo. O quadro "Avisos importantes" abre sozinho na 1ª entrada do dia
+    (na página, não st.dialog: no 1.40 a janela aberta sozinha perdia o fragment) e some ao fechar."""
     _popular_insumos()
     at = _app(SCRIPT_INSUMOS, "gestor.teste", "gestor").run()
     _sem_erros(at)
-    assert len(at.expander) >= 1 and at.expander[0].label.startswith("🔔 Avisos")
+    assert not _banner_avisos(at)
     assert _quadro_avisos_aberto(at)
-    assert any("Ligue os funcionários" in i.value for i in at.expander[0].info)
     [b for b in at.button if b.label == "Ver todos os avisos"][0].click().run()
     _sem_erros(at)
     assert at.session_state["_ins_pagina"] == "avisos"
@@ -267,9 +271,8 @@ def test_insumos_avisos_importantes_em_bloco_unico(bancos_temporarios):
     [b for b in at.button if b.label == "Fechar"][0].click().run()
     _sem_erros(at)
     assert not _quadro_avisos_aberto(at)
-    at.button(key="abrir_popup").click().run()  # 🔔 Ver alertas importantes reabre os detalhes
-    _sem_erros(at)
-    assert _quadro_avisos_aberto(at)
+    at.run()
+    assert not _banner_avisos(at) and not _quadro_avisos_aberto(at)
 
 
 def test_insumos_perfil_insumos_e_operador_sem_telas_de_admin(bancos_temporarios):
@@ -408,9 +411,11 @@ def test_situacao_nr31_e_aviso_do_aplicador(rh_falso):
 
 def test_insumos_tela_cadastros_confirma_ligacao_com_rh(bancos_temporarios, rh_falso):
     _popular_insumos()
-    at = _app(SCRIPT_INSUMOS, "gestor.teste", "gestor", {"_ins_pagina": "cadastros"}).run()
+    # Cadastros só monta a aba aberta; a ligação com o RH fica na aba Funcionários
+    at = _app(SCRIPT_INSUMOS, "gestor.teste", "gestor",
+              {"_ins_pagina": "cadastros", "aba_cadastros_ativa": "👷 Funcionários"}).run()
     _sem_erros(at)
-    assert any("Ligue os funcionários" in i.value for i in at.info)
+    assert any("conferir e ligar" in e.label for e in at.expander)
     at.button(key="ins_rh_confirmar").click().run()
     _sem_erros(at)
     from modulos.insumos import db, sincronia_rh

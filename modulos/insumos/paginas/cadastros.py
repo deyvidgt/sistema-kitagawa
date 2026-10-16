@@ -19,19 +19,27 @@ def pagina():
     ui.mensagem_pendente()
     # Usuários ficam no sistema RH (Usuários & Permissões).
     nomes_abas = ["🧪 Produtos", "🏠 Locais de estoque", "🌾 Fazendas", "👷 Funcionários", "🔗 Mesclar duplicados"]
-    abas = st.tabs(nomes_abas)
-    with abas[0]:
-        produtos()
-    with abas[1]:
-        simples("locais", "Locais onde o produto fica guardado (depósitos, barracões, salas).")
-    with abas[2]:
-        simples("fazendas", "Destinos das saídas de produto.")
-    with abas[3]:
-        if auth.eh_admin():
-            sincronia_rh.tela()
-        simples("funcionarios", "Quem retira / transporta os produtos.")
-    with abas[4]:
-        mesclar()
+    # key fixa: a mensagem "excluído" aparece acima das abas e, sem key, as abas eram recriadas e voltavam
+    # para Produtos; com key + rerun a aba ativa fica em st.session_state["aba_cadastros_ativa"]
+    abas = st.tabs(nomes_abas, key="aba_cadastros_ativa", on_change="rerun")
+    # só a aba aberta roda: cada aba faz consultas ao banco remoto, e antes todas rodavam a cada clique
+    if abas[0].open:
+        with abas[0]:
+            produtos()
+    if abas[1].open:
+        with abas[1]:
+            simples("locais", "Locais onde o produto fica guardado (depósitos, barracões, salas).")
+    if abas[2].open:
+        with abas[2]:
+            simples("fazendas", "Destinos das saídas de produto.")
+    if abas[3].open:
+        with abas[3]:
+            if auth.eh_admin():
+                sincronia_rh.tela()
+            simples("funcionarios", "Quem retira / transporta os produtos.")
+    if abas[4].open:
+        with abas[4]:
+            mesclar()
 
 
 # ---------------------------------------------------------------- componentes comuns
@@ -44,33 +52,73 @@ def _usos(tabela: str) -> pd.Series:
     return df.set_index("id")["n"]
 
 
+# colunas Ativo / Lançamentos iguais em todas as tabelas de cadastro
+COLUNAS_STATUS = {
+    "Ativo": st.column_config.TextColumn("Ativo", width="small", alignment="center"),
+    "n": st.column_config.NumberColumn("Lançamentos", format="%d", width="small", alignment="right"),
+}
+
+
+def _rotulo_sel(sel: pd.DataFrame):
+    """Texto da barra de ações: None (nada marcado), o nome (1) ou a quantidade (vários)."""
+    if sel.empty:
+        return None
+    return sel.iloc[0]["nome"] if len(sel) == 1 else f"{len(sel)} itens marcados"
+
+
 def _txt(v):
     return "" if v is None or (isinstance(v, float) and pd.isna(v)) else str(v)
 
 
+def _nomes(regs: list[dict]) -> str:
+    nomes = [str(r["nome"]) for r in regs]
+    return ", ".join(nomes[:10]) + (f" e mais {len(nomes) - 10}" if len(nomes) > 10 else "")
+
+
+def _limpar_selecao(tabela: str):
+    # as marcações da tabela são por posição de linha: depois de excluir, as linhas mudam de lugar
+    # e a marcação cairia em outros cadastros — trocar a key da tabela zera a seleção
+    k = f"_cad_ver_{tabela}"
+    st.session_state[k] = st.session_state.get(k, 0) + 1
+
+
 @st.dialog("🗑️ Excluir")
-def dialogo_excluir(tabela: str, registro: dict):
+def dialogo_excluir(tabela: str, registros: list[dict]):
     nome = NOMES[tabela]
-    n = int(registro.get("n") or 0)
-    st.markdown(f"Excluir {nome} **{registro['nome']}**?")
-    if n:
-        st.error(f"Não é possível excluir: há **{n} movimentação(ões)** ligadas a este {nome}. "
+    usados = [r for r in registros if int(r.get("n") or 0)]
+    livres = [r for r in registros if not int(r.get("n") or 0)]
+    st.markdown(f"Excluir **{len(registros)}** {nome}(s)?" if len(registros) > 1
+                else f"Excluir {nome} **{registros[0]['nome']}**?")
+    if usados:
+        ativos = [r for r in usados if r.get("ativo", 1)]
+        st.error(f"Não é possível excluir **{len(usados)}** com movimentações ligadas: {_nomes(usados)}. "
                  "Você pode **desativar** (some das listas, mas o histórico fica) ou usar *Mesclar duplicados*.")
-        c1, c2 = st.columns(2)
-        if registro.get("ativo", 1) and c1.button("🚫 Desativar", type="primary", width="stretch"):
-            _desativar(tabela, registro)
-            ui.ok_e_recarregar(f"{registro['nome']} desativado.")
-        if c2.button("Cancelar", width="stretch"):
-            st.rerun()
-        return
-    st.warning("Esta ação não pode ser desfeita.")
+        if ativos and st.button(f"🚫 Desativar {len(ativos)} com movimentações", width="stretch"):
+            for r in ativos:
+                _desativar(tabela, r)
+            _limpar_selecao(tabela)
+            ui.ok_e_recarregar(f"{_nomes(ativos)} desativado(s).")
     c1, c2 = st.columns(2)
-    if c1.button("Sim, excluir", type="primary", width="stretch"):
-        try:
-            db.excluir_cadastro(tabela, int(registro["id"]))
-            ui.ok_e_recarregar(f"{registro['nome']} excluído.")
-        except ValueError as e:
-            st.error(str(e))
+    if livres:
+        st.warning(f"Serão excluídos: {_nomes(livres)}. Esta ação não pode ser desfeita.")
+        if c1.button(f"Sim, excluir {len(livres)}" if len(registros) > 1 else "Sim, excluir",
+                     type="primary", width="stretch"):
+            feitos, erros = [], []
+            for r in livres:
+                try:
+                    db.excluir_cadastro(tabela, int(r["id"]))
+                    feitos.append(r)
+                except ValueError as e:
+                    erros.append(f"{r['nome']}: {e}")
+            if feitos:
+                _limpar_selecao(tabela)
+            if erros:
+                st.error("Não excluídos — " + "; ".join(erros))
+                if feitos:  # o diálogo fica aberto mostrando o erro; a lista se atualiza ao fechar
+                    st.cache_data.clear()
+                    st.session_state["_msg_ok"] = f"{_nomes(feitos)} excluído(s)."
+            else:
+                ui.ok_e_recarregar(f"{_nomes(feitos)} excluído(s).")
     if c2.button("Cancelar", width="stretch"):
         st.rerun()
 
@@ -171,24 +219,26 @@ def produtos():
     df["Dose"] = [f"{d:g} {u or ''}".strip() if pd.notna(d) and d else "" for d, u in zip(df["dose_ha"], df["dose_unidade"])]
 
     sel = ui.tabela_selecionavel(
-        df, f"tab_prod_{busca}_{classe}_{inativos}",
+        df, f"tab_prod_{busca}_{classe}_{inativos}_{st.session_state.get('_cad_ver_produtos', 0)}",
         ["nome", "principio_ativo", "classe", "classe_toxicologica", "modo_acao", "Dose", "carencia_dias",
          "reentrada_horas", "unidade", "embalagem", "estoque_minimo", "Ativo", "n"],
-        {"nome": "Produto", "principio_ativo": "Princípio ativo", "classe": "Categoria", "concentracao": "Concentração",
+        {"nome": st.column_config.TextColumn("Produto", width="medium", alignment="left"),
+         "principio_ativo": "Princípio ativo", "classe": "Categoria", "concentracao": "Concentração",
          "classe_toxicologica": "Classe toxicológica", "modo_acao": "Modo de ação",
          "carencia_dias": st.column_config.NumberColumn("Carência (d)", format="%d"),
          "reentrada_horas": st.column_config.NumberColumn("Reentrada (h)", format="%d"), "embalagem": "Embalagem",
          "unidade": "Un.", "estoque_minimo": st.column_config.NumberColumn("Mínimo (cadastro)"),
-         "n": st.column_config.NumberColumn("Lançamentos", format="%d")},
+         **COLUNAS_STATUS},
+        multiplo=True,
     )
     st.caption(f"{len(df)} produto(s). Mínimo 0 = automático ({db.config('minimo_percentual')}% do que chegou).")
-    novo, editar, excluir = ui.barra_acoes("prod", None if sel is None else sel["nome"], "Novo produto")
+    novo, editar, excluir = ui.barra_acoes("prod", _rotulo_sel(sel), "Novo produto", pode_editar=len(sel) == 1)
     if novo:
         dialogo_produto(None)
-    elif editar and sel is not None:
-        dialogo_produto(sel.to_dict())
-    elif excluir and sel is not None:
-        dialogo_excluir("produtos", sel.to_dict())
+    elif editar and len(sel) == 1:
+        dialogo_produto(sel.iloc[0].to_dict())
+    elif excluir and len(sel):
+        dialogo_excluir("produtos", sel.to_dict("records"))
 
 
 # ---------------------------------------------------------------- locais / fazendas / funcionários
@@ -216,17 +266,17 @@ def simples(tabela: str, ajuda: str):
     df["n"] = df["id"].map(_usos(tabela)).fillna(0).astype(int)
     df["Ativo"] = df["ativo"].map({1: "✅", 0: "🚫"})
     colunas = ["nome"] + (["descricao"] if tabela == "locais" else []) + ["Ativo", "n"]
-    sel = ui.tabela_selecionavel(df, f"tab_{tabela}", colunas,
-                                 {"nome": "Nome", "descricao": "Descrição",
-                                  "n": st.column_config.NumberColumn("Lançamentos", format="%d")}, altura=400)
-    novo, editar, excluir = ui.barra_acoes(tabela, None if sel is None else sel["nome"],
-                                           f"Novo(a) {NOMES[tabela]}")
+    sel = ui.tabela_selecionavel(df, f"tab_{tabela}_{st.session_state.get(f'_cad_ver_{tabela}', 0)}", colunas,
+                                 {"nome": st.column_config.TextColumn("Nome", width="large", alignment="left"),
+                                  "descricao": "Descrição", **COLUNAS_STATUS}, altura=400, multiplo=True)
+    novo, editar, excluir = ui.barra_acoes(tabela, _rotulo_sel(sel), f"Novo(a) {NOMES[tabela]}",
+                                           pode_editar=len(sel) == 1)
     if novo:
         dialogo_simples(tabela, None)
-    elif editar and sel is not None:
-        dialogo_simples(tabela, sel.to_dict())
-    elif excluir and sel is not None:
-        dialogo_excluir(tabela, sel.to_dict())
+    elif editar and len(sel) == 1:
+        dialogo_simples(tabela, sel.iloc[0].to_dict())
+    elif excluir and len(sel):
+        dialogo_excluir(tabela, sel.to_dict("records"))
 
 
 # ---------------------------------------------------------------- usuários
@@ -301,6 +351,9 @@ def usuarios():
         dialogo_excluir_usuario(sel.to_dict())
 
 
+# fragmento: marcar caixinhas, procurar e escolher o que fica rodam só este bloco, sem recarregar o
+# sistema inteiro (menu do RH, outras abas). Mesclar/limpar chamam st.rerun() e recarregam tudo.
+@st.fragment
 def mesclar():
     st.caption("Junte nomes diferentes que são a mesma coisa (ex.: 'TE-AX' e 'TE AX', 'R.CUNHA' e 'RONALDO CUNHA'). "
                "Todas as movimentações passam para o cadastro que fica, e o nome antigo vira apelido "
@@ -332,11 +385,15 @@ def mesclar():
         st.session_state[k_ver] += 1  # recria a lista com as novas marcações
         st.rerun()
 
-    with st.expander("💡 Sugestões de possíveis duplicados", expanded=not sel):
-        sugestoes = _sugestoes_cache(tuple(zip(df["id"].astype(int), df["nome"], df["n"])))
-        if not sugestoes:
+    sug = st.expander("💡 Sugestões de possíveis duplicados", expanded=not sel, key=f"m_exp_{tabela}",
+                      on_change="rerun")
+    with sug:
+        ids = df["id"].astype(int)
+        sugestoes = (_orientar(_pares_cache(tuple(zip(ids, df["nome"]))), dict(zip(ids, df["n"])))
+                     if sug.open else None)  # só compara os nomes com a caixa aberta
+        if sugestoes == []:
             st.caption("Nenhuma sugestão encontrada.")
-        else:
+        elif sugestoes:
             st.caption("Pares com nomes parecidos — confira antes de mesclar. Clique em um para marcar os dois na lista.")
             for i, (a, b, nota) in enumerate(sugestoes[:40]):
                 if st.button(f"{rotulo[a]}  ⟷  {rotulo[b]}", key=f"sug_{tabela}_{i}"):
@@ -392,23 +449,36 @@ def mesclar():
         marcar([])
 
 
-@st.cache_data(show_spinner="Procurando nomes parecidos...")
-def _sugestoes_cache(itens: tuple) -> list:
-    return sugerir_duplicados(pd.DataFrame(itens, columns=["id", "nome", "n"]))
+# cache_resource (e não cache_data): ok_e_recarregar limpa o cache_data a cada salvar/excluir, e esta
+# comparação de todos os nomes entre si é a parte pesada da aba. A chave são só (id, nome) — mudar a
+# contagem de lançamentos não refaz a comparação.
+@st.cache_resource(show_spinner="Procurando nomes parecidos...", max_entries=16)
+def _pares_cache(itens: tuple) -> list:
+    return _pares_parecidos(itens)
+
+
+def _pares_parecidos(itens) -> list[tuple[int, int, float]]:
+    chaves = [(ia, chave(nome)) for ia, nome in itens]
+    chaves = [(ia, k) for ia, k in chaves if len(k) >= 3]
+    pares = []
+    for j, (ib, kb) in enumerate(chaves):
+        sm = difflib.SequenceMatcher(None, b=kb)  # b fixo: o difflib guarda a análise dele entre comparações
+        for i, (ia, ka) in enumerate(chaves[:j]):
+            sm.set_seq1(ka)
+            contem = min(len(ka), len(kb)) >= 4 and (ka.startswith(kb) or kb.startswith(ka))
+            # real_quick_ratio/quick_ratio são limites superiores baratos do ratio: descartam a maioria sem calcular
+            if contem or (sm.real_quick_ratio() >= 0.85 and sm.quick_ratio() >= 0.85):
+                nota = sm.ratio()
+                if nota >= 0.85 or contem:
+                    pares.append((i, j, ia, ib, nota))
+    return [(ia, ib, nota) for _, _, ia, ib, nota in sorted(pares, key=lambda p: (-p[4], p[0], p[1]))]
+
+
+def _orientar(pares, n: dict) -> list[tuple[int, int, float]]:
+    # sugere manter o que tem mais lançamentos
+    return [(a, b, nota) if n[a] >= n[b] else (b, a, nota) for a, b, nota in pares]
 
 
 def sugerir_duplicados(df: pd.DataFrame) -> list[tuple[int, int, float]]:
-    itens = [(int(r["id"]), chave(r["nome"]), r["n"]) for _, r in df.iterrows()]
-    pares = []
-    for i, (ia, ka, na) in enumerate(itens):
-        if len(ka) < 3:
-            continue
-        for ib, kb, nb in itens[i + 1:]:
-            if len(kb) < 3:
-                continue
-            nota = difflib.SequenceMatcher(None, ka, kb).ratio()
-            contem = min(len(ka), len(kb)) >= 4 and (ka.startswith(kb) or kb.startswith(ka))
-            if nota >= 0.85 or contem:
-                # sugere manter o que tem mais lançamentos
-                pares.append((ia, ib, nota) if na >= nb else (ib, ia, nota))
-    return sorted(pares, key=lambda p: -p[2])
+    ids = df["id"].astype(int)
+    return _orientar(_pares_parecidos(zip(ids, df["nome"])), dict(zip(ids, df["n"])))
