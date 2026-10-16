@@ -459,6 +459,12 @@ def calcular_rescisao(
     if salario_base < 0:
         raise ValueError(f"Salário base não pode ser negativo: {salario_base}")
 
+    # ✅ Tipo desconhecido calculava em silêncio como pedido de demissão
+    tipo_demissao = str(tipo_demissao or "").strip().lower().replace(" ", "_")
+    if tipo_demissao not in _TIPOS_DEMISSAO:
+        raise ValueError(f"Tipo de demissão inválido: {tipo_demissao!r}. "
+                         f"Use um de: {', '.join(_TIPOS_DEMISSAO)}.")
+
     # — Saldo de salário (dias trabalhados no mês da demissão) —
     # Mês comercial de 30 dias: demissão no dia 31 = salário integral, não 31/30.
     dias_no_mes = min(demissao.day, 30)
@@ -713,11 +719,23 @@ def _carregar_tabela_irrf() -> tuple[list, float]:
 _FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF = _carregar_tabela_irrf()
 
 
+def _carregar_desconto_simplificado() -> float:
+    """Desconto simplificado mensal do IRRF (25% da faixa de isenção: R$ 607,20 desde 05/2025)."""
+    try:
+        return float(_tabelas_vigentes()["irrf"].get("desconto_simplificado", 607.20))
+    except Exception:
+        return 607.20
+
+
+_DESCONTO_SIMPLIFICADO_IRRF = _carregar_desconto_simplificado()
+
+
 def recarregar_tabelas() -> None:
     """Relê INSS/IRRF depois que as tabelas são salvas (sem reiniciar o sistema)."""
-    global _FAIXAS_INSS, _TETO_INSS, _FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF
+    global _FAIXAS_INSS, _TETO_INSS, _FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF, _DESCONTO_SIMPLIFICADO_IRRF
     _FAIXAS_INSS, _TETO_INSS = _carregar_tabela_inss()
     _FAIXAS_IRRF, _DEDUCAO_DEPENDENTE_IRRF = _carregar_tabela_irrf()
+    _DESCONTO_SIMPLIFICADO_IRRF = _carregar_desconto_simplificado()
 
 # Redutor Lei 15.270/2025 — vigência a partir de 01/01/2026
 # Aplicado APÓS o cálculo tradicional, sobre o rendimento bruto mensal (base_calculo).
@@ -743,7 +761,8 @@ def calcular_irrf(
     """
     Calcula IRRF pelo regime progressivo (tabela 2026 de tabelas_legais.json).
 
-    Base de cálculo = base_calculo − deducao_inss − (dependentes × dedução) − outras_deducoes.
+    Base de cálculo = base_calculo − maior entre (deducao_inss + dependentes × dedução +
+    outras_deducoes) e o desconto simplificado mensal (R$ 607,20).
 
     Tabela progressiva 2026 (Lei 15.191/2025, mantida pela Lei 15.270/2025):
       Até R$ 2.428,80            → isento
@@ -767,8 +786,13 @@ def calcular_irrf(
         dict com base_tributavel, aliquota_efetiva, irrf e detalhamento
     """
     deducao_dep_total = round(dependentes * _DEDUCAO_DEPENDENTE_IRRF, 2)
+    # Desconto simplificado mensal: substitui INSS + dependentes + pensão etc.
+    # quando é maior que a soma delas (a fonte usa o mais vantajoso ao trabalhador).
+    deducoes_legais = deducao_inss + deducao_dep_total + outras_deducoes
+    desconto_simplificado = (_DESCONTO_SIMPLIFICADO_IRRF
+                             if _DESCONTO_SIMPLIFICADO_IRRF > deducoes_legais else 0.0)
     base_tributavel = round(
-        max(0.0, base_calculo - deducao_inss - deducao_dep_total - outras_deducoes), 2
+        max(0.0, base_calculo - max(deducoes_legais, desconto_simplificado)), 2
     )
 
     irrf = 0.0
@@ -809,6 +833,7 @@ def calcular_irrf(
         "deducao_inss":        deducao_inss,
         "deducao_dependentes": deducao_dep_total,
         "outras_deducoes":     outras_deducoes,
+        "desconto_simplificado": desconto_simplificado,  # 0.0 quando valem as deduções legais
         "base_tributavel":     base_tributavel,
         "aliquota":            aliquota,
         "deducao_tabela":      deducao_tabela,

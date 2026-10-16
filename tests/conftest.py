@@ -36,6 +36,17 @@ for _p in (
 # ── 3. Corrigir CWD para a raiz (open("arquivo.py") funciona) ─────────────────
 os.chdir(_PROJECT_ROOT)
 
+# ── 3b. Nunca usar serviços reais (Drive, Turso, Supabase) ──────────────────
+# O Streamlit copia as chaves de nível superior do .streamlit/secrets.toml para
+# os.environ; com as do Drive no secrets.toml local, storage_drive caía no Drive
+# real mesmo nos testes que mockam st.secrets. Os testes rodam como no CI:
+# sem secrets.toml e sem as variáveis de credencial.
+for _var in ("GOOGLE_DRIVE_CLIENT_ID", "GOOGLE_DRIVE_CLIENT_SECRET", "GOOGLE_DRIVE_REFRESH_TOKEN",
+             "GDRIVE_FOLDER_ID", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN", "DATABASE_URL"):
+    os.environ.pop(_var, None)
+from streamlit import config as _st_config
+_st_config.set_option("secrets.files", [])
+
 # ── 4. Instalar FlatAliasFinder se ainda não estiver ativo ──────────────────
 _ALIAS_PREFIXES = ("utils", "abas")
 

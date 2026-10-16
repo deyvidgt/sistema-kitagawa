@@ -281,3 +281,24 @@ class TestGerarPreviewFeriados:
         with patch("feriados.buscar_feriados_api", return_value=(True, dados_api, "")):
             resultado = gerar_preview_feriados(2026)
         assert len(resultado) == 3
+
+
+class TestIbge:
+    """O IBGE não envia o certificado intermediário: a chamada usa a cadeia de abas/ibge_cadeia.pem."""
+
+    def test_municipios_usa_cadeia_do_ibge(self):
+        import os
+        from abas import feriados as F
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = [{"id": 2, "nome": "B"}, {"id": 1, "nome": "A"}]
+        with patch.object(F.requests, "get", return_value=resp) as get:
+            assert F._buscar_municipios_ibge("sp") == [{"id": 1, "nome": "A"}, {"id": 2, "nome": "B"}]
+        verify = get.call_args.kwargs["verify"]
+        assert verify.endswith("ibge_cadeia.pem") and os.path.exists(verify)
+
+    def test_busca_inclui_feriado_estadual(self):
+        from abas import feriados as F
+        with patch.object(F, "_REQUESTS_OK", False):
+            ok, lista, _ = F._buscar_feriados_municipais_ibge(3550308, "São Paulo", 2026, "SP")
+        assert ok
+        assert any("Constitucionalista" in f["descricao"] for f in lista)

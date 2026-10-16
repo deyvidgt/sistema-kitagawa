@@ -78,7 +78,7 @@ def _secao_irrf(tabelas: dict) -> dict:
 
     isencao = irrf.get("isencao_ate", 2428.80)
     deduc_dep = irrf.get("deducao_dependente", 189.59)
-    simplif = irrf.get("desconto_simplificado", 528.00)
+    simplif = irrf.get("desconto_simplificado", 607.20)
 
     ci1, ci2, ci3 = st.columns(3)
     novo_isen = ci1.number_input("Isenção até (R$)", value=float(isencao),
