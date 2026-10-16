@@ -29,6 +29,7 @@ def produtos_acabando() -> pd.DataFrame:
     tot = db.saldo_total_por_produto()
     tot = tot[tot["ativo"] == 1]
     cons = db.consumo(hoje - timedelta(days=dias_consumo), hoje)
+    cons = cons[cons["motivo"] != db.MOTIVO_GRANEL]  # granel vai direto para a área, não sai de depósito
     por_prod = cons.groupby("produto_id")["consumo"].sum().clip(lower=0)
     ultima = cons[cons["tipo"] == "SAIDA"].groupby("produto_id")["data"].max()
 

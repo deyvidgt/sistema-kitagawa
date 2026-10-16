@@ -1308,6 +1308,7 @@ def main():
             "Tabelas Legais":           "tabelas legais inss irrf aliquota faixa salario minimo teto competencia vigencia legislacao 2026",
             "Estoque de Peças":         "pecas peca estoque oficina mecanica maquina os ordem servico pneu filtro almoxarifado compra fornecedor",
             "Insumos Agrícolas":        "insumos insumo adubo fertilizante defensivo agrotoxico semente estoque aplicacao talhao fazenda validade",
+            "Lavoura":                  "lavoura chuva chuvas pluviometro milimetro colheita atr tonelada frente drone aviao aerea maturador pre seca calcario gesso granel",
             "Abastecimento":            "abastecimento combustivel diesel gasolina etanol arla litros frota veiculo placa condutor motorista consumo km horimetro",
             "Transporte Rural":         "transporte rural onibus van viagem passageiros vistoria nr31 veiculo placa motorista",
             "Aprovações":               "aprovacao aprovar pedido solicitacao pendente portal ferias hora extra abono",
@@ -1990,6 +1991,7 @@ def main():
         # ── Estoque (apps de peças, insumos e abastecimento, cada um no seu banco) ──────────
         "Estoque de Peças":        lambda: __import__("modulos.mecanica.integracao", fromlist=["aba_estoque_pecas"]).aba_estoque_pecas(),
         "Insumos Agrícolas":       lambda: __import__("modulos.insumos.integracao", fromlist=["aba_insumos"]).aba_insumos(),
+        "Lavoura":                 lambda: __import__("modulos.insumos.integracao", fromlist=["aba_lavoura"]).aba_lavoura(),
         "Abastecimento":           lambda: __import__("modulos.abastecimento.integracao", fromlist=["aba_abastecimento"]).aba_abastecimento(),
     }
 

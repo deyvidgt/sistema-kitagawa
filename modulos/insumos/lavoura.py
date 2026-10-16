@@ -1,0 +1,185 @@
+"""Lavoura: chuvas por fazenda, colheita, aplicações aéreas e chegadas a granel.
+
+Chuva, colheita e aplicação aérea têm tabelas próprias (ligadas às fazendas). A chegada a granel (adubo,
+calcário, gesso entregues direto na área) é uma saída para a fazenda que não passa por depósito: entra no
+consumo da fazenda, mas não mexe no saldo (afeta_estoque = 0, motivo MOTIVO_GRANEL).
+"""
+from __future__ import annotations
+
+import pandas as pd
+
+from . import db
+
+MEIOS = ["Drone", "Avião", "Não informado"]
+FINALIDADES = ["Maturador", "Pré-seca", "Inseticida", "Fungicida", "Herbicida", "Fertilizante foliar", "Outra"]
+
+_ENTIDADE = {"chuvas": "chuva", "colheitas": "colheita", "aplicacoes_aereas": "aplicação aérea"}
+
+
+def _filtros(inicio, fim, fazenda_ids, prefixo="x") -> tuple[str, list]:
+    filtros, params = [], []
+    if inicio:
+        filtros.append(f"{prefixo}.data >= ?")
+        params.append(db._iso(inicio))
+    if fim:
+        filtros.append(f"{prefixo}.data <= ?")
+        params.append(db._iso(fim))
+    if fazenda_ids:
+        filtros.append(f"{prefixo}.fazenda_id IN ({','.join('?' * len(fazenda_ids))})")
+        params += [int(i) for i in fazenda_ids]
+    return ("WHERE " + " AND ".join(filtros)) if filtros else "", params
+
+
+def _listar(tabela: str, inicio=None, fim=None, fazenda_ids=None) -> pd.DataFrame:
+    where, params = _filtros(inicio, fim, fazenda_ids)
+    df = db.consulta(f"""SELECT x.*, f.nome AS fazenda FROM {tabela} x JOIN fazendas f ON f.id = x.fazenda_id
+                         {where} ORDER BY x.data DESC, f.nome, x.id DESC""", params)
+    df["data"] = pd.to_datetime(df["data"], errors="coerce")
+    return df
+
+
+def _numero(v):
+    return None if v is None or (isinstance(v, float) and pd.isna(v)) or v == "" else float(v)
+
+
+# ---------------------------------------------------------------- chuvas
+
+def gravar_chuva(con, data, fazenda_id: int, milimetros: float, observacao=None, origem="sistema",
+                 usuario=None) -> tuple[int, bool]:
+    """Grava a chuva do dia na fazenda; se o dia já tem leitura, corrige. Retorna (id, era_nova)."""
+    if milimetros is None or float(milimetros) < 0:
+        raise ValueError("Informe os milímetros de chuva (zero ou mais).")
+    usuario = usuario or db._usuario_sessao()
+    valores = {"data": db._iso(data), "fazenda_id": int(fazenda_id), "milimetros": float(milimetros),
+               "observacao": observacao or None, "origem": origem, "usuario": usuario}
+    antes = con.execute("SELECT * FROM chuvas WHERE fazenda_id = ? AND data = ?",
+                        (valores["fazenda_id"], valores["data"])).fetchone()
+    nome = con.execute("SELECT nome FROM fazendas WHERE id = ?", (valores["fazenda_id"],)).fetchone()
+    descricao = f"{nome[0] if nome else fazenda_id} · {valores['data']} · {valores['milimetros']:g} mm"
+    if antes:
+        con.execute("UPDATE chuvas SET milimetros = ?, observacao = ?, usuario = ? WHERE id = ?",
+                    (valores["milimetros"], valores["observacao"], usuario, antes["id"]))
+        if float(antes["milimetros"]) != valores["milimetros"] or antes["observacao"] != valores["observacao"]:
+            db.auditar(con, "ALTERAR", "chuva", antes["id"], descricao,
+                       {"milimetros": antes["milimetros"], "observacao": antes["observacao"]},
+                       {"milimetros": valores["milimetros"], "observacao": valores["observacao"]}, usuario)
+        return int(antes["id"]), False
+    cid = con.execute(f"INSERT INTO chuvas ({', '.join(valores)}) VALUES ({', '.join('?' * len(valores))})",
+                      list(valores.values())).lastrowid
+    db.auditar(con, "CRIAR", "chuva", cid, descricao, None, valores, usuario)
+    return int(cid), True
+
+
+def salvar_chuva(data, fazenda_id: int, milimetros: float, observacao=None) -> tuple[int, bool]:
+    with db.transacao() as con:
+        return gravar_chuva(con, data, fazenda_id, milimetros, observacao)
+
+
+def chuvas(inicio=None, fim=None, fazenda_ids=None) -> pd.DataFrame:
+    return _listar("chuvas", inicio, fim, fazenda_ids)
+
+
+# ---------------------------------------------------------------- colheita
+
+def gravar_colheita(con, data, fazenda_id: int, toneladas: float, frente=None, atr=None, ar=None,
+                    observacao=None, origem="sistema", usuario=None) -> int:
+    if toneladas is None or float(toneladas) <= 0:
+        raise ValueError("Informe as toneladas colhidas.")
+    usuario = usuario or db._usuario_sessao()
+    valores = {"data": db._iso(data), "fazenda_id": int(fazenda_id), "frente": (frente or "").strip() or None,
+               "toneladas": float(toneladas), "atr": _numero(atr), "ar": _numero(ar),
+               "observacao": observacao or None, "origem": origem, "usuario": usuario}
+    cid = con.execute(f"INSERT INTO colheitas ({', '.join(valores)}) VALUES ({', '.join('?' * len(valores))})",
+                      list(valores.values())).lastrowid
+    nome = con.execute("SELECT nome FROM fazendas WHERE id = ?", (valores["fazenda_id"],)).fetchone()
+    db.auditar(con, "CRIAR", "colheita", cid,
+               f"{nome[0] if nome else fazenda_id} · {valores['data']} · {valores['toneladas']:g} t", None,
+               {k: v for k, v in valores.items() if v is not None}, usuario)
+    return int(cid)
+
+
+def salvar_colheita(data, fazenda_id: int, toneladas: float, frente=None, atr=None, ar=None,
+                    observacao=None) -> int:
+    with db.transacao() as con:
+        return gravar_colheita(con, data, fazenda_id, toneladas, frente, atr, ar, observacao)
+
+
+def colheitas(inicio=None, fim=None, fazenda_ids=None) -> pd.DataFrame:
+    return _listar("colheitas", inicio, fim, fazenda_ids)
+
+
+def resumo_colheita(df: pd.DataFrame, por: str = "fazenda") -> pd.DataFrame:
+    """Toneladas somadas e ATR/AR médios ponderados pelas toneladas (dias sem ATR/AR ficam de fora da média)."""
+    if df.empty:
+        return pd.DataFrame(columns=[por, "toneladas", "dias", "atr_medio", "ar_medio"])
+    linhas = []
+    for chave_, g in df.groupby(por, dropna=False):
+        linha = {por: chave_ if pd.notna(chave_) else "—", "toneladas": g["toneladas"].sum(), "dias": g["data"].nunique()}
+        for col in ("atr", "ar"):
+            v = g[g[col].fillna(0) > 0]
+            linha[f"{col}_medio"] = (v[col] * v["toneladas"]).sum() / v["toneladas"].sum() if len(v) else None
+        linhas.append(linha)
+    return pd.DataFrame(linhas).sort_values("toneladas", ascending=False)
+
+
+# ---------------------------------------------------------------- aplicações aéreas
+
+def gravar_aplicacao(con, data, fazenda_id: int, meio="Não informado", finalidade=None, area_ha=None,
+                     produtos=None, prestador=None, observacao=None, origem="sistema", usuario=None) -> int:
+    usuario = usuario or db._usuario_sessao()
+    valores = {"data": db._iso(data), "fazenda_id": int(fazenda_id), "meio": meio or "Não informado",
+               "finalidade": finalidade or None, "area_ha": _numero(area_ha), "produtos": produtos or None,
+               "prestador": prestador or None, "observacao": observacao or None, "origem": origem,
+               "usuario": usuario}
+    cid = con.execute(f"INSERT INTO aplicacoes_aereas ({', '.join(valores)}) "
+                      f"VALUES ({', '.join('?' * len(valores))})", list(valores.values())).lastrowid
+    nome = con.execute("SELECT nome FROM fazendas WHERE id = ?", (valores["fazenda_id"],)).fetchone()
+    db.auditar(con, "CRIAR", "aplicação aérea", cid,
+               f"{nome[0] if nome else fazenda_id} · {valores['data']} · {valores['meio']}"
+               + (f" · {valores['finalidade']}" if valores["finalidade"] else ""), None,
+               {k: v for k, v in valores.items() if v is not None}, usuario)
+    return int(cid)
+
+
+def salvar_aplicacao(data, fazenda_id: int, meio="Não informado", finalidade=None, area_ha=None, produtos=None,
+                     prestador=None, observacao=None) -> int:
+    with db.transacao() as con:
+        return gravar_aplicacao(con, data, fazenda_id, meio, finalidade, area_ha, produtos, prestador, observacao)
+
+
+def aplicacoes(inicio=None, fim=None, fazenda_ids=None) -> pd.DataFrame:
+    return _listar("aplicacoes_aereas", inicio, fim, fazenda_ids)
+
+
+# ---------------------------------------------------------------- excluir (chuva, colheita, aplicação)
+
+def excluir(tabela: str, registro_id: int):
+    if tabela not in _ENTIDADE:
+        raise ValueError(f"Tabela desconhecida: {tabela}")
+    with db.transacao() as con:
+        antes = con.execute(f"SELECT x.*, f.nome AS fazenda FROM {tabela} x JOIN fazendas f ON f.id = x.fazenda_id "
+                            "WHERE x.id = ?", (int(registro_id),)).fetchone()
+        con.execute(f"DELETE FROM {tabela} WHERE id = ?", (int(registro_id),))
+        if antes:
+            db.auditar(con, "EXCLUIR", _ENTIDADE[tabela], registro_id, f"{antes['fazenda']} · {antes['data']}",
+                       antes, None)
+
+
+# ---------------------------------------------------------------- chegadas a granel
+
+def gravar_granel(con, data, produto_id: int, quantidade: float, fazenda_id: int, funcionario_id=None,
+                  cultura=None, talhao=None, nota_fiscal=None, fornecedor=None, observacao=None,
+                  origem="sistema", usuario=None) -> int:
+    if quantidade is None or float(quantidade) <= 0:
+        raise ValueError("Informe a quantidade que chegou.")
+    if not fazenda_id:
+        raise ValueError("Informe a fazenda onde o produto foi descarregado.")
+    return db.registrar(con, data=data, tipo="SAIDA", produto_id=produto_id, quantidade=quantidade,
+                        fazenda_id=fazenda_id, funcionario_id=funcionario_id, cultura=cultura, talhao=talhao,
+                        nota_fiscal=nota_fiscal, fornecedor=fornecedor, observacao=observacao,
+                        afeta_estoque=False, motivo=db.MOTIVO_GRANEL, origem=origem, usuario=usuario)
+
+
+def granel(inicio=None, fim=None) -> pd.DataFrame:
+    df = db.movimentos(inicio, fim, tipos=["SAIDA"])
+    return df[df["motivo"] == db.MOTIVO_GRANEL].reset_index(drop=True)

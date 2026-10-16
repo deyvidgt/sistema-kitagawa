@@ -1,6 +1,6 @@
 # 🌱 Insumos Agrícolas — Defensivos, Fertilizantes e Biológicos
 
-> **📌 Em resumo:** controla o estoque de **herbicidas, inseticidas, fungicidas, fertilizantes e biológicos**: entradas, saídas para as fazendas, saldo por local, **validades**, **carência e reentrada** das aplicações e relatórios de consumo. Os funcionários são ligados ao **cadastro do RH**, o sistema **avisa quando o aplicador não tem NR-31 válida**, e os avisos de estoque/validade aparecem no **🏠 Início**.
+> **📌 Em resumo:** controla o estoque de **herbicidas, inseticidas, fungicidas, fertilizantes e biológicos**: entradas, saídas para as fazendas, saldo por local, **validades**, **carência e reentrada** das aplicações e relatórios de consumo. Chuvas, colheita, aplicações aéreas e chegadas a granel ficam na aba vizinha **🌾 Lavoura**. Os funcionários são ligados ao **cadastro do RH**, o sistema **avisa quando o aplicador não tem NR-31 válida**, e os avisos de estoque/validade aparecem no **🏠 Início**.
 >
 > **Quem usa:** responsável pelos insumos, encarregados e gestores. **Onde fica:** menu **🌱 Insumos Agrícolas** (categoria Estoque).
 

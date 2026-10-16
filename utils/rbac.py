@@ -12,7 +12,7 @@ Perfis:
   operador        → leitura básica (compatibilidade legada)
   almoxarifado    → Estoque de Peças (perfil Almoxarifado do módulo)
   mecanico        → Estoque de Peças (perfil Mecânico do módulo)
-  insumos         → Insumos Agrícolas (perfil Operador do módulo)
+  insumos         → Insumos Agrícolas e Lavoura (perfil Operador do módulo)
   abastecimento   → Abastecimento (perfil Operador do módulo)
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ PERFIS: dict[str, str] = {
     "operador":        "🔑 Operador — Leitura básica",
     "almoxarifado":    "📦 Almoxarifado — Estoque de Peças e Oficina",
     "mecanico":        "🔧 Mecânico — Peças, saídas, O.S. e pneus",
-    "insumos":         "🌱 Insumos — Controle de insumos agrícolas",
+    "insumos":         "🌱 Insumos — Controle de insumos agrícolas e lavoura",
     "abastecimento":   "⛽ Abastecimento — Combustível e custos da frota",
 }
 
@@ -105,7 +105,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
 
     "almoxarifado": frozenset({"Estoque de Peças"}),
     "mecanico":     frozenset({"Estoque de Peças"}),
-    "insumos":      frozenset({"Insumos Agrícolas"}),
+    "insumos":      frozenset({"Insumos Agrícolas", "Lavoura"}),
     "abastecimento": frozenset({"Abastecimento"}),
 }
 

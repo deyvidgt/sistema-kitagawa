@@ -87,7 +87,9 @@ def dialogo_editar(m: dict):
         qtd = c1.number_input("Quantidade", value=float(m["quantidade"]), format="%.3f",
                               min_value=None if m["tipo"] == "AJUSTE" else 0.0,
                               help="No ajuste: positivo = sobra, negativo = perda." if m["tipo"] == "AJUSTE" else None)
-        local = c2.selectbox("Local", list(mapa_l), format_func=mapa_l.get, index=_idx(mapa_l, m["local_id"]))
+        local = None  # chegada a granel: foi direto para a área, sem local
+        if not (m["local_id"] is None or pd.isna(m["local_id"])):
+            local = c2.selectbox("Local", list(mapa_l), format_func=mapa_l.get, index=_idx(mapa_l, m["local_id"]))
         destino = None
         if m["tipo"] == "TRANSFERENCIA":
             destino = c3.selectbox("Destino", list(mapa_l), format_func=mapa_l.get,

@@ -208,6 +208,7 @@ GRUPOS = {
     "📦 Estoque": [
         "🔧 Estoque de Peças",
         "🌱 Insumos Agrícolas",
+        "🌾 Lavoura",
         "⛽ Abastecimento",
     ],
 }
@@ -308,6 +309,7 @@ _SECAO_PARA_ARQUIVO = {
     "🧪 Modo Demonstração":          "Modo_Demonstracao.md",
     "🔧 Estoque de Peças":           "Estoque_de_Pecas.md",
     "🌱 Insumos Agrícolas":          "Insumos_Agricolas.md",
+    "🌾 Lavoura":                    "Lavoura.md",
     "⛽ Abastecimento":              "Abastecimento.md",
     # Colaboradores novos
     "🧥 Uniformes":                  "Uniformes.md",
@@ -446,6 +448,7 @@ SECAO_PARA_ABA = {
     "📋 Changelog":                  "Changelog",
     "🔧 Estoque de Peças":           "Estoque de Peças",
     "🌱 Insumos Agrícolas":          "Insumos Agrícolas",
+    "🌾 Lavoura":                    "Lavoura",
     "⛽ Abastecimento":              "Abastecimento",
     # Abas do menu que estavam sem o botão "Ir para" (e sem print na Ajuda)
     "✅ Aprovações":                 "Aprovações",

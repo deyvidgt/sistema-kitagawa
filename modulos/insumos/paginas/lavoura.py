@@ -1,0 +1,330 @@
+"""🌾 Lavoura: chuvas por fazenda, colheita, aplicações aéreas e chegadas a granel."""
+from datetime import date
+
+import pandas as pd
+import streamlit as st
+
+from .. import auth
+from .. import db
+from .. import lancamentos
+from .. import lavoura
+from .. import ui
+from ..utils import fmt_qtd
+
+SECOES = {"chuvas": "🌧️ Chuvas", "colheita": "🚜 Colheita", "aereas": "🛩️ Aplicações aéreas",
+          "granel": "🚛 Chegadas a granel"}
+MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+DATA = st.column_config.DateColumn("Data", format="DD/MM/YYYY")
+
+
+def _versao(nome: str) -> int:
+    """Número que muda a cada lançamento salvo, para limpar os campos."""
+    return st.session_state.setdefault(f"v_lav_{nome}", 0)
+
+
+def _limpar(nome: str, msg: str):
+    st.session_state[f"v_lav_{nome}"] = _versao(nome) + 1
+    ui.ok_e_recarregar(msg)
+
+
+def _filtros(key: str) -> tuple:
+    """Período (padrão: ano atual) e fazendas."""
+    c1, c2 = st.columns([2, 3])
+    hoje = date.today()
+    periodo = c1.date_input("Período", (date(hoje.year, 1, 1), hoje), format="DD/MM/YYYY", key=f"{key}_per")
+    inicio, fim = (tuple(periodo) + (None, None))[:2] if isinstance(periodo, (tuple, list)) else (periodo, None)
+    faz = db.fazendas(False)
+    mapa = dict(zip(faz["id"].astype(int), faz["nome"]))
+    ids = c2.multiselect("Fazendas", list(mapa), format_func=mapa.get, placeholder="Todas", key=f"{key}_faz")
+    return inicio, fim, ids
+
+
+def _fazenda(con, escolha) -> int | None:
+    return ui.resolver_cadastro(con, "fazendas", *escolha)
+
+
+def _lista_com_exclusao(df: pd.DataFrame, tabela: str, key: str, colunas: list, config: dict):
+    """Tabela onde se clica numa linha para excluí-la (com confirmação)."""
+    sel = ui.tabela_selecionavel(df.reset_index(drop=True), key, colunas, config, altura=320)
+    if sel is None:
+        st.caption("👆 Clique numa linha para excluí-la.")
+        return
+    st.warning(f"⚠️ Excluir o registro de **{sel['fazenda']}** em **{pd.Timestamp(sel['data']):%d/%m/%Y}**? "
+               "Esta ação é permanente e não pode ser desfeita.")
+    confirmar = st.checkbox("Confirmar exclusão", key=f"{key}_conf_{int(sel['id'])}")
+    if st.button("🗑️ Excluir", key=f"{key}_excluir", type="secondary", disabled=not confirmar):
+        lavoura.excluir(tabela, int(sel["id"]))
+        ui.ok_e_recarregar("Registro excluído.")
+
+
+def pagina():
+    st.title("🌾 Lavoura")
+    ui.mensagem_pendente()
+    secoes = dict(SECOES)
+    if auth.eh_admin():
+        secoes["importar"] = "📥 Importar histórico"
+    if st.session_state.get("_ins_lavoura") not in secoes:  # 1ª vez, ou "importar" de quem não é mais admin
+        st.session_state["_ins_lavoura"] = "chuvas"
+    # Não é st.tabs: ele consultaria o banco de todas as seções a cada clique.
+    secao = st.segmented_control("Seção", list(secoes), format_func=secoes.get, required=True,
+                                 key="_ins_lavoura", label_visibility="collapsed")
+    {"chuvas": _chuvas, "colheita": _colheita, "aereas": _aereas, "granel": _granel,
+     "importar": _importar}[secao]()
+
+
+def _importar():
+    from . import importacao_lavoura
+    importacao_lavoura.secao()
+
+
+# ---------------------------------------------------------------- chuvas
+
+def _chuvas():
+    st.subheader("🌧️ Chuvas por fazenda")
+    with st.expander("➕ Lançar chuva do dia", expanded=True):
+        _lancar_chuvas()
+
+    inicio, fim, ids = _filtros("chv")
+    df = lavoura.chuvas(inicio, fim, ids)
+    if df.empty:
+        st.info("Nenhuma chuva registrada no período.")
+        return
+    df["mes"] = df["data"].dt.to_period("M")
+    mensal = df.pivot_table(index="fazenda", columns="mes", values="milimetros", aggfunc="sum", fill_value=0)
+    mensal.columns = [f"{MESES[p.month - 1]}/{p.year % 100:02d}" for p in mensal.columns]
+    mensal["Total"] = mensal.sum(axis=1)
+    mensal = mensal.sort_values("Total", ascending=False)
+
+    c = st.columns(3)
+    c[0].metric("Chuva média por fazenda", f"{mensal['Total'].mean():,.0f} mm".replace(",", "."))
+    c[1].metric("Dias com chuva", df["data"].nunique())
+    c[2].metric("Fazendas", len(mensal))
+    st.markdown("**Milímetros por mês**")
+    st.dataframe(mensal, width="stretch", column_config={col: st.column_config.NumberColumn(col, format="%.0f")
+                                                        for col in mensal.columns})
+    st.bar_chart(mensal["Total"], horizontal=True, y_label="", x_label="mm no período")
+
+    st.markdown("**Leituras por dia**")
+    _lista_com_exclusao(df, "chuvas", "chv_tab", ["data", "fazenda", "milimetros", "observacao", "origem", "usuario"],
+                        {"data": DATA, "fazenda": "Fazenda", "milimetros": st.column_config.NumberColumn("mm"),
+                         "observacao": "Observação", "origem": "Origem", "usuario": "Lançado por"})
+    ui.botao_excel({"Chuvas por mês": mensal.reset_index(),
+                    "Chuvas por dia": df[["data", "fazenda", "milimetros", "observacao"]]},
+                   "chuvas_kitagawa", key="exp_chuvas")
+
+
+def _lancar_chuvas():
+    """O dia e uma grade com todas as fazendas, como na planilha. Só as linhas preenchidas são gravadas."""
+    v = _versao("chuva")
+    dia = st.date_input("Dia da chuva", date.today(), format="DD/MM/YYYY", key=f"chv_dia_{v}")
+    faz = db.fazendas()
+    if faz.empty:
+        st.info("Cadastre as fazendas em 🗂️ Cadastros.")
+        return
+    lidas = lavoura.chuvas(dia, dia)
+    ja = dict(zip(lidas["fazenda_id"].astype(int), lidas["milimetros"].astype(float)))
+    grade = pd.DataFrame({"Fazenda": faz["nome"].to_numpy(),
+                          "mm": [ja.get(int(i)) for i in faz["id"]]}).astype({"mm": "float"})
+    editado = st.data_editor(grade, hide_index=True, width="stretch", key=f"chv_grade_{v}_{dia}",
+                             disabled=["Fazenda"], height=min(38 + 35 * len(grade), 420),
+                             column_config={"mm": st.column_config.NumberColumn("mm", min_value=0.0, step=0.5,
+                                                                                format="%.1f")})
+    st.caption("Deixe em branco as fazendas sem leitura. Um dia já lançado é corrigido com o novo valor.")
+    if st.button("💾 Salvar chuvas do dia", type="primary", key=f"chv_salvar_{v}"):
+        preenchidas = editado[editado["mm"].notna()]
+        if preenchidas.empty:
+            st.error("Preencha os milímetros de pelo menos uma fazenda.")
+            return
+        ids = dict(zip(faz["nome"], faz["id"].astype(int)))
+        novas = corrigidas = 0
+        with db.transacao() as con:
+            for _, r in preenchidas.iterrows():
+                _, nova = lavoura.gravar_chuva(con, dia, ids[r["Fazenda"]], float(r["mm"]))
+                novas += nova
+                corrigidas += not nova
+        _limpar("chuva", f"Chuva de {dia:%d/%m/%Y}: {novas} leitura(s) nova(s)"
+                + (f", {corrigidas} corrigida(s)." if corrigidas else "."))
+
+
+# ---------------------------------------------------------------- colheita
+
+def _colheita():
+    st.subheader("🚜 Colheita")
+    with st.expander("➕ Lançar colheita do dia", expanded=False):
+        v = _versao("colheita")
+        c1, c2, c3 = st.columns(3)
+        dia = c1.date_input("Data", date.today(), format="DD/MM/YYYY", key=f"col_dia_{v}")
+        with c2:
+            fazenda = ui.escolher_com_cadastro("Fazenda", "fazendas", f"col_faz_{v}", obrigatorio=True)
+        frente = c3.text_input("Frente", key=f"col_frente_{v}", placeholder="Ex.: FRENTE 67")
+        c1, c2, c3 = st.columns(3)
+        ton = c1.number_input("Toneladas colhidas *", min_value=0.0, step=1.0, format="%.2f", key=f"col_ton_{v}")
+        atr = c2.number_input("ATR (kg/t)", min_value=0.0, step=1.0, format="%.1f", key=f"col_atr_{v}",
+                              help="Deixe 0 se ainda não saiu o resultado da usina.")
+        ar = c3.number_input("AR (%)", min_value=0.0, step=0.01, format="%.2f", key=f"col_ar_{v}")
+        obs = st.text_input("Observação", key=f"col_obs_{v}")
+        if st.button("💾 Salvar colheita", type="primary", key=f"col_salvar_{v}"):
+            if fazenda == (None, None) or ton <= 0:
+                st.error("Informe a fazenda e as toneladas colhidas.")
+            else:
+                with db.transacao() as con:
+                    lavoura.gravar_colheita(con, dia, _fazenda(con, fazenda), ton, frente, atr or None, ar or None,
+                                            obs)
+                _limpar("colheita", f"Colheita de {dia:%d/%m/%Y} registrada: {fmt_qtd(ton, 't')}.")
+
+    inicio, fim, ids = _filtros("col")
+    df = lavoura.colheitas(inicio, fim, ids)
+    if df.empty:
+        st.info("Nenhuma colheita registrada no período.")
+        return
+    tudo = lavoura.resumo_colheita(df.assign(todas="Total"), "todas").iloc[0]
+    c = st.columns(3)
+    c[0].metric("Toneladas colhidas", f"{tudo['toneladas']:,.0f}".replace(",", "."))
+    c[1].metric("ATR médio", "—" if pd.isna(tudo["atr_medio"]) else f"{tudo['atr_medio']:.1f}",
+                help="Média ponderada pelas toneladas, só dos dias com ATR informado.")
+    c[2].metric("AR médio", "—" if pd.isna(tudo["ar_medio"]) else f"{tudo['ar_medio']:.2f}%")
+    cfg = {"toneladas": st.column_config.NumberColumn("Toneladas", format="%.0f"), "dias": "Dias",
+           "atr_medio": st.column_config.NumberColumn("ATR médio", format="%.1f"),
+           "ar_medio": st.column_config.NumberColumn("AR médio (%)", format="%.2f")}
+    c1, c2 = st.columns(2)
+    por_faz = lavoura.resumo_colheita(df, "fazenda")
+    por_frente = lavoura.resumo_colheita(df, "frente")
+    c1.markdown("**Por fazenda**")
+    c1.dataframe(por_faz, hide_index=True, width="stretch", column_config={"fazenda": "Fazenda", **cfg})
+    c2.markdown("**Por frente**")
+    c2.dataframe(por_frente, hide_index=True, width="stretch", column_config={"frente": "Frente", **cfg})
+
+    st.markdown("**Lançamentos**")
+    _lista_com_exclusao(df, "colheitas", "col_tab",
+                        ["data", "fazenda", "frente", "toneladas", "atr", "ar", "observacao", "usuario"],
+                        {"data": DATA, "fazenda": "Fazenda", "frente": "Frente",
+                         "toneladas": st.column_config.NumberColumn("Toneladas", format="%.2f"),
+                         "atr": st.column_config.NumberColumn("ATR", format="%.1f"),
+                         "ar": st.column_config.NumberColumn("AR (%)", format="%.2f"),
+                         "observacao": "Observação", "usuario": "Lançado por"})
+    ui.botao_excel({"Colheita por fazenda": por_faz, "Colheita por frente": por_frente,
+                    "Colheita por dia": df[["data", "fazenda", "frente", "toneladas", "atr", "ar", "observacao"]]},
+                   "colheita_kitagawa", key="exp_colheita")
+
+
+# ---------------------------------------------------------------- aplicações aéreas
+
+def _aereas():
+    st.subheader("🛩️ Aplicações aéreas (drone e avião)")
+    with st.expander("➕ Lançar aplicação", expanded=False):
+        v = _versao("aerea")
+        c1, c2, c3, c4 = st.columns(4)
+        dia = c1.date_input("Data", date.today(), format="DD/MM/YYYY", key=f"ae_dia_{v}")
+        with c2:
+            fazenda = ui.escolher_com_cadastro("Fazenda", "fazendas", f"ae_faz_{v}", obrigatorio=True)
+        meio = c3.selectbox("Meio", lavoura.MEIOS, key=f"ae_meio_{v}")
+        finalidade = c4.selectbox("Finalidade", lavoura.FINALIDADES, key=f"ae_fin_{v}")
+        c1, c2, c3 = st.columns([1, 3, 2])
+        area = c1.number_input("Área (ha)", min_value=0.0, step=1.0, format="%.2f", key=f"ae_area_{v}")
+        produtos = c2.text_input("Produtos e doses", key=f"ae_prod_{v}",
+                                 placeholder="Ex.: Triplex 1,05 L/ha + Lierite 0,5 mL")
+        prestador = c3.text_input("Prestador / piloto", key=f"ae_prest_{v}")
+        obs = st.text_input("Observação", key=f"ae_obs_{v}")
+        if st.button("💾 Salvar aplicação", type="primary", key=f"ae_salvar_{v}"):
+            if fazenda == (None, None):
+                st.error("Informe a fazenda.")
+            else:
+                with db.transacao() as con:
+                    lavoura.gravar_aplicacao(con, dia, _fazenda(con, fazenda), meio, finalidade, area or None,
+                                             produtos, prestador, obs)
+                _limpar("aerea", f"Aplicação de {dia:%d/%m/%Y} registrada.")
+
+    inicio, fim, ids = _filtros("ae")
+    df = lavoura.aplicacoes(inicio, fim, ids)
+    if df.empty:
+        st.info("Nenhuma aplicação aérea registrada no período.")
+        return
+    resumo = (df.assign(finalidade=df["finalidade"].fillna("—"))
+                .groupby(["finalidade", "meio"], as_index=False)
+                .agg(aplicacoes=("id", "count"), area_ha=("area_ha", "sum"), fazendas=("fazenda", "nunique")))
+    st.dataframe(resumo, hide_index=True, width="stretch",
+                 column_config={"finalidade": "Finalidade", "meio": "Meio", "aplicacoes": "Aplicações",
+                                "area_ha": st.column_config.NumberColumn("Área (ha)", format="%.1f"),
+                                "fazendas": "Fazendas"})
+    _lista_com_exclusao(df, "aplicacoes_aereas", "ae_tab",
+                        ["data", "fazenda", "meio", "finalidade", "area_ha", "produtos", "prestador", "observacao",
+                         "usuario"],
+                        {"data": DATA, "fazenda": "Fazenda", "meio": "Meio", "finalidade": "Finalidade",
+                         "area_ha": st.column_config.NumberColumn("Área (ha)", format="%.2f"),
+                         "produtos": "Produtos e doses", "prestador": "Prestador", "observacao": "Observação",
+                         "usuario": "Lançado por"})
+    ui.botao_excel({"Aplicações aéreas": df[["data", "fazenda", "meio", "finalidade", "area_ha", "produtos",
+                                             "prestador", "observacao"]]},
+                   "aplicacoes_aereas_kitagawa", key="exp_aereas")
+
+
+# ---------------------------------------------------------------- chegadas a granel
+
+def _granel():
+    st.subheader("🚛 Chegadas a granel")
+    st.caption("Adubo, calcário, gesso e outros entregues **direto na área da fazenda**. Contam no consumo da "
+               "fazenda (relatórios), mas não mexem no saldo dos depósitos nem geram aviso de estoque.")
+    with st.expander("➕ Lançar chegada", expanded=False):
+        v = _versao("granel")
+        c1, c2, c3 = st.columns([1, 3, 1])
+        dia = c1.date_input("Data da chegada", date.today(), format="DD/MM/YYYY", key=f"gr_dia_{v}")
+        mapa = ui.mapa_produtos()
+        produto = c2.selectbox("Produto *", list(mapa) + [ui.NOVO], index=None, key=f"gr_prod_{v}",
+                               format_func=lambda p: p if p == ui.NOVO else mapa[p],
+                               placeholder="Digite para buscar o produto...")
+        novo_nome, unidade = None, None
+        if produto == ui.NOVO:
+            c4, c5 = st.columns([3, 1])
+            novo_nome = c4.text_input("Nome do produto novo", key=f"gr_novo_{v}")
+            unidade = c5.selectbox("Unidade", ["KG", "T"], key=f"gr_un_{v}")
+        un = unidade or (db.escalar("SELECT unidade FROM produtos WHERE id = ?", (produto,)) if produto else "")
+        qtd = c3.number_input(f"Quantidade ({un or 'un.'}) *", min_value=0.0, step=100.0, format="%.2f",
+                              key=f"gr_qtd_{v}")
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            fazenda = ui.escolher_com_cadastro("Fazenda (área descarregada)", "fazendas", f"gr_faz_{v}",
+                                               obrigatorio=True)
+        talhao = c2.text_input("Talhão / área", key=f"gr_tal_{v}", placeholder="Ex.: Soqueira")
+        with c3:
+            responsavel = ui.escolher_com_cadastro("Responsável pelo recebimento", "funcionarios", f"gr_resp_{v}")
+        c1, c2, c3 = st.columns(3)
+        cultura = c1.text_input("Cultura", key=f"gr_cult_{v}", placeholder="Ex.: Cana, Soja")
+        nf = c2.text_input("Nota fiscal", key=f"gr_nf_{v}")
+        fornecedor = c3.text_input("Fornecedor", key=f"gr_forn_{v}")
+        obs = st.text_input("Observação", key=f"gr_obs_{v}")
+        if st.button("💾 Salvar chegada", type="primary", key=f"gr_salvar_{v}"):
+            if produto is None or (produto == ui.NOVO and not (novo_nome or "").strip()):
+                st.error("Escolha o produto (ou digite o nome do novo).")
+            elif qtd <= 0 or fazenda == (None, None):
+                st.error("Informe a quantidade e a fazenda.")
+            else:
+                with db.transacao() as con:
+                    pid = (db.obter_ou_criar_produto(con, novo_nome, unidade=unidade) if produto == ui.NOVO
+                           else produto)
+                    lavoura.gravar_granel(con, dia, pid, qtd, _fazenda(con, fazenda),
+                                          ui.resolver_cadastro(con, "funcionarios", *responsavel), cultura or None,
+                                          talhao or None, nf or None, fornecedor or None, obs or None)
+                _limpar("granel", f"Chegada de {dia:%d/%m/%Y} registrada: {fmt_qtd(qtd, un)}.")
+
+    inicio, fim, ids = _filtros("gr")
+    df = lavoura.granel(inicio, fim)
+    if ids:
+        df = df[df["fazenda_id"].isin(ids)]
+    if df.empty:
+        st.info("Nenhuma chegada a granel no período.")
+        return
+    resumo = df.pivot_table(index=["produto", "unidade"], columns="fazenda", values="quantidade", aggfunc="sum",
+                            fill_value=0)
+    resumo["Total"] = resumo.sum(axis=1)
+    st.markdown("**Quanto chegou em cada fazenda**")
+    st.dataframe(resumo, width="stretch",
+                 column_config={c: st.column_config.NumberColumn(c, format="%.2f") for c in resumo.columns})
+    st.markdown("**Chegadas**")
+    exibido = lancamentos.lista(df, "gr_tab", ["id", "data", "produto", "quantidade", "unidade", "fazenda", "talhao",
+                                               "cultura", "funcionario", "nota_fiscal", "fornecedor", "observacao",
+                                               "Origem", "usuario"], altura=320)
+    ui.botao_excel({"Granel por fazenda": resumo.reset_index(),
+                    "Chegadas a granel": exibido[["data", "produto", "quantidade", "unidade", "fazenda", "talhao",
+                                                  "cultura", "funcionario", "nota_fiscal", "fornecedor",
+                                                  "observacao"]]},
+                   "chegadas_granel_kitagawa", key="exp_granel")

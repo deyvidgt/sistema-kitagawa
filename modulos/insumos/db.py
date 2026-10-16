@@ -105,6 +105,48 @@ CREATE TABLE IF NOT EXISTS movimentos (
 CREATE INDEX IF NOT EXISTS ix_mov_produto ON movimentos(produto_id);
 CREATE INDEX IF NOT EXISTS ix_mov_data ON movimentos(data);
 CREATE INDEX IF NOT EXISTS ix_mov_local ON movimentos(local_id);
+-- lavoura: chuvas por fazenda (1 leitura por dia), colheita e aplicações aéreas
+CREATE TABLE IF NOT EXISTS chuvas (
+    id INTEGER PRIMARY KEY,
+    data TEXT NOT NULL,
+    fazenda_id INTEGER NOT NULL REFERENCES fazendas(id),
+    milimetros REAL NOT NULL,
+    observacao TEXT,
+    origem TEXT NOT NULL DEFAULT 'sistema',
+    usuario TEXT,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (fazenda_id, data)
+);
+CREATE INDEX IF NOT EXISTS ix_chuvas_data ON chuvas(data);
+CREATE TABLE IF NOT EXISTS colheitas (
+    id INTEGER PRIMARY KEY,
+    data TEXT NOT NULL,
+    fazenda_id INTEGER NOT NULL REFERENCES fazendas(id),
+    frente TEXT,
+    toneladas REAL NOT NULL,
+    atr REAL,
+    ar REAL,
+    observacao TEXT,
+    origem TEXT NOT NULL DEFAULT 'sistema',
+    usuario TEXT,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS ix_colheitas_data ON colheitas(data);
+CREATE TABLE IF NOT EXISTS aplicacoes_aereas (
+    id INTEGER PRIMARY KEY,
+    data TEXT NOT NULL,
+    fazenda_id INTEGER NOT NULL REFERENCES fazendas(id),
+    meio TEXT NOT NULL DEFAULT 'Não informado',
+    finalidade TEXT,
+    area_ha REAL,
+    produtos TEXT,
+    prestador TEXT,
+    observacao TEXT,
+    origem TEXT NOT NULL DEFAULT 'sistema',
+    usuario TEXT,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS ix_aplicacoes_aereas_data ON aplicacoes_aereas(data);
 CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY,
     usuario TEXT NOT NULL UNIQUE,
@@ -227,7 +269,7 @@ _iniciado = set()
 _trava_inicio = threading.Lock()
 
 # Aumente quando mudar a estrutura (SCHEMA / SCHEMA_PG / COLUNAS_NOVAS): só então o PostgreSQL é alterado.
-VERSAO_ESTRUTURA = "7"
+VERSAO_ESTRUTURA = "8"
 _TRAVA_PG = 728_001  # número da trava (pg_advisory_xact_lock) que enfileira quem for atualizar a estrutura
 
 
@@ -683,6 +725,12 @@ def mesclar(tabela: str, manter_id: int, remover_ids: list[int]):
             nomes = con.execute(f"SELECT (SELECT nome FROM {tabela} WHERE id = ?) AS removido, "
                                 f"(SELECT nome FROM {tabela} WHERE id = ?) AS mantido", (rid, manter_id)).fetchone()
             n = con.execute(f"UPDATE movimentos SET {coluna} = ? WHERE {coluna} = ?", (manter_id, rid)).rowcount
+            if tabela == "fazendas":
+                # chuva: 1 leitura por fazenda e dia — no mesmo dia vale a da fazenda que fica
+                con.execute("DELETE FROM chuvas WHERE fazenda_id = ? AND data IN "
+                            "(SELECT data FROM chuvas WHERE fazenda_id = ?)", (rid, manter_id))
+                for t in TABELAS_LAVOURA:
+                    con.execute(f"UPDATE {t} SET fazenda_id = ? WHERE fazenda_id = ?", (manter_id, rid))
             con.execute(f"DELETE FROM {tabela} WHERE id = ?", (rid,))
             auditar(con, "MESCLAR", tabela[:-1].replace("funcionario", "funcionário"), manter_id,
                     f"'{nomes[0]}' juntado em '{nomes[1]}' ({n} lançamento(s) transferidos)",
@@ -697,6 +745,12 @@ def excluir_cadastro(tabela: str, registro_id: int):
                      (registro_id, registro_id) if tabela == "locais" else (registro_id,))
     if usados:
         raise ValueError(f"Não é possível excluir: há {usados} movimentação(ões) ligadas. Desative ou mescle.")
+    if tabela == "fazendas":
+        lavoura = sum(escalar(f"SELECT COUNT(*) FROM {t} WHERE fazenda_id = ?", (registro_id,)) or 0
+                      for t in TABELAS_LAVOURA)
+        if lavoura:
+            raise ValueError(f"Não é possível excluir: há {lavoura} registro(s) de chuva, colheita ou aplicação "
+                             "aérea nesta fazenda. Desative ou mescle.")
     entidade = {"produtos": "produto", "locais": "local", "fazendas": "fazenda", "funcionarios": "funcionário"}[tabela]
     with transacao() as con:
         antes = con.execute(f"SELECT * FROM {tabela} WHERE id = ?", (registro_id,)).fetchone()
@@ -706,6 +760,12 @@ def excluir_cadastro(tabela: str, registro_id: int):
 
 
 # ---------------------------------------------------------------- movimentações
+
+# Adubo/calcário entregue direto na área da fazenda: saída que não passa por depósito (afeta_estoque = 0)
+MOTIVO_GRANEL = "Chegada a granel"
+
+# Tabelas da lavoura ligadas a fazendas (chuvas, colheita, aplicações aéreas)
+TABELAS_LAVOURA = ("chuvas", "colheitas", "aplicacoes_aereas")
 
 MOTIVOS_AJUSTE = ["Contagem de inventário", "Perda", "Avaria", "Vazamento", "Vencido / descarte",
                   "Amostra grátis", "Furto / extravio", "Outro"]
@@ -911,7 +971,7 @@ def _restante_do_lote(df: pd.DataFrame) -> pd.Series:
 
 TABELAS_DADOS = ["locais", "produtos", "produto_apelidos", "fazendas", "funcionarios", "fazenda_apelidos",
                  "funcionario_apelidos", "usuarios", "configuracoes",
-                 "movimentos"]
+                 "movimentos", "chuvas", "colheitas", "aplicacoes_aereas"]
 
 
 def _exportar(con, tabelas) -> dict[str, list[dict]]:
@@ -1001,8 +1061,11 @@ def apagar_tudo():
         guardar_copia(con, "substituir tudo pela planilha")
         n = con.execute("SELECT COUNT(*) FROM movimentos").fetchone()[0]
         for t in ("movimentos", "produto_apelidos", "fazenda_apelidos", "funcionario_apelidos", "produtos",
-                  "fazendas", "funcionarios", "locais"):
+                  "funcionarios", "locais"):
             con.execute(f"DELETE FROM {t}")
+        # a reimportação é do estoque: chuvas, colheita e aplicações ficam, com as fazendas delas
+        usadas = " UNION ".join(f"SELECT fazenda_id FROM {t}" for t in TABELAS_LAVOURA)
+        con.execute(f"DELETE FROM fazendas WHERE id NOT IN ({usadas})")
         auditar(con, "EXCLUIR", "base de dados", None, f"Dados apagados para reimportação ({n} lançamentos)")
 
 

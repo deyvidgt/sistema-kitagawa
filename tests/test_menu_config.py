@@ -355,11 +355,23 @@ class TestTelasJuntadas:
         assert "painel_retorno" in src and "Retorno" in src
 
     def test_ordem_salva_com_nome_antigo_mantem_a_posicao(self):
-        from utils.menu_config import _normalizar_ordem
-        ordem = _normalizar_ordem(["Início", "DIRF", "CNAB 240", "CNAB Retorno", "RAIS"])
-        assert ordem.index("CNAB") == ordem.index("DIRF") + 1
-        assert ordem.index("RAIS") == ordem.index("CNAB") + 1
-        assert ordem.count("CNAB") == 1 and "CNAB 240" not in ordem
+        from utils.menu_config import ABAS_MENU, _normalizar_ordem
+        padrao = _normalizar_ordem([n for n, _ in ABAS_MENU])
+        # Ordem salva (completa) de antes da junção: os dois nomes antigos no lugar do CNAB, que vai
+        # para o início da lista para mostrar que a posição salva é que vale.
+        salva = [n for n in padrao if n != "CNAB"]
+        salva[1:1] = ["CNAB 240", "CNAB Retorno"]
+        ordem = _normalizar_ordem(salva)
+        assert ordem[1] == "CNAB"
+        assert ordem.count("CNAB") == 1 and "CNAB 240" not in ordem and "CNAB Retorno" not in ordem
+
+    def test_aba_nova_entra_ao_lado_da_vizinha_na_ordem_salva(self):
+        from utils.menu_config import ABAS_MENU, _normalizar_ordem
+        salva = [n for n, _ in ABAS_MENU if n != "Lavoura"]
+        salva.remove("Insumos Agrícolas")
+        salva.insert(3, "Insumos Agrícolas")  # o usuário levou o Insumos para cima
+        ordem = _normalizar_ordem(salva)
+        assert ordem.index("Lavoura") == ordem.index("Insumos Agrícolas") + 1
 
     def test_afd_aej_numa_tela_so(self):
         from utils.menu_config import ABAS_MENU, ABAS_JUNTADAS
