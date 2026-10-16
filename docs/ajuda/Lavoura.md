@@ -15,12 +15,20 @@ Chuvas, colheita, aplicações aéreas e chegadas a granel das fazendas.
 
 ### As seções
 
-Quatro seções no topo da tela. Em todas: filtro de **período** (padrão: ano atual) e **fazendas**, lista para
-excluir um registro (clique na linha, marque *Confirmar exclusão*) e exportação para Excel, PDF e Word.
+Quatro seções no topo da tela. Em todas: filtro de **período** (padrão: ano atual) e **fazendas**, lista dos
+registros e exportação para Excel, PDF e Word.
+
+**Corrigir ou excluir:** clique na linha da lista e use **✏️ Editar** (abre os campos do registro para corrigir)
+ou **🗑️ Excluir** (marque *Confirmar exclusão* antes). Tudo fica na auditoria do Insumos.
+
+**Fazendas:** **➕ Nova fazenda** (ao lado do título e também em *Lançar chuva do dia*) cadastra sem sair da
+Lavoura. Para **renomear, desativar ou juntar** fazendas duplicadas, use **🗂️ Gerenciar fazendas** (abre
+🌱 Insumos Agrícolas → 🗂️ Cadastros).
 
 **🌧️ Chuvas** — como na planilha: escolha o **dia** e preencha os milímetros de cada fazenda na grade (deixe em
 branco quem não teve leitura) e clique em **💾 Salvar chuvas do dia**. Se o dia já tinha leitura, o valor é
-**corrigido** (não duplica). Embaixo: milímetros **por mês e fazenda**, total do período e gráfico.
+**corrigido** (não duplica). Embaixo: milímetros **por mês e fazenda**, total do período, gráfico e a lista
+*Leituras por dia* (onde se edita ou exclui uma leitura).
 
 **🚜 Colheita** — data, fazenda, frente, **toneladas**, **ATR** e **AR**. Se o resultado da usina ainda não saiu,
 deixe ATR/AR em 0. O resumo por fazenda e por frente soma as toneladas e calcula o **ATR/AR médio ponderado

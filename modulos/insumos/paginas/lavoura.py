@@ -43,22 +43,138 @@ def _fazenda(con, escolha) -> int | None:
     return ui.resolver_cadastro(con, "fazendas", *escolha)
 
 
-def _lista_com_exclusao(df: pd.DataFrame, tabela: str, key: str, colunas: list, config: dict):
-    """Tabela onde se clica numa linha para excluí-la (com confirmação)."""
+def _lista_com_acoes(df: pd.DataFrame, tabela: str, key: str, colunas: list, config: dict):
+    """Tabela onde se clica numa linha para corrigi-la (✏️ Editar) ou excluí-la (com confirmação)."""
     sel = ui.tabela_selecionavel(df.reset_index(drop=True), key, colunas, config, altura=320)
     if sel is None:
-        st.caption("👆 Clique numa linha para excluí-la.")
+        st.caption("👆 Clique numa linha para editar ou excluir.")
         return
-    st.warning(f"⚠️ Excluir o registro de **{sel['fazenda']}** em **{pd.Timestamp(sel['data']):%d/%m/%Y}**? "
-               "Esta ação é permanente e não pode ser desfeita.")
-    confirmar = st.checkbox("Confirmar exclusão", key=f"{key}_conf_{int(sel['id'])}")
-    if st.button("🗑️ Excluir", key=f"{key}_excluir", type="secondary", disabled=not confirmar):
-        lavoura.excluir(tabela, int(sel["id"]))
+    registro = sel.to_dict()
+    st.markdown(f"Selecionado: **{registro['fazenda']}** em **{pd.Timestamp(registro['data']):%d/%m/%Y}**")
+    c1, c2, c3 = st.columns([1, 1, 3])
+    if c1.button("✏️ Editar", key=f"{key}_editar", width="stretch"):
+        _EDITAR[tabela](registro)
+    confirmar = c3.checkbox("Confirmar exclusão (permanente, não pode ser desfeita)",
+                            key=f"{key}_conf_{int(registro['id'])}")
+    if c2.button("🗑️ Excluir", key=f"{key}_excluir", type="secondary", width="stretch", disabled=not confirmar):
+        lavoura.excluir(tabela, int(registro["id"]))
         ui.ok_e_recarregar("Registro excluído.")
 
 
+def _mapa_fazendas(atual=None) -> dict:
+    """Fazendas ativas + a do registro (mesmo se desativada depois)."""
+    faz = db.fazendas(False)
+    faz = faz[(faz["ativo"] == 1) | (faz["id"] == atual)]
+    return dict(zip(faz["id"].astype(int), faz["nome"]))
+
+
+def _campo_fazenda(atual) -> int:
+    mapa = _mapa_fazendas(atual)
+    chaves = list(mapa)
+    return st.selectbox("Fazenda", chaves, format_func=mapa.get,
+                        index=chaves.index(int(atual)) if int(atual) in chaves else 0)
+
+
+def _salvar_correcao(tabela: str, registro: dict, campos: dict):
+    try:
+        lavoura.atualizar(tabela, int(registro["id"]), campos)
+    except ValueError as e:
+        st.error(str(e))
+        return
+    ui.ok_e_recarregar("Registro corrigido.")
+
+
+def _num(v) -> float:
+    return 0.0 if v is None or pd.isna(v) else float(v)
+
+
+def _txt(v) -> str:
+    return "" if v is None or (isinstance(v, float) and pd.isna(v)) else str(v)
+
+
+@st.dialog("✏️ Corrigir chuva")
+def _editar_chuva(r: dict):
+    with st.form("lav_ed_chuva"):
+        c1, c2 = st.columns(2)
+        dia = c1.date_input("Dia", pd.Timestamp(r["data"]).date(), format="DD/MM/YYYY")
+        mm = c2.number_input("mm", min_value=0.0, step=0.5, format="%.1f", value=_num(r["milimetros"]))
+        fazenda = _campo_fazenda(r["fazenda_id"])
+        obs = st.text_input("Observação", _txt(r.get("observacao")))
+        if st.form_submit_button("💾 Salvar correção", type="primary", width="stretch"):
+            _salvar_correcao("chuvas", r, {"data": dia, "fazenda_id": fazenda, "milimetros": mm, "observacao": obs})
+
+
+@st.dialog("✏️ Corrigir colheita", width="large")
+def _editar_colheita(r: dict):
+    with st.form("lav_ed_colheita"):
+        c1, c2 = st.columns(2)
+        dia = c1.date_input("Data", pd.Timestamp(r["data"]).date(), format="DD/MM/YYYY")
+        frente = c2.text_input("Frente", _txt(r.get("frente")))
+        fazenda = _campo_fazenda(r["fazenda_id"])
+        c1, c2, c3 = st.columns(3)
+        ton = c1.number_input("Toneladas colhidas", min_value=0.0, step=1.0, format="%.2f", value=_num(r["toneladas"]))
+        atr = c2.number_input("ATR (kg/t)", min_value=0.0, step=1.0, format="%.1f", value=_num(r.get("atr")),
+                              help="0 = ainda sem resultado da usina.")
+        ar = c3.number_input("AR (%)", min_value=0.0, step=0.01, format="%.2f", value=_num(r.get("ar")))
+        obs = st.text_input("Observação", _txt(r.get("observacao")))
+        if st.form_submit_button("💾 Salvar correção", type="primary", width="stretch"):
+            _salvar_correcao("colheitas", r, {"data": dia, "fazenda_id": fazenda, "frente": frente, "toneladas": ton,
+                                              "atr": atr or None, "ar": ar or None, "observacao": obs})
+
+
+@st.dialog("✏️ Corrigir aplicação aérea", width="large")
+def _editar_aerea(r: dict):
+    with st.form("lav_ed_aerea"):
+        c1, c2, c3 = st.columns(3)
+        dia = c1.date_input("Data", pd.Timestamp(r["data"]).date(), format="DD/MM/YYYY")
+        meio = c2.selectbox("Meio", lavoura.MEIOS,
+                            index=lavoura.MEIOS.index(r["meio"]) if r.get("meio") in lavoura.MEIOS else 0)
+        opcoes = lavoura.FINALIDADES + ([r["finalidade"]] if r.get("finalidade") and
+                                        r["finalidade"] not in lavoura.FINALIDADES else [])
+        finalidade = c3.selectbox("Finalidade", opcoes,
+                                  index=opcoes.index(r["finalidade"]) if r.get("finalidade") in opcoes else 0)
+        fazenda = _campo_fazenda(r["fazenda_id"])
+        c1, c2, c3 = st.columns([1, 3, 2])
+        area = c1.number_input("Área (ha)", min_value=0.0, step=1.0, format="%.2f", value=_num(r.get("area_ha")))
+        produtos = c2.text_input("Produtos e doses", _txt(r.get("produtos")))
+        prestador = c3.text_input("Prestador / piloto", _txt(r.get("prestador")))
+        obs = st.text_input("Observação", _txt(r.get("observacao")))
+        if st.form_submit_button("💾 Salvar correção", type="primary", width="stretch"):
+            _salvar_correcao("aplicacoes_aereas", r, {"data": dia, "fazenda_id": fazenda, "meio": meio,
+                                                      "finalidade": finalidade, "area_ha": area or None,
+                                                      "produtos": produtos, "prestador": prestador, "observacao": obs})
+
+
+_EDITAR = {"chuvas": _editar_chuva, "colheitas": _editar_colheita, "aplicacoes_aereas": _editar_aerea}
+
+
+def _nova_fazenda(prefixo: str):
+    """➕ Nova fazenda sem sair da Lavoura (o mesmo botão aparece no topo e nas Chuvas)."""
+    with st.popover("➕ Nova fazenda", width="stretch"):
+        nome = st.text_input("Nome da fazenda", key=f"{prefixo}_nova_faz")
+        if st.button("Cadastrar", type="primary", key=f"{prefixo}_nova_faz_ok"):
+            try:
+                db.salvar_simples("fazendas", nome)
+            except ValueError as e:
+                st.error(str(e))
+            else:
+                ui.ok_e_recarregar(f"Fazenda '{nome.strip().upper()}' cadastrada.")
+
+
+def _gerenciar_fazendas(prefixo: str, coluna=st):
+    """Atalho para renomear, desativar ou juntar fazendas (🌱 Insumos Agrícolas → 🗂️ Cadastros)."""
+    if coluna.button("🗂️ Gerenciar fazendas", key=f"{prefixo}_ger_faz", width="stretch",
+                     help="Renomear, desativar ou juntar fazendas duplicadas (🌱 Insumos Agrícolas → 🗂️ Cadastros)"):
+        st.session_state["_navegar_para_aba"] = "Insumos Agrícolas"
+        st.session_state["_ins_pagina"] = "cadastros"
+        st.rerun()
+
+
 def pagina():
-    st.title("🌾 Lavoura")
+    c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
+    c1.title("🌾 Lavoura")
+    with c2:
+        _nova_fazenda("lav_topo")
     ui.mensagem_pendente()
     secoes = dict(SECOES)
     if auth.eh_admin():
@@ -105,7 +221,7 @@ def _chuvas():
     st.bar_chart(mensal["Total"], horizontal=True, y_label="", x_label="mm no período")
 
     st.markdown("**Leituras por dia**")
-    _lista_com_exclusao(df, "chuvas", "chv_tab", ["data", "fazenda", "milimetros", "observacao", "origem", "usuario"],
+    _lista_com_acoes(df, "chuvas", "chv_tab", ["data", "fazenda", "milimetros", "observacao", "origem", "usuario"],
                         {"data": DATA, "fazenda": "Fazenda", "milimetros": st.column_config.NumberColumn("mm"),
                          "observacao": "Observação", "origem": "Origem", "usuario": "Lançado por"})
     ui.botao_excel({"Chuvas por mês": mensal.reset_index(),
@@ -116,7 +232,11 @@ def _chuvas():
 def _lancar_chuvas():
     """O dia e uma grade com todas as fazendas, como na planilha. Só as linhas preenchidas são gravadas."""
     v = _versao("chuva")
-    dia = st.date_input("Dia da chuva", date.today(), format="DD/MM/YYYY", key=f"chv_dia_{v}")
+    c1, c2, c3 = st.columns([2, 1, 1.3], vertical_alignment="bottom")
+    dia = c1.date_input("Dia da chuva", date.today(), format="DD/MM/YYYY", key=f"chv_dia_{v}")
+    with c2:
+        _nova_fazenda("lav_chuva")
+    _gerenciar_fazendas("lav_chuva", c3)
     faz = db.fazendas()
     if faz.empty:
         st.info("Cadastre as fazendas em 🗂️ Cadastros.")
@@ -129,7 +249,9 @@ def _lancar_chuvas():
                              disabled=["Fazenda"], height=min(38 + 35 * len(grade), 420),
                              column_config={"mm": st.column_config.NumberColumn("mm", min_value=0.0, step=0.5,
                                                                                 format="%.1f")})
-    st.caption("Deixe em branco as fazendas sem leitura. Um dia já lançado é corrigido com o novo valor.")
+    st.caption("Deixe em branco as fazendas sem leitura. Um dia já lançado é corrigido com o novo valor. "
+               "Para **✏️ editar** ou **🗑️ excluir** uma leitura, clique nela em *Leituras por dia*, "
+               "mais abaixo.")
     if st.button("💾 Salvar chuvas do dia", type="primary", key=f"chv_salvar_{v}"):
         preenchidas = editado[editado["mm"].notna()]
         if preenchidas.empty:
@@ -195,7 +317,7 @@ def _colheita():
     c2.dataframe(por_frente, hide_index=True, width="stretch", column_config={"frente": "Frente", **cfg})
 
     st.markdown("**Lançamentos**")
-    _lista_com_exclusao(df, "colheitas", "col_tab",
+    _lista_com_acoes(df, "colheitas", "col_tab",
                         ["data", "fazenda", "frente", "toneladas", "atr", "ar", "observacao", "usuario"],
                         {"data": DATA, "fazenda": "Fazenda", "frente": "Frente",
                          "toneladas": st.column_config.NumberColumn("Toneladas", format="%.2f"),
@@ -246,7 +368,7 @@ def _aereas():
                  column_config={"finalidade": "Finalidade", "meio": "Meio", "aplicacoes": "Aplicações",
                                 "area_ha": st.column_config.NumberColumn("Área (ha)", format="%.1f"),
                                 "fazendas": "Fazendas"})
-    _lista_com_exclusao(df, "aplicacoes_aereas", "ae_tab",
+    _lista_com_acoes(df, "aplicacoes_aereas", "ae_tab",
                         ["data", "fazenda", "meio", "finalidade", "area_ha", "produtos", "prestador", "observacao",
                          "usuario"],
                         {"data": DATA, "fazenda": "Fazenda", "meio": "Meio", "finalidade": "Finalidade",
