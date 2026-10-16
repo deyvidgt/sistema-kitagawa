@@ -1,0 +1,67 @@
+# 🌾 Lavoura — Chuvas, Colheita, Aplicações Aéreas e Granel
+
+> **📌 Em resumo:** registra as **chuvas** de cada fazenda (mm por dia, resumo por mês), a **colheita** (toneladas, ATR e AR por fazenda e frente), as **aplicações aéreas** de drone e avião e as **chegadas a granel** de adubo, calcário e gesso descarregados direto na área. Também importa o histórico dessas abas da planilha.
+>
+> **Quem usa:** responsável pelos insumos, encarregados e gestores. **Onde fica:** menu **🌾 Lavoura** (seção Operacional, ao lado de 🌱 Insumos Agrícolas).
+
+<!-- print -->
+
+Chuvas, colheita, aplicações aéreas e chegadas a granel das fazendas.
+
+> A Lavoura usa o **mesmo banco e as mesmas fazendas** do 🌱 Insumos Agrícolas. Quem tem acesso ao Insumos
+> (perfil 🌱 Insumos, gestor ou administrador) também lança na Lavoura; só administrador importa o histórico.
+
+---
+
+### As seções
+
+Quatro seções no topo da tela. Em todas: filtro de **período** (padrão: ano atual) e **fazendas**, lista para
+excluir um registro (clique na linha, marque *Confirmar exclusão*) e exportação para Excel, PDF e Word.
+
+**🌧️ Chuvas** — como na planilha: escolha o **dia** e preencha os milímetros de cada fazenda na grade (deixe em
+branco quem não teve leitura) e clique em **💾 Salvar chuvas do dia**. Se o dia já tinha leitura, o valor é
+**corrigido** (não duplica). Embaixo: milímetros **por mês e fazenda**, total do período e gráfico.
+
+**🚜 Colheita** — data, fazenda, frente, **toneladas**, **ATR** e **AR**. Se o resultado da usina ainda não saiu,
+deixe ATR/AR em 0. O resumo por fazenda e por frente soma as toneladas e calcula o **ATR/AR médio ponderado
+pelas toneladas** (os dias sem ATR ficam fora da média).
+
+**🛩️ Aplicações aéreas** — data, fazenda, **drone ou avião**, finalidade (maturador, pré-seca...), área,
+produtos e doses, prestador/piloto.
+
+**🚛 Chegadas a granel** — adubo, calcário, gesso etc. entregues **direto na área da fazenda**: produto
+(ou cadastre um novo em KG ou T), quantidade, fazenda, talhão, responsável pelo recebimento, NF e fornecedor.
+A chegada **conta no consumo da fazenda** (📈 Relatórios), mas **não mexe no saldo dos depósitos** nem gera
+aviso de "acabou". Para corrigir, use ✏️ Editar / 🗑️ Excluir na lista.
+
+> Produto que chegou num **depósito** (ex.: Barracão) não é granel: lance como **Entrada** em *🔄 Movimentar*.
+
+### Importar o histórico da planilha
+
+```
+🌾 Lavoura → 📥 Importar histórico   (só administrador)
+```
+
+1. Envie a planilha (.xlsx) e clique em **🔍 Analisar planilha**. Nada é gravado ainda.
+2. Confira os números e os **⚠️ avisos**: datas sem cabeçalho, TOTAL que não bate com os dias, ano corrigido
+   pelo título do bloco (ex.: *DEZEMBRO 2023* com datas digitadas em 2024), descarga em depósito, quantidade
+   duvidosa.
+3. Na tabela **Fazendas da planilha**, confira a coluna **Ligar a**: nomes parecidos (ex.: *ISRRAEL* → *ISRAEL*)
+   já vêm ligados. Troque se a sugestão estiver errada ou escolha *➕ Cadastrar como nova*.
+4. Clique em **📥 Importar histórico da lavoura**.
+
+O sistema lê as abas de **chuvas**, **colheita** (cabeçalho com *Tonelada* e *ATR*), **voos drone e avião** e
+**chegadas de produtos da roça**. Na chegada a granel, valores **abaixo de 100 são toneladas** e os demais são
+**kg** (tudo é gravado em kg, com o valor original na observação). Reimportar a mesma planilha **não duplica**,
+e os nomes ligados viram apelidos: na próxima importação já são reconhecidos.
+
+---
+
+### Dúvidas comuns
+
+**A chegada de calcário não aparece no estoque.** Está certo: a chegada a granel vai direto para a área da
+fazenda e só entra no consumo (📈 Relatórios e 🌾 Lavoura → Chegadas a granel).
+
+**Não consigo excluir uma fazenda.** Ela tem chuvas, colheita ou aplicações registradas. Desative ou use
+*🌱 Insumos Agrícolas → 🗂️ Cadastros → Mesclar duplicados* — os registros vão para a fazenda que fica (num dia com chuva nas duas, vale a leitura
+da que fica).

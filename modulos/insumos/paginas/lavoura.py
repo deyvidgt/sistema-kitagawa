@@ -4,6 +4,7 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+from .. import auth
 from .. import db
 from .. import lancamentos
 from .. import lavoura
@@ -59,10 +60,21 @@ def _lista_com_exclusao(df: pd.DataFrame, tabela: str, key: str, colunas: list, 
 def pagina():
     st.title("🌾 Lavoura")
     ui.mensagem_pendente()
-    # Não é st.tabs: ele consultaria o banco das quatro seções a cada clique.
-    secao = st.segmented_control("Seção", list(SECOES), format_func=SECOES.get, default="chuvas", required=True,
+    secoes = dict(SECOES)
+    if auth.eh_admin():
+        secoes["importar"] = "📥 Importar histórico"
+    if st.session_state.get("_ins_lavoura") not in secoes:  # 1ª vez, ou "importar" de quem não é mais admin
+        st.session_state["_ins_lavoura"] = "chuvas"
+    # Não é st.tabs: ele consultaria o banco de todas as seções a cada clique.
+    secao = st.segmented_control("Seção", list(secoes), format_func=secoes.get, required=True,
                                  key="_ins_lavoura", label_visibility="collapsed")
-    {"chuvas": _chuvas, "colheita": _colheita, "aereas": _aereas, "granel": _granel}[secao]()
+    {"chuvas": _chuvas, "colheita": _colheita, "aereas": _aereas, "granel": _granel,
+     "importar": _importar}[secao]()
+
+
+def _importar():
+    from . import importacao_lavoura
+    importacao_lavoura.secao()
 
 
 # ---------------------------------------------------------------- chuvas

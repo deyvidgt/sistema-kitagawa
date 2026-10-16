@@ -22,10 +22,6 @@ def pagina():
     importacao.secao()
 
     st.divider()
-    from ..paginas import importacao_lavoura
-    importacao_lavoura.secao()
-
-    st.divider()
     st.subheader("📤 Exportar tudo para Excel")
     if st.button("Gerar planilha completa"):
         estoque = db.saldos().pivot_table(index=["produto", "classe", "unidade"], columns="local", values="saldo",

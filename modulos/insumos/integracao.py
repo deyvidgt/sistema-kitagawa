@@ -112,12 +112,14 @@ def _bloco_avisos(resumo: dict, aviso_rh: bool) -> None:
                 st.rerun()
 
 
-def aba_insumos():
+def _entrar() -> dict | None:
+    """Banco, ligação ao RH e usuário do módulo — comum ao Insumos e à Lavoura (mesmo banco).
+    Devolve o usuário ou None (já mostrou o motivo na tela)."""
     try:
         db.iniciar()
     except conexao.ErroConexao as e:
         _erro_conexao(e)
-        return
+        return None
     _ligar_rh()
     st.markdown(CSS, unsafe_allow_html=True)
 
@@ -125,12 +127,30 @@ def aba_insumos():
     usuario = _usuario_vinculado(st.session_state.get("usuario_logado", ""), perfil)
     if not usuario:
         st.error("🔒 Seu acesso ao Controle de Insumos está desativado. Fale com o administrador.")
-        return
+        return None
     st.session_state["usuario"] = usuario  # as telas do módulo leem o usuário daqui
     try:
         sincronia_rh.sincronizar_automatico()
     except Exception as e:  # a lista de pessoas não pode impedir o uso do módulo
         st.toast(f"Não foi possível atualizar os funcionários do RH: {e}", icon="⚠️")
+    return usuario
+
+
+def aba_lavoura():
+    """Aba "Lavoura" do RH (Operacional): chuvas, colheita, aplicações aéreas e chegadas a granel.
+    Usa o banco do Insumos (as fazendas são as mesmas)."""
+    usuario = _entrar()
+    if usuario:
+        lavoura.pagina()
+        st.caption(f"👤 {usuario['nome']} · {auth.PERFIS.get(usuario['perfil'], usuario['perfil'])} · "
+                   f"{conexao.descricao_banco()}")
+
+
+def aba_insumos():
+    usuario = _entrar()
+    if not usuario:
+        return
+    perfil = usuario["perfil"]
     aviso_rh = perfil == "admin" and db.config(sincronia_rh.CHAVE_CONFIRMADO) != "1"
 
     # Primeira vez: carrega a planilha da pasta do sistema automaticamente.
@@ -170,7 +190,6 @@ def aba_insumos():
         "movimentar": ("🔄 Movimentar", movimentar.pagina),
         "historico": ("📜 Histórico", historico.pagina),
         "relatorios": ("📈 Relatórios", relatorios.pagina),
-        "lavoura": ("🌾 Lavoura", lavoura.pagina),
         "cadastros": ("🗂️ Cadastros", cadastros.pagina),
     }
     if auth.eh_admin():

@@ -15,7 +15,7 @@ NOVA = "➕ Cadastrar como nova"
 
 
 def secao():
-    st.subheader("🌾 Importar histórico da lavoura")
+    st.subheader("📥 Importar histórico da planilha")
     st.markdown(
         "Lê as abas **Chuvas**, **colheita** (toneladas/ATR), **Voos drone e avião** e **Chegadas de produtos da "
         "roça** da planilha do cliente. Reimportar a mesma planilha não duplica nada. "

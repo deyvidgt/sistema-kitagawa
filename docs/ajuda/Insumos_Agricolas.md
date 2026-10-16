@@ -1,6 +1,6 @@
 # 🌱 Insumos Agrícolas — Defensivos, Fertilizantes e Biológicos
 
-> **📌 Em resumo:** controla o estoque de **herbicidas, inseticidas, fungicidas, fertilizantes e biológicos**: entradas, saídas para as fazendas, saldo por local, **validades**, **carência e reentrada** das aplicações e relatórios de consumo. Na tela **🌾 Lavoura** ficam também as **chuvas** por fazenda, a **colheita** (toneladas, ATR, AR), as **aplicações aéreas** e as **chegadas a granel** de adubo e calcário. Os funcionários são ligados ao **cadastro do RH**, o sistema **avisa quando o aplicador não tem NR-31 válida**, e os avisos de estoque/validade aparecem no **🏠 Início**.
+> **📌 Em resumo:** controla o estoque de **herbicidas, inseticidas, fungicidas, fertilizantes e biológicos**: entradas, saídas para as fazendas, saldo por local, **validades**, **carência e reentrada** das aplicações e relatórios de consumo. Chuvas, colheita, aplicações aéreas e chegadas a granel ficam na aba vizinha **🌾 Lavoura**. Os funcionários são ligados ao **cadastro do RH**, o sistema **avisa quando o aplicador não tem NR-31 válida**, e os avisos de estoque/validade aparecem no **🏠 Início**.
 >
 > **Quem usa:** responsável pelos insumos, encarregados e gestores. **Onde fica:** menu **🌱 Insumos Agrícolas** (categoria Estoque).
 
@@ -48,10 +48,9 @@ ao RH também aparece dentro dele. As telas do módulo ficam nas abas logo abaix
 | 🔄 Movimentar | Saída para fazenda (vários produtos de uma vez, com cultura, talhão, área), entrada, transferência, devolução, ajuste com motivo e contagem de inventário |
 | 📜 Histórico | Todos os lançamentos com filtros, ✏️ Editar / 🗑️ Excluir, exportação para Excel, PDF e Word |
 | 📈 Relatórios | Consumo por produto, fazenda, classe, mês e funcionário; filtros por safra |
-| 🌾 Lavoura | Chuvas por fazenda, colheita (t, ATR, AR), aplicações aéreas (drone/avião) e chegadas a granel |
 | 🗂️ Cadastros | Produtos (princípio ativo, dose/ha, carência, reentrada, embalagem), locais, fazendas e funcionários; **mesclar nomes duplicados** |
 | 🛡️ Auditoria | Só administrador — quem lançou, alterou, excluiu ou acessou |
-| 💾 Importar / Backup | Só administrador — importar planilha de estoque, **importar o histórico da lavoura**, exportar tudo para Excel, backup e restauração |
+| 💾 Importar / Backup | Só administrador — importar planilha, exportar tudo para Excel, backup e restauração |
 
 ---
 
@@ -70,50 +69,6 @@ ao RH também aparece dentro dele. As telas do módulo ficam nas abas logo abaix
 > O sistema avisa se a dose por hectare passar da recomendada no cadastro do produto.
 
 > 👷 Ao escolher o funcionário, o sistema confere o curso **NR-31** dele no RH (*🎓 Cursos NR*) e avisa se ele **não tem o curso**, se **venceu** ou se **vence nos próximos 30 dias** — a NR-31 exige capacitação para quem aplica agrotóxico. A tela *🔔 Avisos › Aplicações* também lista quem aplicou nos últimos 90 dias sem NR-31 válida.
-
----
-
-### 🌾 Lavoura
-
-Quatro seções no topo da tela. Em todas: filtro de **período** (padrão: ano atual) e **fazendas**, lista para
-excluir um registro (clique na linha, marque *Confirmar exclusão*) e exportação para Excel, PDF e Word.
-
-**🌧️ Chuvas** — como na planilha: escolha o **dia** e preencha os milímetros de cada fazenda na grade (deixe em
-branco quem não teve leitura) e clique em **💾 Salvar chuvas do dia**. Se o dia já tinha leitura, o valor é
-**corrigido** (não duplica). Embaixo: milímetros **por mês e fazenda**, total do período e gráfico.
-
-**🚜 Colheita** — data, fazenda, frente, **toneladas**, **ATR** e **AR**. Se o resultado da usina ainda não saiu,
-deixe ATR/AR em 0. O resumo por fazenda e por frente soma as toneladas e calcula o **ATR/AR médio ponderado
-pelas toneladas** (os dias sem ATR ficam fora da média).
-
-**🛩️ Aplicações aéreas** — data, fazenda, **drone ou avião**, finalidade (maturador, pré-seca...), área,
-produtos e doses, prestador/piloto.
-
-**🚛 Chegadas a granel** — adubo, calcário, gesso etc. entregues **direto na área da fazenda**: produto
-(ou cadastre um novo em KG ou T), quantidade, fazenda, talhão, responsável pelo recebimento, NF e fornecedor.
-A chegada **conta no consumo da fazenda** (📈 Relatórios), mas **não mexe no saldo dos depósitos** nem gera
-aviso de "acabou". Para corrigir, use ✏️ Editar / 🗑️ Excluir na lista.
-
-> Produto que chegou num **depósito** (ex.: Barracão) não é granel: lance como **Entrada** em *🔄 Movimentar*.
-
-### Importar o histórico da lavoura
-
-```
-🌱 Insumos Agrícolas → 💾 Importar / Backup → 🌾 Importar histórico da lavoura
-```
-
-1. Envie a planilha (.xlsx) e clique em **🔍 Analisar planilha**. Nada é gravado ainda.
-2. Confira os números e os **⚠️ avisos**: datas sem cabeçalho, TOTAL que não bate com os dias, ano corrigido
-   pelo título do bloco (ex.: *DEZEMBRO 2023* com datas digitadas em 2024), descarga em depósito, quantidade
-   duvidosa.
-3. Na tabela **Fazendas da planilha**, confira a coluna **Ligar a**: nomes parecidos (ex.: *ISRRAEL* → *ISRAEL*)
-   já vêm ligados. Troque se a sugestão estiver errada ou escolha *➕ Cadastrar como nova*.
-4. Clique em **📥 Importar histórico da lavoura**.
-
-O sistema lê as abas de **chuvas**, **colheita** (cabeçalho com *Tonelada* e *ATR*), **voos drone e avião** e
-**chegadas de produtos da roça**. Na chegada a granel, valores **abaixo de 100 são toneladas** e os demais são
-**kg** (tudo é gravado em kg, com o valor original na observação). Reimportar a mesma planilha **não duplica**,
-e os nomes ligados viram apelidos: na próxima importação já são reconhecidos.
 
 ---
 
@@ -141,13 +96,6 @@ produto em *📦 Estoque* e, se precisar, faça uma **contagem de inventário** 
 
 **O mesmo produto aparece com dois nomes.** Use *🗂️ Cadastros → Mesclar duplicados* — o sistema já sugere os
 pares parecidos e junta o histórico.
-
-**A chegada de calcário não aparece no estoque.** Está certo: a chegada a granel vai direto para a área da
-fazenda e só entra no consumo (📈 Relatórios e 🌾 Lavoura → Chegadas a granel).
-
-**Não consigo excluir uma fazenda.** Ela tem chuvas, colheita ou aplicações registradas. Desative ou use
-*Mesclar duplicados* — os registros vão para a fazenda que fica (num dia com chuva nas duas, vale a leitura
-da que fica).
 
 **Como é calculado o estoque mínimo?** Se não houver mínimo digitado no cadastro, vale **5% do total que
 chegou**. O percentual e os prazos dos avisos mudam em *🔔 Avisos → ⚙️ Regras dos avisos e do estoque mínimo*.

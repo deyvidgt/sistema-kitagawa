@@ -12,6 +12,7 @@ import pytest
 
 SCRIPT_MECANICA = "from modulos.mecanica.integracao import aba_estoque_pecas\naba_estoque_pecas()\n"
 SCRIPT_INSUMOS = "from modulos.insumos.integracao import aba_insumos\naba_insumos()\n"
+SCRIPT_LAVOURA = "from modulos.insumos.integracao import aba_lavoura\naba_lavoura()\n"
 
 
 _STREAMLIT_REAL = []
@@ -167,7 +168,7 @@ def _popular_insumos():
                              origem="teste", usuario="admin")
 
 
-TELAS_INSUMOS = ["painel", "avisos", "estoque", "validades", "movimentar", "historico", "relatorios", "lavoura",
+TELAS_INSUMOS = ["painel", "avisos", "estoque", "validades", "movimentar", "historico", "relatorios",
                  "cadastros", "auditoria", "dados"]
 
 
@@ -178,6 +179,24 @@ def test_insumos_todas_as_telas_abrem(bancos_temporarios, tela):
     _sem_erros(at)
     assert at.session_state["_ins_pagina"] == tela
     assert at.session_state["usuario"]["perfil"] == "admin"
+
+
+@pytest.mark.parametrize("perfil, ve_importar", [("gestor", True), ("insumos", False)])
+def test_lavoura_aba_propria_no_rh(bancos_temporarios, perfil, ve_importar):
+    """🌾 Lavoura é uma aba do RH (Operacional, ao lado do Insumos), no banco do Insumos;
+    só o administrador do módulo vê a importação do histórico."""
+    from utils.rbac import pode_acessar
+    _popular_insumos()
+    at = _app(SCRIPT_LAVOURA, f"{perfil}.teste", perfil).run()
+    _sem_erros(at)
+    assert at.title[0].value == "🌾 Lavoura"
+    assert pode_acessar("Lavoura", "insumos") and not pode_acessar("Lavoura", "mecanico")
+    assert ("Importar histórico" in at.button_group[0].options) == ve_importar  # o emoji vira ícone
+    if ve_importar:
+        at.session_state["_ins_lavoura"] = "importar"
+        at.run()
+        _sem_erros(at)
+        assert any("Importar histórico" in s.value for s in at.subheader)
 
 
 def _quadro_avisos_aberto(at) -> bool:

@@ -42,7 +42,7 @@
 | 🔑 **Operador** | Leitura básica: ponto, escala, férias, atestados, ocorrências, alertas |
 | 📦 **Almoxarifado** | Só **🔧 Estoque de Peças** (peças e oficina) |
 | 🔧 **Mecânico** | Só **🔧 Estoque de Peças** (peças, saídas, O.S. e pneus) |
-| 🌱 **Insumos** | Só **🌱 Insumos Agrícolas** |
+| 🌱 **Insumos** | Só **🌱 Insumos Agrícolas** e **🌾 Lavoura** |
 
 **Início** e **Ajuda** aparecem para todos. A lista exata de cada perfil está em **📋 Mapa de Acesso**. Administrador e Gestor entram nos módulos de estoque como administradores deles.
 

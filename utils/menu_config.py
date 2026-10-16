@@ -133,6 +133,7 @@ ABAS_MENU: list[tuple[str, str]] = [
     # ── Estoque (módulos modulos/mecanica, modulos/insumos e modulos/abastecimento) ──────────────────
     ("Estoque de Peças",         "box-seam"),
     ("Insumos Agrícolas",        "droplet"),
+    ("Lavoura",                  "cloud-rain"),
     ("Abastecimento",            "fuel-pump"),
     # ── Sistema (fixas final) ─────────────────────────────────────────────────
     ("Saúde do Sistema",         "hospital"),
@@ -255,6 +256,7 @@ ABAS_CATEGORIAS: dict[str, str] = {
     # Estoque (módulos modulos/mecanica, modulos/insumos e modulos/abastecimento)
     "Estoque de Peças":          "Estoque",
     "Insumos Agrícolas":         "Estoque",
+    "Lavoura":                   "Estoque",
     "Abastecimento":             "Estoque",
     # Sistema
     "Usuários & Permissões":     "Sistema",
@@ -421,7 +423,14 @@ def _normalizar_ordem(ordem_bruta: list[str]) -> list[str]:
         if n not in presentes and n in ABAS_SEMPRE_FINAL
     ]
 
-    return inicio + moveis + novas_moveis + finais + novas_finais
+    # Aba nova entra logo depois da vizinha anterior do menu padrão (ex.: Lavoura depois de
+    # Insumos Agrícolas), não no fim de quem personalizou a ordem.
+    padrao = [n for n, _ in ABAS_MENU]
+    for nova in novas_moveis:
+        anteriores = [n for n in reversed(padrao[:padrao.index(nova)]) if n in moveis]
+        moveis.insert(moveis.index(anteriores[0]) + 1 if anteriores else len(moveis), nova)
+
+    return inicio + moveis + finais + novas_finais
 
 
 def _cfg_get(chave: str):

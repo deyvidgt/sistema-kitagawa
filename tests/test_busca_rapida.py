@@ -30,4 +30,4 @@ def test_modulos_de_estoque_tem_palavras_chave():
     kw = _abas_kw()
     assert "diesel" in kw["Abastecimento"] and "placa" in kw["Abastecimento"]
     assert "pneu" in kw["Estoque de Peças"] and "adubo" in kw["Insumos Agrícolas"]
-    assert all(p in kw["Insumos Agrícolas"] for p in ("chuva", "colheita", "drone", "granel"))  # 🌾 Lavoura
+    assert all(p in kw["Lavoura"] for p in ("chuva", "colheita", "drone", "granel"))
