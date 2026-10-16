@@ -28,6 +28,10 @@ def _mock_st(monkeypatch):
     st.secrets.get.return_value = None
     st.cache_data = lambda **kw: (lambda f: f)
     monkeypatch.setitem(sys.modules, "streamlit", st)
+    # Se outro teste do mesmo processo já importou o módulo, ele guarda o streamlit real: as telas
+    # chamariam o st real com sys.modules["streamlit"] mockado (falha conforme a ordem dos testes).
+    import utils.dashboard_kpis_rh as _mod
+    monkeypatch.setattr(_mod, "st", st)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

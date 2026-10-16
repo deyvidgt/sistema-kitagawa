@@ -12,6 +12,7 @@ except ImportError:
 import streamlit as st
 import pandas as pd
 import logging
+import os
 from datetime import date, datetime
 from typing import Optional, List, Dict, Any
 try:
@@ -50,9 +51,9 @@ ANO_MAX = 2035
 
 # ── IBGE API ──────────────────────────────────────────────────────────────────
 _IBGE_MUNICIPIOS_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/estados/{uf}/municipios"
-_IBGE_FERIADOS_URL   = (
-    "https://servicodados.ibge.gov.br/api/v2/censos/nomes/{municipio_id}/feriados/{ano}"
-)
+# O servidor do IBGE não envia o certificado intermediário e o requests (certifi)
+# recusa a conexão — a cadeia que falta vai junto do programa.
+_IBGE_CADEIA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ibge_cadeia.pem")
 # Fallback: lista curada das capitais mais usadas (para modo offline)
 _ESTADOS_BR = [
     "AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT",
@@ -534,7 +535,8 @@ def _buscar_municipios_ibge(uf: str) -> list[dict]:
         return []
     try:
         url = _IBGE_MUNICIPIOS_URL.format(uf=uf.upper())
-        resp = requests.get(url, timeout=API_TIMEOUT)
+        resp = requests.get(url, timeout=API_TIMEOUT,
+                            verify=_IBGE_CADEIA if os.path.exists(_IBGE_CADEIA) else True)
         if resp.status_code == 200:
             dados = resp.json()
             return sorted(
@@ -552,7 +554,7 @@ def _municipios_cached(uf: str) -> list[dict]:
 
 
 def _buscar_feriados_municipais_ibge(municipio_id: int, municipio_nome: str,
-                                     ano: int) -> tuple[bool, list, str]:
+                                     ano: int, uf: str = "") -> tuple[bool, list, str]:
     """
     Tenta buscar feriados municipais via:
     1. Biblioteca `holidays` com estado como proxy
@@ -566,13 +568,14 @@ def _buscar_feriados_municipais_ibge(municipio_id: int, municipio_nome: str,
 
     if _HOLIDAYS_OK and holidays is not None:
         try:
-            h_br = holidays.Brazil(years=ano)
+            h_nac = holidays.Brazil(years=ano)
+            h_br = holidays.Brazil(years=ano, subdiv=uf.upper() or None)
             for data_h, nome_h in h_br.items():
                 if data_h.year == ano:
                     feriados_encontrados.append({
                         "data":      data_h,
                         "descricao": nome_h,
-                        "tipo":      "Nacional",
+                        "tipo":      "Nacional" if data_h in h_nac else "Estadual",
                     })
         except Exception:
             pass
@@ -650,7 +653,7 @@ def renderizar_importacao_municipal():
     ):
         with st.spinner("Consultando APIs..."):
             sucesso, feriados, mensagem = _buscar_feriados_municipais_ibge(
-                mun_id or 0, mun_nome, int(ano_mun)
+                mun_id or 0, mun_nome, int(ano_mun), uf_sel
             )
 
         if sucesso:

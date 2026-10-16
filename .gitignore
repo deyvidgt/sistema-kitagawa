@@ -19,6 +19,8 @@ kitagawa.secret
 kitagawa.key
 *.key
 *.pem
+# certificados públicos da cadeia do IBGE (sem chave privada)
+!abas/ibge_cadeia.pem
 *.env
 *.secret
 

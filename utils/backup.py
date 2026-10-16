@@ -169,8 +169,9 @@ class BackupManager:
         try:
             hoje_str = datetime.now().strftime("%Y%m%d")
             
-            # Verifica se já existe backup de hoje
-            backups_hoje = list(self.backup_dir.glob(f"*{hoje_str}*.db"))
+            # Verifica se já existe backup de hoje (.zip é o formato atual; .db o legado)
+            backups_hoje = (list(self.backup_dir.glob(f"*{hoje_str}*.db"))
+                            + list(self.backup_dir.glob(f"*{hoje_str}*.zip")))
             
             if backups_hoje:
                 logger.info("Backup diário já existe: %s", backups_hoje[0].name)
@@ -242,7 +243,7 @@ class BackupManager:
             data_limite = datetime.now() - timedelta(days=dias_retencao)
 
             todos_backups = sorted(
-                self.backup_dir.glob("*.db"),
+                list(self.backup_dir.glob("*.db")) + list(self.backup_dir.glob("*.zip")),
                 key=lambda p: p.stat().st_mtime,
                 reverse=True  # Mais recente primeiro
             )
@@ -590,7 +591,7 @@ def status_backup(limite_horas: float = 48.0) -> dict:
             return resultado
 
         arquivos = sorted(
-            backup_dir.glob("*.db"),
+            list(backup_dir.glob("*.db")) + list(backup_dir.glob("*.zip")),
             key=lambda p: p.stat().st_mtime,
             reverse=True,
         )
