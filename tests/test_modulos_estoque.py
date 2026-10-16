@@ -199,6 +199,51 @@ def test_lavoura_aba_propria_no_rh(bancos_temporarios, perfil, ve_importar):
         assert any("Importar histórico" in s.value for s in at.subheader)
 
 
+def test_lavoura_nova_fazenda_e_atalho_para_cadastros(bancos_temporarios):
+    from modulos.insumos import db
+    _popular_insumos()
+    at = _app(SCRIPT_LAVOURA, "insumos.teste", "insumos").run()
+    _sem_erros(at)
+    for prefixo, nome in (("lav_topo", "Fazenda Topo Teste"), ("lav_chuva", "Fazenda Chuva Teste")):
+        at.text_input(key=f"{prefixo}_nova_faz").input(nome)
+        at.button(key=f"{prefixo}_nova_faz_ok").click().run()
+        _sem_erros(at)
+        assert nome.upper() in set(db.fazendas()["nome"]), prefixo  # os dois botões cadastram
+    at.button(key="lav_chuva_ger_faz").click().run()
+    assert at.session_state["_navegar_para_aba"] == "Insumos Agrícolas"
+    assert at.session_state["_ins_pagina"] == "cadastros"
+
+
+def _abrir_edicao(tipo, registro):
+    from modulos.insumos.paginas import lavoura as pg
+    {"chuvas": pg._editar_chuva, "colheitas": pg._editar_colheita, "aplicacoes_aereas": pg._editar_aerea}[tipo](registro)
+
+
+@pytest.mark.parametrize("tipo, campo, novo", [("chuvas", "mm", 21.5), ("colheitas", "Toneladas colhidas", 777.0),
+                                               ("aplicacoes_aereas", "Área (ha)", 33.0)])
+def test_lavoura_editar_pela_janela(bancos_temporarios, tipo, campo, novo):
+    from streamlit.testing.v1 import AppTest
+    from modulos.insumos import db, lavoura
+    _popular_insumos()
+    db.iniciar()
+    with db.transacao() as con:
+        faz = db.obter_ou_criar_fazenda(con, "SANTAL")
+        lavoura.gravar_chuva(con, date.today(), faz, 10)
+        lavoura.gravar_colheita(con, date.today(), faz, 500, "FRENTE 1", 160, 0.5)
+        lavoura.gravar_aplicacao(con, date.today(), faz, "Drone", "Maturador", 40)
+    registro = getattr(lavoura, {"chuvas": "chuvas", "colheitas": "colheitas",
+                                 "aplicacoes_aereas": "aplicacoes"}[tipo])().iloc[0].to_dict()
+    at = AppTest.from_function(_abrir_edicao, args=(tipo, registro), default_timeout=60)
+    at.session_state["usuario"] = {"id": 1, "nome": "Teste", "perfil": "admin"}
+    at.run()
+    _sem_erros(at)
+    next(n for n in at.number_input if n.label == campo).set_value(novo)
+    next(b for b in at.button if "Salvar correção" in b.label).click().run()
+    _sem_erros(at)
+    coluna = {"chuvas": "milimetros", "colheitas": "toneladas", "aplicacoes_aereas": "area_ha"}[tipo]
+    assert float(db.escalar(f"SELECT {coluna} FROM {tipo} WHERE id = ?", (int(registro["id"]),))) == novo
+
+
 def _quadro_avisos_aberto(at) -> bool:
     """Os detalhes (cartões de contagem) só são desenhados com o bloco 🔔 Avisos aberto."""
     return any("Estoque crítico / acabou" in m.label for m in at.metric)

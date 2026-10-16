@@ -151,6 +151,58 @@ def aplicacoes(inicio=None, fim=None, fazenda_ids=None) -> pd.DataFrame:
     return _listar("aplicacoes_aereas", inicio, fim, fazenda_ids)
 
 
+# ---------------------------------------------------------------- corrigir (chuva, colheita, aplicação)
+
+_EDITAVEIS = {
+    "chuvas": {"data", "fazenda_id", "milimetros", "observacao"},
+    "colheitas": {"data", "fazenda_id", "frente", "toneladas", "atr", "ar", "observacao"},
+    "aplicacoes_aereas": {"data", "fazenda_id", "meio", "finalidade", "area_ha", "produtos", "prestador",
+                          "observacao"},
+}
+
+
+def atualizar(tabela: str, registro_id: int, campos: dict):
+    """Corrige um registro da lavoura (só os campos editáveis), com auditoria do antes/depois."""
+    if tabela not in _EDITAVEIS:
+        raise ValueError(f"Tabela desconhecida: {tabela}")
+    campos = {k: v for k, v in campos.items() if k in _EDITAVEIS[tabela]}
+    if "data" in campos:
+        campos["data"] = db._iso(campos["data"])
+    for k in ("milimetros", "toneladas", "atr", "ar", "area_ha"):
+        if k in campos:
+            campos[k] = _numero(campos[k])
+    for k in ("observacao", "frente", "finalidade", "produtos", "prestador"):
+        if k in campos:
+            campos[k] = (str(campos[k]).strip() or None) if campos[k] is not None else None
+    if "milimetros" in campos and (campos["milimetros"] is None or campos["milimetros"] < 0):
+        raise ValueError("Informe os milímetros de chuva (zero ou mais).")
+    if "toneladas" in campos and not (campos["toneladas"] or 0) > 0:
+        raise ValueError("Informe as toneladas colhidas.")
+    if "fazenda_id" in campos and not campos["fazenda_id"]:
+        raise ValueError("Informe a fazenda.")
+    with db.transacao() as con:
+        antes = con.execute(f"SELECT * FROM {tabela} WHERE id = ?", (int(registro_id),)).fetchone()
+        if not antes:
+            raise ValueError("Este registro não existe mais (talvez outra pessoa o excluiu). Atualize a página.")
+        antes = dict(antes)
+        if tabela == "chuvas":  # uma leitura por fazenda e dia
+            faz, dia = campos.get("fazenda_id", antes["fazenda_id"]), campos.get("data", antes["data"])
+            if con.execute("SELECT 1 FROM chuvas WHERE fazenda_id = ? AND data = ? AND id <> ?",
+                           (int(faz), dia, int(registro_id))).fetchone():
+                raise ValueError("Já existe chuva lançada nesta fazenda neste dia. Corrija aquela leitura ou "
+                                 "exclua uma das duas.")
+        mudou = {k: v for k, v in campos.items() if antes.get(k) != v}
+        if not mudou:
+            return
+        con.execute(f"UPDATE {tabela} SET {', '.join(f'{k} = ?' for k in mudou)} WHERE id = ?",
+                    (*mudou.values(), int(registro_id)))
+        nome = con.execute("SELECT nome FROM fazendas WHERE id = ?",
+                           (int(mudou.get("fazenda_id", antes["fazenda_id"])),)).fetchone()
+        db.auditar(con, "ALTERAR", _ENTIDADE[tabela], registro_id,
+                   f"{nome[0] if nome else ''} · {mudou.get('data', antes['data'])}",
+                   {k: antes.get(k) for k in mudou}, mudou)
+
+
 # ---------------------------------------------------------------- excluir (chuva, colheita, aplicação)
 
 def excluir(tabela: str, registro_id: int):

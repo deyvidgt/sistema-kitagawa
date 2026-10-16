@@ -58,6 +58,31 @@ A1 = lavoura.salvar_aplicacao(D, F2, "Drone", "Maturador", 40, "Triplex 1,05 L/h
 checa(contar("aplicacoes_aereas") == 1, "aplicação aérea gravada")
 checa(len(lavoura.chuvas(D, D, [F2])) == 1, "filtro por período e fazenda")
 
+secao("Corrigir registros")
+def _alteracoes():
+    aud = db.auditoria()
+    return len(aud[(aud["acao"] == "ALTERAR") & aud["entidade"].isin(["chuva", "colheita", "aplicação aérea"])])
+
+
+n_alt = _alteracoes()
+CH = int(lavoura.chuvas(D, D, [F1])["id"].iloc[0])
+lavoura.atualizar("chuvas", CH, {"milimetros": 18, "observacao": "  relido  "})
+r = lavoura.chuvas(D, D, [F1]).iloc[0]
+checa(float(r["milimetros"]) == 18 and r["observacao"] == "relido", "corrigir os mm e a observação da chuva")
+espera_erro("chuva no mesmo dia e fazenda de outra leitura", lavoura.atualizar, "chuvas", CH, {"fazenda_id": F2})
+espera_erro("chuva negativa na correção", lavoura.atualizar, "chuvas", CH, {"milimetros": -2})
+CX = int(lavoura.colheitas().sort_values("id")["id"].iloc[-1])
+lavoura.atualizar("colheitas", CX, {"toneladas": 320, "atr": 158, "frente": "FRENTE 70", "fazenda_id": F3})
+r = lavoura.colheitas().set_index("id").loc[CX]
+checa(r["toneladas"] == 320 and r["atr"] == 158 and r["frente"] == "FRENTE 70" and r["fazenda_id"] == F3,
+      "corrigir toneladas, ATR, frente e fazenda da colheita")
+espera_erro("colheita com zero toneladas na correção", lavoura.atualizar, "colheitas", CX, {"toneladas": 0})
+lavoura.atualizar("aplicacoes_aereas", A1, {"meio": "Avião", "area_ha": 55, "campo_invalido": "x"})
+r = lavoura.aplicacoes().set_index("id").loc[A1]
+checa(r["meio"] == "Avião" and r["area_ha"] == 55, "corrigir meio e área da aplicação (campo estranho ignorado)")
+checa(_alteracoes() == n_alt + 3, "cada correção fica na auditoria (as recusadas não)")
+lavoura.atualizar("colheitas", CX, {"fazenda_id": F2})  # volta, para os testes de mesclar abaixo
+
 secao("Chegadas a granel")
 with db.transacao() as con:
     P = db.obter_ou_criar_produto(con, "CALCÁRIO", unidade="KG")
@@ -74,7 +99,7 @@ espera_erro("excluir fazenda com chuva", db.excluir_cadastro, "fazendas", F2)
 db.mesclar("fazendas", F1, [F2])
 ch = lavoura.chuvas()
 checa(len(ch) == 2 and set(ch["fazenda_id"]) == {F1}, "mesclar leva as chuvas para a fazenda que fica")
-checa(float(ch[ch["data"] == "2026-10-01"]["milimetros"].iloc[0]) == 15.5,
+checa(float(ch[ch["data"] == "2026-10-01"]["milimetros"].iloc[0]) == 18,
       "no dia com leitura nas duas, vale a da fazenda que fica")
 checa(set(lavoura.colheitas()["fazenda_id"]) == {F1} and set(lavoura.aplicacoes()["fazenda_id"]) == {F1},
       "mesclar leva colheita e aplicações")
