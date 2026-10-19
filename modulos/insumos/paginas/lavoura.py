@@ -2,6 +2,7 @@
 from datetime import date
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from .. import auth
@@ -214,15 +215,29 @@ def _chuvas():
     mensal.columns = [f"{MESES[p.month - 1]}/{p.year % 100:02d}" for p in mensal.columns]
     mensal["Total"] = mensal.sum(axis=1)
     mensal = mensal.sort_values("Total", ascending=False)
+    historico = _historico_mensal(df, len(mensal))
 
-    c = st.columns(3)
-    c[0].metric("Chuva média por fazenda", f"{mensal['Total'].mean():,.0f} mm".replace(",", "."))
-    c[1].metric("Dias com chuva", df["data"].nunique())
-    c[2].metric("Fazendas", len(mensal))
-    st.markdown("**Milímetros por mês**")
+    pico = historico.loc[historico["mm"].idxmax()]
+    _cartoes_chuva([
+        (_mm(mensal["Total"].mean()), f"mm no período · média de {len(mensal)} fazenda(s)"),
+        (_mm(historico["mm"].mean()), "média mensal"),
+        (f"{pico['Mês']} ({_mm(pico['mm'])})", "mês mais chuvoso"),
+        (str(len(df)), f"leituras registradas · {df['data'].nunique()} dia(s)"),
+    ])
+    _grafico_chuva(historico)
+
+    st.markdown("**📋 Histórico mensal completo**")
+    st.dataframe(historico.iloc[::-1][["Mês", "mm", "media", "com_chuva", "leituras"]], hide_index=True,
+                 width="stretch", column_config={
+                     "mm": st.column_config.NumberColumn("Total (mm)", format="%.1f mm",
+                                                         help="Média das fazendas no mês"),
+                     "media": st.column_config.NumberColumn("Média/leitura", format="%.1f mm",
+                                                            help="mm ÷ leituras com chuva"),
+                     "com_chuva": "Leituras c/ chuva", "leituras": "Total de leituras"})
+
+    st.markdown("**Milímetros por fazenda e mês**")
     st.dataframe(mensal, width="stretch", column_config={col: st.column_config.NumberColumn(col, format="%.0f")
                                                         for col in mensal.columns})
-    st.bar_chart(mensal["Total"], horizontal=True, y_label="", x_label="mm no período")
 
     st.markdown("**Leituras por dia**")
     _lista_com_acoes(df, "chuvas", "chv_tab", ["data", "fazenda", "milimetros", "observacao", "origem", "usuario"],
@@ -231,6 +246,48 @@ def _chuvas():
     ui.botao_excel({"Chuvas por mês": mensal.reset_index(),
                     "Chuvas por dia": df[["data", "fazenda", "milimetros", "observacao"]]},
                    "chuvas_kitagawa", key="exp_chuvas")
+
+
+def _mm(v: float) -> str:
+    return f"{v:,.1f}".replace(",", "#").replace(".", ",").replace("#", ".") + " mm"
+
+
+def _historico_mensal(df: pd.DataFrame, n_fazendas: int) -> pd.DataFrame:
+    """Uma linha por mês (do mais antigo ao mais novo). mm = média das fazendas, como o cartão do período."""
+    g = df.groupby("mes")["milimetros"].agg(soma="sum", com=lambda s: int((s > 0).sum()), leituras="size")
+    return pd.DataFrame({
+        "Mês": [f"{MESES[p.month - 1]}/{p.year}" for p in g.index],
+        "mm": (g["soma"] / n_fazendas).to_numpy(),
+        "media": (g["soma"] / g["com"].where(g["com"] > 0)).fillna(0).to_numpy(),
+        "com_chuva": [f"{c} de {t}" for c, t in zip(g["com"], g["leituras"])],
+        "leituras": g["leituras"].to_numpy(),
+    })
+
+
+def _cartoes_chuva(cartoes: list[tuple[str, str]]):
+    html = "".join(
+        f"<div style='flex:1;min-width:160px;padding:14px 10px;text-align:center;border-radius:10px;"
+        f"border:1px solid rgba(128,128,128,.25);border-top:4px solid #1e88e5;background:rgba(30,136,229,.06)'>"
+        f"<div style='font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:#1e88e5'>{valor}</div>"
+        f"<div style='font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75'>{rotulo}</div>"
+        f"</div>" for valor, rotulo in cartoes)
+    st.markdown(f"<div style='display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 4px'>{html}</div>",
+                unsafe_allow_html=True)
+
+
+def _grafico_chuva(historico: pd.DataFrame):
+    """Barras = mm do mês (mais escura quanto mais choveu); linha = média por leitura com chuva."""
+    fig = go.Figure()
+    fig.add_bar(x=historico["Mês"], y=historico["mm"], name="Total mm",
+                marker=dict(color=historico["mm"], colorscale=[[0, "#90caf9"], [1, "#1565c0"]]),
+                hovertemplate="%{x}: %{y:.1f} mm<extra></extra>")
+    fig.add_scatter(x=historico["Mês"], y=historico["media"], name="Média/leitura", mode="lines+markers",
+                    line=dict(color="#2e7d32", shape="spline"), marker=dict(size=8),
+                    hovertemplate="%{x}: %{y:.1f} mm por leitura<extra></extra>")
+    fig.update_layout(separators=",.", height=340, margin=dict(t=30, b=10, l=10, r=10),
+                      legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center"),
+                      yaxis=dict(title="mm", ticksuffix=" mm"))
+    st.plotly_chart(fig, width="stretch")
 
 
 def _lancar_chuvas():
