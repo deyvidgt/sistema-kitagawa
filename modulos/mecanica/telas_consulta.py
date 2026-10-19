@@ -21,6 +21,7 @@ from .estoque_logica import (
 )
 from .navegacao import ir_para
 from .permissoes import pode, usuario_atual
+from . import telas_comum as tc
 from .telas_comum import (
     atalho_cadastrar,
     avisar,
@@ -67,10 +68,11 @@ def pagina_consultar():
 
     filtrado = filtrar_pecas(df, busca, categoria, situacao_filtro, maquina, maquinas_por_peca).reset_index(drop=True)
 
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Peças encontradas", len(filtrado))
-    m2.metric("Unidades em estoque", fmt_qtd(filtrado["Quantidade_Atual"].clip(lower=0).sum()))
-    m3.metric("Valor", brl(filtrado["Valor_Total"].sum()))
+    tc.cartoes([
+        (len(filtrado), "peças encontradas"),
+        (fmt_qtd(filtrado["Quantidade_Atual"].clip(lower=0).sum()), "unidades em estoque"),
+        (brl(filtrado["Valor_Total"].sum()), "valor", tc.VERDE),
+    ])
 
     if filtrado.empty:
         termo = busca.strip()
@@ -165,11 +167,14 @@ def ficha_peca(codigo, maquinas_por_peca=None):
         st.caption(f"Código `{peca['Codigo']}` · {peca['Marca'] or 'sem marca'} · {peca['Modelo_Medidas'] or 'sem modelo/medidas'}")
         imagens_pecas.mostrar_foto(codigo, peca)
 
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric(f"Saldo em {local_ficha}" if local_ficha else "Saldo", fmt_qtd(atual, unidade))
-        m2.metric("Mínimo / Máximo", f"{fmt_qtd(minimo)} / {fmt_qtd(peca['Estoque_Maximo']) if float(peca['Estoque_Maximo'] or 0) else '—'}")
-        m3.metric("Custo médio", brl(custo))
-        m4.metric("Valor em estoque", brl(max(atual, 0) * custo))
+        tc.cartoes([
+            (fmt_qtd(atual, unidade), f"saldo em {local_ficha}" if local_ficha else "saldo",
+             tc.VERMELHO if atual <= 0 else (tc.AMARELO if atual <= minimo else tc.VERDE)),
+            (f"{fmt_qtd(minimo)} / {fmt_qtd(peca['Estoque_Maximo']) if float(peca['Estoque_Maximo'] or 0) else '—'}",
+             "mínimo / máximo", tc.CINZA),
+            (brl(custo), "custo médio"),
+            (brl(max(atual, 0) * custo), "valor em estoque"),
+        ])
         if locais:
             if not saldos_locais.empty:
                 partes = [f"**📍 {a}:** {fmt_qtd(q, unidade)} (mín. {fmt_qtd(mi)})"
@@ -529,11 +534,12 @@ def pagina_historico():
     validos = movs[movs["Estornado"] == 0]
     entradas = validos[validos["Tipo"] == db.ENTRADA]
     saidas = validos[validos["Tipo"].isin([db.SAIDA, db.SAIDA_OS])]
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Lançamentos", len(movs))
-    m2.metric("📥 Entradas", f"{len(entradas)} lanç.", brl(entradas["Valor_Total"].sum()), delta_color="off")
-    m3.metric("📤 Saídas", f"{len(saidas)} lanç.", brl(saidas["Valor_Total"].sum()), delta_color="off")
-    m4.metric("⚖️ Ajustes", int((validos["Tipo"] == db.AJUSTE).sum()))
+    tc.cartoes([
+        (len(movs), "lançamentos", tc.CINZA),
+        (len(entradas), f"entradas · {brl(entradas['Valor_Total'].sum())}", tc.VERDE),
+        (len(saidas), f"saídas · {brl(saidas['Valor_Total'].sum())}", tc.AZUL),
+        (int((validos["Tipo"] == db.AJUSTE).sum()), "ajustes", tc.LARANJA),
+    ])
 
     if movs.empty:
         st.info("Nenhum lançamento no período/filtro escolhido.")
@@ -612,13 +618,15 @@ def pagina_relatorios():
     saidas = movs[(movs["Tipo"].isin([db.SAIDA, db.SAIDA_OS])) & (movs["Estornado"] == 0)].copy()
     entradas = movs[(movs["Tipo"] == db.ENTRADA) & (movs["Estornado"] == 0)].copy()
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Valor em estoque", brl(pecas["Valor_Total"].sum()))
-    m2.metric(f"Consumo ({periodo})", brl(saidas["Valor_Total"].sum()))
-    m3.metric(f"Compras ({periodo})", brl(entradas["Valor_Total"].sum()))
     valor_estoque = pecas["Valor_Total"].sum()
     giro = (saidas["Valor_Total"].sum() / valor_estoque) * (365 / dias) if valor_estoque > 0 else 0
-    m4.metric("Giro anual estimado", f"{giro:.1f}x", help="Quantas vezes por ano o estoque 'gira' no ritmo de consumo do período")
+    tc.cartoes([
+        (brl(valor_estoque), "valor em estoque", tc.VERDE),
+        (brl(saidas["Valor_Total"].sum()), f"consumo ({periodo})", tc.AZUL),
+        (brl(entradas["Valor_Total"].sum()), f"compras ({periodo})", tc.AZUL),
+        (f"{giro:.1f}x".replace(".", ","), "giro anual estimado", tc.CINZA,
+         "Quantas vezes por ano o estoque 'gira' no ritmo de consumo do período"),
+    ])
 
     aba_pdf, aba_valor, aba_consumo, aba_abc, aba_parados, aba_export = st.tabs(
         ["📄 Relatório em PDF", "💰 Valor do estoque", "📈 Consumo", "🅰️ Curva ABC", "💤 Itens parados", "📥 Exportar"]
@@ -673,10 +681,10 @@ def pagina_relatorios():
         if abc.empty:
             st.info("Sem consumo no período para calcular a curva ABC.")
         else:
-            c1, c2, c3 = st.columns(3)
-            for coluna, classe in zip((c1, c2, c3), "ABC"):
-                parte = abc[abc["Classe"] == classe]
-                coluna.metric(f"Classe {classe}", f"{len(parte)} peças", brl(parte["Valor"].sum()), delta_color="off")
+            cor_classe = {"A": "#dc2626", "B": "#f59e0b", "C": "#16a34a"}  # as mesmas das barras
+            tc.cartoes([(f"{len(abc[abc['Classe'] == c])} peças",
+                         f"classe {c} · {brl(abc.loc[abc['Classe'] == c, 'Valor'].sum())}", cor_classe[c])
+                        for c in "ABC"])
             fig = go.Figure()
             fig.add_bar(x=abc["Nome_Peca"], y=abc["Valor"], name="Valor consumido", marker_color=abc["Classe"].map({"A": "#dc2626", "B": "#f59e0b", "C": "#16a34a"}))
             fig.add_scatter(x=abc["Nome_Peca"], y=abc["Acumulado"], name="% acumulado", yaxis="y2", mode="lines+markers")
@@ -700,7 +708,7 @@ def pagina_relatorios():
         if parados.empty:
             st.success("Nenhuma peça parada no período. 👏")
         else:
-            st.metric("Valor parado", brl(parados["Valor_Total"].sum()))
+            tc.cartoes([(brl(parados["Valor_Total"].sum()), f"valor parado · {len(parados)} peça(s)", tc.LARANJA)])
             st.dataframe(
                 pd.DataFrame({
                     "Código": parados["Codigo"], "Peça": parados["Nome"], "Saldo": parados["Quantidade_Atual"],

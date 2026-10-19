@@ -1,4 +1,5 @@
 """Peças de tela usadas em vários módulos: avisos, campos, seletor de peça, tabelas e planilhas."""
+import html
 import io
 
 import pandas as pd
@@ -16,6 +17,28 @@ from .estoque_logica import (
 from .navegacao import ir_para
 from .permissoes import pode_abrir
 from .utils import scanner_botao
+
+
+AZUL, VERDE, LARANJA, VERMELHO, AMARELO, CINZA = "#1e88e5", "#2e7d32", "#ef6c00", "#e53935", "#f9a825", "#78909c"
+
+
+def cartoes(itens: list[tuple], cor: str = AZUL):
+    """Fileira de cartões (valor grande + rótulo), o mesmo visual do Insumos/Lavoura (cópia: os módulos não se
+    importam entre si). Cada item: (valor, rótulo[, cor[, ajuda ao passar o mouse]])."""
+    html_cartoes = ""
+    for item in itens:
+        valor, rotulo, c, ajuda = (*item, None, None)[:4]
+        c = c or cor
+        dica = f" title='{html.escape(ajuda, quote=True)}'" if ajuda else ""
+        html_cartoes += (
+            f"<div{dica} style='flex:1;min-width:160px;padding:14px 10px;text-align:center;border-radius:10px;"
+            f"border:1px solid rgba(128,128,128,.25);border-top:4px solid {c};background:{c}0f'>"
+            f"<div style='font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:{c}'>"
+            f"{html.escape(str(valor))}</div>"
+            f"<div style='font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75'>"
+            f"{html.escape(rotulo)}</div></div>")
+    st.markdown(f"<div style='display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 14px'>{html_cartoes}</div>",
+                unsafe_allow_html=True)
 
 
 ROTULOS_MOVIMENTO = {
