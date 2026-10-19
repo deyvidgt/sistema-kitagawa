@@ -274,7 +274,7 @@ programa/
 │   ├── aprovacao.py            # Workflow aprovações: ferias/hora_extra/abono_falta/troca_escala/documento/correcao_cadastral
 │   ├── organograma.py          # Organograma Plotly: treemap/sunburst/gestor; PNG download via kaleido
 │   ├── advertencia.py / afastamentos.py / atestados.py
-│   ├── historico_salarial.py / cnh.py / uniformes.py
+│   ├── historico_salarial.py / cnh.py
 │   ├── cracha.py               # Geração PDF crachá (lógica) + facade aba_cracha()
 │   ├── cracha_ui.py            # UI Streamlit aba_cracha()
 │   │

@@ -37,7 +37,7 @@ _ABAS_PUBLICAS: frozenset[str] = frozenset({"Início", "Ajuda"})
 _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
 
     "rh_estrategico": frozenset({
-        "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações", "Recrutamento", "Desligamento",
+        "Funcionários", "Ficha do Funcionário", "Aprovações", "Recrutamento", "Desligamento",
         "Organograma", "Onboarding", "Afastamentos", "Advertências", "Assinaturas gov.br", "Portal do Colaborador",
         "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas", "Ponto App Móvel",
         "Período Operacional", "Feriados", "Jornada 12x36",
@@ -65,7 +65,7 @@ _ABAS_POR_PERFIL: dict[str, frozenset[str]] = {
     }),
 
     "rh_operacional": frozenset({
-        "Funcionários", "Ficha do Funcionário", "Uniformes", "Aprovações", "Recrutamento", "Desligamento",
+        "Funcionários", "Ficha do Funcionário", "Aprovações", "Recrutamento", "Desligamento",
         "Organograma", "Onboarding", "Afastamentos", "Advertências", "Assinaturas gov.br", "Portal do Colaborador",
         "Registrar Ponto", "QR Ponto", "Escala", "Relatórios de Ponto", "Banco de Horas", "Ponto App Móvel",
         "Período Operacional", "Feriados", "Jornada 12x36",

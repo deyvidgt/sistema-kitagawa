@@ -77,10 +77,6 @@ class TestGeradoresDataFrame:
         from utils.ocorrencias_db import _df_to_excel
         _assert_xlsx_valido(_df_to_excel(df_simples))
 
-    def test_uniformes_df_to_excel(self, df_simples):
-        from utils.uniformes import _df_to_excel
-        _assert_xlsx_valido(_df_to_excel(df_simples, sheet="Uniformes"))
-
     def test_cursos_nr_exportar_excel(self, df_simples):
         from utils.cursos_nr import _exportar_excel
         _assert_xlsx_valido(_exportar_excel(df_simples))

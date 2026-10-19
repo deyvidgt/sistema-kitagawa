@@ -204,10 +204,6 @@ def aba_feriados():
     from abas.feriados import aba_feriados as _fn
     return _fn()
 
-def aba_uniformes():
-    from utils.uniformes import aba_uniformes as _fn
-    return _fn()
-
 def aba_rescisao():
     from abas.rescisao import aba_rescisao as _fn
     return _fn()
@@ -1235,7 +1231,6 @@ def main():
             "Auditoria": "🛡️", "Ajuda": "📖",
             "Cursos NR": "🎓",
             "PGRTR / PCMSO / LTCAT": "🩺",
-            "Uniformes": "👕",
             "Calculadora de Rescisão": "🧮",
             "CAT": "🚨",
             "Compliance SST": "✅",
@@ -1275,7 +1270,7 @@ def main():
             "Banco de Horas":           "banco horas saldo extras compensacao debito credito",
             "Férias":                   "ferias licenca descanso periodo aquisitivo gozo agendar",
             "Atestados":                "atestado medico afastamento cid doenca laudo licenca",
-            "EPI":                      "epi equipamento protecao individual nr6 ca capacete luva oculos bota uniforme",
+            "EPI":                      "epi equipamento protecao individual nr6 ca capacete luva oculos bota uniforme roupa vestimenta camisa calca bone macacao colete",
             "Ocorrências":              "ocorrencia advertencia disciplinar suspensao falta termo boletinho acidente",
             "Período Operacional":      "periodo safra entressafra manutencao operacional ciclo",
             "WhatsApp":                 "whatsapp mensagem notificacao zap wpp enviar",
@@ -1289,7 +1284,6 @@ def main():
             "Guia do FGTS":             "fgts guia gfd deposito recolhimento mensal competencia vencimento trabalhadores empregador caixa economica federal boleto pix digital relatorio detalhe",
             "Ordem de Serviço":         "ordem servico os nr1 seguranca medicina trabalho epi proibicao risco funcao obra assinatura admissao mudanca funcao mte portaria",
             "Ambiental":                "ambiental embalagem agrotóxico devoluçao logistica reversa kit mitigacao foto comprovante ibama mapa lei agrotóxicos",
-            "Uniformes":                "uniforme roupa vestimenta camisa calca bota bone macacao colete entrega tamanho renovacao nr31",
             "Calculadora de Rescisão":  "rescisao calcular verba trabalhista aviso previo ferias 13 salario demissao pedido justa causa acordo fgts multa inss irrf",
             "Compliance SST":           "compliance sst vencimento cnh nr epi ca certificado ferias pendente auditoria semaforo",
             "Vencimentos":              "vencimento validade vencer vencido aso exame nr curso cnh experiencia contrato epi ca documento whatsapp semanal",
@@ -1919,7 +1913,6 @@ def main():
         "Período Operacional":     _lazy("periodo_empresa",        "aba_periodo_operacional"),
         "WhatsApp":                aba_whatsapp,
         "Feriados":                aba_feriados,
-        "Uniformes":               aba_uniformes,
         "Calculadora de Rescisão": aba_rescisao,
         "CAT":                     _lazy("cat",                "aba_cat"),
         "Compliance SST":          aba_compliance,
