@@ -25,6 +25,17 @@ def coletar() -> dict[str, pd.DataFrame]:
     return {"estoque": estoque, "vencidos": vencidos, "vencendo": vencendo, "aplicacao": apl}
 
 
+def coletar_cache() -> dict[str, pd.DataFrame]:
+    """coletar() guardado até a próxima gravação (o quadro do dia fica aberto enquanto o usuário trabalha:
+    sem isto, cada clique refazia as 9 consultas dos avisos)."""
+    return _coletar_cache(db.geracao())
+
+
+@st.cache_data(ttl=300, show_spinner=False, max_entries=4)
+def _coletar_cache(geracao: int) -> dict[str, pd.DataFrame]:
+    return coletar()
+
+
 def tem_algo(dados: dict[str, pd.DataFrame]) -> bool:
     return any(len(df) for df in dados.values())
 

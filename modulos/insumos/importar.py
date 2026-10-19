@@ -121,7 +121,9 @@ def ler_planilha(caminho) -> dict:
     saidas = []
     vistos = set()
     ignoradas = 0
-    for ws in _aba(wb, "CONTROLE"):
+    # só "CONTROLE DE SAÍDAS (DE PRODUTOS)": a planilha também tem "CONTROLE DE SAIDA DE PEÇAS" e
+    # "CONTROLE DE DIESEL", que não são insumos (viravam produtos e saídas falsos)
+    for ws in (w for w in _aba(wb, "CONTROLE", "SAIDA") if "PECA" not in chave(w.title)):
         for linha in _linhas(ws):
             data_, produto, qtd_bruta, fazenda, funcionario = (_col(linha, i) for i in range(5))
             k = chave(produto)

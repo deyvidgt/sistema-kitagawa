@@ -432,3 +432,121 @@ def test_inicio_do_rh_mostra_avisos_dos_modulos(bancos_temporarios):
     texto = " ".join(m.value for m in at.markdown)
     assert "Estoque de Peças" in texto and "Insumos Agrícolas" in texto
     assert any(b.label == "Abrir Estoque de Peças" for b in at.button)
+
+
+# ---------------------------------------------------------------- Insumos: editar/excluir/mesclar em lote
+
+def test_insumos_excluir_em_lote_numa_transacao(bancos_temporarios):
+    from modulos.insumos import db, lavoura
+
+    _popular_insumos()
+    livres = [db.salvar_simples("fazendas", f"FAZ LOTE {i}") or
+              int(db.escalar("SELECT id FROM fazendas WHERE nome = ?", (f"FAZ LOTE {i}",))) for i in range(3)]
+    com_chuva = int(db.escalar("SELECT id FROM fazendas WHERE nome = 'FAZ LOTE 2'"))
+    lavoura.salvar_chuva(date.today(), com_chuva, 10)
+    usada = int(db.escalar("SELECT id FROM fazendas WHERE nome = 'SANTA RITA'"))
+    excluidos, erros = db.excluir_cadastros("fazendas", livres + [usada])
+    assert sorted(excluidos) == sorted(livres[:2])
+    assert set(erros) == {com_chuva, usada}
+    assert "chuva" in erros[com_chuva] and "movimentação" in erros[usada]
+    assert db.escalar("SELECT COUNT(*) FROM fazendas WHERE nome IN ('FAZ LOTE 0', 'FAZ LOTE 1')") == 0
+    assert db.verificar_auditoria() == (True, None)
+    with pytest.raises(ValueError, match="movimenta"):
+        db.excluir_cadastro("fazendas", usada)
+
+
+def test_insumos_desativar_em_lote(bancos_temporarios):
+    from modulos.insumos import db
+
+    _popular_insumos()
+    ids = [int(i) for i in db.fazendas()["id"]]
+    assert db.desativar_cadastros("fazendas", ids) == len(ids)
+    assert db.fazendas().empty and len(db.fazendas(False)) == len(ids)  # a lista guardada se atualiza
+    assert db.desativar_cadastros("fazendas", ids) == 0
+    assert db.verificar_auditoria() == (True, None)
+
+
+def test_insumos_mesclar_varios_igual_a_um_por_um(bancos_temporarios):
+    """A mesclagem em lote dá o mesmo resultado de mesclar um por vez (chuvas do mesmo dia inclusive)."""
+    from modulos.insumos import db, lavoura
+
+    _popular_insumos()
+    hoje, ontem = date.today(), date.today() - timedelta(days=1)
+    ids = {}
+    for nome in ("FAZ A", "FAZ A2", "FAZ A3"):
+        db.salvar_simples("fazendas", nome)
+        ids[nome] = int(db.escalar("SELECT id FROM fazendas WHERE nome = ?", (nome,)))
+    lavoura.salvar_chuva(hoje, ids["FAZ A"], 5)    # o mantido tem o dia: as outras do dia saem
+    lavoura.salvar_chuva(hoje, ids["FAZ A2"], 7)
+    lavoura.salvar_chuva(ontem, ids["FAZ A2"], 8)  # duas removidas no mesmo dia: vale a 1ª da lista
+    lavoura.salvar_chuva(ontem, ids["FAZ A3"], 9)
+    santa = int(db.escalar("SELECT id FROM fazendas WHERE nome = 'SANTA RITA'"))
+    n_santa = int(db.escalar("SELECT COUNT(*) FROM movimentos WHERE fazenda_id = ?", (santa,)))
+    db.mesclar("fazendas", ids["FAZ A"], [ids["FAZ A2"], ids["FAZ A3"], santa, santa])
+    chuvas = dict(db.consulta("SELECT data, milimetros FROM chuvas WHERE fazenda_id = ?",
+                              (ids["FAZ A"],)).itertuples(index=False, name=None))
+    assert chuvas == {hoje.isoformat(): 5, ontem.isoformat(): 8}
+    assert db.escalar("SELECT COUNT(*) FROM movimentos WHERE fazenda_id = ?", (ids["FAZ A"],)) == n_santa
+    assert db.escalar("SELECT COUNT(*) FROM fazendas WHERE id IN (?, ?, ?)",
+                      (ids["FAZ A2"], ids["FAZ A3"], santa)) == 0
+    # os nomes removidos viram apelidos (a importação os reconhece)
+    with db.transacao() as con:
+        assert db.obter_ou_criar_fazenda(con, "faz a2") == ids["FAZ A"]
+        assert db.obter_ou_criar_fazenda(con, "Santa Rita") == ids["FAZ A"]
+    aud = db.consulta("SELECT descricao FROM auditoria WHERE acao = 'MESCLAR' ORDER BY id")["descricao"].tolist()
+    assert len(aud) == 3 and "lançamento(s)" in aud[-1]
+    assert db.verificar_auditoria() == (True, None)
+
+
+def test_insumos_mesclar_produtos_completa_dados_do_primeiro_removido(bancos_temporarios):
+    from modulos.insumos import db
+
+    db.iniciar()
+    a = db.salvar_produto({"nome": "PROD A"})
+    b = db.salvar_produto({"nome": "PROD B", "classe": "Herbicida"})
+    c = db.salvar_produto({"nome": "PROD C", "classe": "Inseticida", "principio_ativo": "X"})
+    db.mesclar("produtos", a, [b, c])
+    p = db.consulta("SELECT classe, principio_ativo FROM produtos WHERE id = ?", (a,)).iloc[0]
+    assert (p["classe"], p["principio_ativo"]) == ("Herbicida", "X")
+
+
+def test_insumos_importacao_le_so_as_abas_de_saida_de_produtos(tmp_path):
+    import openpyxl
+    from modulos.insumos import importar
+
+    wb = openpyxl.Workbook()
+    wb.active.title = "Geral"
+    linhas = {"CONTROLE DE SAÍDAS DE PRODUTOS ": ("ROUNDUP", "10 L"),
+              "CONTROLE DE SAIDA DE PEÇAS SFS": ("FILTRO DE AR", "2"),
+              "CONTROLE DE DIESEL": ("DIESEL S10", "300")}
+    for titulo, (produto, qtd) in linhas.items():
+        ws = wb.create_sheet(titulo)
+        ws.append(["DATA", "PRODUTO", "QTD", "FAZENDA", "FUNCIONÁRIO"])
+        ws.append([date(2026, 3, 1), produto, qtd, "SANTA RITA", "JOÃO"])
+    wb.save(tmp_path / "p.xlsx")
+    dados = importar.ler_planilha(tmp_path / "p.xlsx")
+    assert [s["chave"] for s in dados["saidas"]] == ["ROUNDUP"]
+    assert "FILTRODEAR" not in dados["catalogo"] and "DIESELS10" not in dados["catalogo"]
+
+
+def test_insumos_salvar_nao_limpa_os_caches_do_rh(bancos_temporarios, monkeypatch):
+    """ok_e_recarregar limpava st.cache_data inteiro (todos os caches do RH) a cada salvar/excluir."""
+    import streamlit as st
+    from modulos.insumos import avisos, db, ui
+
+    _popular_insumos()
+    chamadas = []
+
+    @st.cache_data
+    def cache_do_rh():
+        chamadas.append(1)
+        return 1
+
+    cache_do_rh()
+    antes = avisos.resumo_cache()
+    db.salvar_simples("fazendas", "FAZ NOVA")  # muda a geração do banco
+    monkeypatch.setattr(st, "rerun", lambda *a, **k: None)
+    ui.ok_e_recarregar("ok")
+    cache_do_rh()
+    assert len(chamadas) == 1
+    assert avisos.resumo_cache() == antes  # recalculado (geração nova), mesmo resultado

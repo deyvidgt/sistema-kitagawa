@@ -79,7 +79,13 @@ def pagina_consultar():
         else:
             st.warning("Nenhuma peça encontrada com esses filtros. Tente uma palavra mais curta.")
         return
+    _tabela_e_ficha(filtrado, maquinas_por_peca, busca, categoria, maquina, situacao_filtro)
 
+
+# fragmento: tocar numa linha abre a ficha sem recarregar a tela, o menu e o cabeçalho (cada recarga refazia
+# as consultas no Turso). Salvar/arquivar/excluir na ficha chamam st.rerun() e recarregam tudo.
+@st.fragment
+def _tabela_e_ficha(filtrado, maquinas_por_peca, busca, categoria, maquina, situacao_filtro):
     evento = st.dataframe(
         tabela_pecas_para_exibir(filtrado),
         hide_index=True,
@@ -532,7 +538,12 @@ def pagina_historico():
     if movs.empty:
         st.info("Nenhum lançamento no período/filtro escolhido.")
         return
+    _historico_e_estorno(movs, inicio, fim)
 
+
+# fragmento: marcar uma linha e abrir o estorno não recarregam a tela inteira (nem refazem a consulta do período)
+@st.fragment
+def _historico_e_estorno(movs, inicio, fim):
     evento = st.dataframe(
         tabela_movimentacoes(movs),
         hide_index=True,

@@ -148,7 +148,12 @@ def resumo() -> dict:
     return r
 
 
-@st.cache_data(ttl=300, show_spinner=False)
 def resumo_cache() -> dict:
     """Resumo para o menu (recalculado a cada 5 min ou quando algo é salvo)."""
+    return _resumo_cache(db.geracao())
+
+
+# a geração do banco faz parte da chave: qualquer gravação refaz o resumo, sem limpar os caches do RH
+@st.cache_data(ttl=300, show_spinner=False, max_entries=4)
+def _resumo_cache(geracao: int) -> dict:
     return resumo()

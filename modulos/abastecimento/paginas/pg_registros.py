@@ -68,7 +68,13 @@ def render():
         "REGISTROS — KITAGAWA",
         colunas_pdf=["Data","Placa","Produto","Valor R$","Litros","Categoria"],
         sheets_excel={"Registros": df_exp})
+    _tabela_e_edicao(df)
 
+
+# Fragmento: clicar numa linha, marcar "Confirmo" ou trocar de aba roda só a tabela e a edição — não recarrega
+# a tela inteira nem refaz a busca dos lançamentos no Supabase. Salvar/excluir chamam st.rerun() (tudo).
+@st.fragment
+def _tabela_e_edicao(df):
     # ── Tabela (clique numa linha para editar/excluir) ────────────
     df_tab = df[["id","data","placa","produto","responsavel",
                  "valor","quantidade","horimetro","categoria"]].copy()
@@ -177,6 +183,8 @@ def render():
                     st.session_state["msg_registros_aviso"] = (
                         f"Registro #{reg_id} salvo com aviso: {aviso_hor}")
                 st.session_state["msg_registros"] = f":material/check_circle: Registro #{reg_id} atualizado!"
+                # a marcação é pela posição: com a data mudada a lista reordena e marcaria outro lançamento
+                st.session_state.pop("tab_registros", None)
                 st.rerun()
             else:
                 st.error("Não foi possível salvar.")
@@ -189,6 +197,7 @@ def render():
                      key=f"btn_del_{reg_id}"):
             if db.excluir_registro(reg_id):
                 st.session_state["msg_registros"] = f":material/delete: Registro #{reg_id} excluído."
+                st.session_state.pop("tab_registros", None)  # senão o lançamento seguinte ficaria marcado
                 st.rerun()
             else:
                 st.error("Não foi possível excluir.")
