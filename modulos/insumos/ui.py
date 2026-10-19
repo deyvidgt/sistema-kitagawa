@@ -150,7 +150,8 @@ def mensagem_pendente():
 
 
 def ok_e_recarregar(msg: str):
-    st.cache_data.clear()  # avisos e contadores refletem a alteração
+    # sem st.cache_data.clear(): ele apagava os caches do sistema RH inteiro a cada salvar/excluir. Os avisos
+    # e contadores do Insumos são guardados junto com a geração do banco (db.geracao), que muda a cada gravação.
     st.session_state["_msg_ok"] = msg
     st.rerun()
 

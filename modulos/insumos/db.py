@@ -241,15 +241,40 @@ SELECT produto_id, local_destino_id, quantidade
 @contextmanager
 def conectado():
     """Conexão para leitura (devolvida ao pool / fechada no fim)."""
-    con = conexao.abrir()
+    con = conexao.abrir(leitura=True)
     try:
         yield con
     finally:
         conexao.fechar(con)
 
 
+# Cada gravação (transacao) muda a geração: as leituras guardadas por _lembrar deixam de valer na hora.
+# O prazo cobre o que outro computador gravou no mesmo banco.
+_geracao = 0
+_guardado: dict = {}
+_PRAZO_LEITURA = 60
+
+
+def geracao() -> int:
+    return _geracao
+
+
+def _lembrar(nome: str, ler):
+    """Leitura pequena e muito repetida (listas de cadastro, configurações): no banco remoto cada consulta
+    é uma ida à rede, e as telas pedem as mesmas listas várias vezes a cada clique."""
+    chave_ = (conexao.url_postgres() or str(DB_PATH), nome)
+    agora = time.monotonic()
+    g = _guardado.get(chave_)
+    if g is None or g[0] != _geracao or agora - g[1] > _PRAZO_LEITURA:
+        g = (_geracao, agora, ler())
+        _guardado[chave_] = g
+    valor = g[2]
+    return valor.copy() if isinstance(valor, pd.DataFrame) else valor
+
+
 @contextmanager
 def transacao():
+    global _geracao
     con = conexao.abrir()
     try:
         yield con
@@ -258,6 +283,7 @@ def transacao():
         con.rollback()
         raise
     finally:
+        _geracao += 1
         conexao.fechar(con)
 
 
@@ -390,7 +416,10 @@ def iniciar():
 
 
 def config(chave_: str) -> str:
-    valor = escalar("SELECT valor FROM configuracoes WHERE chave = ?", (chave_,))
+    # todas de uma vez: as telas leem várias configurações a cada clique
+    valores = _lembrar("configuracoes", lambda: dict(
+        consulta("SELECT chave, valor FROM configuracoes").itertuples(index=False, name=None)))
+    valor = valores.get(chave_)
     return valor if valor is not None else CONFIG_PADRAO.get(chave_)
 
 
@@ -434,18 +463,32 @@ def _json(dados) -> str | None:
 def auditar(con, acao: str, entidade: str, registro_id=None, descricao: str | None = None,
             antes=None, depois=None, usuario: str | None = None):
     """Grava uma linha na auditoria, encadeada à anterior por hash (qualquer adulteração quebra a corrente)."""
+    auditar_varios(con, [(acao, entidade, registro_id, descricao, antes, depois)], usuario)
+
+
+def auditar_varios(con, itens: list[tuple], usuario: str | None = None):
+    """Várias linhas de auditoria de uma vez: (acao, entidade, registro_id, descricao, antes, depois).
+    Mesma corrente de hashes de auditar(), mas com 3 idas ao banco no total em vez de 3 por linha."""
+    if not itens:
+        return
     if con.pg:  # enfileira quem grava na auditoria ao mesmo tempo (senão a corrente de hashes se bifurca)
         con.execute("SELECT pg_advisory_xact_lock(?)", (_TRAVA_PG + 1,))
     anterior = con.execute("SELECT hash FROM auditoria ORDER BY id DESC LIMIT 1").fetchone()
     anterior = anterior[0] if anterior else ""
-    registro_id = int(registro_id) if registro_id is not None and not pd.isna(registro_id) else None
-    campos = (datetime.now().isoformat(timespec="seconds"), usuario or _usuario_sessao() or "sistema", acao,
-              entidade, registro_id, descricao, _json(antes), _json(depois))
-    con.execute(
-        """INSERT INTO auditoria (data_hora, usuario, acao, entidade, registro_id, descricao, antes, depois,
-                                  hash_anterior, hash) VALUES (?,?,?,?,?,?,?,?,?,?)""",
-        campos + (anterior, _hash_auditoria(anterior, campos)),
-    )
+    quando = datetime.now().isoformat(timespec="seconds")
+    quem = usuario or _usuario_sessao() or "sistema"
+    linhas = []
+    for acao, entidade, registro_id, descricao, antes, depois in itens:
+        registro_id = int(registro_id) if registro_id is not None and not pd.isna(registro_id) else None
+        campos = (quando, quem, acao, entidade, registro_id, descricao, _json(antes), _json(depois))
+        h = _hash_auditoria(anterior, campos)
+        linhas.append(campos + (anterior, h))
+        anterior = h
+    for i in range(0, len(linhas), 50):  # a ordem dos ids segue a da lista (é a ordem da corrente)
+        lote = linhas[i:i + 50]
+        con.execute("INSERT INTO auditoria (data_hora, usuario, acao, entidade, registro_id, descricao, antes, "
+                    "depois, hash_anterior, hash) VALUES " + ", ".join(["(?,?,?,?,?,?,?,?,?,?)"] * len(lote)),
+                    [v for linha in lote for v in linha])
 
 
 def registrar_evento(acao: str, entidade: str, descricao: str, registro_id=None, usuario=None):
@@ -493,7 +536,7 @@ def escalar(sql: str, params=()):
 
 
 def banco_vazio() -> bool:
-    return not escalar("SELECT COUNT(*) FROM produtos")
+    return not _lembrar("tem_produtos", lambda: escalar("SELECT COUNT(*) FROM produtos"))
 
 
 def _iso(d) -> str | None:
@@ -571,23 +614,23 @@ def obter_ou_criar_funcionario(con, nome) -> int | None:
 
 
 def produtos(apenas_ativos: bool = False) -> pd.DataFrame:
-    where = "WHERE ativo = 1" if apenas_ativos else ""
-    return consulta(f"SELECT * FROM produtos {where} ORDER BY nome")
+    df = _lembrar("produtos", lambda: consulta("SELECT * FROM produtos ORDER BY nome"))
+    return df[df["ativo"] == 1].reset_index(drop=True) if apenas_ativos else df
 
 
 def locais(apenas_ativos: bool = True) -> pd.DataFrame:
-    where = "WHERE ativo = 1" if apenas_ativos else ""
-    return consulta(f"SELECT * FROM locais {where} ORDER BY id")
+    df = _lembrar("locais", lambda: consulta("SELECT * FROM locais ORDER BY id"))
+    return df[df["ativo"] == 1].reset_index(drop=True) if apenas_ativos else df
 
 
 def fazendas(apenas_ativos: bool = True) -> pd.DataFrame:
-    where = "WHERE ativo = 1" if apenas_ativos else ""
-    return consulta(f"SELECT * FROM fazendas {where} ORDER BY nome")
+    df = _lembrar("fazendas", lambda: consulta("SELECT * FROM fazendas ORDER BY nome"))
+    return df[df["ativo"] == 1].reset_index(drop=True) if apenas_ativos else df
 
 
 def funcionarios(apenas_ativos: bool = True) -> pd.DataFrame:
-    where = "WHERE ativo = 1" if apenas_ativos else ""
-    return consulta(f"SELECT * FROM funcionarios {where} ORDER BY nome")
+    df = _lembrar("funcionarios", lambda: consulta("SELECT * FROM funcionarios ORDER BY nome"))
+    return df[df["ativo"] == 1].reset_index(drop=True) if apenas_ativos else df
 
 
 def _num(v, inteiro=False):
@@ -696,67 +739,150 @@ def salvar_simples(tabela: str, nome: str, registro_id: int | None = None, ativo
 def mesclar(tabela: str, manter_id: int, remover_ids: list[int]):
     """Junta cadastros duplicados: as movimentações dos removidos passam para o que fica."""
     coluna = {"produtos": "produto_id", "fazendas": "fazenda_id", "funcionarios": "funcionario_id"}[tabela]
-    remover_ids = [int(i) for i in remover_ids if int(i) != int(manter_id)]
+    manter_id = int(manter_id)
+    remover_ids = list(dict.fromkeys(int(i) for i in remover_ids if int(i) != manter_id))
     if not remover_ids:
         return
     with transacao() as con:
-        if not con.execute(f"SELECT 1 FROM {tabela} WHERE id = ?", (manter_id,)).fetchone():
+        mantido = con.execute(f"SELECT * FROM {tabela} WHERE id = ?", (manter_id,)).fetchone()
+        if not mantido:
             raise ValueError("O cadastro escolhido para ficar não existe mais (talvez já tenha sido mesclado). "
                              "Atualize a página.")
-        for rid in remover_ids:
-            # o nome removido (e os apelidos dele) passam a apontar para o que fica
-            apelidos, col_apelido = APELIDOS[tabela]
-            k = con.execute(f"SELECT chave FROM {tabela} WHERE id = ?", (rid,)).fetchone()
-            if not k:
-                continue  # já foi mesclado/excluído (outra aba ou outro usuário)
-            k = k[0]
-            con.execute(f"UPDATE {apelidos} SET {col_apelido} = ? WHERE {col_apelido} = ?", (manter_id, rid))
-            con.execute(f"INSERT INTO {apelidos} (chave, {col_apelido}) VALUES (?, ?) "
-                        f"ON CONFLICT (chave) DO UPDATE SET {col_apelido} = excluded.{col_apelido}", (k, manter_id))
-            if tabela == "produtos":
-                # aproveita dados que o produto mantido não tem
-                origem = con.execute("SELECT * FROM produtos WHERE id = ?", (rid,)).fetchone()
-                for campo in ("principio_ativo", "classe", "concentracao", "observacao"):
-                    if origem[campo]:
-                        con.execute(
-                            f"UPDATE produtos SET {campo} = ? WHERE id = ? AND ({campo} IS NULL OR {campo} = '')",
-                            (origem[campo], manter_id),
-                        )
-            nomes = con.execute(f"SELECT (SELECT nome FROM {tabela} WHERE id = ?) AS removido, "
-                                f"(SELECT nome FROM {tabela} WHERE id = ?) AS mantido", (rid, manter_id)).fetchone()
-            n = con.execute(f"UPDATE movimentos SET {coluna} = ? WHERE {coluna} = ?", (manter_id, rid)).rowcount
-            if tabela == "fazendas":
-                # chuva: 1 leitura por fazenda e dia — no mesmo dia vale a da fazenda que fica
-                con.execute("DELETE FROM chuvas WHERE fazenda_id = ? AND data IN "
-                            "(SELECT data FROM chuvas WHERE fazenda_id = ?)", (rid, manter_id))
-                for t in TABELAS_LAVOURA:
-                    con.execute(f"UPDATE {t} SET fazenda_id = ? WHERE fazenda_id = ?", (manter_id, rid))
-            con.execute(f"DELETE FROM {tabela} WHERE id = ?", (rid,))
-            auditar(con, "MESCLAR", tabela[:-1].replace("funcionario", "funcionário"), manter_id,
-                    f"'{nomes[0]}' juntado em '{nomes[1]}' ({n} lançamento(s) transferidos)",
-                    {"id": rid, "nome": nomes[0]}, {"id": manter_id, "nome": nomes[1]})
+        # tudo de uma vez (poucas idas ao banco, não importa quantos são juntados)
+        apelidos, col_apelido = APELIDOS[tabela]
+        marcas = _marcas(remover_ids)
+        linhas = {int(r["id"]): dict(r) for r in
+                  con.execute(f"SELECT * FROM {tabela} WHERE id IN ({marcas})", remover_ids).fetchall()}
+        remover_ids = [i for i in remover_ids if i in linhas]  # os outros já foram mesclados/excluídos
+        if not remover_ids:
+            return
+        marcas = _marcas(remover_ids)
+        mantido = dict(mantido)
+        # o nome removido (e os apelidos dele) passam a apontar para o que fica
+        con.execute(f"UPDATE {apelidos} SET {col_apelido} = ? WHERE {col_apelido} IN ({marcas})",
+                    [manter_id] + remover_ids)
+        for i in range(0, len(remover_ids), 100):
+            lote = remover_ids[i:i + 100]
+            con.execute(f"INSERT INTO {apelidos} (chave, {col_apelido}) VALUES "
+                        + ", ".join(["(?, ?)"] * len(lote))
+                        + f" ON CONFLICT (chave) DO UPDATE SET {col_apelido} = excluded.{col_apelido}",
+                        [v for rid in lote for v in (linhas[rid]["chave"], manter_id)])
+        if tabela == "produtos":
+            # aproveita dados que o produto mantido não tem (do primeiro removido que tiver)
+            completar = {}
+            for campo in ("principio_ativo", "classe", "concentracao", "observacao"):
+                if not mantido.get(campo):
+                    valor = next((linhas[rid][campo] for rid in remover_ids if linhas[rid][campo]), None)
+                    if valor:
+                        completar[campo] = valor
+            if completar:
+                con.execute(f"UPDATE produtos SET {', '.join(f'{c} = ?' for c in completar)} WHERE id = ?",
+                            [*completar.values(), manter_id])
+        n_por_id = {int(r[0]): int(r[1]) for r in con.execute(
+            f"SELECT {coluna}, COUNT(*) FROM movimentos WHERE {coluna} IN ({marcas}) GROUP BY {coluna}",
+            remover_ids).fetchall()}
+        con.execute(f"UPDATE movimentos SET {coluna} = ? WHERE {coluna} IN ({marcas})", [manter_id] + remover_ids)
+        if tabela == "fazendas":
+            # chuva: 1 leitura por fazenda e dia — no mesmo dia vale a da fazenda que fica (e, entre as
+            # removidas, a da primeira da lista)
+            ordem = {fid: i for i, fid in enumerate([manter_id] + remover_ids)}
+            chuvas = con.execute(f"SELECT id, fazenda_id, data FROM chuvas WHERE fazenda_id IN "
+                                 f"({_marcas(ordem)})", list(ordem)).fetchall()
+            dias, apagar = set(), []
+            for cid, fid, dia in sorted(((int(r[0]), int(r[1]), r[2]) for r in chuvas),
+                                        key=lambda c: (ordem[c[1]], c[0])):
+                if dia in dias:
+                    apagar.append(cid)
+                dias.add(dia)
+            if apagar:
+                con.execute(f"DELETE FROM chuvas WHERE id IN ({_marcas(apagar)})", apagar)
+            for t in TABELAS_LAVOURA:
+                con.execute(f"UPDATE {t} SET fazenda_id = ? WHERE fazenda_id IN ({marcas})",
+                            [manter_id] + remover_ids)
+        con.execute(f"DELETE FROM {tabela} WHERE id IN ({marcas})", remover_ids)
+        entidade = tabela[:-1].replace("funcionario", "funcionário")
+        auditar_varios(con, [
+            ("MESCLAR", entidade, manter_id,
+             f"'{linhas[rid]['nome']}' juntado em '{mantido['nome']}' ({n_por_id.get(rid, 0)} lançamento(s) "
+             "transferidos)", {"id": rid, "nome": linhas[rid]["nome"]}, {"id": manter_id, "nome": mantido["nome"]})
+            for rid in remover_ids])
+
+
+def _marcas(ids) -> str:
+    return ", ".join("?" * len(ids))
+
+
+_COLUNA_CADASTRO = {"produtos": "produto_id", "fazendas": "fazenda_id", "funcionarios": "funcionario_id",
+                    "locais": "local_id"}
+_ENTIDADE_CADASTRO = {"produtos": "produto", "locais": "local", "fazendas": "fazenda",
+                      "funcionarios": "funcionário"}
+
+
+def usos(tabela: str) -> pd.Series:
+    """Quantos lançamentos cada cadastro tem (id -> n). Locais contam também como destino de transferência."""
+    col = _COLUNA_CADASTRO[tabela]
+    extra = (" UNION ALL SELECT local_destino_id FROM movimentos WHERE local_destino_id IS NOT NULL"
+             if tabela == "locais" else "")
+
+    def ler():
+        df = consulta(f"SELECT id, COUNT(*) AS n FROM (SELECT {col} AS id FROM movimentos WHERE {col} IS NOT NULL"
+                      f"{extra}) x GROUP BY id")
+        return df.set_index("id")["n"]
+    return _lembrar(f"usos_{tabela}", ler).copy()
+
+
+def excluir_cadastros(tabela: str, ids: list[int]) -> tuple[list[int], dict[int, str]]:
+    """Exclui vários cadastros numa transação só. Devolve (ids excluídos, {id: motivo de não ter excluído})."""
+    coluna = _COLUNA_CADASTRO[tabela]
+    ids = list(dict.fromkeys(int(i) for i in ids))
+    if not ids:
+        return [], {}
+    marcas = _marcas(ids)
+    erros = {}
+    with transacao() as con:
+        sql, params = f"SELECT {coluna} AS id FROM movimentos WHERE {coluna} IN ({marcas})", list(ids)
+        if tabela == "locais":
+            sql += f" UNION ALL SELECT local_destino_id FROM movimentos WHERE local_destino_id IN ({marcas})"
+            params += ids
+        for r in con.execute(f"SELECT id, COUNT(*) FROM ({sql}) x GROUP BY id", params).fetchall():
+            erros[int(r[0])] = (f"Não é possível excluir: há {int(r[1])} movimentação(ões) ligadas. "
+                                "Desative ou mescle.")
+        if tabela == "fazendas":
+            uniao = " UNION ALL ".join(f"SELECT fazenda_id FROM {t} WHERE fazenda_id IN ({marcas})"
+                                       for t in TABELAS_LAVOURA)
+            for r in con.execute(f"SELECT fazenda_id, COUNT(*) FROM ({uniao}) x GROUP BY fazenda_id",
+                                 ids * len(TABELAS_LAVOURA)).fetchall():
+                erros.setdefault(int(r[0]), f"Não é possível excluir: há {int(r[1])} registro(s) de chuva, "
+                                            "colheita ou aplicação aérea nesta fazenda. Desative ou mescle.")
+        livres = [i for i in ids if i not in erros]
+        if livres:
+            antes = con.execute(f"SELECT * FROM {tabela} WHERE id IN ({_marcas(livres)})", livres).fetchall()
+            con.execute(f"DELETE FROM {tabela} WHERE id IN ({_marcas(livres)})", livres)
+            auditar_varios(con, [("EXCLUIR", _ENTIDADE_CADASTRO[tabela], a["id"], a["nome"], a, None)
+                                 for a in antes])
+    return livres, erros
 
 
 def excluir_cadastro(tabela: str, registro_id: int):
-    coluna = {"produtos": "produto_id", "fazendas": "fazenda_id", "funcionarios": "funcionario_id",
-              "locais": "local_id"}[tabela]
-    usados = escalar(f"SELECT COUNT(*) FROM movimentos WHERE {coluna} = ?"
-                     + (" OR local_destino_id = ?" if tabela == "locais" else ""),
-                     (registro_id, registro_id) if tabela == "locais" else (registro_id,))
-    if usados:
-        raise ValueError(f"Não é possível excluir: há {usados} movimentação(ões) ligadas. Desative ou mescle.")
-    if tabela == "fazendas":
-        lavoura = sum(escalar(f"SELECT COUNT(*) FROM {t} WHERE fazenda_id = ?", (registro_id,)) or 0
-                      for t in TABELAS_LAVOURA)
-        if lavoura:
-            raise ValueError(f"Não é possível excluir: há {lavoura} registro(s) de chuva, colheita ou aplicação "
-                             "aérea nesta fazenda. Desative ou mescle.")
-    entidade = {"produtos": "produto", "locais": "local", "fazendas": "fazenda", "funcionarios": "funcionário"}[tabela]
+    _, erros = excluir_cadastros(tabela, [registro_id])
+    if erros:
+        raise ValueError(next(iter(erros.values())))
+
+
+def desativar_cadastros(tabela: str, ids: list[int]) -> int:
+    """Desativa vários cadastros de uma vez (somem das listas; o histórico fica). Devolve quantos."""
+    ids = list(dict.fromkeys(int(i) for i in ids))
+    if not ids:
+        return 0
     with transacao() as con:
-        antes = con.execute(f"SELECT * FROM {tabela} WHERE id = ?", (registro_id,)).fetchone()
-        con.execute(f"DELETE FROM {tabela} WHERE id = ?", (registro_id,))
-        if antes:
-            auditar(con, "EXCLUIR", entidade, registro_id, antes["nome"], antes, None)
+        ativos = con.execute(f"SELECT id, nome FROM {tabela} WHERE ativo = 1 AND id IN ({_marcas(ids)})",
+                             ids).fetchall()
+        alvo = [int(a["id"]) for a in ativos]
+        if alvo:
+            con.execute(f"UPDATE {tabela} SET ativo = 0 WHERE id IN ({_marcas(alvo)})", alvo)
+            auditar_varios(con, [("ALTERAR", _ENTIDADE_CADASTRO[tabela], a["id"], a["nome"], {"ativo": 1},
+                                  {"ativo": 0}) for a in ativos])
+    return len(alvo)
 
 
 # ---------------------------------------------------------------- movimentações

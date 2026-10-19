@@ -127,7 +127,23 @@ def modo_banco():
     return configuracao_banco()[0]
 
 
+# Muda a cada conexão aberta para gravar: as leituras guardadas por ler_df na execução da tela deixam de valer.
+_geracao = 0
+_CHAVE_MEMO = "_mec_leituras_da_execucao"
+
+
+def nova_execucao():
+    """Começo de cada execução da tela: a mesma consulta pedida várias vezes nela (menu, cabeçalho, página)
+    vai ao banco uma vez só. No Turso cada consulta é uma ida à rede."""
+    try:
+        st.session_state[_CHAVE_MEMO] = {}
+    except Exception:  # fora do Streamlit
+        pass
+
+
 def get_db_connection():
+    global _geracao
+    _geracao += 1
     modo, destino = configuracao_banco()
     if modo == "turso":
         _, token = _ler_secrets_turso()
@@ -152,6 +168,19 @@ def get_cached_connection():
 
 
 def ler_df(query, params=()):
+    try:
+        memo = st.session_state.get(_CHAVE_MEMO)
+    except Exception:  # fora do Streamlit / em outra thread
+        memo = None
+    if memo is None:
+        return _ler_df(query, params)
+    chave = (query, tuple(params), _geracao)
+    if chave not in memo:
+        memo[chave] = _ler_df(query, params)
+    return memo[chave].copy()
+
+
+def _ler_df(query, params=()):
     with warnings.catch_warnings():
         # O pandas avisa que só testa conexões SQLAlchemy/sqlite3; a libsql funciona normalmente.
         warnings.filterwarnings("ignore", message="pandas only supports SQLAlchemy", category=UserWarning)

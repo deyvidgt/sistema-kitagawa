@@ -10,8 +10,6 @@ from .. import ui
 from ..utils import CLASSES, CLASSES_TOXICOLOGICAS, DOSE_UNIDADES, EMBALAGENS, UNIDADES, chave
 
 NOMES = {"produtos": "produto", "locais": "local", "fazendas": "fazenda", "funcionarios": "funcionário"}
-COLUNA_MOV = {"produtos": "produto_id", "locais": "local_id", "fazendas": "fazenda_id",
-              "funcionarios": "funcionario_id"}
 
 
 def pagina():
@@ -44,12 +42,7 @@ def pagina():
 
 # ---------------------------------------------------------------- componentes comuns
 def _usos(tabela: str) -> pd.Series:
-    col = COLUNA_MOV[tabela]
-    extra = (" UNION ALL SELECT local_destino_id FROM movimentos WHERE local_destino_id IS NOT NULL"
-             if tabela == "locais" else "")
-    df = db.consulta(f"SELECT id, COUNT(*) AS n FROM (SELECT {col} AS id FROM movimentos WHERE {col} IS NOT NULL"
-                     f"{extra}) GROUP BY id")
-    return df.set_index("id")["n"]
+    return db.usos(tabela)
 
 
 # colunas Ativo / Lançamentos iguais em todas as tabelas de cadastro
@@ -94,8 +87,7 @@ def dialogo_excluir(tabela: str, registros: list[dict]):
         st.error(f"Não é possível excluir **{len(usados)}** com movimentações ligadas: {_nomes(usados)}. "
                  "Você pode **desativar** (some das listas, mas o histórico fica) ou usar *Mesclar duplicados*.")
         if ativos and st.button(f"🚫 Desativar {len(ativos)} com movimentações", width="stretch"):
-            for r in ativos:
-                _desativar(tabela, r)
+            db.desativar_cadastros(tabela, [int(r["id"]) for r in ativos])  # todos numa gravação só
             _limpar_selecao(tabela)
             ui.ok_e_recarregar(f"{_nomes(ativos)} desativado(s).")
     c1, c2 = st.columns(2)
@@ -103,32 +95,20 @@ def dialogo_excluir(tabela: str, registros: list[dict]):
         st.warning(f"Serão excluídos: {_nomes(livres)}. Esta ação não pode ser desfeita.")
         if c1.button(f"Sim, excluir {len(livres)}" if len(registros) > 1 else "Sim, excluir",
                      type="primary", width="stretch"):
-            feitos, erros = [], []
-            for r in livres:
-                try:
-                    db.excluir_cadastro(tabela, int(r["id"]))
-                    feitos.append(r)
-                except ValueError as e:
-                    erros.append(f"{r['nome']}: {e}")
+            # todos numa transação só (antes: uma ida e volta ao banco por cadastro)
+            excluidos, motivos = db.excluir_cadastros(tabela, [int(r["id"]) for r in livres])
+            feitos = [r for r in livres if int(r["id"]) in excluidos]
+            erros = [f"{r['nome']}: {motivos[int(r['id'])]}" for r in livres if int(r["id"]) in motivos]
             if feitos:
                 _limpar_selecao(tabela)
             if erros:
                 st.error("Não excluídos — " + "; ".join(erros))
                 if feitos:  # o diálogo fica aberto mostrando o erro; a lista se atualiza ao fechar
-                    st.cache_data.clear()
                     st.session_state["_msg_ok"] = f"{_nomes(feitos)} excluído(s)."
             else:
                 ui.ok_e_recarregar(f"{_nomes(feitos)} excluído(s).")
     if c2.button("Cancelar", width="stretch"):
         st.rerun()
-
-
-def _desativar(tabela, r):
-    if tabela == "produtos":
-        dados = {k: (None if isinstance(v, float) and pd.isna(v) else v) for k, v in r.items()}
-        db.salvar_produto({**dados, "ativo": False}, int(r["id"]))
-    else:
-        db.salvar_simples(tabela, r["nome"], int(r["id"]), False, r.get("descricao"))
 
 
 # ---------------------------------------------------------------- produtos
@@ -195,6 +175,9 @@ def dialogo_produto(p: dict | None):
                 st.error(str(e))
 
 
+# fragmento: buscar, filtrar e marcar linhas roda só a lista (não a tela inteira nem o menu do sistema);
+# salvar/excluir/mesclar chamam st.rerun() e recarregam tudo
+@st.fragment
 def produtos():
     df = db.produtos()
     c1, c2, c3 = st.columns([3, 2, 1.5])
@@ -259,6 +242,7 @@ def dialogo_simples(tabela: str, r: dict | None):
                 st.error(str(e))
 
 
+@st.fragment
 def simples(tabela: str, ajuda: str):
     st.caption(ajuda)
     df = {"locais": db.locais, "fazendas": db.fazendas, "funcionarios": db.funcionarios}[tabela](False)
@@ -362,9 +346,7 @@ def mesclar():
                       format_func={"produtos": "Produtos", "fazendas": "Fazendas", "funcionarios": "Funcionários"}.get)
     df = {"produtos": db.produtos, "fazendas": lambda: db.fazendas(False),
           "funcionarios": lambda: db.funcionarios(False)}[tabela]()
-    col = {"produtos": "produto_id", "fazendas": "fazenda_id", "funcionarios": "funcionario_id"}[tabela]
-    usos = db.consulta(f"SELECT {col} AS id, COUNT(*) AS n FROM movimentos WHERE {col} IS NOT NULL GROUP BY 1")
-    df = df.merge(usos, on="id", how="left").fillna({"n": 0})
+    df = df.assign(n=df["id"].map(_usos(tabela)).fillna(0).astype(int).to_numpy())
     # o id no rótulo evita que dois cadastros com o mesmo nome virem a mesma opção
     rotulo = {int(r["id"]): f"{r['nome']}  ({int(r['n'])} lanç.) · #{int(r['id'])}" for _, r in df.iterrows()}
 

@@ -261,9 +261,13 @@ def _obter_pool():
         return _pool
 
 
-def abrir() -> Conexao:
+def abrir(leitura: bool = False) -> Conexao:
+    """leitura=True (só consultas): no PostgreSQL usa autocommit, e assim devolver a conexão ao pool não
+    precisa de um ROLLBACK — uma ida à rede a menos em cada consulta."""
     if usa_postgres():
         bruta = _obter_pool().getconn()
+        if leitura:
+            bruta.autocommit = True
         return Conexao(bruta, True)
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
@@ -274,7 +278,9 @@ def abrir() -> Conexao:
 def fechar(con: Conexao):
     if con.pg:
         try:
-            con.bruta.rollback()  # garante que nada fique pendurado antes de devolver ao pool
+            con.bruta.rollback()  # garante que nada fique pendurado (sem transação aberta não vai à rede)
+            if con.bruta.autocommit:
+                con.bruta.autocommit = False  # a próxima pode ser uma transação de gravação
         finally:
             _obter_pool().putconn(con.bruta)
     else:

@@ -43,6 +43,8 @@ def _fazenda(con, escolha) -> int | None:
     return ui.resolver_cadastro(con, "fazendas", *escolha)
 
 
+# fragmento: clicar numa linha / marcar a confirmação roda só este bloco, sem recarregar a tela e o menu
+@st.fragment
 def _lista_com_acoes(df: pd.DataFrame, tabela: str, key: str, colunas: list, config: dict):
     """Tabela onde se clica numa linha para corrigi-la (✏️ Editar) ou excluí-la (com confirmação)."""
     sel = ui.tabela_selecionavel(df.reset_index(drop=True), key, colunas, config, altura=320)
@@ -58,6 +60,7 @@ def _lista_com_acoes(df: pd.DataFrame, tabela: str, key: str, colunas: list, con
                             key=f"{key}_conf_{int(registro['id'])}")
     if c2.button("🗑️ Excluir", key=f"{key}_excluir", type="secondary", width="stretch", disabled=not confirmar):
         lavoura.excluir(tabela, int(registro["id"]))
+        st.session_state.pop(key, None)  # a marcação é pela posição: cairia no registro seguinte
         ui.ok_e_recarregar("Registro excluído.")
 
 

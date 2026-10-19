@@ -37,17 +37,23 @@ def preparar(df: pd.DataFrame) -> pd.DataFrame:
 def lista(df: pd.DataFrame, key: str, colunas: list | None = None, altura: int = 460):
     """Mostra os lançamentos; o usuário seleciona uma linha e usa os botões Editar / Excluir."""
     df = preparar(df)
-    colunas = [c for c in (colunas or COLUNAS) if c in df.columns]
+    _tabela_com_acoes(df, key, [c for c in (colunas or COLUNAS) if c in df.columns], altura)
+    return df
+
+
+# fragmento: clicar numa linha roda só a tabela e os botões — não recarrega a tela inteira nem o menu do
+# sistema (cada recarga refazia as consultas da página no banco remoto). Salvar/excluir recarrega tudo.
+@st.fragment
+def _tabela_com_acoes(df: pd.DataFrame, key: str, colunas: list, altura: int):
     sel = ui.tabela_selecionavel(df, key, colunas, CONFIG, altura)
     rotulo = None
     if sel is not None:
         rotulo = f"nº {int(sel['id'])} · {sel['produto']} · {fmt_qtd(sel['quantidade'], sel['unidade'])}"
     _, editar, excluir = ui.barra_acoes(key, rotulo)
     if editar and sel is not None:
-        dialogo_editar(sel.to_dict())
+        dialogo_editar(sel.to_dict(), key)
     elif excluir and sel is not None:
-        dialogo_excluir(sel.to_dict())
-    return df
+        dialogo_excluir(sel.to_dict(), key)
 
 
 def _t(v):
@@ -64,8 +70,14 @@ def _idx(mapa: dict, valor):
     return chaves.index(valor) if valor in chaves else 0
 
 
+def _desmarcar(tabela_key):
+    """A marcação da tabela é pela posição: depois de excluir (ou mudar a data) ela cairia noutro lançamento."""
+    if tabela_key:
+        st.session_state.pop(tabela_key, None)
+
+
 @st.dialog("✏️ Editar lançamento", width="large")
-def dialogo_editar(m: dict):
+def dialogo_editar(m: dict, tabela_key: str | None = None):
     mid = int(m["id"])
     st.markdown(f"**Nº {mid} — {db.TIPOS[m['tipo']]}**")
     if m["origem"] == "planilha" and not m["afeta_estoque"]:
@@ -141,11 +153,12 @@ def dialogo_editar(m: dict):
         if m["tipo"] == "TRANSFERENCIA":
             campos["local_destino_id"] = destino
         db.atualizar_movimento(mid, campos)
+        _desmarcar(tabela_key)
         ui.ok_e_recarregar(f"Lançamento nº {mid} corrigido.")
 
 
 @st.dialog("🗑️ Excluir lançamento")
-def dialogo_excluir(m: dict):
+def dialogo_excluir(m: dict, tabela_key: str | None = None):
     mid = int(m["id"])
     st.markdown(f"Excluir o lançamento **nº {mid}**?")
     st.markdown(f"- {db.TIPOS[m['tipo']]}\n- **{m['produto']}** · {fmt_qtd(m['quantidade'], m['unidade'])}\n"
@@ -156,6 +169,7 @@ def dialogo_excluir(m: dict):
     c1, c2 = st.columns(2)
     if c1.button("Sim, excluir", type="primary", width="stretch"):
         db.excluir_movimento(mid)
+        _desmarcar(tabela_key)
         ui.ok_e_recarregar(f"Lançamento nº {mid} excluído.")
     if c2.button("Cancelar", width="stretch"):
         st.rerun()

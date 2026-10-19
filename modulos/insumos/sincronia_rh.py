@@ -96,10 +96,11 @@ def aplicar(p: dict, ligacoes: dict | None = None) -> dict:
 
 def sincronizar_automatico() -> None:
     """Depois da confirmação, roda ao entrar no módulo (no máximo a cada 5 min por sessão)."""
-    if fonte_pessoas is None or db.config(CHAVE_CONFIRMADO) != "1":
-        return
     import time
-    if time.time() - st.session_state.get("_ins_rh_sync_ts", 0) < 300:
+    # o relógio antes do banco: este teste roda a cada clique, e a configuração é uma ida à rede
+    if fonte_pessoas is None or time.time() - st.session_state.get("_ins_rh_sync_ts", 0) < 300:
+        return
+    if db.config(CHAVE_CONFIRMADO) != "1":
         return
     st.session_state["_ins_rh_sync_ts"] = time.time()
     p = plano(fonte_pessoas(), _funcionarios(), _apelidos())

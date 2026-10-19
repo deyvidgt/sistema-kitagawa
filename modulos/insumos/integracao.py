@@ -78,9 +78,13 @@ def _ligar_rh():
     sincronia_rh.fonte_nr31 = situacao_nr31
 
 
-@st.cache_data(ttl=300, show_spinner=False)
 def resumo_alertas() -> dict:
     """Contagens para o Início do RH. Só lê o banco do Insumos."""
+    return _resumo_alertas(db.geracao())
+
+
+@st.cache_data(ttl=300, show_spinner=False, max_entries=4)
+def _resumo_alertas(geracao: int) -> dict:
     db.iniciar()
     r = avisos.resumo()
     return {"estoque": r["total"], "acabou": r["acabou"], "validade": r["validade"], "aplicacao": r["aplicacao"]}
@@ -91,7 +95,7 @@ def _quadro_avisos_do_dia() -> None:
     Fora disso não há nada no topo — os avisos ficam na aba 🔔 Avisos (com o contador no nome)."""
     if st.session_state.get("_ins_popup_aberto"):
         with st.container(border=True):
-            popup_avisos.mostrar.__wrapped__(popup_avisos.coletar())
+            popup_avisos.mostrar.__wrapped__(popup_avisos.coletar_cache())
 
 
 def _entrar() -> dict | None:
@@ -145,7 +149,7 @@ def aba_insumos():
 
     # Avisos importantes: ao entrar (uma vez por dia por usuário)
     if st.session_state.pop("_boas_vindas_ins", False) and not popup_avisos.ja_viu_hoje(usuario["id"]):
-        dados_popup = popup_avisos.coletar()
+        dados_popup = popup_avisos.coletar_cache()
         if popup_avisos.tem_algo(dados_popup):
             popup_avisos.marcar_visto(usuario["id"])
             st.session_state["_ins_popup_aberto"] = True

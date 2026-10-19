@@ -123,6 +123,7 @@ def resumo_alertas() -> dict:
 
 
 def aba_estoque_pecas():
+    db.nova_execucao()
     _preparar_banco(db.configuracao_banco(), db.VERSAO_ESQUEMA)
     _ligar_pessoas_rh()
     cfg = db.obter_configuracoes()
