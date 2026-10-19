@@ -300,6 +300,27 @@ def _grafico_chuva(historico: pd.DataFrame):
     st.plotly_chart(fig, width="stretch")
 
 
+def _rotulo_mes(p) -> str:
+    return f"{MESES[p.month - 1]}/{p.year}"
+
+
+def _qtd(v: float, un: str) -> str:
+    return f"{_br(v, 0 if abs(v) >= 100 else 2)} {un}".strip()
+
+
+def _grafico_empilhado(meses, series: dict, un: str, cores: dict | None = None, paleta: list | None = None):
+    """Barras por mês empilhadas por categoria (meio da aplicação, produto da chegada)."""
+    fig = go.Figure()
+    for nome, valores in series.items():
+        fig.add_bar(x=list(meses), y=valores, name=nome, marker_color=(cores or {}).get(nome),
+                    hovertemplate=f"%{{x}} · {nome}: %{{y:,.1f}} {un}<extra></extra>")
+    fig.update_layout(barmode="stack", separators=",.", height=340, margin=dict(t=30, b=10, l=10, r=10),
+                      showlegend=True, colorway=paleta,  # legenda mesmo com uma série: diz qual produto é
+                      legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center", traceorder="normal"),
+                      yaxis=dict(title=un, ticksuffix=f" {un}", tickformat=",.0f"))
+    st.plotly_chart(fig, width="stretch")
+
+
 def _grafico_colheita(mensal: pd.DataFrame):
     """Barras = toneladas do mês; linha = ATR médio (eixo da direita, unidade diferente)."""
     fig = go.Figure()
@@ -468,6 +489,36 @@ def _aereas():
     if df.empty:
         st.info("Nenhuma aplicação aérea registrada no período.")
         return
+    df["mes"] = df["data"].dt.to_period("M")
+    df["_meio"] = df["meio"].fillna("Não informado")  # colunas auxiliares: a lista e a edição usam as originais
+    df["_area"] = df["area_ha"].fillna(0)
+    meios = [m for m in lavoura.MEIOS if (df["_meio"] == m).any()] + \
+        sorted(set(df["_meio"]) - set(lavoura.MEIOS))
+    mensal = (df.groupby("mes").agg(aplicacoes=("id", "count"), area_ha=("_area", "sum"),
+                                    fazendas=("fazenda", "nunique")).reset_index())
+    mensal["Mês"] = [_rotulo_mes(p) for p in mensal["mes"]]
+    area_meio = df.pivot_table(index="mes", columns="_meio", values="_area", aggfunc="sum", fill_value=0)
+    qtd_meio = df.pivot_table(index="mes", columns="_meio", values="id", aggfunc="count", fill_value=0)
+    for m in meios:
+        mensal[m] = mensal["mes"].map(qtd_meio[m]).astype(int)
+
+    contagem = df["finalidade"].dropna().value_counts()
+    comum = contagem[contagem == contagem.max()].index.tolist() if len(contagem) else []  # empate: mostra os dois
+    _cartoes([
+        (str(len(df)), f"aplicações · {df['data'].nunique()} dia(s)"),
+        (_br(df["_area"].sum(), 0) + " ha", "área aplicada"),
+        (" · ".join(f"{int((df['_meio'] == m).sum())} {m.lower()}" for m in meios), "por meio"),
+        (" · ".join(comum[:2]) + (" …" if len(comum) > 2 else "") if comum else "—", "finalidade mais comum"),
+    ], cor="#5e35b1")
+    _grafico_empilhado(mensal["Mês"], {m: mensal["mes"].map(area_meio[m]).to_numpy() for m in meios}, "ha",
+                       {"Drone": "#9575cd", "Avião": "#4527a0", "Não informado": "#9e9e9e"})
+
+    st.markdown("**📋 Histórico mensal completo**")
+    tabela = mensal.iloc[::-1].assign(area=mensal["area_ha"].map(lambda v: _br(v, 1) + " ha"))
+    st.dataframe(tabela[["Mês", "aplicacoes", "area", *meios, "fazendas"]], hide_index=True, width="stretch",
+                 column_config={"aplicacoes": "Aplicações", "area": "Área aplicada", "fazendas": "Fazendas"})
+
+    st.markdown("**Por finalidade e meio**")
     resumo = (df.assign(finalidade=df["finalidade"].fillna("—"))
                 .groupby(["finalidade", "meio"], as_index=False)
                 .agg(aplicacoes=("id", "count"), area_ha=("area_ha", "sum"), fazendas=("fazenda", "nunique")))
@@ -475,6 +526,7 @@ def _aereas():
                  column_config={"finalidade": "Finalidade", "meio": "Meio", "aplicacoes": "Aplicações",
                                 "area_ha": st.column_config.NumberColumn("Área (ha)", format="%.1f"),
                                 "fazendas": "Fazendas"})
+    st.markdown("**Lançamentos**")
     _lista_com_acoes(df, "aplicacoes_aereas", "ae_tab",
                         ["data", "fazenda", "meio", "finalidade", "area_ha", "produtos", "prestador", "observacao",
                          "usuario"],
@@ -542,6 +594,40 @@ def _granel():
     if df.empty:
         st.info("Nenhuma chegada a granel no período.")
         return
+    df["mes"] = df["data"].dt.to_period("M")
+    df["_un"] = df["unidade"].fillna("").str.lower()
+    unidades = df["_un"].value_counts().index.tolist()  # a mais usada primeiro; kg e t não se somam
+    total_un = df.groupby("_un")["quantidade"].sum()
+    _cartoes([
+        (str(len(df)), f"chegadas · {df['data'].nunique()} dia(s)"),
+        (" · ".join(_qtd(total_un[u], u) for u in unidades), "quantidade recebida"),
+        (str(df["produto"].nunique()), "produto(s)"),
+        (str(df["fazenda"].nunique()), "fazenda(s) atendida(s)"),
+    ], cor="#8d6e63")
+
+    un = unidades[0]
+    if len(unidades) > 1:
+        un = st.radio("Unidade do gráfico", unidades, horizontal=True, key="gr_graf_un")
+    meses = sorted(df["mes"].unique())
+    por_prod = df[df["_un"] == un].pivot_table(index="mes", columns="produto", values="quantidade",
+                                               aggfunc="sum", fill_value=0).reindex(meses, fill_value=0)
+    _grafico_empilhado([_rotulo_mes(p) for p in meses], {c: por_prod[c].to_numpy() for c in por_prod.columns},
+                       un, paleta=["#8d6e63", "#d4a373", "#5d4037", "#a1887f", "#6d4c41", "#bcaaa4"])
+
+    st.markdown("**📋 Histórico mensal completo**")
+    g = df.groupby("mes")
+    historico = pd.DataFrame({
+        "Mês": [_rotulo_mes(p) for p in meses],
+        "chegadas": g.size().reindex(meses).to_numpy(),
+        "quantidade": [" · ".join(_qtd(v, u) for u, v in df[df["mes"] == p].groupby("_un")["quantidade"].sum().items())
+                       for p in meses],
+        "produtos": g["produto"].nunique().reindex(meses).to_numpy(),
+        "fazendas": g["fazenda"].nunique().reindex(meses).to_numpy(),
+    }).iloc[::-1]
+    st.dataframe(historico, hide_index=True, width="stretch",
+                 column_config={"chegadas": "Chegadas", "quantidade": "Quantidade", "produtos": "Produtos",
+                                "fazendas": "Fazendas"})
+
     resumo = df.pivot_table(index=["produto", "unidade"], columns="fazenda", values="quantidade", aggfunc="sum",
                             fill_value=0)
     resumo["Total"] = resumo.sum(axis=1)
