@@ -1364,6 +1364,11 @@ def main():
 
         total = len(_res_abas) + len(_res_funcs)
 
+        def _ir_da_busca(**destino):
+            # Callback (roda antes do próximo render): só aqui dá para limpar o campo da busca
+            st.session_state.update(destino)
+            st.session_state["busca_rapida_sidebar"] = ""
+
         with st.sidebar:
             if total == 0:
                 st.markdown(
@@ -1390,13 +1395,12 @@ def main():
                             f"</div>",
                             unsafe_allow_html=True,
                         )
-                        if st.button(
+                        st.button(
                             _aba, key=f"_bs_aba_{_aba}",
                             width="stretch",
                             help=f"Ir para {_aba}",
-                        ):
-                            st.session_state["_navegar_para_aba"] = _aba
-                            st.rerun()
+                            on_click=_ir_da_busca, kwargs={"_navegar_para_aba": _aba},
+                        )
 
                 # ── Funcionários ──────────────────────────────────────────
                 if _res_funcs:
@@ -1416,14 +1420,13 @@ def main():
                             f"</div>",
                             unsafe_allow_html=True,
                         )
-                        if st.button(
+                        st.button(
                             _fn, key=f"_bs_func_{_fn}",
                             width="stretch",
                             help=f"Ver ficha de {_fn}",
-                        ):
-                            st.session_state["func_selecionado_busca"] = _fn
-                            st.session_state["navegar_para_funcionarios"] = True
-                            st.rerun()
+                            on_click=_ir_da_busca,
+                            kwargs={"func_selecionado_busca": _fn, "navegar_para_funcionarios": True},
+                        )
 
         st.sidebar.markdown("<hr style='margin:6px 0;opacity:.15'>",
                             unsafe_allow_html=True)
