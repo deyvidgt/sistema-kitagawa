@@ -39,7 +39,7 @@ from utils.epi_db import (
     _criar_tabelas, _listar_funcionarios_ativos, _listar_epis_ativos,
     _fmt_data, _df_to_excel, _sp,
 )
-from utils.epi_pdf import gerar_ficha_epi_pdf
+from utils.epi_pdf import gerar_catalogo_epi_pdf, gerar_ficha_epi_pdf
 
 try:
     from utils.uploads_manager import salvar_arquivo_disco as _salvar_epi_disco
@@ -113,7 +113,7 @@ def _secao_catalogo() -> None:
         with get_connection() as conn:
             df = pd.read_sql(
                 """
-                SELECT id, nome, tipo, ca_numero, ca_validade,
+                SELECT id, nome, tipo, ca_numero, ca_validade, descricao,
                        estoque, estoque_minimo, ativo
                 FROM epis ORDER BY nome
                 """,
@@ -206,43 +206,106 @@ def _secao_catalogo() -> None:
         width="stretch", hide_index=True,
     )
 
-    # ── Edição rápida de estoque ──────────────────────────────────────────────
+    # ── Editar / excluir ──────────────────────────────────────────────────────
     st.divider()
-    st.markdown("**✏️ Atualizar estoque ou inativar EPI**")
-    epi_opts = {f"{r['nome']} (CA {r['ca_numero'] or 'sem CA'})": r["id"]
-                for _, r in df[df["ativo"] == 1].iterrows()}
-    if epi_opts:
-        sel_epi_key = st.selectbox("Selecione o EPI", list(epi_opts.keys()), key="cat_edit_sel")
-        sel_id      = epi_opts[sel_epi_key]
-        row_sel     = df[df["id"] == sel_id].iloc[0]
+    st.markdown("**✏️ Editar ou excluir EPI**")
+    epi_opts = {f"{r['nome']} (CA {r['ca_numero'] or 'sem CA'})"
+                + ("" if r["ativo"] == 1 else " — inativo"): r["id"]
+                for _, r in df.iterrows()}
+    sel_epi_key = st.selectbox("Selecione o EPI", list(epi_opts.keys()), key="cat_edit_sel")
+    sel_id      = epi_opts[sel_epi_key]
+    row_sel     = df[df["id"] == sel_id].iloc[0]
+    k = f"cat_ed_{sel_id}"  # chaves por EPI: trocar a seleção recarrega os valores
 
-        ec1, ec2, ec3 = st.columns([2, 2, 1])
-        novo_estoque  = ec1.number_input("Novo estoque", min_value=0, value=int(row_sel["estoque"] or 0), key="cat_novo_est")
-        novo_min      = ec2.number_input("Novo mínimo",  min_value=0, value=int(row_sel["estoque_minimo"] or 0), key="cat_novo_min")
-        inativar      = ec3.checkbox("Inativar EPI", key="cat_inativar")
+    ec1, ec2 = st.columns(2)
+    with ec1:
+        ed_nome = st.text_input("🏷️ Nome / Descrição *", value=row_sel["nome"] or "", max_chars=100,
+                                key=f"{k}_nome")
+        tipo_atual = row_sel["tipo"] if row_sel["tipo"] in TIPOS_EPI else "Outros"
+        ed_tipo = st.selectbox("📂 Tipo", TIPOS_EPI, index=TIPOS_EPI.index(tipo_atual), key=f"{k}_tipo")
+        ed_ca = st.text_input("🔖 Número do CA", value=row_sel["ca_numero"] or "", max_chars=30,
+                              key=f"{k}_ca")
+        try:
+            _val_atual = datetime.strptime(str(row_sel["ca_validade"])[:10], "%Y-%m-%d").date()
+        except ValueError:
+            _val_atual = None
+        ed_val = st.date_input("📅 Validade do CA", value=_val_atual, format="DD/MM/YYYY", key=f"{k}_val")
+    with ec2:
+        ed_desc = st.text_area("📝 Descrição técnica", value=row_sel.get("descricao") or "", max_chars=300,
+                               height=80, key=f"{k}_desc")
+        ed_est = st.number_input("📦 Estoque", min_value=0, value=int(row_sel["estoque"] or 0), key=f"{k}_est")
+        ed_min = st.number_input("⚠️ Estoque mínimo", min_value=0, value=int(row_sel["estoque_minimo"] or 0),
+                                 key=f"{k}_min")
+        ed_ativo = st.checkbox("✅ Ativo (aparece para entrega)", value=bool(row_sel["ativo"]), key=f"{k}_ativo")
 
-        if st.button("💾 Salvar alterações", key="cat_salvar"):
+    if st.button("💾 Salvar alterações", key="cat_salvar", type="primary"):
+        if not ed_nome.strip():
+            st.error("❌ O nome do EPI é obrigatório.")
+        else:
             try:
                 with get_connection() as conn:
                     conn.execute(
-                        "UPDATE epis SET estoque=?, estoque_minimo=?, ativo=?, updated_at=datetime('now','localtime') WHERE id=?",
-                        (novo_estoque, novo_min, 0 if inativar else 1, sel_id),
+                        "UPDATE epis SET nome=?, tipo=?, ca_numero=?, ca_validade=?, descricao=?, estoque=?, "
+                        "estoque_minimo=?, ativo=?, updated_at=datetime('now','localtime') WHERE id=?",
+                        (ed_nome.strip(), ed_tipo, ed_ca.strip(), str(ed_val) if ed_val else "",
+                         ed_desc.strip(), ed_est, ed_min, 1 if ed_ativo else 0, sel_id),
                     )
-                st.success("✅ EPI atualizado!")
+                st.success(f"✅ EPI **{ed_nome.strip()}** atualizado!")
                 st.rerun()
             except Exception as e:
-                _exibir_erro(e, "EPI")
+                _exibir_erro(e, ctx="salvar o EPI")
+
+    with st.expander("🗑️ Excluir este EPI"):
+        try:
+            with get_connection() as conn:
+                n_entregas = conn.execute("SELECT COUNT(*) FROM entrega_epi WHERE epi_id=?",
+                                          (sel_id,)).fetchone()[0]
+        except Exception:
+            n_entregas = 0
+        if n_entregas:
+            st.info(f"Este EPI tem **{n_entregas} entrega(s)** registrada(s) e não pode ser excluído — "
+                    "a NR-6 exige guardar o histórico. Desmarque **Ativo** acima para tirá-lo das listas.")
+        else:
+            st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+            confirmar = st.checkbox(f"Confirmar exclusão de {row_sel['nome']}", key=f"{k}_conf")
+            if st.button("🗑️ Remover", key="cat_excluir_btn", type="secondary", disabled=not confirmar):
+                try:
+                    with get_connection() as conn:
+                        conn.execute("DELETE FROM epis WHERE id=?", (sel_id,))
+                    try:
+                        if _audit:
+                            _audit.registrar_exclusao("epis", int(sel_id), {"nome": row_sel["nome"],
+                                                                             "ca_numero": row_sel["ca_numero"]})
+                    except Exception:
+                        pass
+                    st.success(f"✅ EPI **{row_sel['nome']}** excluído.")
+                    st.rerun()
+                except Exception as e:
+                    _exibir_erro(e, ctx="excluir o EPI")
 
     # Export
-    _st_download_button(
-        "📥 Exportar Catálogo Excel",
-        data=_df_to_excel(df_view[["nome","tipo","ca_numero","ca_validade","estoque","estoque_minimo"]].rename(
-            columns={"nome":"EPI","tipo":"Tipo","ca_numero":"Num. CA",
-                     "ca_validade":"Val. CA","estoque":"Estoque","estoque_minimo":"Mínimo"}
-        ), sheet="Catálogo EPI"),
-        file_name=f"catalogo_epi_{date.today()}.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
+    st.divider()
+    _cols_exp = df_view[["nome", "tipo", "ca_numero", "ca_validade", "estoque", "estoque_minimo"]]
+    c_xls, c_pdf = st.columns(2)
+    with c_xls:
+        _st_download_button(
+            "📥 Exportar Catálogo Excel",
+            data=_df_to_excel(_cols_exp.rename(
+                columns={"nome":"EPI","tipo":"Tipo","ca_numero":"Num. CA",
+                         "ca_validade":"Val. CA","estoque":"Estoque","estoque_minimo":"Mínimo"}
+            ), sheet="Catálogo EPI"),
+            file_name=f"catalogo_epi_{date.today()}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            width="stretch",
+        )
+    with c_pdf:
+        _st_download_button(
+            "📄 Exportar Catálogo PDF",
+            data=gerar_catalogo_epi_pdf(df_view.to_dict(orient="records")),
+            file_name=f"catalogo_epi_{date.today()}.pdf",
+            mime="application/pdf",
+            width="stretch",
+        )
 
 
 def _secao_entrega() -> None:

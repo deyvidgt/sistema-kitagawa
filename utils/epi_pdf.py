@@ -286,3 +286,86 @@ def gerar_ficha_epi_pdf(
         pdf.ln(6)
 
     return bytes(pdf.output())
+
+
+class _CatalogoEpiPDF(FPDF):
+    """Catálogo de EPIs em A4 paisagem — logo e título em todas as páginas."""
+
+    def header(self):
+        logo = _get_logo_path()
+        if logo:
+            try:
+                self.image(logo, 10, 7, 14)
+            except Exception:
+                pass
+        self.set_font("Helvetica", "B", 13)
+        self.cell(0, 7, "CATÁLOGO DE EPIs", align="C", new_x="LMARGIN", new_y="NEXT")
+        self.set_font("Helvetica", "", 8.5)
+        self.cell(0, 5, f"{_safe(_config_empresa('empresa_nome', _EMPRESA_NOME)).upper()}  -  "
+                        f"CNPJ {_config_empresa('empresa_cnpj', _EMPRESA_CNPJ)}",
+                  align="C", new_x="LMARGIN", new_y="NEXT")
+        self.ln(5)
+
+    def footer(self):
+        self.set_y(-10)
+        self.set_font("Helvetica", "I", 7)
+        self.set_text_color(130, 130, 130)
+        self.cell(0, 4, f"Emitido em {datetime.now().strftime('%d/%m/%Y %H:%M')}  |  Página {self.page_no()}",
+                  align="C")
+        self.set_text_color(0, 0, 0)
+
+
+def gerar_catalogo_epi_pdf(epis: list[dict]) -> bytes:
+    """Catálogo de EPIs (nome, tipo, CA, validade do CA, estoque, mínimo, situação) em PDF.
+
+    ``epis``: registros da tabela ``epis`` (como em epi.py → _secao_catalogo).
+    """
+    hoje = datetime.now().strftime("%Y-%m-%d")
+    pdf = _CatalogoEpiPDF(orientation="L", unit="mm", format="A4")
+    pdf.set_auto_page_break(auto=True, margin=14)
+    pdf.add_page()
+
+    cols = [("EPI", 92), ("TIPO", 52), ("Nº DO C.A.", 26), ("VALIDADE C.A.", 28),
+            ("ESTOQUE", 20), ("MÍNIMO", 19), ("SITUAÇÃO", 40)]
+
+    def _cabecalho():
+        pdf.set_font("Helvetica", "B", 8)
+        pdf.set_fill_color(58, 125, 44)
+        pdf.set_text_color(255, 255, 255)
+        for titulo, w in cols:
+            pdf.cell(w, 7, titulo, border=1, align="C", fill=True)
+        pdf.ln(7)
+        pdf.set_text_color(0, 0, 0)
+
+    _cabecalho()
+    pdf.set_font("Helvetica", "", 8)
+    for i, e in enumerate(epis):
+        if pdf.get_y() > 190:
+            pdf.add_page()
+            _cabecalho()
+            pdf.set_font("Helvetica", "", 8)
+        val = _safe(e.get("ca_validade"))[:10]
+        est, minimo = int(e.get("estoque") or 0), int(e.get("estoque_minimo") or 0)
+        if not int(e.get("ativo", 1) or 0):
+            situacao = "Inativo"
+        elif val and val < hoje:
+            situacao = "CA vencido"
+        elif est < minimo:
+            situacao = "Estoque baixo"
+        else:
+            situacao = "OK"
+        pdf.set_fill_color(238, 246, 230) if i % 2 else pdf.set_fill_color(255, 255, 255)
+        linha = [_safe(e.get("nome")).upper()[:55], _safe(e.get("tipo"))[:32], _safe(e.get("ca_numero")),
+                 _fmt_data(val) if val else "-", str(est), str(minimo), situacao]
+        for (titulo, w), txt in zip(cols, linha):
+            if titulo == "SITUAÇÃO" and situacao != "OK":
+                pdf.set_text_color(200, 60, 20)
+            pdf.cell(w, 6, txt, border=1, align="L" if titulo in ("EPI", "TIPO") else "C", fill=True)
+            pdf.set_text_color(0, 0, 0)
+        pdf.ln(6)
+
+    pdf.ln(3)
+    pdf.set_font("Helvetica", "B", 8.5)
+    pdf.cell(0, 5, f"Total: {len(epis)} EPI(s)  |  Estoque total: "
+                   f"{sum(int(e.get('estoque') or 0) for e in epis)} unidade(s)")
+    return bytes(pdf.output())
