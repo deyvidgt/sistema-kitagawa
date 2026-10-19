@@ -220,19 +220,18 @@ def _chuvas():
     pico = historico.loc[historico["mm"].idxmax()]
     _cartoes_chuva([
         (_mm(mensal["Total"].mean()), f"mm no período · média de {len(mensal)} fazenda(s)"),
-        (_mm(historico["mm"].mean()), "média mensal"),
+        (_mm(mensal["Total"].mean() / len(historico)), "média mensal"),
         (f"{pico['Mês']} ({_mm(pico['mm'])})", "mês mais chuvoso"),
         (str(len(df)), f"leituras registradas · {df['data'].nunique()} dia(s)"),
     ])
     _grafico_chuva(historico)
 
     st.markdown("**📋 Histórico mensal completo**")
-    st.dataframe(historico.iloc[::-1][["Mês", "mm", "media", "com_chuva", "leituras"]], hide_index=True,
-                 width="stretch", column_config={
-                     "mm": st.column_config.NumberColumn("Total (mm)", format="%.1f mm",
-                                                         help="Média das fazendas no mês"),
-                     "media": st.column_config.NumberColumn("Média/leitura", format="%.1f mm",
-                                                            help="mm ÷ leituras com chuva"),
+    tabela = historico.iloc[::-1].assign(mm=historico["mm"].map(_mm), media=historico["media"].map(_mm))
+    st.dataframe(tabela[["Mês", "mm", "media", "com_chuva", "leituras"]], hide_index=True,
+                 width="stretch", column_config={  # texto com vírgula decimal, igual aos cartões
+                     "mm": st.column_config.TextColumn("Total (mm)", help="Média das fazendas no mês"),
+                     "media": st.column_config.TextColumn("Média/leitura", help="mm ÷ leituras com chuva"),
                      "com_chuva": "Leituras c/ chuva", "leituras": "Total de leituras"})
 
     st.markdown("**Milímetros por fazenda e mês**")
@@ -257,8 +256,9 @@ def _historico_mensal(df: pd.DataFrame, n_fazendas: int) -> pd.DataFrame:
     g = df.groupby("mes")["milimetros"].agg(soma="sum", com=lambda s: int((s > 0).sum()), leituras="size")
     return pd.DataFrame({
         "Mês": [f"{MESES[p.month - 1]}/{p.year}" for p in g.index],
-        "mm": (g["soma"] / n_fazendas).to_numpy(),
-        "media": (g["soma"] / g["com"].where(g["com"] > 0)).fillna(0).to_numpy(),
+        # arredonda uma vez só: cartão, tabela e gráfico mostram o mesmo número
+        "mm": (g["soma"] / n_fazendas).round(1).to_numpy(),
+        "media": (g["soma"] / g["com"].where(g["com"] > 0)).fillna(0).round(1).to_numpy(),
         "com_chuva": [f"{c} de {t}" for c, t in zip(g["com"], g["leituras"])],
         "leituras": g["leituras"].to_numpy(),
     })
