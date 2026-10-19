@@ -57,21 +57,78 @@ except ImportError:
     _FPDF_BASE = object  # type: ignore
 
 
+_OS_ENDERECO = "AV. 4, Nº 3062"
+_OS_CIDADE   = "SÃO FRANCISCO DE SALES - MG, CEP 38260-000"
+
+# Textos fixos do modelo em papel da fazenda (OS NR-01)
+_OS_CABE_EMPREGADO = [
+    "a) Cumprir as disposições legais e regulamentares sobre segurança e medicina do trabalho, "
+    "inclusive as ordens de serviço expedidas pelo empregador;",
+    "b) Usar o EPI fornecido pelo empregador;",
+    "c) Submeter-se aos exames médicos previstos nas Normas Regulamentadoras - NR;",
+    "d) Colaborar com a empresa na aplicação das Normas Regulamentadoras - NR.",
+]
+_OS_PROIBICOES = [
+    "Deixar de usar EPI;",
+    "Operar equipamentos sem treinamento e autorização;",
+    "Apresentar-se ao trabalho embriagado, ou beber durante a jornada de trabalho;",
+    "Operar equipamentos defeituosos;",
+    "Fumar no local de trabalho;",
+    "Descumprir as Normas de Segurança;",
+    "Brincar em serviço;",
+    "Correr no local de trabalho;",
+    "Executar serviços em instalações elétricas sem que seja habilitado;",
+    "Comer fora do refeitório;",
+    "Improvisar extensões elétricas e consertar equipamentos defeituosos;",
+    "Marcar cartão de ponto sem uniforme;",
+    "Apresentar-se ao trabalho sem uniforme ou incompleto;",
+    "Permanecer no vestiário durante o horário de trabalho.",
+]
+OS_RISCOS_PADRAO = [
+    "Físicos: Ruído, Radiações não ionizantes;",
+    "Químicos: Poeiras;",
+    "Ergonômicos: Outras situações causadoras de stress físico e/ou psíquico;",
+    "Acidentes: Arranjo físico inadequado, Iluminação inadequada, Queda de material e objeto, "
+    "Queda de mesmo nível e altura, Eletricidade.",
+]
+_OS_MEDIDAS = [
+    "Dê o exemplo na utilização de EPI's e no cumprimento das normas de segurança;",
+    "Em caso de acidente fatal, isolar o local diretamente relacionado com o acidente, mantendo as "
+    "características até sua liberação pela autoridade policial competente e pelo órgão regional "
+    "do Ministério do Trabalho;",
+    "Responsabilizar-se pelo transporte de funcionário acidentado;",
+    "Supervisionar as atividades ligadas à segurança do trabalho, visando assegurar condições que "
+    "eliminem e/ou reduzam ao mínimo os riscos de ocorrência de acidentes de trabalho, observando o "
+    "cumprimento de toda a legislação pertinente, que regulam a matéria;",
+    "Promover inspeções nos locais de trabalho, identificando condições de perigo, tomando todas as "
+    "providências necessárias para eliminar as situações de riscos, bem como treinar e conscientizar "
+    "os funcionários quanto a atitudes de segurança no trabalho, sempre que possível;",
+    "Determinar a utilização pelo trabalhador dos Equipamentos de Proteção Individual (EPI), bem como "
+    "indicar e inspecionar os Equipamentos de Proteção Coletiva (EPC);",
+    "Conscientizar e indicar, à direção da empresa, da necessidade e obrigatoriedade de EPI e EPC adequados;",
+    "Manter ficha de EPI atualizada;",
+    "Manter materiais de primeiros socorros em condições de uso imediato;",
+    "Participar de cursos e treinamentos de forma a estar atualizado com as Normas de Segurança e "
+    "procedimentos de segurança/administrativos;",
+    "Faça uso diário do bloqueador solar, fornecido gratuitamente pela empresa.",
+]
+OS_EPIS_PADRAO = [
+    "Capacete de segurança", "Calçado de segurança", "Perneira", "Protetor auricular", "Luva vaqueta",
+    "Protetor auricular plug", "Óculos preto", "Máscara PFF1", "Uniforme", "Colete refletivo",
+]
+_OS_PUNICOES = [
+    "01 Advertência verbal;",
+    "01 Advertência por escrito;",
+    "01 Suspensão do trabalho por 05 dias sequentes;",
+    "Dispensa por justa causa;",
+    "Descontos em salário ou indenizações em caso de danos propositais ou extravios dos EPI, nos "
+    "termos do Artigo 462, parágrafo 1º da CLT.",
+]
+
+
 class _OrdemServicoPDF(_FPDF_BASE):
     def header(self):
-        try:
-            from utils.pdf_base import inserir_logo as _inserir_logo
-        except ImportError:
-            from pdf_base import inserir_logo as _inserir_logo
-        _inserir_logo(self)
-        self.set_font("Helvetica", "B", 13)
-        self.cell(0, 8, _OS_EMPRESA, ln=True, align="C")
-        self.set_font("Helvetica", "", 9)
-        self.cell(0, 5, f"CNPJ: {_OS_CNPJ}", ln=True, align="C")
-        self.set_font("Helvetica", "B", 12)
-        self.cell(0, 7, "ORDEM DE SERVICO - NR-01", ln=True, align="C")
-        self.line(10, self.get_y(), 200, self.get_y())
-        self.ln(2)
+        pass  # o cabeçalho (logo + empresa) é desenhado só na 1ª página, em gerar_pdf_os
 
     def footer(self):
         from datetime import date as _d
@@ -318,7 +375,8 @@ def aba_ordem_servico() -> None:
         if not funcs:
             st.warning("Nenhum funcionário ativo encontrado.")
         else:
-            with st.form("form_os", clear_on_submit=True):
+            # sem limpar ao enviar: dá para gerar o PDF e depois salvar com os mesmos dados
+            with st.form("form_os", clear_on_submit=False):
                 # Sincronizar com funcionário ativo
                 _func_ativo_os_func_sel = st.session_state.get("kitagawa_func_ativo")
                 func_sel = st.selectbox("👤 Funcionário", funcs, key="os_func")
@@ -338,12 +396,34 @@ def aba_ordem_servico() -> None:
                     resp     = st.text_input("👨‍💼 Responsável", value="Marcelo Kitagawa", key="os_resp")
 
                 obs  = st.text_input("💬 Observação", key="os_obs")
+                with st.expander("⚠️ Riscos da função e EPIs (vão no PDF)"):
+                    c_r, c_e = st.columns(2)
+                    riscos_txt = c_r.text_area("Riscos inerentes à função (um por linha)",
+                                               "\n".join(OS_RISCOS_PADRAO), height=180, key="os_riscos")
+                    epis_txt = c_e.text_area("EPIs (um por linha)",
+                                             "\n".join(OS_EPIS_PADRAO), height=180, key="os_epis")
                 arq  = st.file_uploader(
                     "📎 PDF da OS assinada — salvo em uploads/ORDEM DE SERVIÇO/{ano}/",
                     type=["pdf", "jpg", "jpeg", "png"], key="os_arq"
                 )
 
-                if st.form_submit_button("💾 Salvar OS", type="primary", width="stretch"):
+                b_salvar, b_pdf = st.columns(2)
+                salvar = b_salvar.form_submit_button("💾 Salvar OS", type="primary", width="stretch")
+                gerar = b_pdf.form_submit_button("🖨️ Gerar PDF para assinatura", width="stretch")
+
+                if gerar:
+                    try:
+                        st.session_state["_os_pdf"] = (func_sel, gerar_pdf_os(
+                            nome_funcionario=func_sel, funcao=funcao.strip(), obra=obra.strip(),
+                            data_emissao=str(dt_emis), responsavel=resp.strip(),
+                            numero_os=num_os.strip(), observacao=obs.strip(),
+                            riscos=[l.strip() for l in riscos_txt.splitlines() if l.strip()],
+                            epis=[l.strip() for l in epis_txt.splitlines() if l.strip()],
+                        ))
+                    except Exception as e:
+                        st.error(f"❌ Não foi possível gerar o PDF. Motivo: {e}")
+
+                if salvar:
                     if not funcao.strip():
                         st.error("❌ Informe a função do funcionário.")
                     else:
@@ -385,6 +465,15 @@ def aba_ordem_servico() -> None:
                             st.rerun()
                         else:
                             st.error("❌ Erro ao salvar. Verifique os logs.")
+
+            _os_pdf = st.session_state.get("_os_pdf")
+            if _os_pdf and _os_pdf[0] == st.session_state.get("os_func"):
+                st.download_button(
+                    f"📄 Baixar OS de {_os_pdf[0]} (PDF para assinar)",
+                    data=_os_pdf[1],
+                    file_name=f"OS_{_os_pdf[0].replace(' ', '_')}_{date.today()}.pdf",
+                    mime="application/pdf", type="primary", width="stretch", key="os_baixar_pdf",
+                )
 
     # ── PENDENTES ─────────────────────────────────────────────────────────────
     with tab_pendentes:
@@ -433,10 +522,12 @@ def gerar_pdf_os(
     responsavel: str = "",
     numero_os: str = "",
     observacao: str = "",
+    riscos: Optional[list[str]] = None,
+    epis: Optional[list[str]] = None,
 ) -> bytes:
     """
-    Gera PDF da Ordem de Serviço pronto para impressão e assinatura.
-    Retorna bytes do arquivo PDF.
+    Gera a Ordem de Serviço (NR-01) no modelo em papel da fazenda, pronta para impressão
+    e assinatura. ``riscos``/``epis`` vazios usam os do modelo. Retorna bytes do PDF.
     """
     import io
     from datetime import date as _date
@@ -444,6 +535,10 @@ def gerar_pdf_os(
         from fpdf import FPDF  # noqa: F401 — verifica disponibilidade
     except ImportError:
         raise ImportError("fpdf2 não instalado — pip install fpdf2")
+    try:
+        from utils.pdf_base import get_logo_path, pdf_safe
+    except ImportError:
+        from pdf_base import get_logo_path, pdf_safe
 
     data_fmt = data_emissao or str(_date.today())
     try:
@@ -453,67 +548,143 @@ def gerar_pdf_os(
     except Exception:
         pass
 
+    W, X = 190, 10
     pdf = _OrdemServicoPDF(format="A4")
+    pdf.set_margins(X, 10, X)
+    pdf.set_auto_page_break(auto=True, margin=16)
     pdf.add_page()
-    pdf.set_auto_page_break(auto=True, margin=20)
 
-    def _campo(label, valor, largura_label=50):
-        pdf.set_font("Helvetica", "B", 10)
-        pdf.cell(largura_label, 7, label + ":", border="B")
+    # ── Cabeçalho: logo | ORDEM DE SERVIÇO kitagawa ───────────────────────────
+    y0, h_cab, w_logo = 10, 38, 62
+    pdf.rect(X, y0, W, h_cab)
+    pdf.line(X + w_logo, y0, X + w_logo, y0 + h_cab)
+    logo = get_logo_path()
+    if logo:
+        try:
+            pdf.image(logo, X + (w_logo - 32) / 2, y0 + 3, 32)
+        except Exception:
+            pass
+    pdf.set_xy(X + w_logo, y0 + 6)
+    pdf.set_font("Helvetica", "B", 20)
+    pdf.cell(W - w_logo, 10, "ORDEM DE SERVIÇO", align="C")
+    pdf.set_xy(X + w_logo, y0 + 17)
+    pdf.set_font("Helvetica", "B", 34)
+    pdf.set_text_color(58, 125, 44)
+    pdf.cell(W - w_logo, 16, "kitagawa", align="C")
+    pdf.set_text_color(0, 0, 0)
+
+    # ── Empresa ────────────────────────────────────────────────────────────────
+    pdf.set_xy(X, y0 + h_cab)
+    pdf.set_font("Helvetica", "B", 9.5)
+    for linha in (f"EMPRESA: {_OS_EMPRESA}", f"CNPJ: {_OS_CNPJ}",
+                  f"ENDEREÇO: {_OS_ENDERECO}", f"CIDADE: {_OS_CIDADE}"):
+        pdf.cell(W, 5.5, linha, border="LR", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(W, 6, "ORDEM DE SERVIÇO - SEGURANÇA E MEDICINA DO TRABALHO", border="LR",
+             new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 8.5)
+    pdf.multi_cell(W, 4.2,
+                   "Conforme estabelecido no item 1.7 letra \"b\", NR-01 da Portaria 3214/MTE, cabe ao "
+                   "empregador elaborar Ordem de Serviço (OS) sobre Segurança e Medicina do Trabalho, "
+                   "dando ciência aos empregados.", border="LRB", new_x="LMARGIN", new_y="NEXT")
+
+    # ── Obra / Data / Nome / Função ────────────────────────────────────────────
+    def _rot_valor(rotulo, valor, largura, ultimo=False):
+        x, y = pdf.get_x(), pdf.get_y()
+        pdf.cell(largura, 8, "", border=1)
+        pdf.set_xy(x + 1, y)
+        pdf.set_font("Helvetica", "B", 9)
+        w_rot = pdf.get_string_width(rotulo) + 2
+        pdf.cell(w_rot, 8, rotulo)
         pdf.set_font("Helvetica", "", 10)
-        pdf.cell(0, 7, str(valor or ""), border="B", ln=True)
-        pdf.ln(1)
+        pdf.cell(largura - w_rot - 2, 8, pdf_safe(valor).upper()[:60])
+        pdf.set_xy(x + largura, y)
+        if ultimo:
+            pdf.ln(8)
 
-    _campo("Nº OS",         numero_os or "______")
-    _campo("Funcionário",   nome_funcionario)
-    _campo("Função",        funcao)
-    _campo("Local / Obra",  obra)
-    _campo("Data emissão",  data_fmt)
-    _campo("Responsável",   responsavel)
-    pdf.ln(4)
+    _rot_valor("OBRA:", obra, 125)
+    _rot_valor("DATA:", data_fmt, W - 125, ultimo=True)
+    _rot_valor("NOME:", nome_funcionario, 105)
+    _rot_valor("FUNÇÃO:", funcao, W - 105, ultimo=True)
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.cell(W, 6, "INSTRUÇÃO DE SEGURANÇA:" + (f"   OS Nº {pdf_safe(numero_os)}" if numero_os else ""),
+             border=1, new_x="LMARGIN", new_y="NEXT")
 
-    # Corpo da OS
-    pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 7, "INSTRUÇÕES DE SEGURANÇA", ln=True)
-    pdf.set_draw_color(180, 180, 180)
-    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
-    pdf.ln(2)
-
-    instrucoes = [
-        ("1. EPIs obrigatórios", "Utilize sempre os EPIs fornecidos pela empresa. "
-         "A recusa do uso é motivo de advertência (CLT art. 158 parágrafo único)."),
-        ("2. Acidentes", "Comunique imediatamente qualquer acidente ou incidente ao "
-         "supervisor responsável, mesmo que não haja lesão aparente."),
-        ("3. Máquinas e equipamentos", "Opere somente máquinas e equipamentos para os "
-         "quais esteja habilitado. Proibido operar com defeito mecânico ou sob efeito "
-         "de álcool/substâncias."),
-        ("4. Agrotóxicos", "Aplique agrotóxicos somente com treinamento NR-31 e EPI "
-         "completo (máscara, luva, avental e botas impermeáveis)."),
-        ("5. Pausas e hidratação", "Realize pausas conforme escala e mantenha "
-         "hidratação adequada, especialmente em atividades a céu aberto."),
-    ]
-    if observacao:
-        instrucoes.append(("6. Observações específicas", observacao))
-
-    for titulo, texto in instrucoes:
+    # ── Seções (faixa cinza + texto) ───────────────────────────────────────────
+    def _titulo(texto):
+        if pdf.get_y() > 265:
+            pdf.add_page()
         pdf.set_font("Helvetica", "B", 10)
-        pdf.cell(0, 6, titulo, ln=True)
-        pdf.set_font("Helvetica", "", 9)
-        pdf.multi_cell(0, 5, texto)
-        pdf.ln(2)
+        pdf.set_fill_color(225, 225, 225)
+        pdf.cell(W, 6, texto, border=1, align="C", fill=True, new_x="LMARGIN", new_y="NEXT")
 
-    # Assinatura
-    pdf.ln(8)
-    pdf.set_font("Helvetica", "", 9)
-    pdf.cell(90, 5, "_" * 52, ln=False)
-    pdf.cell(0, 5, "_" * 45, ln=True)
-    pdf.cell(90, 5, f"Assinatura do Colaborador - {nome_funcionario}", ln=False)
-    pdf.cell(0, 5, f"Responsável / Data: ______/______/________", ln=True)
-    pdf.ln(2)
-    pdf.set_font("Helvetica", "I", 8)
-    pdf.multi_cell(0, 4,
-        "Declaro que recebi as instruções de segurança acima e me comprometo a cumpri-las "
-        "integralmente durante o exercício de minhas atividades.")
+    def _paragrafo(texto, estilo="", tam=9, alt=4.6):
+        pdf.set_font("Helvetica", estilo, tam)
+        pdf.multi_cell(W, alt, pdf_safe(texto), border="LR", align="L", new_x="LMARGIN", new_y="NEXT")
+
+    def _itens(itens, marcador="-  "):
+        for item in itens:
+            _paragrafo(f"{marcador}{item}")
+
+    def _fechar():
+        pdf.cell(W, 1.5, "", border="LRB", new_x="LMARGIN", new_y="NEXT")
+
+    _titulo("CABE AO EMPREGADO")
+    _itens(_OS_CABE_EMPREGADO, marcador="     ")
+    _paragrafo("     Obs.: Constitui ato faltoso a recusa injustificada do empregado ao cumprimento do "
+               "disposto no item anterior, podendo gerar demissão por justa causa.", "I")
+    _paragrafo("     Em caso de Acidentes, Incidentes ou Condições inseguras, comunicar imediatamente: "
+               "Departamento de Segurança, Engenheiro, Administrativo, Mestre de obra e Encarregado.", "BI")
+    _fechar()
+
+    _titulo("PROIBIÇÕES")
+    _itens(_OS_PROIBICOES)
+    _fechar()
+
+    _titulo("RISCOS INERENTES À FUNÇÃO")
+    _itens([r for r in (riscos or OS_RISCOS_PADRAO) if str(r).strip()])
+    _fechar()
+
+    _titulo("MEDIDAS PREVENTIVAS PARA REALIZAÇÃO DAS ATIVIDADES")
+    _itens(_OS_MEDIDAS)
+    if observacao:
+        _itens([observacao])
+    _fechar()
+
+    _titulo("EPI's")
+    _itens([e for e in (epis or OS_EPIS_PADRAO) if str(e).strip()])
+    _fechar()
+
+    _titulo("PUNIÇÕES")
+    _paragrafo("Constitui ato faltoso a recusa injustificada do empregado no cumprimento do disposto "
+               "nesta Ordem de Serviço, sujeito a medidas disciplinares, o qual o processo ocorrerá conforme:")
+    _itens(_OS_PUNICOES)
+    _fechar()
+
+    _titulo("MEDICINA DO TRABALHO")
+    _paragrafo("O empregado deverá submeter-se aos exames médicos previstos nas Normas Regulamentadoras; "
+               "Fica o Médico do Trabalho da empresa encarregado de comunicar por escrito ao empregado o "
+               "resultado dos exames médicos e complementares aos quais os trabalhadores forem submetidos.")
+    _fechar()
+
+    _titulo("TERMO DE RECEBIMENTO E COMPROMISSO")
+    _paragrafo(f"Recebi da Empresa {_OS_EMPRESA} a Ordem de Serviço, treinamento e orientações de segurança "
+               "do trabalho com a carga horária de 06 horas. O não cumprimento de qualquer item desta Ordem "
+               "de Serviço implicará em sanções disciplinares de acordo com a legislação trabalhista e "
+               "normas da empresa.")
+    _fechar()
+
+    # ── Assinaturas ────────────────────────────────────────────────────────────
+    if pdf.get_y() > 255:
+        pdf.add_page()
+    _titulo("ASSINATURAS")
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.cell(130, 11, "Assinatura:", border=1)
+    pdf.cell(W - 130, 11, f"Data: {data_fmt}", border=1, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(130, 11, f"Responsável: {pdf_safe(responsavel)}", border=1)
+    pdf.cell(W - 130, 11, "Assinatura:", border=1, new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 7.5)
+    pdf.cell(130, 4, f"   {pdf_safe(nome_funcionario)}")
 
     buf = io.BytesIO()
     pdf.output(buf)
