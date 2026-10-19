@@ -55,12 +55,18 @@ Embaixo do lançamento, para o período e as fazendas escolhidos:
 - Resumo **por fazenda** e **por frente** e a lista *Lançamentos* (onde se edita ou exclui).
 
 **🛩️ Aplicações aéreas** — data, fazenda, **drone ou avião**, finalidade (maturador, pré-seca...), área,
-produtos e doses, prestador/piloto.
+produtos e doses, prestador/piloto. Embaixo: **cartões** (aplicações e dias, área aplicada, quantas de drone e
+de avião, finalidade mais comum — num empate aparecem as duas), **gráfico** da área por mês separada em drone e
+avião, **📋 Histórico mensal completo** (aplicações, área, drone, avião e fazendas), o resumo **por finalidade e
+meio** e a lista *Lançamentos*.
 
 **🚛 Chegadas a granel** — adubo, calcário, gesso etc. entregues **direto na área da fazenda**: produto
 (ou cadastre um novo em KG ou T), quantidade, fazenda, talhão, responsável pelo recebimento, NF e fornecedor.
 A chegada **conta no consumo da fazenda** (📈 Relatórios), mas **não mexe no saldo dos depósitos** nem gera
-aviso de "acabou". Para corrigir, use ✏️ Editar / 🗑️ Excluir na lista.
+aviso de "acabou". Para corrigir, use ✏️ Editar / 🗑️ Excluir na lista. Embaixo: **cartões** (chegadas e dias,
+quantidade recebida, produtos e fazendas atendidas), **gráfico** da quantidade por mês separada por produto,
+**📋 Histórico mensal completo** e *Quanto chegou em cada fazenda*. Quantidades em **unidades diferentes** (kg e
+t) **não são somadas**: aparecem lado a lado, e o gráfico tem a opção *Unidade do gráfico*.
 
 > Produto que chegou num **depósito** (ex.: Barracão) não é granel: lance como **Entrada** em *🔄 Movimentar*.
 
