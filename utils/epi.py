@@ -279,6 +279,45 @@ def _secao_entrega() -> None:
             st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
             st.rerun()
 
+    # Ficha de Controle e Entrega de EPI (PDF para assinatura) do funcionário selecionado
+    if func_sel and st.button(f"🖨️ Gerar ficha de EPI (PDF) — {func_sel}", key="ent_gerar_ficha"):
+        try:
+            with get_connection() as conn:
+                df_ent = pd.read_sql(
+                    """
+                    SELECT ep.nome as nome_epi, ep.ca_numero, e.quantidade,
+                           e.data_entrega, e.data_validade, e.devolvido, e.data_devolucao
+                    FROM entrega_epi e
+                    JOIN epis ep ON ep.id = e.epi_id
+                    WHERE e.funcionario = ?
+                    ORDER BY e.data_entrega, e.id
+                    """,
+                    conn, params=[func_sel],
+                )
+                row_func = conn.execute(
+                    "SELECT COALESCE(funcao,''), COALESCE(equipe,''), "
+                    "COALESCE(matricula,''), COALESCE(data_admissao,'') "
+                    "FROM funcionarios WHERE nome=?",
+                    (func_sel,),
+                ).fetchone() or ("", "", "", "")
+            st.session_state["_ent_ficha_pdf"] = (func_sel, gerar_ficha_epi_pdf(
+                funcionario=func_sel, funcao=row_func[0], setor=row_func[1],
+                matricula=row_func[2], data_adm=row_func[3],
+                entregas=df_ent.to_dict(orient="records"),
+            ))
+        except Exception as e:
+            _exibir_erro(e, ctx="gerar a ficha de EPI")
+    _ficha_pdf = st.session_state.get("_ent_ficha_pdf")
+    if _ficha_pdf and _ficha_pdf[0] == func_sel:
+        _st_download_button(
+            f"📄 Baixar ficha de EPI — {func_sel}",
+            data=_ficha_pdf[1],
+            file_name=f"ficha_epi_{func_sel.replace(' ','_')}_{date.today()}.pdf",
+            mime="application/pdf",
+            type="primary",
+            key="ent_baixar_ficha",
+        )
+
     with st.form("form_entrega_epi", clear_on_submit=True):
         c1, c2 = st.columns(2)
         with c1:
@@ -348,6 +387,7 @@ def _secao_entrega() -> None:
             except Exception:
                 pass
             st.info("💡 Acesse a aba **Ficha por Funcionário** para gerar o PDF de assinatura.")
+            st.session_state.pop("_ent_ficha_pdf", None)  # ficha gerada antes ficou desatualizada
             st.rerun()
         except Exception as e:
             _exibir_erro(e, "EPI")
@@ -409,6 +449,7 @@ def _secao_entrega() -> None:
                         (reg[1], reg[0]),
                     )
             st.success("✅ Devolução registrada e estoque atualizado.")
+            st.session_state.pop("_ent_ficha_pdf", None)
             st.rerun()
         except Exception as e:
             _exibir_erro(e, "EPI")
