@@ -218,7 +218,7 @@ def _chuvas():
     historico = _historico_mensal(df, len(mensal))
 
     pico = historico.loc[historico["mm"].idxmax()]
-    _cartoes_chuva([
+    _cartoes([
         (_mm(mensal["Total"].mean()), f"mm no período · média de {len(mensal)} fazenda(s)"),
         (_mm(mensal["Total"].mean() / len(historico)), "média mensal"),
         (f"{pico['Mês']} ({_mm(pico['mm'])})", "mês mais chuvoso"),
@@ -247,8 +247,18 @@ def _chuvas():
                    "chuvas_kitagawa", key="exp_chuvas")
 
 
+def _br(v: float, casas: int = 1) -> str:
+    """Número no formato brasileiro: 1.006,7."""
+    return f"{v:,.{casas}f}".replace(",", "#").replace(".", ",").replace("#", ".")
+
+
 def _mm(v: float) -> str:
-    return f"{v:,.1f}".replace(",", "#").replace(".", ",").replace("#", ".") + " mm"
+    return _br(v) + " mm"
+
+
+def _ou_traco(v, casas: int, sufixo: str = "") -> str:
+    """ATR/AR podem faltar (usina ainda sem resultado)."""
+    return "—" if v is None or pd.isna(v) else _br(v, casas) + sufixo
 
 
 def _historico_mensal(df: pd.DataFrame, n_fazendas: int) -> pd.DataFrame:
@@ -264,11 +274,11 @@ def _historico_mensal(df: pd.DataFrame, n_fazendas: int) -> pd.DataFrame:
     })
 
 
-def _cartoes_chuva(cartoes: list[tuple[str, str]]):
+def _cartoes(cartoes: list[tuple[str, str]], cor: str = "#1e88e5"):
     html = "".join(
         f"<div style='flex:1;min-width:160px;padding:14px 10px;text-align:center;border-radius:10px;"
-        f"border:1px solid rgba(128,128,128,.25);border-top:4px solid #1e88e5;background:rgba(30,136,229,.06)'>"
-        f"<div style='font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:#1e88e5'>{valor}</div>"
+        f"border:1px solid rgba(128,128,128,.25);border-top:4px solid {cor};background:{cor}0f'>"
+        f"<div style='font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:{cor}'>{valor}</div>"
         f"<div style='font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75'>{rotulo}</div>"
         f"</div>" for valor, rotulo in cartoes)
     st.markdown(f"<div style='display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 4px'>{html}</div>",
@@ -287,6 +297,24 @@ def _grafico_chuva(historico: pd.DataFrame):
     fig.update_layout(separators=",.", height=340, margin=dict(t=30, b=10, l=10, r=10),
                       legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center"),
                       yaxis=dict(title="mm", ticksuffix=" mm"))
+    st.plotly_chart(fig, width="stretch")
+
+
+def _grafico_colheita(mensal: pd.DataFrame):
+    """Barras = toneladas do mês; linha = ATR médio (eixo da direita, unidade diferente)."""
+    fig = go.Figure()
+    fig.add_bar(x=mensal["Mês"], y=mensal["toneladas"], name="Toneladas",
+                marker=dict(color=mensal["toneladas"], colorscale=[[0, "#a5d6a7"], [1, "#2e7d32"]]),
+                hovertemplate="%{x}: %{y:,.0f} t<extra></extra>")
+    fig.add_scatter(x=mensal["Mês"], y=mensal["atr_medio"], name="ATR médio (kg/t)", mode="lines+markers",
+                    yaxis="y2", line=dict(color="#ef6c00", shape="spline"), marker=dict(size=8),
+                    hovertemplate="%{x}: ATR %{y:.1f} kg/t<extra></extra>")
+    fig.update_layout(separators=",.", height=340, margin=dict(t=30, b=10, l=10, r=10),
+                      legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center"),
+                      yaxis=dict(title="toneladas", ticksuffix=" t", tickformat=",.0f"),
+                      # a partir do zero: senão 155→158 kg/t parece uma subida enorme
+                      yaxis2=dict(title="ATR (kg/t)", overlaying="y", side="right", showgrid=False,
+                                  rangemode="tozero", tickformat=".0f"))
     st.plotly_chart(fig, width="stretch")
 
 
@@ -361,11 +389,29 @@ def _colheita():
         st.info("Nenhuma colheita registrada no período.")
         return
     tudo = lavoura.resumo_colheita(df.assign(todas="Total"), "todas").iloc[0]
-    c = st.columns(3)
-    c[0].metric("Toneladas colhidas", f"{tudo['toneladas']:,.0f}".replace(",", "."))
-    c[1].metric("ATR médio", "—" if pd.isna(tudo["atr_medio"]) else f"{tudo['atr_medio']:.1f}",
-                help="Média ponderada pelas toneladas, só dos dias com ATR informado.")
-    c[2].metric("AR médio", "—" if pd.isna(tudo["ar_medio"]) else f"{tudo['ar_medio']:.2f}%")
+    df["mes"] = df["data"].dt.to_period("M")
+    mensal = lavoura.resumo_colheita(df, "mes").sort_values("mes").reset_index(drop=True)
+    mensal["Mês"] = [f"{MESES[p.month - 1]}/{p.year}" for p in mensal["mes"]]
+    mensal["lancamentos"] = mensal["mes"].map(df.groupby("mes").size())
+
+    pico = mensal.loc[mensal["toneladas"].idxmax()]
+    _cartoes([
+        (_br(tudo["toneladas"], 0) + " t", f"toneladas colhidas · {df['data'].nunique()} dia(s)"),
+        (_ou_traco(tudo["atr_medio"], 1), "ATR médio (kg/t)"),
+        (_ou_traco(tudo["ar_medio"], 2, "%"), "AR médio"),
+        (f"{pico['Mês']} ({_br(pico['toneladas'], 0)} t)", "mês com mais colheita"),
+    ], cor="#2e7d32")
+    st.caption("ATR e AR médios são ponderados pelas toneladas, só dos dias com o resultado da usina.")
+    _grafico_colheita(mensal)
+
+    st.markdown("**📋 Histórico mensal completo**")
+    tabela = mensal.iloc[::-1].assign(ton=mensal["toneladas"].map(lambda v: _br(v, 0) + " t"),
+                                      atr=mensal["atr_medio"].map(lambda v: _ou_traco(v, 1)),
+                                      ar=mensal["ar_medio"].map(lambda v: _ou_traco(v, 2, "%")))
+    st.dataframe(tabela[["Mês", "ton", "atr", "ar", "dias", "lancamentos"]], hide_index=True, width="stretch",
+                 column_config={"ton": "Toneladas", "atr": "ATR médio (kg/t)", "ar": "AR médio",
+                                "dias": "Dias de colheita", "lancamentos": "Lançamentos"})
+
     cfg = {"toneladas": st.column_config.NumberColumn("Toneladas", format="%.0f"), "dias": "Dias",
            "atr_medio": st.column_config.NumberColumn("ATR médio", format="%.1f"),
            "ar_medio": st.column_config.NumberColumn("AR médio (%)", format="%.2f")}

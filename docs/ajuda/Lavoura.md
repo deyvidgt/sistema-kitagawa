@@ -45,6 +45,15 @@ Os valores têm uma casa decimal e são os mesmos nos cartões, na tabela e no g
 deixe ATR/AR em 0. O resumo por fazenda e por frente soma as toneladas e calcula o **ATR/AR médio ponderado
 pelas toneladas** (os dias sem ATR ficam fora da média).
 
+Embaixo do lançamento, para o período e as fazendas escolhidos:
+
+- **Cartões**: toneladas colhidas (e dias de colheita), ATR médio, AR médio e o mês com mais colheita.
+- **Gráfico por mês**: barras com as toneladas do mês (mais escuras quanto mais se colheu) e linha com o ATR médio
+  (escala da direita, a partir do zero).
+- **📋 Histórico mensal completo**: toneladas, ATR e AR médios, dias de colheita e lançamentos, do mês mais recente
+  para o mais antigo. Mês sem resultado da usina mostra "—".
+- Resumo **por fazenda** e **por frente** e a lista *Lançamentos* (onde se edita ou exclui).
+
 **🛩️ Aplicações aéreas** — data, fazenda, **drone ou avião**, finalidade (maturador, pré-seca...), área,
 produtos e doses, prestador/piloto.
 

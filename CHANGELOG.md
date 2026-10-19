@@ -2,6 +2,7 @@
 
 ## Não lançado
 ### Alterado
+- **🌾 Lavoura → 🚜 Colheita com novo resumo**, no mesmo estilo das Chuvas: cartões com toneladas colhidas, ATR médio, AR médio e mês com mais colheita; gráfico por mês (barras de toneladas + linha do ATR médio) e a tabela **📋 Histórico mensal completo** (toneladas, ATR, AR, dias de colheita e lançamentos). Os resumos por fazenda e por frente continuam
 - **🌾 Lavoura → 🌧️ Chuvas com novo resumo**: cartões com mm no período, média mensal, mês mais chuvoso e leituras registradas; gráfico por mês (barras de mm + linha da média por leitura com chuva) e a tabela **📋 Histórico mensal completo** (total, média por leitura, *leituras c/ chuva* como "6 de 9" e total de leituras). Com várias fazendas, os mm são a média delas. Valores com uma casa e vírgula decimal, iguais no cartão, na tabela e no gráfico. Substitui as três métricas e o gráfico horizontal por fazenda
 - **Busca rápida** (barra lateral): acha **todas as abas do menu**. Antes, 51 das 98 não apareciam, entre elas Estoque de Peças, Insumos, Abastecimento, Transporte Rural, Aprovações, Portal e Saúde do Sistema. Também ganhou palavras-chave como *diesel*, *placa*, *pneu*, *adubo* e *backup*
 - **Frota única — a do ⛽ Abastecimento**: as listas de máquinas do **Estoque de Peças** (saída, O.S., pneus, consulta, compatibilidade) incluem os veículos do Abastecimento como *PLACA — MODELO*, menos os inativos. No **Transporte Rural**, *🚚 Puxar da frota do Abastecimento* preenche placa e modelo ao cadastrar um veículo
