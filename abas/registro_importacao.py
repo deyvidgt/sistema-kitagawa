@@ -36,24 +36,230 @@ COLUNAS_OPCIONALES = {"almoco_ida", "almoco_retorno"}
 
 # ── Gerador de planilha modelo ────────────────────────────────────────────────
 
+MESES = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO",
+         "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"]
+
+# Folha de ponto (modelo de papel da fazenda): uma aba por funcionário/mês.
+# Colunas da tabela — a leitura usa a POSIÇÃO, não o texto do cabeçalho.
+_FOLHA_COLUNAS = [("DIA", 6), ("ENTRADA", 11), ("INTERVALO\nSAÍDA", 11), ("INTERVALO\nVOLTA", 11),
+                  ("SAÍDA", 11), ("SERVIÇO REALIZADO", 36), ("ASSINATURA", 24)]
+_FOLHA_LINHA_CAB = 5  # linha do cabeçalho DIA | ENTRADA | ...; dias 1–31 logo abaixo
+
+
 def _gerar_planilha_modelo() -> bytes:
-    """Retorna bytes de uma planilha .xlsx com 3 linhas de exemplo."""
-    dados = {
-        "nome":           ["LUIZ MIRANDA FELIPE JUNIOR", "LUIZ MIRANDA FELIPE JUNIOR", "LUIS CARLOS RODRIGUES TEIXEIRA DIAS"],
-        "data":           ["01/05/2026", "02/05/2026", "01/05/2026"],
-        "entrada":        ["07:30", "07:30", "07:00"],
-        "saida":          ["17:30", "17:30", "17:00"],
-        "almoco_ida":     ["12:00", "12:00", "12:00"],
-        "almoco_retorno": ["13:00", "13:00", "13:00"],
-    }
-    df = pd.DataFrame(dados)
+    """Planilha .xlsx no formato da folha de ponto de papel (colorida), pronta para preencher."""
+    from openpyxl import Workbook
+    from openpyxl.formatting.rule import FormulaRule
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    verde, verde_claro, grafite = "3A7D2C", "EEF6E6", "2F2F2F"
+    fino = Side(style="thin", color="9E9E9E")
+    borda = Border(left=fino, right=fino, top=fino, bottom=fino)
+    entrada_fill = PatternFill("solid", fgColor="FFF8D6")
+    centro = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Folha 1"
+    for i, (_, larg) in enumerate(_FOLHA_COLUNAS, start=1):
+        ws.column_dimensions[chr(64 + i)].width = larg
+
+    # Linha 1 — faixa de título com o logo
+    ws.row_dimensions[1].height = 42
+    for c in range(1, 8):
+        ws.cell(1, c).fill = PatternFill("solid", fgColor=grafite)
+    ws.merge_cells("B1:G1")
+    ws["B1"] = "FOLHA DE PONTO"
+    ws["B1"].font = Font(bold=True, size=18, color="8DC63F")
+    ws["B1"].alignment = Alignment(horizontal="center", vertical="center")
+    try:
+        from openpyxl.drawing.image import Image as _XLImage
+        try:
+            from utils.pdf_base import get_logo_path
+        except ImportError:
+            from pdf_base import get_logo_path
+        logo = _XLImage(get_logo_path())
+        logo.width = logo.height = 50
+        ws.add_image(logo, "A1")
+    except Exception:
+        pass  # sem logo a planilha funciona igual
+
+    # Linhas 2–3 — Nome / Mês / Propriedade / Ano (células amarelas = preencher)
+    def _rotulo(ref, texto):
+        ws[ref] = texto
+        ws[ref].font = Font(bold=True, color=verde)
+        ws[ref].alignment = Alignment(horizontal="right", vertical="center")
+
+    def _campo(faixa):
+        if ":" in faixa and faixa.split(":")[0] != faixa.split(":")[1]:
+            ws.merge_cells(faixa)
+        for linha in ws[faixa]:
+            for cel in linha:
+                cel.fill, cel.border = entrada_fill, borda
+        ini = ws[faixa.split(":")[0]]
+        ini.font = Font(bold=True, size=12)
+        ini.alignment = Alignment(horizontal="left", vertical="center")
+
+    for r in (2, 3):
+        ws.row_dimensions[r].height = 24
+    ws.merge_cells("A2:B2"); _rotulo("A2", "Nome:");        _campo("C2:E2")
+    _rotulo("F2", "Mês:");                                   _campo("G2:G2")
+    ws.merge_cells("A3:B3"); _rotulo("A3", "Propriedade:"); _campo("C3:E3")
+    _rotulo("F3", "Ano:");                                   _campo("G3:G3")
+    ws["G3"] = date.today().year
+    dv_mes = DataValidation(type="list", formula1='"' + ",".join(MESES) + '"', allow_blank=True)
+    ws.add_data_validation(dv_mes)
+    dv_mes.add("G2")
+
+    # Cabeçalho da tabela + dias 1..31
+    h = _FOLHA_LINHA_CAB
+    ws.row_dimensions[h].height = 32
+    for i, (titulo, _) in enumerate(_FOLHA_COLUNAS, start=1):
+        cel = ws.cell(h, i, titulo)
+        cel.font = Font(bold=True, color="FFFFFF")
+        cel.fill = PatternFill("solid", fgColor=verde)
+        cel.alignment, cel.border = centro, borda
+    for dia in range(1, 32):
+        r = h + dia
+        ws.row_dimensions[r].height = 20
+        fundo = PatternFill("solid", fgColor=verde_claro if dia % 2 == 0 else "FFFFFF")
+        for c in range(1, 8):
+            cel = ws.cell(r, c)
+            cel.fill, cel.border = fundo, borda
+            cel.alignment = Alignment(horizontal="center" if c <= 5 else "left", vertical="center")
+            if 2 <= c <= 5:
+                cel.number_format = "hh:mm"
+        ws.cell(r, 1, dia).font = Font(bold=True, color=verde)
+    ultima = h + 31
+    # Dia de folga (FOLGA escrito na ENTRADA) fica laranja
+    ws.conditional_formatting.add(
+        f"A{h + 1}:G{ultima}",
+        FormulaRule(formula=[f'UPPER(TRIM($B{h + 1}))="FOLGA"'],
+                    fill=PatternFill("solid", fgColor="FFE0B2"), font=Font(color="E65100", bold=True)),
+    )
+
+    # Rodapé
+    r = ultima + 2
+    ws.row_dimensions[r].height = 26
+    ws.merge_cells(f"A{r}:B{r}"); _rotulo(f"A{r}", "Total Horas Extras:")
+    ws.merge_cells(f"C{r}:D{r}")
+    ws.cell(r, 3).border = Border(bottom=fino)
+    ws.cell(r, 4).border = Border(bottom=fino)
+    _rotulo(f"F{r}", "Assinatura Empregador(a):")
+    ws.cell(r, 7).border = Border(bottom=fino)
+
+    ws.freeze_panes = f"A{h + 1}"
+    ws.page_setup.orientation = "portrait"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 1
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_options.horizontalCentered = True
+
+    # Aba de instruções
+    ins = wb.create_sheet("Como preencher")
+    ins.column_dimensions["A"].width = 100
+    ins["A1"] = "COMO PREENCHER A FOLHA DE PONTO"
+    ins["A1"].font = Font(bold=True, size=14, color=verde)
+    passos = [
+        "1. Uma aba por funcionário e mês. Para outro funcionário: clique com o botão direito na aba "
+        "'Folha 1' > Mover ou copiar > marque 'Criar uma cópia'.",
+        "2. Preencha as células amarelas: Nome (igual ao cadastro do sistema), Mês, Ano e Propriedade.",
+        "3. Em cada dia, digite os horários como 07:30. INTERVALO SAÍDA/VOLTA podem ficar em branco "
+        "se não houve intervalo.",
+        "4. Dia de folga: escreva FOLGA na coluna ENTRADA (a linha fica laranja e não é importada).",
+        "5. Turno que passa da meia-noite (ex.: entrada 18:00 e saída 02:13) é lançado na data da entrada.",
+        "6. SERVIÇO REALIZADO vai para a observação do registro. ASSINATURA é só para a folha impressa.",
+        "7. No sistema: Registrar Ponto > Importação em Massa por Planilha > envie o arquivo.",
+    ]
+    for i, t in enumerate(passos, start=3):
+        ins.cell(i, 1, t).alignment = Alignment(wrap_text=True, vertical="top")
+        ins.row_dimensions[i].height = 32
+
     buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
-        df.to_excel(writer, index=False, sheet_name="Ponto")
-        ws = writer.sheets["Ponto"]
-        for col in ws.columns:
-            ws.column_dimensions[col[0].column_letter].width = 35
+    wb.save(buf)
     return buf.getvalue()
+
+
+def _hora_txt(v) -> str:
+    """Hora de uma célula do Excel (time, datetime, fração de dia ou texto '7:30'/'7.30'/'7h30') → 'HH:MM'."""
+    if v is None:
+        return ""
+    if isinstance(v, datetime):
+        v = v.time()
+    if isinstance(v, dt_time):
+        return v.strftime("%H:%M")
+    if isinstance(v, (int, float)) and 0 <= v < 1:
+        minutos = round(v * 24 * 60)
+        return f"{minutos // 60 % 24:02d}:{minutos % 60:02d}"
+    t = str(v).strip().lower().replace("h", ":").replace(".", ":").replace(";", ":")
+    partes = t.split(":")
+    if len(partes) >= 2 and partes[0].isdigit() and partes[1][:2].isdigit():
+        return f"{int(partes[0]):02d}:{int(partes[1][:2]):02d}"
+    return str(v).strip()
+
+
+def _ler_folhas_ponto(arquivo) -> pd.DataFrame | None:
+    """Lê as abas no formato folha de ponto (modelo novo): uma linha por dia trabalhado, com as
+    mesmas colunas do formato em tabela. None se o arquivo não tiver nenhuma aba nesse formato."""
+    import openpyxl
+
+    try:
+        wb = openpyxl.load_workbook(arquivo, data_only=True)
+    except Exception:
+        return None
+    linhas, achou = [], False
+    for ws in wb.worksheets:
+        cab = next((r for r in range(1, 16)
+                    if str(ws.cell(r, 1).value or "").strip().upper() == "DIA"), None)
+        if cab is None:
+            continue
+        achou = True
+        # "Nome:", "Mês:", "Ano:" → valor na próxima célula preenchida à direita
+        campos = {}
+        for r in range(1, cab):
+            vals = [ws.cell(r, c).value for c in range(1, 9)]
+            for i, v in enumerate(vals):
+                if isinstance(v, str) and v.strip().endswith(":"):
+                    campos[v.strip()[:-1].strip().upper()] = next(
+                        (x for x in vals[i + 1:] if x not in (None, "")), "")
+        nome = str(campos.get("NOME", "") or "").strip()
+        mes_raw = campos.get("MÊS", campos.get("MES", ""))
+        ano_raw = campos.get("ANO", "")
+        mes_txt = str(mes_raw or "").strip().upper().replace("MARCO", "MARÇO")
+        mes = (MESES.index(mes_txt) + 1 if mes_txt in MESES
+               else int(float(mes_txt)) if mes_txt.replace(".", "", 1).isdigit() else None)
+        try:
+            ano = int(float(ano_raw))
+            ano = ano + 2000 if ano < 100 else ano
+        except (TypeError, ValueError):
+            ano = None
+
+        for r in range(cab + 1, cab + 32):
+            dia = ws.cell(r, 1).value
+            if not isinstance(dia, (int, float)):
+                continue
+            ent, i1, i2, sai = (ws.cell(r, c).value for c in range(2, 6))
+            if all(v in (None, "") for v in (ent, i1, i2, sai)):
+                continue
+            if any("FOLGA" in str(v or "").upper() for v in (ent, i1, i2, sai)):
+                continue
+            try:
+                data_txt = date(ano, mes, int(dia)).strftime("%d/%m/%Y")
+            except (TypeError, ValueError):
+                data_txt = f"dia {int(dia)} / mês {mes_raw or '?'} / ano {ano_raw or '?'} (aba {ws.title})"
+            saida = _hora_txt(sai)
+            sem_intervalo = i1 in (None, "") and i2 in (None, "")
+            linhas.append({
+                "nome": nome, "data": data_txt, "entrada": _hora_txt(ent), "saida": saida,
+                # sem intervalo anotado: ida = volta (intervalo zero; a regra legal é aplicada no cálculo)
+                "almoco_ida": saida if sem_intervalo else _hora_txt(i1),
+                "almoco_retorno": saida if sem_intervalo else _hora_txt(i2),
+                "observacao": str(ws.cell(r, 6).value or "").strip(),  # SERVIÇO REALIZADO
+            })
+    if not achou:
+        return None
+    return pd.DataFrame(linhas, columns=COLUNAS_MODELO + ["observacao"], dtype=str).fillna("")
 
 
 # ── Parsing e validação ───────────────────────────────────────────────────────
@@ -186,8 +392,8 @@ def _secao_importacao_massa() -> None:
     """Seção completa de importação em massa de ponto por planilha."""
     st.subheader("📊 Importação em Massa por Planilha")
     st.caption(
-        "Faça upload de uma planilha Excel ou CSV com os registros de ponto. "
-        "Cada linha = 1 registro de 1 funcionário em 1 dia."
+        "Baixe o modelo (folha de ponto igual à de papel, uma aba por funcionário), preencha e envie. "
+        "Também aceita a planilha em tabela antiga (uma linha por funcionário por dia) ou CSV."
     )
 
     # Download do modelo
@@ -203,6 +409,12 @@ def _secao_importacao_massa() -> None:
     with col_info:
         with st.expander("📋 Formato da planilha"):
             st.markdown("""
+**Modelo (folha de ponto):** preencha Nome, Mês e Ano nas células amarelas e os horários de cada dia
+(ENTRADA, INTERVALO SAÍDA/VOLTA, SAÍDA). Escreva **FOLGA** nos dias de folga. Uma aba por funcionário —
+as instruções estão na aba *Como preencher* do modelo.
+
+**Ou planilha em tabela**, uma linha por funcionário por dia:
+
 | Coluna | Obrigatório | Formato | Exemplo |
 |---|---|---|---|
 | `nome` | ✅ | Nome exato do funcionário | LUIZ MIRANDA FELIPE JUNIOR |
@@ -225,11 +437,15 @@ def _secao_importacao_massa() -> None:
     if not arquivo:
         return
 
-    # Ler arquivo
+    # Ler arquivo: primeiro tenta o formato folha de ponto; senão, tabela
+    df_folhas = None if arquivo.name.lower().endswith(".csv") else _ler_folhas_ponto(arquivo)
     try:
-        if arquivo.name.endswith(".csv"):
+        if df_folhas is not None:
+            df_raw = df_folhas
+        elif arquivo.name.endswith(".csv"):
             df_raw = pd.read_csv(arquivo, dtype=str)
         else:
+            arquivo.seek(0)
             df_raw = pd.read_excel(arquivo, dtype=str)
         df_raw.columns = [str(c).strip().lower().replace(" ", "_") for c in df_raw.columns]
     except Exception as e:
@@ -251,9 +467,12 @@ def _secao_importacao_massa() -> None:
         df_raw["almoco_retorno"] = "13:00"
 
     df_raw = df_raw.fillna("")
-    df_raw = df_raw[df_raw["nome"].str.strip() != ""]  # Remove linhas vazias
-
-    st.info(f"📋 **{len(df_raw)} linha(s)** carregada(s) do arquivo.")
+    if df_folhas is None:
+        df_raw = df_raw[df_raw["nome"].str.strip() != ""]  # Remove linhas vazias
+        st.info(f"📋 **{len(df_raw)} linha(s)** carregada(s) do arquivo.")
+    else:  # na folha, nome em branco com dias preenchidos vira erro ("Nome vazio")
+        st.info(f"📋 Folha de ponto: **{len(df_raw)} dia(s) trabalhado(s)** de "
+                f"**{df_raw['nome'].nunique()} funcionário(s)** (folgas e dias em branco ignorados).")
 
     # Buscar funcionários válidos
     try:
@@ -277,7 +496,7 @@ def _secao_importacao_massa() -> None:
             erros_por_linha[i] = erros
 
     # Preview com destaque de erros
-    df_preview = df_raw[["nome", "data", "entrada", "saida", "almoco_ida", "almoco_retorno"]].copy()
+    df_preview = df_raw[[c for c in COLUNAS_MODELO + ["observacao"] if c in df_raw.columns]].copy()
     df_preview["Erros"] = df_preview.index.map(
         lambda i: "; ".join(erros_por_linha.get(i, [])) or "✅ OK"
     )
@@ -389,6 +608,8 @@ def _secao_importacao_massa() -> None:
                     "adicional_noturno": res.get("adicional_noturno", 0),
                     "total_horas":     res["total_liquido"],
                 }
+                if str(row.get("observacao", "")).strip():  # SERVIÇO REALIZADO da folha
+                    dados["observacao"] = str(row["observacao"]).strip()
 
                 try:
                     ok = inserir_registro(conn, dados)
