@@ -6,6 +6,12 @@ from .. import db
 from .. import lancamentos
 from .. import ui
 
+# rótulos curtos para caber no cartão (os longos ficam em db.TIPOS)
+_ROTULO_CARTAO = {"ENTRADA": "entradas", "SAIDA": "saídas", "TRANSFERENCIA": "transferências",
+                  "DEVOLUCAO": "devoluções", "AJUSTE": "ajustes", "INVENTARIO": "saldos iniciais"}
+_COR_TIPO = {"ENTRADA": ui.VERDE, "SAIDA": ui.AZUL, "TRANSFERENCIA": "#5e35b1", "DEVOLUCAO": "#00897b",
+             "AJUSTE": ui.LARANJA, "INVENTARIO": ui.CINZA}
+
 
 def pagina():
     st.title("📜 Histórico de movimentações")
@@ -45,6 +51,8 @@ def pagina():
         texto = df[["produto", "fazenda", "funcionario", "observacao", "nota_fiscal", "fornecedor"]].fillna("")
         df = df[texto.apply(lambda col: col.str.upper().str.contains(b, regex=False)).any(axis=1)]
 
-    st.caption(f"{len(df)} lançamento(s).")
+    por_tipo = df["tipo"].value_counts()
+    ui.cartoes([(len(df), "lançamentos", ui.CINZA)] + [
+        (int(por_tipo[t]), rotulo, _COR_TIPO.get(t)) for t, rotulo in _ROTULO_CARTAO.items() if t in por_tipo])
     exibido = lancamentos.lista(df, "hist", altura=500)
     ui.botao_excel({"Movimentações": exibido[lancamentos.COLUNAS]}, "movimentacoes_kitagawa")

@@ -12,6 +12,9 @@ from .. import lavoura
 from .. import ui
 from ..utils import fmt_qtd
 
+_br = ui.num_br
+_cartoes = ui.cartoes
+
 SECOES = {"chuvas": "🌧️ Chuvas", "colheita": "🚜 Colheita", "aereas": "🛩️ Aplicações aéreas",
           "granel": "🚛 Chegadas a granel"}
 MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
@@ -247,11 +250,6 @@ def _chuvas():
                    "chuvas_kitagawa", key="exp_chuvas")
 
 
-def _br(v: float, casas: int = 1) -> str:
-    """Número no formato brasileiro: 1.006,7."""
-    return f"{v:,.{casas}f}".replace(",", "#").replace(".", ",").replace("#", ".")
-
-
 def _mm(v: float) -> str:
     return _br(v) + " mm"
 
@@ -272,17 +270,6 @@ def _historico_mensal(df: pd.DataFrame, n_fazendas: int) -> pd.DataFrame:
         "com_chuva": [f"{c} de {t}" for c, t in zip(g["com"], g["leituras"])],
         "leituras": g["leituras"].to_numpy(),
     })
-
-
-def _cartoes(cartoes: list[tuple[str, str]], cor: str = "#1e88e5"):
-    html = "".join(
-        f"<div style='flex:1;min-width:160px;padding:14px 10px;text-align:center;border-radius:10px;"
-        f"border:1px solid rgba(128,128,128,.25);border-top:4px solid {cor};background:{cor}0f'>"
-        f"<div style='font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:{cor}'>{valor}</div>"
-        f"<div style='font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75'>{rotulo}</div>"
-        f"</div>" for valor, rotulo in cartoes)
-    st.markdown(f"<div style='display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 4px'>{html}</div>",
-                unsafe_allow_html=True)
 
 
 def _grafico_chuva(historico: pd.DataFrame):
