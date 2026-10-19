@@ -27,8 +27,17 @@ Lavoura. Para **renomear, desativar ou juntar** fazendas duplicadas, use **🗂�
 
 **🌧️ Chuvas** — como na planilha: escolha o **dia** e preencha os milímetros de cada fazenda na grade (deixe em
 branco quem não teve leitura) e clique em **💾 Salvar chuvas do dia**. Se o dia já tinha leitura, o valor é
-**corrigido** (não duplica). Embaixo: milímetros **por mês e fazenda**, total do período, gráfico e a lista
-*Leituras por dia* (onde se edita ou exclui uma leitura).
+**corrigido** (não duplica). Embaixo, para o período e as fazendas escolhidos:
+
+- **Cartões**: mm no período, média mensal, mês mais chuvoso e leituras registradas.
+- **Gráfico por mês**: barras com os mm do mês (mais escuras quanto mais choveu) e linha com a média por leitura
+  com chuva.
+- **📋 Histórico mensal completo**: total do mês, média por leitura, *leituras c/ chuva* (ex.: "6 de 9") e total
+  de leituras, do mês mais recente para o mais antigo.
+- Milímetros **por fazenda e mês** e a lista *Leituras por dia* (onde se edita ou exclui uma leitura).
+
+Uma **leitura** é uma fazenda num dia. Com várias fazendas, os mm do mês e do período são a **média das
+fazendas** (somar faria parecer que choveu mais); filtrando uma só fazenda, é o total dela.
 
 **🚜 Colheita** — data, fazenda, frente, **toneladas**, **ATR** e **AR**. Se o resultado da usina ainda não saiu,
 deixe ATR/AR em 0. O resumo por fazenda e por frente soma as toneladas e calcula o **ATR/AR médio ponderado
