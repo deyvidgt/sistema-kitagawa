@@ -1,6 +1,7 @@
 """Componentes de tela reaproveitados pelas páginas."""
 from __future__ import annotations
 
+import html
 import io
 from datetime import date
 
@@ -140,6 +141,40 @@ def botao_excel(abas: dict[str, pd.DataFrame], nome_arquivo: str, label: str = "
 
 def cartao(coluna, titulo: str, valor, ajuda: str | None = None):
     coluna.metric(titulo, valor, help=ajuda)
+
+
+AZUL, VERDE, LARANJA, VERMELHO, AMARELO, CINZA = "#1e88e5", "#2e7d32", "#ef6c00", "#e53935", "#f9a825", "#78909c"
+
+
+MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+
+
+def rotulo_mes(d) -> str:
+    """Jan/2026 (o "%b" do Plotly sai em inglês)."""
+    return f"{MESES[d.month - 1]}/{d.year}"
+
+
+def num_br(v: float, casas: int = 1) -> str:
+    """Número no formato brasileiro com casas fixas: 1.006,7."""
+    return f"{v:,.{casas}f}".replace(",", "#").replace(".", ",").replace("#", ".")
+
+
+def cartoes(itens: list[tuple], cor: str = AZUL):
+    """Fileira de cartões (valor grande + rótulo). Cada item: (valor, rótulo[, cor[, ajuda ao passar o mouse]])."""
+    html_cartoes = ""
+    for item in itens:
+        valor, rotulo, c, ajuda = (*item, None, None)[:4]
+        c = c or cor
+        dica = f" title='{html.escape(ajuda, quote=True)}'" if ajuda else ""
+        html_cartoes += (
+            f"<div{dica} style='flex:1;min-width:160px;padding:14px 10px;text-align:center;border-radius:10px;"
+            f"border:1px solid rgba(128,128,128,.25);border-top:4px solid {c};background:{c}0f'>"
+            f"<div style='font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:{c}'>"
+            f"{html.escape(str(valor))}</div>"
+            f"<div style='font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75'>"
+            f"{html.escape(rotulo)}</div></div>")
+    st.markdown(f"<div style='display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 4px'>{html_cartoes}</div>",
+                unsafe_allow_html=True)
 
 
 def mensagem_pendente():

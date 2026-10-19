@@ -61,11 +61,12 @@ def pagina():
         st.info("Nenhuma saída no período/filtros escolhidos.")
         return
 
-    k = st.columns(4)
-    k[0].metric("Lançamentos de saída", int((df["tipo"] == "SAIDA").sum()))
-    k[1].metric("Produtos diferentes", df["produto"].nunique())
-    k[2].metric("Total em litros", fmt_qtd(df.loc[df["unidade"] == "L", "consumo"].sum(), "L"))
-    k[3].metric("Total em quilos", fmt_qtd(df.loc[df["unidade"] == "KG", "consumo"].sum(), "KG"))
+    ui.cartoes([
+        (int((df["tipo"] == "SAIDA").sum()), "lançamentos de saída"),
+        (df["produto"].nunique(), "produtos diferentes"),
+        (fmt_qtd(round(df.loc[df["unidade"] == "L", "consumo"].sum()), "L"), "total em litros"),
+        (fmt_qtd(round(df.loc[df["unidade"] == "KG", "consumo"].sum()), "KG"), "total em quilos"),
+    ], cor=ui.VERDE)
 
     abas = st.tabs(["Por produto", "Por fazenda", "Fazenda × produto", "Por classe", "Por mês", "Por funcionário"])
 
@@ -107,11 +108,13 @@ def pagina():
         df["mes"] = df["data"].dt.to_period("M").dt.to_timestamp()
         un = st.radio("Unidade", unidades_de(df), horizontal=True, key="rel_un")
         g = df[df["unidade"] == un].groupby(["mes", "classe"], as_index=False)["consumo"].sum()
+        g["mes"] = g["mes"].map(ui.rotulo_mes)  # já vem em ordem de data
         fig = px.bar(g, x="mes", y="consumo", color="classe", color_discrete_map=ui.COR_CLASSE,
                      labels={"mes": "", "consumo": un, "classe": "Classe"})
-        fig.update_layout(separators=",.", height=420, xaxis_tickformat="%b/%y", legend=dict(orientation="h", y=-0.2))
+        fig.update_layout(separators=",.", height=420, legend=dict(orientation="h", y=-0.2))
         st.plotly_chart(fig, width="stretch")
-        g2 = por_unidade(df.assign(mes=df["mes"].dt.strftime("%Y-%m")), "mes").sort_values("mes")
+        g2 = por_unidade(df, "mes").sort_values("mes", ascending=False)  # mais recente primeiro
+        g2["mes"] = g2["mes"].map(ui.rotulo_mes)
         tabela(g2, {"mes": "Mês"})
         ui.botao_excel({"Por mês": g2}, "consumo_por_mes", key="xl5")
 

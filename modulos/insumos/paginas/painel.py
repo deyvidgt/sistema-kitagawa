@@ -34,13 +34,16 @@ def pagina():
     cons = db.consumo(date.today() - timedelta(days=30), date.today())
     saidas_30 = cons[cons["tipo"] == "SAIDA"]
 
-    c = st.columns(5)
-    ui.cartao(c[0], "Produtos com saldo", f"{len(com_saldo)}", "Produtos com quantidade maior que zero em algum local")
-    ui.cartao(c[1], "Saídas (30 dias)", f"{len(saidas_30)}", "Lançamentos de saída para fazendas nos últimos 30 dias")
-    ui.cartao(c[2], "Abaixo do mínimo", f"{len(abaixo)}", f"Mínimo = {db.config('minimo_percentual')}% do total que chegou, "
-                                                      "ou o valor digitado em Cadastros › Produtos")
-    ui.cartao(c[3], "Vencidos com saldo", f"{len(vencidos)}")
-    ui.cartao(c[4], "Vencem em 90 dias", f"{len(a_vencer)}")
+    # vermelho/laranja/amarelo só quando há algo a resolver; senão verde
+    ui.cartoes([
+        (len(com_saldo), "produtos com saldo", ui.VERDE, "Produtos com quantidade maior que zero em algum local"),
+        (len(saidas_30), "saídas (30 dias)", ui.AZUL, "Lançamentos de saída para fazendas nos últimos 30 dias"),
+        (len(abaixo), "abaixo do mínimo", ui.LARANJA if len(abaixo) else ui.VERDE,
+         f"Mínimo = {db.config('minimo_percentual')}% do total que chegou, ou o valor digitado em Cadastros › Produtos"),
+        (len(vencidos), "vencidos com saldo", ui.VERMELHO if len(vencidos) else ui.VERDE),
+        (len(a_vencer), "vencem em 90 dias", ui.AMARELO if len(a_vencer) else ui.VERDE),
+    ])
+    st.caption("Passe o mouse num cartão para ver como é calculado.")
 
     if len(negativos):
         st.warning(f"⚠️ {len(negativos)} produto(s) estão com **saldo negativo** em algum local — "
@@ -62,10 +65,10 @@ def pagina():
             unidade = st.radio("Unidade", unidades_de(c12), horizontal=True, key="painel_un",
                                help="Cada unidade (litros, quilos, doses...) é somada separadamente.")
             g = c12[c12["unidade"] == unidade].groupby(["mes", "classe"], as_index=False)["consumo"].sum()
+            g["mes"] = g["mes"].map(ui.rotulo_mes)  # já vem em ordem de data
             fig = px.bar(g, x="mes", y="consumo", color="classe", color_discrete_map=ui.COR_CLASSE,
                          labels={"mes": "", "consumo": unidade, "classe": "Classe"})
-            fig.update_layout(separators=",.", height=380, margin=dict(t=10, b=10), legend=dict(orientation="h", y=-0.2),
-                              xaxis_tickformat="%b/%y")
+            fig.update_layout(separators=",.", height=380, margin=dict(t=10, b=10), legend=dict(orientation="h", y=-0.2))
             st.plotly_chart(fig, width="stretch")
 
     with dir_:

@@ -37,13 +37,23 @@ def pagina():
                         | tabela["principio_ativo"].fillna("").str.upper().str.contains(b, regex=False)]
     if classes:
         tabela = tabela[tabela["classe"].fillna("Sem classe").isin(classes)]
-    if not zerados:
-        tabela = tabela[(tabela[colunas_locais] != 0).any(axis=1)]
-
     tabela["Situação"] = [
         "🔴 Negativo" if t < 0 else ("🟠 Abaixo do mínimo" if m and t < m else ("⚪ Zerado" if t == 0 else "🟢 OK"))
         for t, m in zip(tabela["Total"], tabela["estoque_minimo"])
     ]
+    # conta antes de esconder os zerados (busca, classe e locais já valem)
+    n = tabela["Situação"].value_counts()
+    ui.cartoes([
+        (int(n.get("🟢 OK", 0)), "com saldo ok", ui.VERDE),
+        (int(n.get("🟠 Abaixo do mínimo", 0)), "abaixo do mínimo",
+         ui.LARANJA if n.get("🟠 Abaixo do mínimo", 0) else ui.VERDE),
+        (int(n.get("🔴 Negativo", 0)), "saldo negativo", ui.VERMELHO if n.get("🔴 Negativo", 0) else ui.VERDE,
+         "Provavelmente faltou lançar uma entrada"),
+        (int(n.get("⚪ Zerado", 0)), "zerados", ui.CINZA, "Aparecem na tabela com “Mostrar zerados”"),
+    ])
+
+    if not zerados:
+        tabela = tabela[(tabela[colunas_locais] != 0).any(axis=1)]
     tabela = tabela.reset_index().rename(columns={"index": "id"}).sort_values("nome")
     exibir = ["nome", "classe", "principio_ativo", "unidade"] + colunas_locais + ["Total", "estoque_minimo", "Situação"]
 
@@ -91,9 +101,8 @@ def ficha(pid: int):
     if s.empty:
         st.info("Sem saldo em nenhum local.")
     else:
-        cols = st.columns(min(len(s), 6))
-        for i, (_, r) in enumerate(s.iterrows()):
-            cols[i % len(cols)].metric(r["local"].title(), fmt_qtd(r["saldo"], p["unidade"]))
+        ui.cartoes([(fmt_qtd(r["saldo"], p["unidade"]), r["local"].title(),
+                     ui.VERMELHO if r["saldo"] < 0 else ui.AZUL) for _, r in s.iterrows()])
 
     mov = db.movimentos(produto_ids=[pid])
     if mov.empty:

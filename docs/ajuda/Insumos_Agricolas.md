@@ -41,13 +41,13 @@ ao RH também aparece dentro dele. As telas do módulo ficam nas abas logo abaix
 
 | Tela | Para quê |
 |---|---|
-| 📊 Painel | Saídas do mês, consumo mensal por classe, produtos mais usados, alertas de mínimo e validade |
+| 📊 Painel | Cartões coloridos (produtos com saldo, saídas em 30 dias, abaixo do mínimo, vencidos, vencendo em 90 dias — ficam vermelhos/laranja só quando há algo a resolver; passe o mouse para ver o cálculo), consumo mensal por classe, produtos mais usados, alertas de mínimo e validade |
 | 🔔 Avisos | Lista completa dos avisos acima; no fim, *⚙️ Regras dos avisos e do estoque mínimo* (administrador) |
-| 📦 Estoque | Saldo de cada produto em cada local, ficha e extrato do produto |
-| ⏰ Validades | Vencidos e vencendo em 30/90 dias |
+| 📦 Estoque | Cartões com quantos produtos estão ok, abaixo do mínimo, negativos e zerados (seguem a busca e os filtros); saldo de cada produto em cada local, ficha (saldo por local em cartões) e extrato do produto |
+| ⏰ Validades | Cartões por situação, na cor da urgência (vencido, 30, 60 e 90 dias, no prazo, sem data); vencidos e vencendo em 30/90 dias |
 | 🔄 Movimentar | Saída para fazenda (vários produtos de uma vez, com cultura, talhão, área), entrada, transferência, devolução, ajuste com motivo e contagem de inventário |
-| 📜 Histórico | Todos os lançamentos com filtros, ✏️ Editar / 🗑️ Excluir, exportação para Excel, PDF e Word |
-| 📈 Relatórios | Consumo por produto, fazenda, classe, mês e funcionário; filtros por safra |
+| 📜 Histórico | Cartões com o total e a quantidade de cada tipo (entradas, saídas, transferências...) nos filtros escolhidos; todos os lançamentos com filtros, ✏️ Editar / 🗑️ Excluir, exportação para Excel, PDF e Word |
+| 📈 Relatórios | Cartões com saídas, produtos, litros e quilos; consumo por produto, fazenda, classe, mês (meses em português, o mais recente primeiro) e funcionário; filtros por safra |
 | 🗂️ Cadastros | Produtos (princípio ativo, dose/ha, carência, reentrada, embalagem), locais, fazendas e funcionários; **mesclar nomes duplicados** |
 | 🛡️ Auditoria | Só administrador — quem lançou, alterou, excluiu ou acessou |
 | 💾 Importar / Backup | Só administrador — importar planilha, exportar tudo para Excel, backup e restauração |

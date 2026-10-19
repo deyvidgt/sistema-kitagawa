@@ -31,9 +31,8 @@ def pagina():
     df = df.assign(_o=df["Situação"].map(ordem)).sort_values(["_o", "validade"])
 
     resumo = df["Situação"].value_counts()
-    cols = st.columns(len(ordem))
-    for c, s in zip(cols, ordem):
-        c.metric(s, int(resumo.get(s, 0)))
+    cores = [ui.VERMELHO, ui.LARANJA, ui.AMARELO, ui.AZUL, ui.VERDE, ui.CINZA]  # na ordem de `ordem`
+    ui.cartoes([(int(resumo.get(s, 0)), s.split(" ", 1)[1], cor) for s, cor in zip(ordem, cores)])
 
     exibir = ["Situação", "produto", "classe", "local", "validade", "validade_obs", "lote", "saldo", "saldo_local", "unidade"]
     df = df.assign(**{c: df[c].fillna("") for c in ("classe", "validade_obs", "lote")})  # vazio, não "None"
