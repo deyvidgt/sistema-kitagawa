@@ -94,7 +94,6 @@ GRUPOS = {
         "📜 Histórico de Atividades",
         "💰 Histórico Salarial",
         "📁 Arquivo Digital",
-        "🧥 Uniformes",
         "📋 Escala",
         "🏖️ Férias",
         "📅 Feriados",
@@ -312,7 +311,6 @@ _SECAO_PARA_ARQUIVO = {
     "🌾 Lavoura":                    "Lavoura.md",
     "⛽ Abastecimento":              "Abastecimento.md",
     # Colaboradores novos
-    "🧥 Uniformes":                  "Uniformes.md",
     # RH novos
     "📋 Advertências":               "Advertencias.md",
     "📋 Afastamentos":               "Afastamentos.md",
@@ -425,8 +423,6 @@ SECAO_PARA_ABA = {
     "📋 Ordem de Serviço":           "Ordem de Serviço",
     "🏦 Guia do FGTS":              "Guia do FGTS",
     "🌿 Ambiental":                  "Ambiental",
-    # Colaboradores
-    "🧥 Uniformes":                  "Uniformes",
     # RH
     "📋 Advertências":               "Advertências",
     "📋 Afastamentos":               "Afastamentos",

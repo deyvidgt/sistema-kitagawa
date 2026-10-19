@@ -60,7 +60,6 @@ _GRUPOS_ATALHOS: list[tuple[str, list[tuple[str, str, str]]]] = [
     ]),
     ("🦺 Saúde e Segurança", [
         ("🦺", "EPI",                "EPI"),
-        ("🧥", "Uniformes",          "Uniformes"),
         ("🎓", "Cursos NR",          "Cursos NR"),
         ("🩺", "Agenda de Exames",   "Agenda de Exames"),
         ("📋", "Ordem de Serviço",   "Ordem de Serviço"),

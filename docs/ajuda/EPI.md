@@ -162,7 +162,7 @@ Para ver todos os EPIs de um colaborador junto com os demais documentos, abra **
 
 **O estoque ficou errado.** Ajuste em *Catálogo › Selecione o EPI › 💾 Salvar alterações*.
 
-**Uniforme comum vai aqui?** Não — vestimenta sem CA vai em *🧥 Uniformes*.
+**Uniforme comum vai aqui?** Sim — cadastre no catálogo com o tipo **Uniforme / Macacão** e deixe o CA em branco. Assim a camisa, a calça e o boné entram na mesma ficha de entrega que os EPIs.
 
 ---
 

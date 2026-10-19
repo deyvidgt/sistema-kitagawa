@@ -129,11 +129,6 @@ def _g_ocorrencias():
     return _df_to_excel(_DF_SIMPLES)
 
 
-def _g_uniformes():
-    from utils.uniformes import _df_to_excel
-    return _df_to_excel(_DF_SIMPLES, sheet="Uniformes")
-
-
 def _g_cursos_nr():
     from utils.cursos_nr import _exportar_excel
     return _exportar_excel(_DF_SIMPLES)
@@ -271,7 +266,6 @@ _GERADORES = [
     ("atestados",                _g_atestados),
     ("epi_ficha",                _g_epi),
     ("ocorrencias",              _g_ocorrencias),
-    ("uniformes",                _g_uniformes),
     ("cursos_nr",                _g_cursos_nr),
     ("export_generico",          _g_export_generico),
     ("custo_por_equipe",         _g_custo_equipe),

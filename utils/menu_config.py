@@ -36,7 +36,6 @@ ABAS_MENU: list[tuple[str, str]] = [
     # ── Colaboradores ─────────────────────────────────────────────────────────
     ("Funcionários",             "people"),
     ("Ficha do Funcionário",     "person-vcard"),
-    ("Uniformes",                "shirt"),
     ("Aprovações",               "check2-square"),
     ("Organograma",              "diagram-3"),
     ("Portal do Colaborador",    "link-45deg"),
@@ -211,7 +210,6 @@ ABAS_CATEGORIAS: dict[str, str] = {
     "Vencimentos":               "Saúde Ocupacional",
     # Segurança do Trabalho
     "EPI":                       "Segurança do Trabalho",
-    "Uniformes":                 "Segurança do Trabalho",
     "Cursos NR":                 "Segurança do Trabalho",
     "Ordem de Serviço":          "Segurança do Trabalho",
     "DDS":                       "Segurança do Trabalho",
@@ -276,6 +274,7 @@ ABAS_JUNTADAS: dict[str, str] = {
     "CNAB 240":            "CNAB",         # renomeada (remessa + retorno)
     "AFD Ponto (671/2021)":   "AFD / AEJ (671/2021)",  # aba 🕓 AFD
     "AEJ Jornada (671/2021)": "AFD / AEJ (671/2021)",  # aba 🗓️ AEJ
+    "Uniformes":           "EPI",          # uniforme é item do catálogo de EPI (mesma ficha)
 }
 
 # Itens de uso raro: sempre no fim da categoria, mesmo com uma ordem salva no banco
@@ -594,7 +593,6 @@ def construir_opcoes_e_icones(
         # ── Funcionários ─────────────────────────────────────────────────
         "Funcionários":             "pessoas",
         "Ficha do Funcionário":     "pessoas",
-        "Uniformes":                "pessoas",
         "Aprovações":               "pessoas",
         "Organograma":              "pessoas",
         "Onboarding":               "pessoas",

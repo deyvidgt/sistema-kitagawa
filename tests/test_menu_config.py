@@ -311,11 +311,12 @@ class TestMenuAgrupado:
         grupos = {c: its for c, _, its in construir_menu_agrupado(ordem)}
         assert grupos["Funcionários"] == ["Funcionários", "Crachá", "Organograma", "Importar Funcionários"]
 
-    def test_uniformes_logo_abaixo_do_epi(self):
-        from utils.menu_config import carregar_ordem_menu, construir_menu_agrupado
-        grupos = {c: its for c, _, its in construir_menu_agrupado(carregar_ordem_menu())}
-        seg = grupos["Segurança do Trabalho"]
-        assert seg.index("Uniformes") == seg.index("EPI") + 1
+    def test_uniformes_juntado_no_epi(self):
+        from utils.menu_config import ABAS_JUNTADAS, ABAS_MENU, _normalizar_ordem
+        assert ABAS_JUNTADAS["Uniformes"] == "EPI"
+        assert "Uniformes" not in {n for n, _ in ABAS_MENU}
+        # ordem salva antiga com "Uniformes" não duplica nem perde o EPI
+        assert _normalizar_ordem(["Início", "EPI", "Uniformes"]).count("EPI") == 1
 
     def test_ia_em_categoria_propria_e_periodo_em_sistema(self):
         from utils.menu_config import construir_menu_agrupado, SECOES_MENU, ICONES_CATEGORIA
