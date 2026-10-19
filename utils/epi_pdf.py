@@ -38,11 +38,24 @@ from utils.epi_db import _sp, _fmt_data
 
 logger = logging.getLogger(__name__)
 
-# ── Constantes da empresa (sobrescreváveis via config futura) ─────────────────
-_EMPRESA_NOME  = "IRMAOS KITAGAWA LTDA"
-_EMPRESA_CNPJ  = "19.886.289/0001-16"
-_EMPRESA_SECAO = "FAZENDA (Av. Quatro, n. 3062)"
+try:
+    from utils.pdf_base import get_logo_path as _get_logo_path
+except ImportError:
+    from pdf_base import get_logo_path as _get_logo_path
+
+# ── Constantes da empresa (sobrescritas por empresa_nome/empresa_cnpj das Configurações) ──
+_EMPRESA_NOME  = "MARCELO KITAGAWA E OUTRO"
+_EMPRESA_CNPJ  = "80.014.078/0001-86"
+_EMPRESA_SECAO = "FAZENDA"
 _EMPRESA_MARCA = "Fazenda 3K"
+
+
+def _config_empresa(chave: str, padrao: str) -> str:
+    try:
+        from utils.db import get_configuracao
+        return get_configuracao(chave) or padrao
+    except Exception:
+        return padrao
 
 _DECLARACAO = (
     "Confirmo que recebi os EPI's (Equipamentos de protecao Individual) para meu uso "
@@ -120,20 +133,23 @@ def gerar_ficha_epi_pdf(
 
     h_hdr = 8
 
+    empresa_nome = _config_empresa("empresa_nome", _EMPRESA_NOME)
+    empresa_cnpj = _config_empresa("empresa_cnpj", _EMPRESA_CNPJ)
+
     # Célula logotipo
+    y0 = pdf.get_y()
     pdf.set_font("Helvetica", "B", 7)
-    pdf.set_fill_color(240, 240, 240)
-    pdf.cell(logo_w, h_hdr * 2, "", border=1, fill=True)
-    # texto superposto (não há imagem)
-    pdf.set_xy(10, pdf.get_y())
-    pdf.set_font("Helvetica", "", 7)
-    pdf.cell(logo_w, h_hdr, "Logotipo da Empresa", border=0, align="C")
-    pdf.set_xy(10, pdf.get_y() + h_hdr)
-    pdf.set_font("Helvetica", "B", 8)
-    pdf.cell(logo_w, h_hdr, _EMPRESA_MARCA, border=0, align="C")
+    pdf.cell(logo_w, h_hdr * 2, "", border=1)
+    logo = _get_logo_path()
+    try:
+        # logo quadrado centralizado na célula (14 mm dentro de 30x16)
+        pdf.image(logo, 10 + (logo_w - 14) / 2, y0 + 1, 14)
+    except Exception:
+        pdf.set_xy(10, y0 + h_hdr / 2)
+        pdf.set_font("Helvetica", "B", 8)
+        pdf.cell(logo_w, h_hdr, _EMPRESA_MARCA, border=0, align="C")
 
     # célula título
-    y0 = pdf.get_y() - h_hdr  # volta à linha 1
     pdf.set_xy(10 + logo_w, y0)
     pdf.set_font("Helvetica", "B", 11)
     pdf.set_fill_color(255, 255, 255)
@@ -143,7 +159,7 @@ def gerar_ficha_epi_pdf(
     # célula CNPJ
     pdf.set_xy(10 + logo_w + titulo_w, y0)
     pdf.set_font("Helvetica", "", 7)
-    pdf.cell(cnpj_w, h_hdr, f"CNPJ:{_EMPRESA_CNPJ}", border="TLR", align="L")
+    pdf.cell(cnpj_w, h_hdr, f"CNPJ: {empresa_cnpj}", border="TLR", align="L")
     pdf.set_xy(10 + logo_w + titulo_w, y0 + h_hdr)
     pdf.cell(cnpj_w, h_hdr, f"N\u00b0 DE REGISTRO: {_safe(nr_registro)}", border="BLR", align="L")
 
@@ -161,7 +177,7 @@ def gerar_ficha_epi_pdf(
 
     # Linha 2: Empresa | N° Registro (já incorporado acima)
     pdf.set_font("Helvetica", "B", 8)
-    pdf.cell(W, 6, f"  EMPRESA: {_EMPRESA_NOME}", border=1, fill=False)
+    pdf.cell(W, 6, f"  EMPRESA: {_safe(empresa_nome).upper()}", border=1, fill=False)
     pdf.ln(6)
 
     # Linha 3: Nome
@@ -219,7 +235,7 @@ def gerar_ficha_epi_pdf(
     # "Data" ocupa as 2 primeiras cols
     pdf.cell(cw[0] + cw[1], 5, "Data", border=1, align="C", fill=True)
     pdf.cell(cw[2], 10, "QUANT.", border=1, align="C", fill=True)
-    pdf.cell(cw[3], 10, "UNID.", border=1, align="C", fill=True)
+    pdf.cell(cw[3], 10, "PRODUTO", border=1, align="C", fill=True)
     pdf.cell(cw[4], 10, "VALIDADE", border=1, align="C", fill=True)
     pdf.cell(cw[5], 10, "N\u00b0 DO C.A.", border=1, align="C", fill=True)
     pdf.cell(cw[6], 10, "ASSINATURA", border=1, align="C", fill=True)
@@ -247,7 +263,7 @@ def gerar_ficha_epi_pdf(
         dt_ret  = _fmt_data(_safe(e.get("data_entrega", "")))
         dt_dev  = _fmt_data(_safe(e.get("data_devolucao", ""))) if e.get("devolvido") else ""
         qtd     = str(int(e.get("quantidade", 1)))
-        desc    = _safe(e.get("nome_epi", ""))
+        desc    = _safe(e.get("nome_epi", "")).upper()
         validade = _fmt_data(_safe(e.get("data_validade", "")))
         ca      = _safe(e.get("ca_numero", ""))
 
