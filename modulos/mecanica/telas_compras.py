@@ -17,6 +17,7 @@ from .estoque_logica import (
 )
 from .navegacao import ir_para
 from .permissoes import pode, usuario_atual
+from . import telas_comum as tc
 from .telas_comum import (
     avisar,
     baixar_excel,
@@ -53,10 +54,11 @@ def pagina_reposicao():
         st.success("🎉 Nada para comprar agora: todas as peças estão acima do mínimo e com estoque para o prazo de entrega.")
         return
 
-    c1, c2, c3 = st.columns(3)
-    c1.metric("🔴 Em falta", int((lista["Motivo"] == "🔴 Em falta").sum()))
-    c2.metric("🟡 Abaixo do mínimo", int((lista["Motivo"] == "🟡 Abaixo do mínimo").sum()))
-    c3.metric("🟠 Acabam antes da entrega", int((lista["Motivo"] == "🟠 Acaba antes da entrega").sum()))
+    tc.cartoes([
+        (int((lista["Motivo"] == "🔴 Em falta").sum()), "em falta", tc.VERMELHO),
+        (int((lista["Motivo"] == "🟡 Abaixo do mínimo").sum()), "abaixo do mínimo", tc.AMARELO),
+        (int((lista["Motivo"] == "🟠 Acaba antes da entrega").sum()), "acabam antes da entrega", tc.LARANJA),
+    ])
 
     # Fator (unidades por embalagem) e unidade do estoque de cada peça, para converter o que for editado.
     chaves = lista["Codigo"].astype(str).str.upper()

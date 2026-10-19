@@ -19,6 +19,7 @@ from .database import (
     obter_lista,
 )
 from .permissoes import pode
+from . import telas_comum as tc
 from .telas_comum import avisar, campo_almoxarifado, mostrar_aviso
 from .estoque_logica import fmt_qtd, numero_qtd, qtd_permitida
 from .utils import (
@@ -95,11 +96,12 @@ def pagina_dashboard_manutencao():
         df_manut["Data_Hora_dt"] = pd.to_datetime(df_manut["Data_Hora"], errors="coerce")
     df_manut["Mes"] = df_manut["Data_Hora_dt"].dt.to_period("M").astype(str)
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Ordens de Serviço", len(df_manut))
-    c2.metric("Máquinas com O.S.", int(df_manut["Maquina"].nunique()))
-    c3.metric("Mecânicos envolvidos", int(df_manut["Mecanico"].nunique()))
-    c4.metric("Peças usadas (lançamentos)", len(df_pecas))
+    tc.cartoes([
+        (len(df_manut), "ordens de serviço"),
+        (int(df_manut["Maquina"].nunique()), "máquinas com O.S."),
+        (int(df_manut["Mecanico"].nunique()), "mecânicos envolvidos"),
+        (len(df_pecas), "peças usadas (lançamentos)"),
+    ], cor=tc.LARANJA)
 
     st.markdown("---")
     status_counts = df_manut["Status"].value_counts().rename_axis("Status").reset_index(name="Quantidade")
@@ -334,10 +336,11 @@ def pagina_revisoes():
         st.info("Nenhuma revisão no plano ainda." + (" Cadastre abaixo." if pode("editar_plano") else ""))
     else:
         vencidas, perto = int((sit["Situacao"] == revisoes.VENCIDA).sum()), int((sit["Situacao"] == revisoes.AVISO).sum())
-        c1, c2, c3 = st.columns(3)
-        c1.metric("🔴 Vencidas", vencidas)
-        c2.metric("🟡 Perto (até 10% do intervalo)", perto)
-        c3.metric("Itens no plano", len(sit))
+        tc.cartoes([
+            (vencidas, "vencidas", tc.VERMELHO if vencidas else tc.VERDE),
+            (perto, "perto (até 10% do intervalo)", tc.AMARELO if perto else tc.VERDE),
+            (len(sit), "itens no plano", tc.CINZA),
+        ])
         tabela = pd.DataFrame({
             "Situação": sit["Situacao"], "Máquina": sit["Maquina"], "Serviço": sit["Servico"],
             "A cada": sit["Intervalo_Horas"].map(_fmt_horas),

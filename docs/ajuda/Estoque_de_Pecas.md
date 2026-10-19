@@ -40,6 +40,10 @@ Canto direito: resumo "X em falta · Y repor" (clique para ver a lista de compra
 
 ### 📦 Estoque
 
+> Os números de cada tela (Início, Consultar, Reposição, Histórico, Pedidos, Relatórios, O.S. e
+> Revisões) aparecem em **cartões coloridos**: **vermelho** e **amarelo** só quando há algo a resolver (peça em
+> falta, abaixo do mínimo, pedido atrasado, revisão vencida); quando está tudo em dia, o cartão fica verde.
+
 - **Início:** números do dia, botões grandes de ação rápida ("Chegou peça", "Retirar peça", "Procurar uma
   peça"...), o que precisa de atenção e os últimos lançamentos.
 - **Entrada e Saída:** passo a passo — 1. peça → 2. detalhes → 3. conferir.

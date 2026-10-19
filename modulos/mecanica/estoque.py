@@ -11,6 +11,7 @@ from .estoque_logica import brl, descrever_embalagem, fator_embalagem, fmt_qtd, 
 from .navegacao import ir_para
 from .permissoes import pode, pode_abrir, usuario_atual
 from .telas_compras import secao_recebimento_planilha
+from . import telas_comum as tc
 from .telas_comum import (
     avisar,
     campo_destino,
@@ -48,12 +49,14 @@ def pagina_inicio():
     em_falta = df[df["Quantidade_Atual"] <= 0]
     repor = df[(df["Quantidade_Atual"] > 0) & (df["Quantidade_Atual"] <= df["Quantidade_Minima"])]
 
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Peças cadastradas", len(df))
-    c2.metric("Valor em estoque", brl(df["Valor_Total"].sum()))
-    c3.metric("🔴 Em falta", len(em_falta))
-    c4.metric("🟡 Abaixo do mínimo", len(repor))
-    c5.metric("Lançamentos hoje", len(movs_hoje))
+    # vermelho/amarelo só quando há algo a resolver
+    tc.cartoes([
+        (len(df), "peças cadastradas", tc.CINZA),
+        (brl(df["Valor_Total"].sum()), "valor em estoque", tc.VERDE),
+        (len(em_falta), "em falta", tc.VERMELHO if len(em_falta) else tc.VERDE),
+        (len(repor), "abaixo do mínimo", tc.AMARELO if len(repor) else tc.VERDE),
+        (len(movs_hoje), "lançamentos hoje", tc.AZUL),
+    ])
 
     pedidos_pendentes = db.obter_pedidos(status=db.STATUS_PENDENTES)
     atrasados = pedidos_pendentes[pedidos_pendentes["Atrasado"]]

@@ -18,6 +18,7 @@ from .estoque_logica import (
     unidade_de_compra,
 )
 from .permissoes import usuario_atual
+from . import telas_comum as tc
 from .telas_comum import SEM_VALOR, avisar, baixar_excel, campo_almoxarifado, formatar_data, mostrar_aviso
 from .telas_compras import modelo_recebimento_xlsx
 from .utils import agora_brasilia
@@ -72,11 +73,13 @@ def pagina_pedidos():
 
     todos = db.obter_pedidos()
     pendentes = todos[todos["Status"].isin(db.STATUS_PENDENTES)]
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("📝 Não enviados", int((todos["Status"] == db.PED_ABERTO).sum()))
-    m2.metric("📤 Aguardando entrega", int(todos["Status"].isin([db.PED_ENVIADO, db.PED_PARCIAL]).sum()))
-    m3.metric("⏰ Atrasados", int(todos["Atrasado"].sum()))
-    m4.metric("💰 Valor a receber", brl(pendentes["Valor_Pendente"].sum()))
+    atrasados = int(todos["Atrasado"].sum())
+    tc.cartoes([
+        (int((todos["Status"] == db.PED_ABERTO).sum()), "não enviados", tc.CINZA),
+        (int(todos["Status"].isin([db.PED_ENVIADO, db.PED_PARCIAL]).sum()), "aguardando entrega", tc.AZUL),
+        (atrasados, "atrasados", tc.VERMELHO if atrasados else tc.VERDE),
+        (brl(pendentes["Valor_Pendente"].sum()), "valor a receber", tc.VERDE),
+    ])
 
     aba_lista, aba_novo, aba_desempenho = st.tabs(["📋 Pedidos", "➕ Novo pedido", "📈 Fornecedores e preços"])
     with aba_lista:
@@ -172,18 +175,19 @@ def detalhe_pedido(id_pedido):
             st.session_state.pop("ped_tabela", None)
             st.rerun()
 
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Valor do pedido", brl(pedido["Valor_Total"]))
-        m2.metric("A receber", brl(pedido["Valor_Pendente"]))
         previsao = _para_data(pedido["Previsao_Entrega"])
+        rotulo_prev, cor_prev = "previsão de entrega", tc.CINZA
         if previsao and pedido["Status"] in db.STATUS_PENDENTES:
             dias = (previsao - agora_brasilia().date()).days
-            m3.metric("Previsão de entrega", previsao.strftime("%d/%m/%Y"),
-                      f"{abs(dias)} dia(s) de atraso" if dias < 0 else ("hoje" if dias == 0 else f"em {dias} dia(s)"),
-                      delta_color="inverse" if dias < 0 else "off")
-        else:
-            m3.metric("Previsão de entrega", previsao.strftime("%d/%m/%Y") if previsao else "—")
-        m4.metric("Recebido", f"{pedido['Percentual_Recebido']}%")
+            rotulo_prev += " · " + (f"{abs(dias)} dia(s) de atraso" if dias < 0
+                                    else ("hoje" if dias == 0 else f"em {dias} dia(s)"))
+            cor_prev = tc.VERMELHO if dias < 0 else tc.AZUL
+        tc.cartoes([
+            (brl(pedido["Valor_Total"]), "valor do pedido"),
+            (brl(pedido["Valor_Pendente"]), "a receber"),
+            (previsao.strftime("%d/%m/%Y") if previsao else "—", rotulo_prev, cor_prev),
+            (f"{pedido['Percentual_Recebido']}%", "recebido", tc.VERDE),
+        ])
         st.progress(pedido["Percentual_Recebido"] / 100)
         st.caption(
             f"Criado em {formatar_data(pedido['Criado_Em'])}" + (f" por {pedido['Criado_Por']}" if pedido["Criado_Por"] else "")
@@ -513,10 +517,11 @@ def mostrar_historico_precos(codigo):
         st.caption("Nenhuma compra com preço registrado para esta peça.")
         return
     ultimo, menor, maior = hist["Custo_Unitario"].iloc[-1], hist["Custo_Unitario"].min(), hist["Custo_Unitario"].max()
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Último preço", brl(ultimo))
-    c2.metric("Menor preço", brl(menor), hist.loc[hist["Custo_Unitario"].idxmin(), "Fornecedor"] or "—", delta_color="off")
-    c3.metric("Maior preço", brl(maior), hist.loc[hist["Custo_Unitario"].idxmax(), "Fornecedor"] or "—", delta_color="off")
+    tc.cartoes([
+        (brl(ultimo), "último preço"),
+        (brl(menor), f"menor preço · {hist.loc[hist['Custo_Unitario'].idxmin(), 'Fornecedor'] or '—'}", tc.VERDE),
+        (brl(maior), f"maior preço · {hist.loc[hist['Custo_Unitario'].idxmax(), 'Fornecedor'] or '—'}", tc.LARANJA),
+    ])
     fig = go.Figure()
     for fornecedor, parte in hist.assign(Fornecedor=hist["Fornecedor"].replace("", "Sem fornecedor")).groupby("Fornecedor"):
         fig.add_trace(go.Scatter(x=parte["Data_Hora_dt"], y=parte["Custo_Unitario"], mode="lines+markers", name=fornecedor))

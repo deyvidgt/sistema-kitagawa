@@ -2,6 +2,7 @@
 
 ## Não lançado
 ### Alterado
+- **📦 Estoque de Peças com cartões coloridos**, como no Insumos: Início, Consultar (e a ficha da peça), Reposição, Histórico, Pedidos de Compra (lista, pedido aberto e histórico de preços), Relatórios (inclui a curva ABC nas cores do gráfico e o valor parado), Ordens de Serviço e Revisões. Vermelho/amarelo só quando há algo a resolver
 - **🌱 Insumos Agrícolas com cartões coloridos**, no estilo da Lavoura: **Painel** (vermelho/laranja só quando há algo a resolver, com a explicação ao passar o mouse), **Estoque** (ok, abaixo do mínimo, negativos e zerados; saldo por local na ficha do produto), **Validades** (uma cor por situação), **Histórico** (total e cada tipo de lançamento) e **Relatórios**. Os gráficos mensais do Painel e dos Relatórios mostram os meses em português (*Mai/2026*, não *May/26*) e a tabela *Por mês* vem do mais recente para o mais antigo
 - **🌾 Lavoura → 🛩️ Aplicações aéreas e 🚛 Chegadas a granel com novo resumo**, no estilo de Chuvas e Colheita: cartões, gráfico por mês (área por drone/avião; quantidade por produto) e **📋 Histórico mensal completo**. No granel, kg e t não se somam — aparecem lado a lado e o gráfico deixa escolher a unidade
 - **🌾 Lavoura → 🚜 Colheita com novo resumo**, no mesmo estilo das Chuvas: cartões com toneladas colhidas, ATR médio, AR médio e mês com mais colheita; gráfico por mês (barras de toneladas + linha do ATR médio) e a tabela **📋 Histórico mensal completo** (toneladas, ATR, AR, dias de colheita e lançamentos). Os resumos por fazenda e por frente continuam
