@@ -38,6 +38,8 @@ branco quem não teve leitura) e clique em **💾 Salvar chuvas do dia**. Se o d
 
 Uma **leitura** é uma fazenda num dia. Com várias fazendas, os mm do mês e do período são a **média das
 fazendas** (somar faria parecer que choveu mais); filtrando uma só fazenda, é o total dela.
+Os valores têm uma casa decimal e são os mesmos nos cartões, na tabela e no gráfico; a **média mensal**
+é o total do período dividido pelo número de meses com leitura.
 
 **🚜 Colheita** — data, fazenda, frente, **toneladas**, **ATR** e **AR**. Se o resultado da usina ainda não saiu,
 deixe ATR/AR em 0. O resumo por fazenda e por frente soma as toneladas e calcula o **ATR/AR médio ponderado
