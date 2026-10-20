@@ -216,7 +216,7 @@ def alertas_validade(dias: int = 30) -> pd.DataFrame:
                    FROM documentos_funcionario
                    WHERE validade IS NOT NULL
                    AND date(validade) <= date('now', ? || ' days')
-                   AND date(validade) >= date('now')
+                   AND date(validade) >= date('now','localtime')
                    ORDER BY validade""",
                 conn, params=(f"+{dias}",),
             )

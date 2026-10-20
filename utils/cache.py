@@ -150,6 +150,9 @@ def get_funcionarios_cached(status: str = "ativo") -> pd.DataFrame:
 def _limpar_funcionarios() -> None:
     """Limpa todos os caches que dependem da tabela funcionarios."""
     _safe_clear(get_funcionarios_cached, "get_funcionarios_cached")
+    # seletores de funcionário de 18 telas (antes não era limpa: admitido/demitido
+    # demorava até 5 min para aparecer/sumir)
+    _safe_clear(listar_nomes_funcionarios_ativos, "listar_nomes_funcionarios_ativos")
 
     # funcionarios_listagem._carregar_lista_funcionarios (tela de listagem/edição)
     _clear_by_name("_carregar_lista_funcionarios")
@@ -197,11 +200,15 @@ def _limpar_ferias() -> None:
 def _limpar_banco_horas() -> None:
     """Limpa todos os caches que dependem da tabela banco_horas."""
     _clear_by_name("_dados_banco_horas")
+    # saldos e créditos da tela 🏦 Banco de Horas (antes o lançamento só aparecia após 2–5 min)
+    _clear_by_name("obter_saldos_todos")
+    _clear_by_name("creditos_vencendo")
 
 
 def _limpar_atestados() -> None:
     """Limpa todos os caches que dependem da tabela atestados."""
     _clear_by_name("_dados_atestados_faltas")
+    _clear_by_name("_dados_atestados_cache")  # lista da tela 🩺 Atestados
 
 
 def _limpar_ocorrencias() -> None:
@@ -316,13 +323,20 @@ def _clear_by_name(fn_name: str) -> None:
         "abas.relatorios",
     ]
     import sys
+    # Os módulos carregam com o nome do pacote ("abas.dashboard_dados", "utils.dashboard_kpis_rh"...),
+    # que a lista acima não tinha: invalidar() não limpava _dados_registros, _dados_atestados_faltas,
+    # os caches dos relatórios etc. Agora procura em todo módulo utils.*/abas.* carregado.
+    _nomes = list(dict.fromkeys(
+        _MODULOS_CACHE + [n for n in list(sys.modules) if n.startswith(("utils.", "abas."))]))
     _encontrado = False
-    for mod_name in _MODULOS_CACHE:
+    _limpas: set = set()
+    for mod_name in _nomes:
         mod = sys.modules.get(mod_name)
         if mod is None:
             continue
         fn = getattr(mod, fn_name, None)
-        if fn is not None and hasattr(fn, "clear"):
+        if fn is not None and hasattr(fn, "clear") and id(fn) not in _limpas:
+            _limpas.add(id(fn))
             _safe_clear(fn, f"{mod_name}.{fn_name}")
             _encontrado = True
             # Continua limpando todos os módulos que têm a função (não interrompe no primeiro)

@@ -262,7 +262,7 @@ def _secao_registrar() -> None:
                         instituicao, observacao,
                         certificado_blob, certificado_mime, certificado_nome,
                         usuario_registro, data_registro, ativo
-                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,date('now'),1)
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,date('now','localtime'),1)
                     """,
                     (
                         funcionario, codigo_final, nome_curso, tipo_db,

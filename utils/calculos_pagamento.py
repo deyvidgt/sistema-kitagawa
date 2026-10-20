@@ -429,7 +429,7 @@ def calcular_pagamento_diarista(
 
     val_50  = round(h50  * valor_hora * 1.5, 2)
     val_100 = round(h100 * valor_hora * 2.0, 2)
-    val_not = round(h_not * valor_hora * 0.2, 2)
+    val_not = round(h_not * valor_hora * regra_noturno()[2], 2)  # antes 20% fixo (urbano)
     extras  = round(val_50 + val_100 + val_not, 2)
 
     return {

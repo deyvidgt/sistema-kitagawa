@@ -130,3 +130,42 @@ class TestSafeClear:
         mock_fn = MagicMock()
         mock_fn.clear.side_effect = RuntimeError("cache error")
         _safe_clear(mock_fn, "test_fn_com_erro")  # não deve raise
+
+
+class TestLimparFuncionarios:
+
+    def test_limpa_a_lista_de_nomes_ativos(self):
+        # usada nos seletores de 18 telas: sem isso, quem acabou de ser admitido/demitido
+        # demorava até 5 min para aparecer/sumir
+        import utils.cache as cache_mod
+        with patch.object(cache_mod.listar_nomes_funcionarios_ativos, "clear") as clear:
+            cache_mod._limpar_funcionarios()
+        clear.assert_called_once()
+
+
+class TestClearByName:
+
+    def test_acha_a_funcao_em_qualquer_modulo_utils_ou_abas(self, monkeypatch):
+        # os módulos carregam como "abas.dashboard_dados", "utils.dashboard_kpis_rh"...
+        # e a lista fixa antiga não tinha esses nomes: invalidar() não limpava nada
+        import sys, types
+        from utils.cache import _clear_by_name
+        mod = types.ModuleType("abas.modulo_qualquer")
+        fn = MagicMock()
+        mod._cache_teste = fn
+        monkeypatch.setitem(sys.modules, "abas.modulo_qualquer", mod)
+        _clear_by_name("_cache_teste")
+        fn.clear.assert_called_once()
+
+    def test_banco_horas_limpa_saldos_da_tela(self):
+        import utils.cache as cache_mod
+        with patch.object(cache_mod, "_clear_by_name") as cbn:
+            cache_mod._limpar_banco_horas()
+        nomes = {c.args[0] for c in cbn.call_args_list}
+        assert {"obter_saldos_todos", "creditos_vencendo"} <= nomes
+
+    def test_atestados_limpa_a_lista_da_tela(self):
+        import utils.cache as cache_mod
+        with patch.object(cache_mod, "_clear_by_name") as cbn:
+            cache_mod._limpar_atestados()
+        assert "_dados_atestados_cache" in {c.args[0] for c in cbn.call_args_list}

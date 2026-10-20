@@ -270,6 +270,14 @@ class TestCalcularPagamentoDiarista:
         assert r["valor_extras"] == pytest.approx(60.0, abs=0.10)
         assert r["total_bruto"] > r["total_base"]
 
+    def test_noturno_usa_percentual_da_regra_da_empresa(self, monkeypatch):
+        import utils.calculos_pagamento as cp
+        # valor_dia=160 → valor_hora=20; 2h noturnas × 20 × 25% (rural) = 10
+        monkeypatch.setattr(cp, "regra_noturno", lambda: cp.REGRAS_NOTURNO["rural_lavoura"])
+        df = self._df(1)
+        df["adicional_noturno"] = 2.0
+        assert cp.calcular_pagamento_diarista(df, 160.0)["valor_extras"] == pytest.approx(10.0, abs=0.01)
+
     def test_df_vazio_retorna_zero(self):
         from utils.calculos_pagamento import calcular_pagamento_diarista
         r = calcular_pagamento_diarista(pd.DataFrame(), 150.0)

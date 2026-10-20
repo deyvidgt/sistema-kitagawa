@@ -95,3 +95,5 @@ O campo **✉️ E-mail** (no cadastro e no **📝 Editar**) é usado para envia
 **Um funcionário aparece em 12x36 sem ser.** Até a versão 2026.10.10, salvar o **📝 Editar** podia trocar a escala para 12x36 sozinho. Abra o Editar, escolha a escala certa e salve — e confira as horas do período desde a edição.
 
 **Demiti por engano.** Edite de novo e volte o status para **Ativo**.
+
+**Grau de instrução / estado civil aparecem como *Não informado*.** O cadastro está em branco nesses campos — escolha a opção certa e salve. Deixar em branco não grava nada no lugar.
