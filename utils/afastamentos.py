@@ -63,7 +63,12 @@ TIPOS_AFASTAMENTO = [
     "Licença Paternidade",
     "Licença Adoção",
     "Acidente de Trabalho sem afastamento",
+    "Gestação confirmada (estabilidade)",
 ]
+
+# Não é afastamento: registra a gravidez (início = confirmação, fim = parto previsto) para
+# a estabilidade valer desde já (ADCT art. 10, II, b), antes da licença-maternidade.
+TIPO_GESTACAO = "Gestação confirmada (estabilidade)"
 
 STATUS_AFASTAMENTO = {
     "em_andamento": "🔵 Em Andamento",
@@ -139,6 +144,71 @@ def calcular_beneficio(tipo: str, salario: float, dias: int) -> dict:
         "obs": f"Primeiros {dias_empresa} dias: empresa paga salário normal. "
                f"A partir do {dias_empresa+1}º dia: INSS assume (91% do salário).",
     }
+
+
+# ─── Estabilidade provisória ────────────────────────────────────────────────
+
+def _data_iso(valor) -> Optional[date]:
+    try:
+        return date.fromisoformat(str(valor or "")[:10])
+    except ValueError:
+        return None
+
+
+def estabilidades(ref: date, funcionario: str = "") -> list[dict]:
+    """Estabilidades em vigor na data `ref`, pelos afastamentos registrados:
+    gestação/licença-maternidade/adoção → até 5 meses após o parto (ADCT art. 10, II, b; CLT art.
+    391-A); auxílio-doença acidentário (B91) → 12 meses após a alta (Lei 8.213/91 art. 118).
+    Cada item: {funcionario, motivo, ate (date | None = sem data de fim), base_legal}."""
+    try:
+        from dateutil.relativedelta import relativedelta
+        sql = ("SELECT funcionario, tipo, data_inicio, data_fim, status FROM afastamentos_inss "
+               "WHERE status != 'indeferido'")
+        params: list = []
+        if funcionario:
+            sql += " AND funcionario = ?"
+            params.append(funcionario)
+        with get_connection() as conn:
+            rows = conn.execute(sql, params).fetchall()
+    except Exception as e:
+        logger.warning("afastamentos.estabilidades: %s", e)
+        return []
+
+    itens = []
+    for func, tipo, ini, fim, status in rows:
+        d_ini, d_fim = _data_iso(ini), _data_iso(fim)
+        if not d_ini or d_ini > ref:
+            continue
+        if tipo == TIPO_GESTACAO:
+            ate = d_fim + relativedelta(months=5) if d_fim else None
+            motivo, base = "Gestante (parto previsto + 5 meses)", "ADCT art. 10, II, b"
+        elif tipo in ("Licença Maternidade (B71)", "Licença Adoção"):
+            ate = d_ini + relativedelta(months=5)
+            motivo, base = f"{tipo} (5 meses após o início)", "ADCT art. 10, II, b; CLT art. 391-A"
+        elif tipo == "Auxílio-Doença por Acidente de Trabalho (B91)":
+            em_curso = status == "em_andamento" or not d_fim
+            ate = None if em_curso else d_fim + relativedelta(months=12)
+            motivo = "Acidente de trabalho (B91) — " + ("afastado" if em_curso else "12 meses após a alta")
+            base = "Lei 8.213/91 art. 118"
+        else:
+            continue
+        if ate is None or ate >= ref:
+            itens.append({"funcionario": func, "motivo": motivo, "ate": ate, "base_legal": base})
+    return sorted(itens, key=lambda i: (i["funcionario"], i["ate"] or date.max))
+
+
+def _tab_estabilidades() -> None:
+    st.markdown("**🛡️ Estabilidades em vigor**")
+    st.caption("Quem está aqui não pode ser demitido sem justa causa até a data indicada. "
+               "Para gestante, registre a gravidez como **Gestação confirmada** assim que souber.")
+    itens = estabilidades(date.today())
+    if not itens:
+        st.caption("Nenhuma estabilidade em vigor.")
+        return
+    st.dataframe(pd.DataFrame([{
+        "Funcionário": i["funcionario"], "Motivo": i["motivo"],
+        "Estável até": i["ate"].strftime("%d/%m/%Y") if i["ate"] else "enquanto durar",
+        "Base legal": i["base_legal"]} for i in itens]), width="stretch", hide_index=True)
 
 
 # ─── DB ──────────────────────────────────────────────────────────────────────
@@ -332,8 +402,14 @@ def _tab_novo() -> None:
     if d_fim < d_ini:
         st.error("Data de fim deve ser após o início."); return
 
-    dias = (d_fim - d_ini).days + 1
-    st.info(f"Duração: **{dias} dias**")
+    gestacao = tipo == TIPO_GESTACAO
+    if gestacao:
+        dias = 0  # não é afastamento: só marca a estabilidade
+        st.info("**Início** = data em que a gravidez foi confirmada; **Fim** = data prevista do parto. "
+                "A funcionária fica estável até 5 meses após o parto (ADCT art. 10, II, b).")
+    else:
+        dias = (d_fim - d_ini).days + 1
+        st.info(f"Duração: **{dias} dias**")
 
     cid = st.text_input("CID (código diagnóstico)", placeholder="Ex: J06.9", key="af_cid")
     protocolo = st.text_input("Protocolo INSS / Número do benefício", key="af_prot")
@@ -341,7 +417,7 @@ def _tab_novo() -> None:
     obs = st.text_area("Observações internas", height=68, key="af_obs")
 
     # Previsão de benefício
-    if salario > 0:
+    if salario > 0 and not gestacao:
         with st.expander("💰 Estimativa de Benefício"):
             est = calcular_beneficio(tipo, salario, dias)
             st.markdown(f"**Responsável pelo pagamento:** {est['responsavel']}")
@@ -471,4 +547,7 @@ def aba_afastamentos() -> None:
     tab1, tab2, tab3 = st.tabs(["➕ Registrar", "📋 Histórico", "📊 Painel"])
     with tab1: _tab_novo()
     with tab2: _tab_historico()
-    with tab3: _tab_painel()
+    with tab3:
+        _tab_painel()
+        st.divider()
+        _tab_estabilidades()
