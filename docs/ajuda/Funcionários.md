@@ -91,4 +91,6 @@ O campo **✉️ E-mail** (no cadastro e no **📝 Editar**) é usado para envia
 
 **Mudei a escala e as horas não bateram.** Confira também a *data de início da escala* — ela define em que ponto do ciclo (12x36, 6x1…) o funcionário está.
 
+**Um funcionário aparece em 12x36 sem ser.** Até a versão 2026.10.10, salvar o **📝 Editar** podia trocar a escala para 12x36 sozinho. Abra o Editar, escolha a escala certa e salve — e confira as horas do período desde a edição.
+
 **Demiti por engano.** Edite de novo e volte o status para **Ativo**.
