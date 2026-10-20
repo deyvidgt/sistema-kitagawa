@@ -266,7 +266,7 @@ def _salvar_documento(
                      responsavel_nome, responsavel_registro,
                      empresa, arquivo_nome, arquivo_bytes, arquivo_mime, tamanho_kb,
                      data_upload, usuario_upload, observacoes)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,date('now'),?,?)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,date('now','localtime'),?,?)
             """, (tipo, ano_base, data_inicio, data_fim,
                   responsavel_nome, responsavel_registro,
                   empresa,

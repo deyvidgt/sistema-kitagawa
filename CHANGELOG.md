@@ -1,5 +1,13 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.13 (2026-10-20)
+### Corrigido
+- **Telas que não atualizavam depois de salvar**: ao gravar, o sistema limpa as consultas guardadas em cache que dependem da tabela — mas procurava as funções numa lista fixa de módulos sem `utils.dashboard_kpis_rh`, e a tela do Banco de Horas e a lista de Atestados nem estavam registradas. Agora procura em qualquer tela. Efeitos que somem: **🏦 Banco de Horas** com o saldo e os créditos antigos por até 2–5 min depois de um lançamento; **🩺 Atestados** sem o atestado recém-lançado na lista por até 2 min; **KPIs de RH** (absenteísmo) com dados velhos depois de lançar atestado, férias ou ocorrência
+- **Funcionário recém-admitido ou demitido demorava até 5 min** para aparecer/sumir nas listas de seleção de 18 telas (Advertências, Afastamentos, CAT, Cursos NR, DDS, Desligamento, Folha Mensal, Onboarding, PPP, Vales…)
+- **Diarista: adicional noturno a 20%** (regra urbana) no cálculo do pagamento; agora usa a regra da empresa (padrão rural lavoura: **25%**), como o resto do sistema
+- **📝 Editar funcionário**: turno fora da lista virava *T.B* ao salvar; **grau de instrução** e **estado civil** em branco eram gravados como *Fundamental Incompleto* e *Solteiro(a)*. Agora o turno é mantido e os campos em branco ficam como **Não informado**
+- Data do cadastro de curso NR e de documento do PCMSO, e a validade do Arquivo Digital, contavam o dia em UTC: depois das 21h ficavam com a data de amanhã
+
 ## 2026.10.12 (2026-10-20)
 ### Corrigido
 - **🏖️ Férias "VENCIDAS" no cartão de Funcionários antes da hora**: o cartão marcava vencidas com 12 meses sem férias. Pela CLT, com 12 meses o funcionário **adquire** o direito (art. 130) e a empresa ainda tem **mais 12 meses para conceder** (art. 134); só depois disso as férias estão vencidas e são pagas em dobro (art. 137). O cartão agora mostra 🟢 **Em dia**, 🟡 **A conceder — prazo em N dias**, 🟠 **Conceder em N dias** (últimos 60 dias) ou ⛔ **VENCIDAS (N períodos)**. As partes de férias fracionadas contam uma vez e os períodos são quitados do mais antigo para o mais novo

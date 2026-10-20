@@ -55,6 +55,12 @@ except ImportError:
     from documentos_rh import situacao_ferias as _status_ferias
 
 
+def _limpa_opcao(valor) -> Optional[str]:
+    """Valor gravado de um campo de opções, ou None se estiver em branco."""
+    s = str(valor or "").strip()
+    return s if s and s not in ("None", "nan") else None
+
+
 @st.cache_data(ttl=120, show_spinner=False)
 def _carregar_lista_funcionarios(limite: int = 1000) -> pd.DataFrame:
     """Lista de funcionários para a tela de listagem.
@@ -599,8 +605,8 @@ def secao_listagem() -> None:
                         e5, e6, e7, e8 = st.columns(4)
                         opcoes_turno = ["T.A", "T.B", "ADM"]
                         turno_atual  = row.get("turno", "T.A") or "T.A"
-                        if turno_atual not in opcoes_turno:
-                            turno_atual = "T.B"
+                        if turno_atual not in opcoes_turno:  # antes virava "T.B" ao salvar
+                            opcoes_turno.insert(0, turno_atual)
                         idx_turno  = opcoes_turno.index(turno_atual)
                         novo_turno = e5.selectbox("Turno", opcoes_turno, index=idx_turno,
                                                    help="T.A = manhã/tarde · T.B = tarde/noite · ADM = administrativo")
@@ -730,13 +736,21 @@ def secao_listagem() -> None:
                             _opcoes_grau = ["Analfabeto","Fundamental Incompleto","Fundamental Completo",
                                             "Médio Incompleto","Médio Completo","Superior Incompleto",
                                             "Superior Completo","Pós-Graduação"]
-                            _grau_atual = str(row.get("grau_instrucao") or "Fundamental Incompleto")
-                            _idx_grau   = _opcoes_grau.index(_grau_atual) if _grau_atual in _opcoes_grau else 1
-                            novo_grau  = ed7.selectbox("Grau de Instrução", _opcoes_grau, index=_idx_grau, key=f"ed_grau_{index}")
+                            # Em branco fica em branco (antes gravava "Fundamental Incompleto"/"Solteiro(a)"
+                            # inventados); valor fora da lista entra como opção em vez de ser trocado.
+                            _grau_atual = _limpa_opcao(row.get("grau_instrucao"))
+                            if _grau_atual and _grau_atual not in _opcoes_grau:
+                                _opcoes_grau.insert(0, _grau_atual)
+                            _idx_grau   = _opcoes_grau.index(_grau_atual) if _grau_atual else None
+                            novo_grau  = ed7.selectbox("Grau de Instrução", _opcoes_grau, index=_idx_grau,
+                                                       placeholder="Não informado", key=f"ed_grau_{index}")
                             _opcoes_ecivil = ["Solteiro(a)","Casado(a)","Divorciado(a)","Viúvo(a)","União Estável"]
-                            _ecivil_atual  = str(row.get("estado_civil") or "Solteiro(a)")
-                            _idx_ecivil    = _opcoes_ecivil.index(_ecivil_atual) if _ecivil_atual in _opcoes_ecivil else 0
-                            novo_ecivil = ed8.selectbox("Estado Civil", _opcoes_ecivil, index=_idx_ecivil, key=f"ed_ecivil_{index}")
+                            _ecivil_atual  = _limpa_opcao(row.get("estado_civil"))
+                            if _ecivil_atual and _ecivil_atual not in _opcoes_ecivil:
+                                _opcoes_ecivil.insert(0, _ecivil_atual)
+                            _idx_ecivil    = _opcoes_ecivil.index(_ecivil_atual) if _ecivil_atual else None
+                            novo_ecivil = ed8.selectbox("Estado Civil", _opcoes_ecivil, index=_idx_ecivil,
+                                                        placeholder="Não informado", key=f"ed_ecivil_{index}")
 
                             st.markdown(
                                 "<div style='font-size:11px;font-weight:700;letter-spacing:.7px;"
