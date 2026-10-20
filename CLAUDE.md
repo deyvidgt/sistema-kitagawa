@@ -58,7 +58,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Python | 3.11+ |
 | Testes | pytest — baseline **0 falhas / 5283 passando** (14 skipped — os testes da API pulam sem fastapi) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
-| Versão migrations | `4.19` — definida em `config.py` como `MIGRATION_VERSION` |
+| Versão migrations | `4.20` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
 
@@ -68,7 +68,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 - Schema versionado via tabela `schema_version` em `migrations.py`.
 - `migrations.py` é **monolítico por design** — nunca divida.
 - Flag `_migracoes_executadas` em `migrations.py` impede re-execução.
-- Ao criar nova migração: incrementar `MIGRATION_VERSION` e `SCHEMA_VERSION` em `config.py`, adicionar função `migrar_para_X_Y()` e incluir em `SEQUENCIA_MIGRACOES`.
+- Ao criar nova migração: incrementar `MIGRATION_VERSION` e `SCHEMA_VERSION` em `config.py`, adicionar função `migrar_para_X_Y()` e chamá-la no fim de `executar_migracoes()`.
 - **Identificadores SQL**: `_validar_identificador()` em `utils/db.py` protege contra SQL injection via concatenação. Nunca concatenar nomes de tabela/coluna sem passar por essa função. Tipos SQL válidos: `_TIPOS_SQL_VALIDOS` (frozenset).
 - **PRAGMA foreign_keys**: ativado em `get_connection()` de `db_core.py`. FKs enforçadas em toda conexão nova.
 - **Backfill transacional**: `migrar_banco()` usa `SAVEPOINT _backfill` — rollback atômico se qualquer UPDATE do backfill falhar.
@@ -255,7 +255,7 @@ programa/
 ├── utils/
 │   ├── db.py                   # get_connection() — única forma de acessar SQLite
 │   ├── db_core.py              # PRAGMA FK + _obter_db_path()
-│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.19)
+│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.20)
 │   ├── cache.py                # listar_nomes_funcionarios_ativos(), invalidar()
 │   ├── rbac.py                 # pode_acessar(), eh_admin() — 6 perfis
 │   ├── auth_core.py            # JWT, secret key mín 32 chars, NIVEIS

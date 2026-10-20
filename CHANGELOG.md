@@ -1,6 +1,10 @@
 # Changelog — Sistema Kitagawa
 
-## 2026.10.13 (2026-10-20)
+## 2026.10.14 (2026-10-20)
+### Corrigido
+- **"Reside na Propriedade" = *Própria*** em funcionários cadastrados antes do campo existir ou vindos da importação/recrutamento: era o valor padrão de uma migração antiga, que nenhuma tela oferece, e saía assim na ficha em PDF (o 📝 Editar mostrava *Não*). A migração 4.20 troca por **Não** (também o *Nao* sem acento) e as inserções novas sem o campo passam a gravar **Não**. Quem mora na propriedade precisa estar marcado como **Sim** no Editar
+
+
 ### Corrigido
 - **Telas que não atualizavam depois de salvar**: ao gravar, o sistema limpa as consultas guardadas em cache que dependem da tabela — mas procurava as funções numa lista fixa de módulos sem `utils.dashboard_kpis_rh`, e a tela do Banco de Horas e a lista de Atestados nem estavam registradas. Agora procura em qualquer tela. Efeitos que somem: **🏦 Banco de Horas** com o saldo e os créditos antigos por até 2–5 min depois de um lançamento; **🩺 Atestados** sem o atestado recém-lançado na lista por até 2 min; **KPIs de RH** (absenteísmo) com dados velhos depois de lançar atestado, férias ou ocorrência
 - **Funcionário recém-admitido ou demitido demorava até 5 min** para aparecer/sumir nas listas de seleção de 18 telas (Advertências, Afastamentos, CAT, Cursos NR, DDS, Desligamento, Folha Mensal, Onboarding, PPP, Vales…)
