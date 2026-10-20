@@ -38,6 +38,12 @@ except ImportError:
         MOTIVOS_SAIDA, _FATOR_CUSTO_REPOSICAO,
     )
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 
@@ -210,7 +216,7 @@ def aba_turnover() -> None:
 
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric("👥 Desligamentos",        kpis["total_desligados"])
-    k2.metric("📊 Turnover acum.",       f"{kpis['taxa_anual']:.1f}%",
+    k2.metric("📊 Turnover acum.",       f"{num_br(kpis['taxa_anual'], '.1f')}%",
               delta="acima do ideal" if kpis["taxa_anual"] > 15 else "dentro do esperado",
               delta_color="inverse" if kpis["taxa_anual"] > 15 else "normal")
     k3.metric("⏱️ Tempo médio",          _fmt_meses(kpis["tempo_medio_meses"]))

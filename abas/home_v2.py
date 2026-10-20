@@ -22,6 +22,12 @@ try:
 except (ImportError, KeyError):
     from db import get_connection
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -63,7 +69,7 @@ _GRUPOS_ATALHOS: list[tuple[str, list[tuple[str, str, str]]]] = [
         ("🎓", "Cursos NR",          "Cursos NR"),
         ("🩺", "Agenda de Exames",   "Agenda de Exames"),
         ("📋", "Ordem de Serviço",   "Ordem de Serviço"),
-        ("🩻", "PCMSO / LTCAT",      "PGRTR / PCMSO / LTCAT"),
+        ("🩺", "PCMSO / LTCAT",      "PGRTR / PCMSO / LTCAT"),
         ("🚗", "CNH",                "CNH"),
         ("🏥", "CAT",                "CAT"),
     ]),
@@ -824,8 +830,8 @@ def _painel_colaborador(usuario: str) -> None:
             tot_h   = df_pt["total_horas"].fillna(0).sum()
             m1, m2, m3 = st.columns(3)
             m1.metric("Dias registrados", len(df_pt))
-            m2.metric("Total de horas",   f"{tot_h:.1f}h")
-            m3.metric("Horas extras",     f"{tot_ext:.1f}h",
+            m2.metric("Total de horas",   f"{num_br(tot_h, '.1f')}h")
+            m3.metric("Horas extras",     f"{num_br(tot_ext, '.1f')}h",
                       delta_color="inverse" if tot_ext > 20 else "normal")
             st.dataframe(df_pt.rename(columns={
                 "data": "Data", "entrada": "Entrada", "saida": "Saída",

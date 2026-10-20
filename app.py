@@ -1240,7 +1240,7 @@ def main():
             "Onboarding": "🧭",
             "Afastamentos": "🏥",
             "Folha Mensal": "💼",
-            "Assistente de Folha": "🪄",
+            "Assistente de Folha": "✨",
             "Adiantamentos e Vales": "💵",
             "Pensão Alimentícia": "⚖️",
             "Recrutamento": "🧲",
@@ -1517,6 +1517,10 @@ def main():
         _aba_url = _JUNTADAS.get(_aba_url, _aba_url)
         if _aba_url in _OPCOES:
             st.session_state["_menu_escolha"] = _aba_url
+        elif _aba_url and not _navegar_para_final:
+            # telas fora do menu (Arquivo Digital, Configuração Inicial): o override
+            # abaixo só aceita o que está em _ROTAS e confere o perfil
+            _navegar_para_final = _aba_url
     _menu_escolha = st.session_state.get("_menu_escolha", "Início")
 
     # _MENU_STYLES mantido para o fallback option_menu plano
@@ -1635,8 +1639,15 @@ def main():
         st.caption(f":material/calendar_today: {hoje.strftime('%d/%m/%Y')}")
 
         # ── Usuário logado + logout ────────────────────────────────────────
-        _nivel_label = (":material/shield_person: Gestor" if nivel_acesso() == "gestor"
-                        else ":material/person: Operador")
+        # perfil do RBAC (Administrador, RH Operacional, Mecânico...) — já cacheado
+        # na sessão pelo pode_acessar_aba() do menu; nível legado só se não houver
+        _perfil = (st.session_state.get("_rbac_perfil_cache") or {}).get("perfil")
+        if _perfil:
+            from utils.rbac import label_perfil
+            _nivel_label = label_perfil(_perfil).split(" — ")[0]
+        else:
+            _nivel_label = (":material/shield_person: Gestor" if nivel_acesso() == "gestor"
+                            else ":material/person: Operador")
         st.caption(f"{_nivel_label} · **{usuario_logado()}**")
         if os.environ.get("KITAGAWA_DEMO") == "1":
             st.info("**Modo demonstração** — dados de exemplo; somem ao fechar.",

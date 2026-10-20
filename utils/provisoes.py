@@ -143,7 +143,7 @@ def aba_provisoes() -> None:
     with c1:
         setor_sel = st.selectbox("Filtrar setor", ["Todos"] + setores, key="prov_setor")
     with c2:
-        ref_date = st.date_input("Data de referência", value=date.today(), key="prov_ref")
+        ref_date = st.date_input("Data de referência", value=date.today(), key="prov_ref", format="DD/MM/YYYY")
 
     with st.spinner("Calculando provisões..."):
         df = coletar_provisoes_empresa(
@@ -155,7 +155,9 @@ def aba_provisoes() -> None:
         return
 
     # ── KPIs totais ───────────────────────────────────────────────────────────
-    k1, k2, k3, k4, k5 = st.columns(5)
+    # 2 linhas: em 5 colunas os valores em R$ eram cortados ("R$ 110.48…")
+    k1, k2, k3 = st.columns(3)
+    k4, k5 = st.columns(2)
     k1.metric("👥 Funcionários",        len(df))
     k2.metric("🎄 13º Provisionado",    formatar_moeda(df["decimo_proporcional"].sum()))
     k3.metric("🌴 Férias Provisionadas", formatar_moeda(df["ferias_proporcionais"].sum()))

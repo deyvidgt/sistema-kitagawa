@@ -50,6 +50,18 @@ except ImportError:
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
     _dl_btn = st.download_button
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho",
@@ -325,12 +337,12 @@ def _gerar_pdf_resumo(mes: int, ano: int, df: pd.DataFrame) -> bytes:
         vals = [
             s(row.get("funcionario","")),
             s(row.get("cargo","")) if "cargo" in row else "",
-            f"R${sal:,.2f}",
-            f"R${tot_p:,.2f}",
-            f"R${inss:,.2f}",
-            f"R${irrf:,.2f}",
-            f"R${fgts:,.2f}",
-            f"R${liq:,.2f}",
+            f"{formatar_moeda(sal)}",
+            f"{formatar_moeda(tot_p)}",
+            f"{formatar_moeda(inss)}",
+            f"{formatar_moeda(irrf)}",
+            f"{formatar_moeda(fgts)}",
+            f"{formatar_moeda(liq)}",
         ]
         for v, w in zip(vals, widths):
             pdf.cell(w, 5, v, border=1, fill=fill)
@@ -339,8 +351,8 @@ def _gerar_pdf_resumo(mes: int, ano: int, df: pd.DataFrame) -> bytes:
     # Totais
     pdf.set_font("Helvetica","B",8)
     pdf.set_fill_color(30,58,92); pdf.set_text_color(255,255,255)
-    total_row = [f"TOTAL ({len(df)})","","",f"R${total_sal:,.2f}","","",
-                 f"R${total_fgts:,.2f}",f"R${total_liq:,.2f}"]
+    total_row = [f"TOTAL ({len(df)})","","",f"{formatar_moeda(total_sal)}","","",
+                 f"{formatar_moeda(total_fgts)}",f"{formatar_moeda(total_liq)}"]
     for v, w in zip(total_row, widths):
         pdf.cell(w, 6, v, border=1, fill=True, align="C" if not v.startswith("R$") else "R")
     pdf.ln()
@@ -385,7 +397,7 @@ def _tab_processar() -> None:
                    "e é deduzida da base do IRRF.")
     if vales_mes:
         st.caption(f"💵 {len(vales_mes)} funcionário(s) com adiantamentos/vales neste mês "
-                   f"(R$ {sum(vales_mes.values()):,.2f}) — entram como desconto.")
+                   f"({formatar_moeda(sum(vales_mes.values()))}) — entram como desconto.")
 
     if st.button("⚙️ Calcular Folha", type="primary", width="stretch", key="fm_calc"):
         resultados = []
@@ -442,9 +454,9 @@ def _tab_visualizar() -> None:
     st.dataframe(df_ex, width="stretch", hide_index=True)
 
     m1, m2, m3 = st.columns(3)
-    m1.metric("Total Bruto", f"R$ {df['salario_base'].sum():,.2f}")
-    m2.metric("Total Líquido", f"R$ {df['liquido'].sum():,.2f}")
-    m3.metric("Total FGTS", f"R$ {df['fgts'].sum():,.2f}")
+    m1.metric("Total Bruto", f"R$ {num_br(df['salario_base'].sum(), ',.2f')}")
+    m2.metric("Total Líquido", f"R$ {num_br(df['liquido'].sum(), ',.2f')}")
+    m3.metric("Total FGTS", f"R$ {num_br(df['fgts'].sum(), ',.2f')}")
 
     # PDF
     if st.button("📄 Gerar Resumo PDF", width="stretch", key="fm_pdf"):

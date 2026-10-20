@@ -27,6 +27,12 @@ from typing import Any
 
 from config import Config
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -647,6 +653,6 @@ def renderizar_painel_saude() -> None:
     _ping = st.session_state.get("_health_db_ping")
     if _ping:
         c1, c2, c3 = st.columns(3)
-        c1.metric("Mediana", f"{_ping['mediana']:.0f} ms")
-        c2.metric("Mínimo",  f"{_ping['min']:.0f} ms")
-        c3.metric("Máximo",  f"{_ping['max']:.0f} ms")
+        c1.metric("Mediana", f"{num_br(_ping['mediana'], '.0f')} ms")
+        c2.metric("Mínimo",  f"{num_br(_ping['min'], '.0f')} ms")
+        c3.metric("Máximo",  f"{num_br(_ping['max'], '.0f')} ms")

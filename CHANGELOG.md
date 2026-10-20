@@ -2,6 +2,11 @@
 
 ## Não lançado
 ### Alterado
+- **Abas que não cabem quebram linha** (Configurações, Pagamentos, WhatsApp, e-Social...) em vez de esconder as últimas atrás da setinha; no celular continua a rolagem
+- **Abastecimento**: os atalhos de período (7d, 30d, 1 ano, Tudo) viraram um único controle — no celular eram 5 botões empilhados
+- **Funcionários**: paginação com botões de página e título "Gestão de Colaboradores"
+- **Ocorrências ↔ Advertências** e **Configurações → Legais ↔ Tabelas Legais**: atalho de uma tela para a outra, explicando o que fica em cada uma
+- **Groq sem chave** aparece em amarelo (é opcional), não mais como erro vermelho; **Gerenciar Backups** diz se o banco é a nuvem (Turso) ou o arquivo local
 - **📦 Estoque de Peças com cartões coloridos**, como no Insumos: Início, Consultar (e a ficha da peça), Reposição, Histórico, Pedidos de Compra (lista, pedido aberto e histórico de preços), Relatórios (inclui a curva ABC nas cores do gráfico e o valor parado), Ordens de Serviço e Revisões. Vermelho/amarelo só quando há algo a resolver
 - **🌱 Insumos Agrícolas com cartões coloridos**, no estilo da Lavoura: **Painel** (vermelho/laranja só quando há algo a resolver, com a explicação ao passar o mouse), **Estoque** (ok, abaixo do mínimo, negativos e zerados; saldo por local na ficha do produto), **Validades** (uma cor por situação), **Histórico** (total e cada tipo de lançamento) e **Relatórios**. Os gráficos mensais do Painel e dos Relatórios mostram os meses em português (*Mai/2026*, não *May/26*) e a tabela *Por mês* vem do mais recente para o mais antigo
 - **🌾 Lavoura → 🛩️ Aplicações aéreas e 🚛 Chegadas a granel com novo resumo**, no estilo de Chuvas e Colheita: cartões, gráfico por mês (área por drone/avião; quantidade por produto) e **📋 Histórico mensal completo**. No granel, kg e t não se somam — aparecem lado a lado e o gráfico deixa escolher a unidade
@@ -43,6 +48,18 @@
 - **Insumos Agrícolas e Abastecimento mais limpos**: as telas internas viram abas (sem as bolinhas de opção; `segmented_control`, que só carrega a tela escolhida — `st.tabs` consultaria o banco de todas a cada clique). No Insumos, os avisos do topo (quadro do dia, faixa amarela e o aviso de ligar ao RH) viram um único bloco 🔔 Avisos retrátil, com o resumo no título. No Abastecimento, De/Até, atalhos e PDF/Excel ficam numa linha só (Dashboard, Custos, Frota e Histórico)
 
 ### Corrigido
+- **📑 Tabelas Legais mostrava o INSS zerado e o Salvar estragava a tabela**: a tela lia campos que o arquivo não tem ("de"/"ate" em vez de "teto") e mostrava a alíquota em fração (0,1 em vez de 7,5%). Ao salvar, as faixas iam sem o teto e os cálculos voltavam em silêncio para a tabela embutida — o que se editava ali nunca valia. Agora mostra e grava o formato certo (INSS, IRRF, salário mínimo e FGTS)
+- **🤖 Chatbot RH mostrava sempre "0 dias no ponto"**: lia uma tabela antiga que ninguém grava mais; agora lê os registros de ponto de verdade
+- **Dados da empresa preenchidos sozinhos** em RAIS, EFD-Reinf, e-Social, DIRF, GFIP, CNAB, CAGED, PPP, Crachá, Fechamento e Relatório Executivo (vêm da ⚙️ Configuração Inicial). O CAGED vinha com um CNPJ fixo no código; agora só gera o TXT com um CNPJ de 14 dígitos
+- **Confirmação antes de excluir** veículo (Abastecimento), peça "de vez" e almoxarifado (Estoque de Peças) e comunicado (Portal)
+- **Números e datas no padrão brasileiro**: valores como `R$ 45,282.49`, `7.1%` e saldo `7.380000` agora aparecem `R$ 45.282,49`, `7,1%` e `+7,38 h` (métricas, cartões, tabelas, avisos e respostas do chatbot); campos de data em DD/MM/AAAA (antes 38 apareciam como AAAA/MM/DD); meses pelo nome em Escala, Jornada 12x36, CAGED, AFD, AEJ, DCTFWeb, GFIP, CNAB e Fechamento; Contrato PDF, Agenda de Exames, Gestão de Contratos e Arquivo Digital com calendário em vez de "AAAA-MM-DD" digitado; colunas com nome de banco (`salario_base`, `criado_em`, `placa`...) traduzidas
+- **Textos em inglês**: "Choose options" virou "Escolha…" / "Todos" nos filtros; "None" sumiu da grade de Chuvas; o título do Changelog não mostra mais "##"
+- **Emojis que viravam quadrado no Windows 10** (🪪 crachá, 🛞 pneus, 🛟 backup, 🩻, 🫀, 🪄) trocados por equivalentes que existem no sistema
+- **👋 Boas-vindas** só ao entrar com a senha, não mais a cada F5; **título duplicado** na Central de Alertas removido
+- **Perfil na barra lateral**: mostra o perfil do RBAC (Administrador, RH Operacional, Mecânico...) em vez de só Gestor/Operador
+- **F5 em Arquivo Digital ou Configuração Inicial** (telas fora do menu) voltava ao Início; agora reabre a mesma tela
+- **Tema escuro ilegível em vários pontos** (nunca tinha sido conferido): campos de data (caixa clara com números brancos, em mais de 30 telas), área de upload, menus internos de Lavoura e Insumos, botões de página/período e os cartões PGRTR · PCMSO · LTCAT. O botão escolhido nesses menus volta a aparecer destacado
+- **Provisões**: os valores em R$ cortavam ("R$ 110.48…"); cartões em 2 linhas
 - **Alerta de backup na nuvem**: olhava a pasta `backups/` do servidor, que na nuvem não recebe backups, e acusava backup ausente. Na nuvem, agora vale o backup do Turso no Drive (alerta *SISTEMA*)
 - **🔒 API REST (modo servidor, porta 8001)**:
   - sem a variável `KITAGAWA_API_KEY` ela recusa as requisições (503); antes aceitava a chave pública `kitagawa-dev-key`, que estava no código, e expunha salários para a rede local;

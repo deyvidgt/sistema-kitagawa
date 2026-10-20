@@ -438,13 +438,13 @@ def _secao_envio_massa(funcionarios_df: pd.DataFrame):
         turno_filtro = st.multiselect(
             "Filtrar por Turno",
             options=sorted(funcionarios_df["turno"].dropna().unique().tolist()),
-            key="wa_massa_turno",
+            key="wa_massa_turno", placeholder="Todos os turnos",
         )
     with col_b:
         equipe_filtro = st.multiselect(
             "Filtrar por Equipe",
             options=sorted(funcionarios_df["equipe"].dropna().unique().tolist()),
-            key="wa_massa_equipe",
+            key="wa_massa_equipe", placeholder="Todas as equipes",
         )
 
     df_filtrado = funcionarios_df.copy()

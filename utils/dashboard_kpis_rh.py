@@ -43,6 +43,12 @@ def _plotly_layout(fig: go.Figure, title: str = "", height: int = 380) -> go.Fig
     fig.update_yaxes(showgrid=True, gridcolor="rgba(128,128,128,0.15)", zeroline=False)
     return fig
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 # Cores compartilhadas (importadas de dashboard ao usar; duplicadas aqui por independência)
@@ -150,8 +156,8 @@ def _kpi_absenteismo(df_f: pd.DataFrame, df_r: pd.DataFrame) -> None:
             cor, status, icone = "inverse", "Acima da meta", "🔴"
 
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric(f"{icone} Absenteísmo (30d)", f"{taxa:.1f}%",
-                  delta=f"{taxa - meta:+.1f}pp vs meta {meta}%",
+        c1.metric(f"{icone} Absenteísmo (30d)", f"{num_br(taxa, '.1f')}%",
+                  delta=f"{num_br(taxa - meta, '+.1f')}pp vs meta {num_br(meta, '.1f')}%",
                   delta_color=cor)
         c2.metric("📋 Dias de atestado", dias_atestado)
         c3.metric("⚠️ Dias de falta",    dias_falta)
@@ -248,8 +254,8 @@ def _kpi_turnover(df_todos: pd.DataFrame) -> None:
             cor, status, icone = "inverse", "Alto", "🔴"
 
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric(f"{icone} Turnover (12m)", f"{turnover:.1f}%",
-                  delta=f"{turnover - meta_turnover:+.1f}pp vs meta {meta_turnover}%",
+        c1.metric(f"{icone} Turnover (12m)", f"{num_br(turnover, '.1f')}%",
+                  delta=f"{num_br(turnover - meta_turnover, '+.1f')}pp vs meta {num_br(meta_turnover, '.1f')}%",
                   delta_color=cor)
         c2.metric("➕ Admissões (12m)", admissoes)
         c3.metric("➖ Demissões (12m)", demissoes)
@@ -343,8 +349,8 @@ def _kpi_custo_extras_pct(df_f: pd.DataFrame, df_r: pd.DataFrame) -> None:
             cor, status, icone = "inverse", "Crítico", "🔴"
 
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric(f"{icone} Extras / Folha (mês)", f"{pct:.1f}%",
-                  delta=f"{pct - meta_pct:+.1f}pp vs meta {meta_pct}%",
+        c1.metric(f"{icone} Extras / Folha (mês)", f"{num_br(pct, '.1f')}%",
+                  delta=f"{num_br(pct - meta_pct, '+.1f')}pp vs meta {num_br(meta_pct, '.1f')}%",
                   delta_color=cor)
         c2.metric("💰 Custo extras (mês)",  formatar_moeda(custo_extras_mes))
         c3.metric("💼 Folha base/mês",      formatar_moeda(folha_base))

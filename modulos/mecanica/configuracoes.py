@@ -219,12 +219,21 @@ def secao_almoxarifados():
                     avisar("success", f"Almoxarifado renomeado para {novo}.")
                     st.rerun()
             if c.button("🗑️", key=f"almox_del_{indice}", width="stretch", help="Excluir (só sem saldo)"):
-                try:
-                    db.excluir_almoxarifado(nome)
-                except ValueError as erro:
-                    st.error(str(erro))
-                else:
-                    avisar("success", f"Almoxarifado {nome} excluído.")
+                st.session_state["_almox_del_pend"] = nome
+            if st.session_state.get("_almox_del_pend") == nome:
+                st.warning(f"⚠️ Excluir o almoxarifado **{nome}**? Esta ação não pode ser desfeita.")
+                s1, s2 = st.columns(2)
+                if s1.button("🗑️ Sim, excluir", key=f"almox_del_ok_{indice}", width="stretch"):
+                    st.session_state.pop("_almox_del_pend", None)
+                    try:
+                        db.excluir_almoxarifado(nome)
+                    except ValueError as erro:
+                        st.error(str(erro))
+                    else:
+                        avisar("success", f"Almoxarifado {nome} excluído.")
+                        st.rerun()
+                if s2.button("Cancelar", key=f"almox_del_nao_{indice}", width="stretch"):
+                    st.session_state.pop("_almox_del_pend", None)
                     st.rerun()
     with st.form("form_novo_almox", clear_on_submit=True):
         novo = st.text_input("Novo almoxarifado", placeholder="Ex.: São Francisco, Barretos")

@@ -34,6 +34,12 @@ except ImportError:
     except ImportError:
         _exportar = None
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 
@@ -206,7 +212,7 @@ def aba_turnover_risco() -> None:
     k1.metric("👥 Analisados",   len(df))
     k2.metric("🔴 Risco Crítico", int(criticos))
     k3.metric("🟠 Risco Alto",   int(altos))
-    k4.metric("📊 Score Médio",  f"{df['score_risco'].mean():.1f}")
+    k4.metric("📊 Score Médio",  f"{num_br(df['score_risco'].mean(), '.1f')}")
 
     st.divider()
 
@@ -429,7 +435,7 @@ def _secao_risco() -> None:
     k1.metric("👥 Analisados",    len(df))
     k2.metric("🔴 Risco Crítico", int(criticos))
     k3.metric("🟠 Risco Alto",    int(altos))
-    k4.metric("📊 Score Médio",   f"{df['score_risco'].mean():.1f}")
+    k4.metric("📊 Score Médio",   f"{num_br(df['score_risco'].mean(), '.1f')}")
 
     st.divider()
 
@@ -517,7 +523,7 @@ def _secao_planos() -> None:
         acao = st.text_input("Descrição da ação", key="np_acao",
                              placeholder="Ex: Conversa com gestor sobre plano de carreira")
         cc1, cc2 = st.columns(2)
-        prazo = cc1.date_input("Prazo", key="np_prazo").isoformat()
+        prazo = cc1.date_input("Prazo", key="np_prazo", format="DD/MM/YYYY").isoformat()
         resp  = cc2.text_input("Responsável", key="np_resp", placeholder="Nome do gestor")
 
         if st.button("Criar Plano", key="np_criar", type="primary"):
@@ -589,8 +595,8 @@ def _secao_tracking() -> None:
 
     k1, k2, k3 = st.columns(3)
     k1.metric("📋 Planos Analisados", total)
-    k2.metric("✅ Efetivos (score caiu)", int(efetivos), f"{efetivos/total*100:.0f}%")
-    k3.metric("📉 Redução Média do Score", f"{reducao_m:.1f} pts")
+    k2.metric("✅ Efetivos (score caiu)", int(efetivos), f"{num_br(efetivos/total*100, '.0f')}%")
+    k3.metric("📉 Redução Média do Score", f"{num_br(reducao_m, '.1f')} pts")
 
     st.divider()
 

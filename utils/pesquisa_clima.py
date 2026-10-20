@@ -248,8 +248,8 @@ def _secao_gerenciar() -> None:
         tipo = st.selectbox("Tipo", ["NPS + Clima (template padrão)", "Personalizada"],
                              key="pcl_tipo")
         c_d1, c_d2 = st.columns(2)
-        d_ini = c_d1.date_input("Data de início", value=date.today(), key="pcl_ini")
-        d_fim = c_d2.date_input("Data de fim", key="pcl_fim")
+        d_ini = c_d1.date_input("Data de início", value=date.today(), key="pcl_ini", format="DD/MM/YYYY")
+        d_fim = c_d2.date_input("Data de fim", key="pcl_fim", format="DD/MM/YYYY")
         criar = st.form_submit_button("Criar pesquisa", type="primary")
 
     if criar:

@@ -35,7 +35,7 @@ def pagina():
         )
 
     st.divider()
-    st.subheader("🛟 Backup")
+    st.subheader("🆘 Backup")
     st.caption(f"Banco em uso: **{conexao.descricao_banco()}**. O backup é um arquivo .zip com todos os cadastros, "
                "movimentações, usuários e a auditoria. Guarde num pendrive ou na nuvem.")
     c1, c2 = st.columns(2)

@@ -26,6 +26,12 @@ except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 TIPOS_ACAO: dict[str, str] = {
@@ -151,7 +157,7 @@ def _tab_nova_acao(df_criticos: pd.DataFrame) -> None:
             key="ret_tipo",
         )
         descricao = st.text_area("Descrição / detalhe da ação", height=80, key="ret_desc")
-        prazo = str(st.date_input("Prazo para conclusão", value=date.today(), key="ret_prazo"))
+        prazo = str(st.date_input("Prazo para conclusão", value=date.today(), key="ret_prazo", format="DD/MM/YYYY"))
         obs = st.text_area("Observações internas", height=68, key="ret_obs")
 
         # Pré-preenche o score_antes do funcionário selecionado
@@ -274,7 +280,7 @@ def _tab_efetividade() -> None:
     k1.metric("Total Concluídas", len(df))
     k2.metric("✅ Score Melhorou", int(melhoraram))
     k3.metric("➡️ Neutras", int(neutras))
-    k4.metric("📉 Média Δ Score", f"{media_delta:+.1f}")
+    k4.metric("📉 Média Δ Score", f"{num_br(media_delta, '+.1f')}")
 
     st.divider()
     try:

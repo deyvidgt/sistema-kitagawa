@@ -67,7 +67,8 @@ def render():
         st.info("Nenhum veículo cadastrado.")
         return
 
-    st.dataframe(df[["placa","modelo","tipo","status"]],
+    st.dataframe(df[["placa","modelo","tipo","status"]].rename(columns={
+                     "placa": "Placa", "modelo": "Modelo", "tipo": "Tipo", "status": "Situação"}),
                  width="stretch", hide_index=True)
 
     col_edit, col_del = st.columns(2)
@@ -103,7 +104,10 @@ def render():
             sel_del = st.selectbox("Placa a excluir",
                                     df["placa"].tolist(), key="del_veic")
             st.caption("Os registros de abastecimento não serão apagados.")
-            if st.button(":material/delete: Excluir", type="secondary", key="del_veic_btn"):
+            conf_del = st.checkbox(f"Confirmar exclusão de {sel_del} (não dá para desfazer)",
+                                   key=f"del_veic_conf_{sel_del}")
+            if st.button(":material/delete: Excluir", type="secondary", key="del_veic_btn",
+                         disabled=not conf_del):
                 if db.excluir_veiculo(sel_del):
                     st.success(f"{sel_del} removido.")
                     st.rerun()

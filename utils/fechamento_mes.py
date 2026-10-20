@@ -22,6 +22,18 @@ from typing import Optional
 
 import streamlit as st
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
+
+try:
+    from utils.formatadores import MESES_DICT
+except ImportError:
+    from formatadores import MESES_DICT
+
 logger = logging.getLogger(__name__)
 
 
@@ -142,9 +154,9 @@ def aba_fechamento_mes() -> None:
 
         c1, c2, c3 = st.columns([1, 1, 2])
         with c1:
-            mes_sel = st.number_input(
-                "Mês", min_value=1, max_value=12,
-                value=mes_ant, key="fech_mes"
+            mes_sel = st.selectbox(
+                "Mês", range(1, 13), index=mes_ant - 1,
+                format_func=MESES_DICT.get, key="fech_mes"
             )
         with c2:
             ano_sel = st.number_input(
@@ -539,7 +551,7 @@ def aba_fechamento_mes() -> None:
             c1, c2 = st.columns(2)
             with c1:
                 _mes_c, _ano_c = _mes_anterior()
-                _mes_cnab = st.number_input("Mês de competência", 1, 12, _mes_c, key="fech_cnab_mes")
+                _mes_cnab = st.selectbox("Mês de competência", range(1, 13), index=_mes_c - 1, format_func=MESES_DICT.get, key="fech_cnab_mes")
                 _ano_cnab = st.number_input("Ano", 2020, date.today().year + 1, _ano_c, key="fech_cnab_ano")
                 _banco = st.selectbox(
                     "Banco",
@@ -548,8 +560,8 @@ def aba_fechamento_mes() -> None:
                     key="fech_cnab_banco",
                 )
             with c2:
-                _cnpj_emp = st.text_input("CNPJ da empresa", placeholder="00.000.000/0001-00", key="fech_cnab_cnpj")
-                _nome_emp = st.text_input("Nome da empresa", key="fech_cnab_nome")
+                _cnpj_emp = st.text_input("CNPJ da empresa", value=_dados_empresa()["cnpj"], placeholder="00.000.000/0001-00", key="fech_cnab_cnpj")
+                _nome_emp = st.text_input("Nome da empresa", value=_dados_empresa()["nome"], key="fech_cnab_nome")
                 _agencia  = st.text_input("Agência", placeholder="0001", key="fech_cnab_ag")
                 _conta    = st.text_input("Conta corrente", placeholder="123456", key="fech_cnab_cc")
 

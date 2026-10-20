@@ -42,6 +42,12 @@ except ImportError:
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
     _dl_btn = st.download_button
 
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 TIPOS_AFASTAMENTO = [
@@ -301,8 +307,8 @@ def _tab_novo() -> None:
                                value=float(df_func["salario_base"]), format="%.2f", key="af_sal")
 
     cd, ce = st.columns(2)
-    d_ini = cd.date_input("Data de Início *", value=date.today(), key="af_ini")
-    d_fim = ce.date_input("Data de Fim Previsto", value=date.today() + timedelta(days=15), key="af_fim")
+    d_ini = cd.date_input("Data de Início *", value=date.today(), key="af_ini", format="DD/MM/YYYY")
+    d_fim = ce.date_input("Data de Fim Previsto", value=date.today() + timedelta(days=15), key="af_fim", format="DD/MM/YYYY")
 
     if d_fim < d_ini:
         st.error("Data de fim deve ser após o início."); return
@@ -321,9 +327,9 @@ def _tab_novo() -> None:
             est = calcular_beneficio(tipo, salario, dias)
             st.markdown(f"**Responsável pelo pagamento:** {est['responsavel']}")
             if est.get("bruto_mensal"):
-                st.markdown(f"**Valor mensal estimado:** R$ {est['liquido_mensal']:,.2f}")
+                st.markdown(f"**Valor mensal estimado:** {formatar_moeda(est['liquido_mensal'])}")
             if est.get("total_estimado"):
-                st.markdown(f"**Total estimado ({dias} dias):** R$ {est['total_estimado']:,.2f}")
+                st.markdown(f"**Total estimado ({dias} dias):** {formatar_moeda(est['total_estimado'])}")
             st.caption(est.get("obs", ""))
 
     st.markdown("---")
@@ -376,7 +382,7 @@ def _tab_historico() -> None:
         novo = st.selectbox("Status", opts,
                             format_func=lambda x: STATUS_AFASTAMENTO.get(x, x),
                             key="af_novo_status")
-        nova_fim = st.date_input("Data fim real", value=date.today(), key="af_nova_fim")
+        nova_fim = st.date_input("Data fim real", value=date.today(), key="af_nova_fim", format="DD/MM/YYYY")
         novo_prot = st.text_input("Protocolo INSS", key="af_novo_prot")
         if st.button("Salvar Atualização", key="af_upd"):
             if atualizar_status_afastamento(sel, novo, str(nova_fim), novo_prot):

@@ -72,7 +72,7 @@ _TIPOS_DOC = [
 ]
 
 _ICONES_TIPO = {
-    "RG / Identidade": "🪪",
+    "RG / Identidade": "🆔",
     "CPF": "📋",
     "CTPS": "📒",
     "ASO (Atestado de Saúde Ocupacional)": "🏥",
@@ -374,10 +374,11 @@ def aba_arquivo_digital() -> None:
                     "Descrição (opcional)", placeholder="Ex: ASO admissional 2026"
                 )
             with c2:
-                validade = st.text_input(
-                    "Validade (opcional)", placeholder="AAAA-MM-DD",
+                _validade = st.date_input(
+                    "Validade (opcional)", value=None, format="DD/MM/YYYY",
                     help="Para ASO, certidões, CNH, etc."
                 )
+                validade = _validade.isoformat() if _validade else ""
                 arquivo = st.file_uploader(
                     "Arquivo (PDF, JPG, PNG — máx 10 MB)",
                     type=["pdf", "jpg", "jpeg", "png", "webp", "doc", "docx"],

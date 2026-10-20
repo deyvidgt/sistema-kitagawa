@@ -48,7 +48,7 @@ def _secao_painel_vigencia() -> None:
             st.markdown(
                 f"""
                 <div style="border:2px solid {cor};border-radius:10px;padding:14px 12px;
-                            background:{'#fff8f8' if status in ('vencido','critico') else '#f8fff8'};
+                            background:{'rgba(220,50,50,.08)' if status in ('vencido','critico') else 'var(--card-bg, #f8fff8)'};
                             margin-bottom:6px;">
                   <div style="font-size:26px;text-align:center">{info['icone']}</div>
                   <div style="font-weight:700;font-size:14px;text-align:center">{tipo}</div>
@@ -80,13 +80,13 @@ def _secao_upload(tipo: str) -> None:
                 value=date.today().year, step=1, key=f"ano_{tipo}"
             )
             data_inicio = st.date_input(
-                "Início da vigência", value=date.today(), key=f"inicio_{tipo}"
+                "Início da vigência", value=date.today(), key=f"inicio_{tipo}", format="DD/MM/YYYY"
             )
         with col2:
             data_fim = st.date_input(
                 "Fim da vigência",
                 value=date.today() + timedelta(days=365),
-                key=f"fim_{tipo}"
+                key=f"fim_{tipo}", format="DD/MM/YYYY"
             )
             resp_nome = st.text_input(
                 "Responsável técnico (nome)",
@@ -344,14 +344,14 @@ def _secao_funcoes_pcmso() -> None:
         exames_sel = st.multiselect(
             "Exames complementares obrigatórios",
             options=_EXAMES_PADRAO,
-            default=_EXAMES_PADRAO,
+            default=_EXAMES_PADRAO, placeholder="Escolha uma ou mais opções",
         )
         riscos_sel = st.multiselect(
             "Riscos ocupacionais",
             options=_RISCOS_PADRAO,
             default=["Ruído contínuo ou intermitente",
                      "Mecânicos / acidentes em geral",
-                     "Radiação Ultravioleta", "Intempéries (sol / chuva)"],
+                     "Radiação Ultravioleta", "Intempéries (sol / chuva)"], placeholder="Escolha uma ou mais opções",
         )
         enquadramento = st.selectbox(
             "Enquadramento — Aposentadoria Especial (LTCAT / IN INSS 77/2015)",
@@ -364,7 +364,7 @@ def _secao_funcoes_pcmso() -> None:
                             format_func=lambda x: f"{x} meses")
         tipos = st.multiselect("Tipos de exame", _TIPOS_EXAME,
                                default=_TIPOS_EXAME,
-                               format_func=lambda x: f"{x} — {_TIPOS_EXAME_LABEL[x]}")
+                               format_func=lambda x: f"{x} — {_TIPOS_EXAME_LABEL[x]}", placeholder="Escolha uma ou mais opções")
         salvar_f = st.form_submit_button("💾 Salvar Função", type="primary",
                                          width="stretch")
 

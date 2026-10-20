@@ -148,7 +148,7 @@ def aba_estoque_pecas():
         "pedidos": Pagina("pedidos", pedidos.pagina_pedidos, "Pedidos de Compra", "📋"),
         "relatorios": Pagina("relatorios", estoque.pagina_relatorios, "Relatórios", "📊"),
         "os": Pagina("os", oficina.pagina_ordens_servico, "Ordem de Serviço", "🔧"),
-        "pneus": Pagina("pneus", oficina.pagina_pneus, "Pneus", "🛞"),
+        "pneus": Pagina("pneus", oficina.pagina_pneus, "Pneus", "⚙️"),
         "revisoes": Pagina("revisoes", oficina.pagina_revisoes, "Revisões", "🗓️"),
         "indicadores": Pagina("indicadores", oficina.pagina_dashboard_manutencao, "Indicadores", "📈"),
         "cadastros": Pagina("cadastros", oficina.pagina_cadastros, "Máquinas e Pessoas", "📋"),

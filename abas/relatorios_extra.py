@@ -27,6 +27,12 @@ except ImportError:
     from formatadores import formatar_moeda, MESES_PT
     from cache import get_funcionarios_cached
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 def pagina_dashboard_pessoal(nome_func: str) -> None:
@@ -113,10 +119,10 @@ def pagina_dashboard_pessoal(nome_func: str) -> None:
 
         c1, c2 = st.columns(2)
         c1.metric("📅 Dias registrados", dias_reg)
-        c2.metric("⏱️ Horas trabalhadas", f"{total_h:.1f}h")
+        c2.metric("⏱️ Horas trabalhadas", f"{num_br(total_h, '.1f')}h")
         c3, c4 = st.columns(2)
-        c3.metric("⚡ Horas extras", f"{total_ext:.1f}h")
-        c4.metric("🏦 Banco de horas", f"{saldo_bh:+.1f}h",
+        c3.metric("⚡ Horas extras", f"{num_br(total_ext, '.1f')}h")
+        c4.metric("🏦 Banco de horas", f"{num_br(saldo_bh, '+.1f')}h",
                   delta_color="normal" if saldo_bh >= 0 else "inverse")
 
         # Próxima folga e férias

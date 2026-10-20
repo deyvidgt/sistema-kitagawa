@@ -26,6 +26,12 @@ except ImportError:
         _exportar_excel, _exportar_pdf, _CORES_EQUIPE,
     )
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 
@@ -110,13 +116,13 @@ def aba_custo_por_equipe() -> None:
     k4.metric(
         "✅ Menor absenteísmo",
         f"{melhor_absen['equipe']}",
-        f"{melhor_absen['taxa_absenteismo']:.1f}%",
+        f"{num_br(melhor_absen['taxa_absenteismo'], '.1f')}%",
         delta_color="normal",
     )
     k5.metric(
         "⚠️ Maior absenteísmo",
         f"{pior_absen['equipe']}",
-        f"{pior_absen['taxa_absenteismo']:.1f}%",
+        f"{num_br(pior_absen['taxa_absenteismo'], '.1f')}%",
         delta_color="inverse",
     )
 
@@ -149,13 +155,13 @@ def aba_custo_por_equipe() -> None:
                 "Custo Extras":        formatar_moeda(r["custo_extras"]),
                 "Custo Total":         formatar_moeda(r["custo_total"]),
                 "Custo/Colab.":        formatar_moeda(r["custo_por_colaborador"]),
-                "Δ vs Média":          f"{d_custo:+,.0f}",
-                "Extras % Folha":      f"{r['pct_extras_folha']:.1f}%",
-                "H.Extra Total":       f"{r['h_extras_total']:.1f}h",
+                "Δ vs Média":          num_br(d_custo, "+,.0f"),
+                "Extras % Folha":      f"{num_br(r['pct_extras_folha'], '.1f')}%",
+                "H.Extra Total":       f"{num_br(r['h_extras_total'], '.1f')}h",
                 "Dias Atestado":       int(r["dias_atestado"]),
                 "Dias Falta":          int(r["dias_falta"]),
-                "Absenteísmo %":       f"{r['taxa_absenteismo']:.2f}%",
-                "Δ Absen. vs Média":   f"{d_absen:+.2f}%",
+                "Absenteísmo %":       f"{num_br(r['taxa_absenteismo'], '.2f')}%",
+                "Δ Absen. vs Média":   f"{num_br(d_absen, '+.2f')}%",
             })
 
         df_tab = pd.DataFrame(rows)
@@ -191,7 +197,7 @@ def aba_custo_por_equipe() -> None:
                 f"<div style='margin-bottom:6px'>"
                 f"<div style='display:flex;justify-content:space-between;font-size:13px'>"
                 f"<b>{i+1}. {r['equipe']}</b>"
-                f"<span>{formatar_moeda(r['custo_total'])} · {delta_s:.1f}% da folha</span></div>"
+                f"<span>{formatar_moeda(r['custo_total'])} · {num_br(delta_s, '.1f')}% da folha</span></div>"
                 f"<div style='background:#e0e0e0;border-radius:4px;height:8px;overflow:hidden'>"
                 f"<div style='background:{cor};width:{pct_barra:.0f}%;height:100%;border-radius:4px'></div>"
                 f"</div></div>",
@@ -412,7 +418,7 @@ def aba_custo_por_equipe() -> None:
             "Selecione as equipes",
             options=equipes,
             default=equipes[:min(4, len(equipes))],
-            key="ce_ev_equipes",
+            key="ce_ev_equipes", placeholder="Escolha uma ou mais opções",
         )
 
         meses_ev = st.slider("Meses de histórico", 2, 12, min(6, meses + 3), key="ce_ev_meses")

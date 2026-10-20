@@ -216,7 +216,7 @@ def _tab_checklist() -> None:
         nova_tar = c2.text_input("Tarefa", key="ob_nova_tar")
         c3, c4 = st.columns(2)
         nova_resp = c3.text_input("Responsável", value="RH", key="ob_nova_resp")
-        nova_prazo = c4.date_input("Prazo", value=date.today() + timedelta(days=5), key="ob_nova_prazo")
+        nova_prazo = c4.date_input("Prazo", value=date.today() + timedelta(days=5), key="ob_nova_prazo", format="DD/MM/YYYY")
         if st.button("Adicionar", key="ob_add"):
             if nova_tar.strip():
                 adicionar_tarefa(func, nova_tar.strip(), nova_cat, nova_resp, str(nova_prazo))

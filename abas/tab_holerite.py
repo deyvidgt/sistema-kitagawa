@@ -40,6 +40,12 @@ from utils.db import get_connection
 from utils.calculos import calcular_pagamento
 from utils.descontos import criar_tabela_descontos, obter_descontos
 from utils.formatadores import formatar_moeda
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 # Helper local — lê credencial do WhatsApp sem importar o módulo inteiro
@@ -195,7 +201,7 @@ def _modo_individual(nome: str, mes_label: str, mes_num: int, ano: int,
         res = calcular_pagamento(ponto, sal)
         c1, c2, c3 = st.columns(3)
         c1.metric("Dias registrados", len(ponto))
-        c2.metric("H. extras", f"{res.get('total_horas_extras', 0):.1f}h")
+        c2.metric("H. extras", f"{num_br(res.get('total_horas_extras', 0), '.1f')}h")
         c3.metric("Salário base", formatar_moeda(sal))
     else:
         st.info(f"Nenhum registro de ponto para {nome} em {mes_label}/{ano}.")

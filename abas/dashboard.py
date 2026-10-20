@@ -63,6 +63,12 @@ try:
 except ImportError:
     pass
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 
@@ -469,14 +475,14 @@ def aba_dashboard() -> None:
             _c1, _c2, _c3, _c4 = st.columns(4)
             _d, _dc = _delta(_atual["total_horas"], _ant["total_horas"])
             _c1.metric("⏱️ Total horas",
-                       f"{_atual['total_horas']:.0f}h",
+                       f"{num_br(_atual['total_horas'], '.0f')}h",
                        delta=_d, delta_color=_dc,
-                       help=f"Mês anterior: {_ant['total_horas']:.0f}h")
+                       help=f"Mês anterior: {num_br(_ant['total_horas'], '.0f')}h")
             _d, _dc = _delta(_atual["horas_extras"], _ant["horas_extras"])
             _c2.metric("⚡ Horas extras",
-                       f"{_atual['horas_extras']:.1f}h",
+                       f"{num_br(_atual['horas_extras'], '.1f')}h",
                        delta=_d, delta_color="inverse",
-                       help=f"Mês anterior: {_ant['horas_extras']:.1f}h — extras altas = custo maior")
+                       help=f"Mês anterior: {num_br(_ant['horas_extras'], '.1f')}h — extras altas = custo maior")
             _d, _dc = _delta(_atual["atestados"], _ant["atestados"])
             _c3.metric("🏥 Atestados",
                        _atual["atestados"],
@@ -727,6 +733,6 @@ def _grafico_comparativo_12m() -> None:
     if st.toggle("🗂️ Ver dados tabulares", key="_dash_cmp12_tabela"):
         df_show = df[["rotulo","total_faltas","total_extras_h","custo_extras","custo_folha"]].copy()
         df_show.columns = ["Mês","Faltas","H.Extras","Custo Extras (R$)","Est. Folha (R$)"]
-        df_show["Custo Extras (R$)"] = df_show["Custo Extras (R$)"].map("R$ {:,.2f}".format)
-        df_show["Est. Folha (R$)"]   = df_show["Est. Folha (R$)"].map("R$ {:,.2f}".format)
+        df_show["Custo Extras (R$)"] = df_show["Custo Extras (R$)"].map(formatar_moeda)
+        df_show["Est. Folha (R$)"]   = df_show["Est. Folha (R$)"].map(formatar_moeda)
         st.dataframe(df_show, hide_index=True, width="stretch")

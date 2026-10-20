@@ -44,6 +44,18 @@ try:
 except ImportError:
     from cpf_cripto import decifrar_cpf
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
+
+try:
+    from utils.formatadores import MESES_DICT
+except ImportError:
+    from formatadores import MESES_DICT
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -282,7 +294,7 @@ def _linha_demissao(row: pd.Series) -> str:
 def gerar_txt_caged(
     mes: int,
     ano: int,
-    cnpj: str = "57609175000108",
+    cnpj: str = "",
 ) -> tuple[bytes, dict]:
     """
     Gera o arquivo CAGED em formato TXT (Portaria MTE 840/2018).
@@ -449,13 +461,13 @@ def aba_caged() -> None:
     hoje = _date.today()
     col_mes, col_ano, col_cnpj = st.columns([1, 1, 2])
     with col_mes:
-        mes = st.number_input("Mês de competência", 1, 12, hoje.month, key="caged_mes")
+        mes = st.selectbox("Mês de competência", range(1, 13), index=hoje.month - 1, format_func=MESES_DICT.get, key="caged_mes")
     with col_ano:
         ano = st.number_input("Ano", 2020, 2100, hoje.year, key="caged_ano")
     with col_cnpj:
         cnpj = st.text_input(
             "CNPJ (sem formatação)",
-            value="57609175000108",
+            value="".join(c for c in _dados_empresa()["cnpj"] if c.isdigit()),
             key="caged_cnpj",
             help="14 dígitos sem pontos ou barras",
         )
@@ -500,10 +512,13 @@ def aba_caged() -> None:
     col_txt, col_xls = st.columns(2)
 
     with col_txt:
-        if st.button("📄 Gerar CAGED TXT", type="primary",
+        _cnpj_ok = len("".join(c for c in str(cnpj) if c.isdigit())) == 14
+        if not _cnpj_ok:
+            st.caption("Informe o CNPJ (14 dígitos) para gerar o TXT — ou cadastre em ⚙️ Configuração Inicial.")
+        if st.button("📄 Gerar CAGED TXT", type="primary", disabled=not _cnpj_ok,
                      width="stretch", key="caged_gerar_txt"):
             with st.spinner("Gerando TXT…"):
-                txt_bytes, resumo = gerar_txt_caged(int(mes), int(ano), str(cnpj))
+                txt_bytes, resumo = gerar_txt_caged(int(mes), int(ano), "".join(c for c in str(cnpj) if c.isdigit()))
             st.session_state["_caged_txt"] = txt_bytes
             st.session_state["_caged_resumo"] = resumo
             st.success(

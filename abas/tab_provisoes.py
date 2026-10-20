@@ -17,7 +17,7 @@ import plotly.graph_objects as go
 
 from utils.calculos_trabalhistas import calcular_provisoes_mensais
 from utils.decimo_excel import gerar_excel_dre_provisoes
-from utils.formatadores import formatar_moeda, MESES_PT
+from utils.formatadores import formatar_moeda, num_br, MESES_PT
 
 
 def _metricas_topo(resumos: list[dict]) -> None:
@@ -87,7 +87,7 @@ def _graficos_provisoes(resumos: list[dict]) -> None:
             textinfo="percent",
             hovertemplate="<b>%{label}</b><br>R$ %{value:,.2f}<br>%{percent}<extra></extra>",
         ))
-        fig2.add_annotation(text=f"R$ {sum(values):,.0f}", x=0.5, y=0.5,
+        fig2.add_annotation(text=f"R$ {num_br(sum(values), ',.0f')}", x=0.5, y=0.5,
                             showarrow=False, font=dict(size=13, color="#444"))
         fig2.update_layout(height=340, margin=dict(t=10, b=10, l=0, r=0),
                            legend=dict(orientation="v", font=dict(size=11)),

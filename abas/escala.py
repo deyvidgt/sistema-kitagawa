@@ -198,7 +198,7 @@ def aba_escala():
     idx_ano_padrao = opcoes_anos.index(ano_atual)
     ano_f = c_ano.selectbox("Ano", opcoes_anos, index=idx_ano_padrao, key="escala_ano")
     mes_f = c_mes.selectbox(
-        "Mês", list(range(1, 13)), index=hoje.month - 1, key="escala_mes"
+        "Mês", list(range(1, 13)), index=hoje.month - 1, format_func=NOMES_MESES.get, key="escala_mes"
     )
 
     ultimo_dia = calendar.monthrange(ano_f, mes_f)[1]
@@ -636,7 +636,7 @@ def aba_escala():
 
             _nomes_todos = df_funcs["nome"].tolist()
             _nomes_sel   = _ag_c2.multiselect(
-                "Funcionários", _nomes_todos, default=_nomes_todos, key="auto_esc_nomes"
+                "Funcionários", _nomes_todos, default=_nomes_todos, key="auto_esc_nomes", placeholder="Escolha uma ou mais opções"
             )
 
             if st.button("🤖 Gerar Escala", key="btn_gerar_auto_esc", type="primary"):

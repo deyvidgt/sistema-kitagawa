@@ -19,6 +19,12 @@ from typing import Optional
 import pandas as pd
 import streamlit as st
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 NOME_EMPRESA  = "MARCELO KITAGAWA E OUTRO"
@@ -298,8 +304,8 @@ def _secao_espelho_ponto(
               pd.to_numeric(df_ponto.get("total_horas", 0), errors="coerce").fillna(0).sum()
 
     c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("⏱️ Total",      f"{t_total:.2f}h")
-    c2.metric("✅ Normais",     f"{t_norm:.2f}h")
-    c3.metric("💛 Extra 50%",  f"{t_e50:.2f}h")
-    c4.metric("🔴 Extra 100%", f"{t_e100:.2f}h")
-    c5.metric("🌙 Noturno",    f"{t_not:.2f}h")
+    c1.metric("⏱️ Total",      f"{num_br(t_total, '.2f')}h")
+    c2.metric("✅ Normais",     f"{num_br(t_norm, '.2f')}h")
+    c3.metric("💛 Extra 50%",  f"{num_br(t_e50, '.2f')}h")
+    c4.metric("🔴 Extra 100%", f"{num_br(t_e100, '.2f')}h")
+    c5.metric("🌙 Noturno",    f"{num_br(t_not, '.2f')}h")

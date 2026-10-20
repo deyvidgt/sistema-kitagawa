@@ -402,7 +402,7 @@ def dialogo_editar_peca(codigo):
                                 step=1.0, format="%g", help="Ex.: caixa com 100 parafusos = 100; balde de 20 L = 20.")
         custo = c1.number_input("Custo médio por unidade (R$)", min_value=0.0, value=float(peca["Custo_Unitario"]), format="%.2f")
         fornecedor = c2.selectbox("Fornecedor", fornecedores, index=fornecedores.index(peca["Fornecedor"]) if peca["Fornecedor"] in fornecedores else 0, format_func=lambda x: x or "— nenhum —")
-        maquinas = st.multiselect("Máquinas que usam esta peça", opcoes_maquinas, default=atuais)
+        maquinas = st.multiselect("Máquinas que usam esta peça", opcoes_maquinas, default=atuais, placeholder="Escolha uma ou mais opções")
         obs = st.text_area("Observações", value=peca["Observacoes"])
         salvar = st.form_submit_button("💾 Salvar alterações", type="primary", width="stretch")
 
@@ -447,6 +447,8 @@ def dialogo_arquivar_peca(codigo):
     )
     if float(peca["Quantidade_Atual"] or 0) > 0:
         st.warning(f"Atenção: ela ainda tem saldo de {fmt_qtd(peca['Quantidade_Atual'], peca['Unidade'])}.")
+    confirmar_exclusao = (not tem_historico) and st.checkbox(
+        "Quero excluir de vez (não dá para desfazer)", key=f"excluir_peca_conf_{codigo}")
     c1, c2 = st.columns(2)
     if c1.button("🗄️ Sim, arquivar", type="primary", width="stretch"):
         db.definir_ativo(codigo, False)
@@ -454,7 +456,7 @@ def dialogo_arquivar_peca(codigo):
         st.session_state.pop("consulta_tabela", None)
         avisar("success", f"Peça {codigo} arquivada.")
         st.rerun()
-    if not tem_historico and c2.button("🗑️ Excluir de vez", width="stretch"):
+    if not tem_historico and c2.button("🗑️ Excluir de vez", width="stretch", disabled=not confirmar_exclusao):
         try:
             db.excluir_peca_definitivo(codigo)
         except ValueError as erro:
@@ -515,7 +517,7 @@ def pagina_historico():
         fim = periodo[1] if len(periodo) > 1 else inicio
     else:
         inicio = fim = periodo if isinstance(periodo, date) else hoje
-    tipos = c2.multiselect("Tipos", db.TIPOS_MOVIMENTACAO, default=db.TIPOS_MOVIMENTACAO, key="hist_tipos", format_func=lambda t: EMOJI_TIPO.get(t, t))
+    tipos = c2.multiselect("Tipos", db.TIPOS_MOVIMENTACAO, default=db.TIPOS_MOVIMENTACAO, key="hist_tipos", format_func=lambda t: EMOJI_TIPO.get(t, t), placeholder="Escolha uma ou mais opções")
     busca = c3.text_input("Peça, pessoa, máquina, fazenda ou documento", key="hist_busca")
 
     movs = db.obter_movimentacoes(data_inicio=inicio.isoformat(), data_fim=fim.isoformat())
@@ -787,14 +789,14 @@ def secao_relatorio_pdf(dias_padrao=90):
     pecas = db.obter_pecas()
     secoes = st.multiselect(
         "O que incluir no relatório", list(SECOES), default=["resumo", "posicao", "reposicao"],
-        format_func=SECOES.get, key="pdf_secoes",
+        format_func=SECOES.get, key="pdf_secoes", placeholder="Escolha uma ou mais opções",
     )
     c1, c2, c3 = st.columns(3)
     filtro = c1.selectbox("Quais peças", list(OPCOES_FILTRO_PDF), format_func=OPCOES_FILTRO_PDF.get, key="pdf_filtro")
     agrupar = c2.selectbox("Agrupar a posição por", list(OPCOES_AGRUPAR_PDF), format_func=OPCOES_AGRUPAR_PDF.get, key="pdf_agrupar")
     dias = c3.selectbox("Período (movimentações e ABC)", [30, 90, 180, 365], index=[30, 90, 180, 365].index(dias_padrao)
                         if dias_padrao in (30, 90, 180, 365) else 1, format_func=lambda d: f"{d} dias", key="pdf_dias")
-    categorias = st.multiselect("Categorias (vazio = todas)", sorted(pecas["Categoria"].unique()), key="pdf_categorias")
+    categorias = st.multiselect("Categorias (vazio = todas)", sorted(pecas["Categoria"].unique()), key="pdf_categorias", placeholder="Todas")
     com_saldo = False
     if "inventario" in secoes:
         com_saldo = st.toggle("Mostrar o saldo do sistema na folha de inventário",

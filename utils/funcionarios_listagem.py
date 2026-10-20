@@ -11,6 +11,12 @@ import logging
 import re
 import streamlit as st
 
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 try:
     from utils.download_utils import exibir_erro as _exibir_erro
@@ -226,12 +232,13 @@ def secao_listagem() -> None:
         if st.session_state.get("func_lista_pagina", 1) > _n_paginas:
             st.session_state["func_lista_pagina"] = 1
         if _n_paginas > 1:
-            _pagina = st.selectbox(
+            # botões de página (1 clique) em vez de abrir uma lista suspensa
+            _pagina = st.segmented_control(
                 "Página",
                 list(range(1, _n_paginas + 1)),
                 key="func_lista_pagina",
-                format_func=lambda p: f"Página {p} de {_n_paginas}",
-            )
+                required=True,
+            ) or 1
             _ini = (_pagina - 1) * _POR_PAGINA
             st.caption(f"Colaboradores {_ini + 1}–{min(_ini + _POR_PAGINA, len(df_funcs))} "
                        f"de {len(df_funcs)}")
@@ -256,7 +263,7 @@ def secao_listagem() -> None:
             contrat_label = contrat_val if contrat_val else "—"
             escala        = row.get("tipo_escala") or row.get("escala") or "N/A"
             try:
-                sal_fmt = f"R$ {float(row.get('salario_base') or row.get('salario') or 0.0):,.2f}"
+                sal_fmt = f"{formatar_moeda(float(row.get('salario_base') or row.get('salario') or 0.0))}"
             except (TypeError, ValueError):
                 sal_fmt = "R$ 0,00"
 

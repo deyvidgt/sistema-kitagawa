@@ -27,6 +27,12 @@ from utils.db import get_connection
 from utils.formatadores import formatar_moeda, MESES_PT
 from utils.download_utils import plotly_chart as _plotly_chart, download_button as _dl_button
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 _MESES = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"]
@@ -262,12 +268,12 @@ def _aba_mensal() -> None:
     k1.metric(
         f"💰 Folha Bruta — {ultimo['mes_label']}",
         formatar_moeda(ultimo["total_bruto"]),
-        f"{var_bruto:+.1f}% {emoji_b}",
+        f"{num_br(var_bruto, '+.1f')}% {emoji_b}",
         delta_color="inverse",
     )
     k2.metric("💸 Custo Extras", formatar_moeda(ultimo["total_extras"]),
               f"{formatar_moeda(ultimo['h_extra_50']+ultimo['h_extra_100'])} horas")
-    k3.metric("👥 Headcount", int(ultimo["headcount"]), f"{var_hc:+.0f}% {emoji_h}")
+    k3.metric("👥 Headcount", int(ultimo["headcount"]), f"{num_br(var_hc, '+.0f')}% {emoji_h}")
     k4.metric("💳 Folha Líquida (est.)", formatar_moeda(ultimo["total_liquido"]),
               help="Estimativa: bruto − INSS 12%")
 

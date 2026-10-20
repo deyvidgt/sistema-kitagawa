@@ -29,6 +29,12 @@ except ImportError:
         st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
     _dl = st.download_button
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
 logger = logging.getLogger(__name__)
 
 _AMBIENTE = "2"  # 1=Produção, 2=Homologação/Testes
@@ -209,10 +215,10 @@ def aba_efd_reinf() -> None:
 
     c1, c2 = st.columns(2)
     with c1:
-        cnpj_emp = st.text_input("CNPJ da empresa (contratante)", placeholder="00.000.000/0001-00",
+        cnpj_emp = st.text_input("CNPJ da empresa (contratante)", value=_dados_empresa()["cnpj"], placeholder="00.000.000/0001-00",
                                   key="reinf_cnpj")
     with c2:
-        razao = st.text_input("Razão social", key="reinf_razao")
+        razao = st.text_input("Razão social", value=_dados_empresa()["nome"], key="reinf_razao")
 
     if not cnpj_emp:
         st.warning("⚠️ Informe o CNPJ para gerar os XMLs.")

@@ -80,6 +80,11 @@ def _secao_tabelas_legais() -> None:
         inss    = tabelas.get("inss", {})
         outros  = tabelas.get("outros", {})
 
+        if st.button("📑 Editar faixas do INSS, IRRF e salário mínimo em Tabelas Legais →",
+                     key="cfg_ir_tabelas_legais"):
+            st.session_state["_navegar_para_aba"] = "Tabelas Legais"
+            st.rerun()
+
         with st.expander("📊 Ver tabelas vigentes", expanded=False):
             c1, c2 = st.columns(2)
             with c1:

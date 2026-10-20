@@ -223,7 +223,7 @@ def aba_wbgt() -> None:
     with tab_lan:
         c1, c2, c3 = st.columns(3)
         with c1:
-            data_sel = st.date_input("Data", value=date.today(), key="wbgt_data")
+            data_sel = st.date_input("Data", value=date.today(), key="wbgt_data", format="DD/MM/YYYY")
             hora_sel = st.time_input("Hora", value=datetime.now().time(), key="wbgt_hora")
         with c2:
             local_sel = st.text_input("Local / Frente", placeholder="ex: Frente A – Quadra 5", key="wbgt_local")

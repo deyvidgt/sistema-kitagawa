@@ -30,6 +30,18 @@ try:
 except ImportError:
     from export_utils import botoes_exportar as _exportar
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
+
+try:
+    from utils.formatadores import MESES_DICT
+except ImportError:
+    from formatadores import MESES_DICT
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -160,13 +172,13 @@ def aba_gfip() -> None:
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         mes = st.selectbox("Competência — Mês", range(1, 13), index=date.today().month - 1,
-                           key="gfip_mes")
+                           format_func=MESES_DICT.get, key="gfip_mes")
     with c2:
         ano = st.number_input("Ano", value=date.today().year, step=1, key="gfip_ano")
     with c3:
-        empresa = st.text_input("Empresa", key="gfip_emp")
+        empresa = st.text_input("Empresa", value=_dados_empresa()["nome"], key="gfip_emp")
     with c4:
-        cnpj = st.text_input("CNPJ", key="gfip_cnpj")
+        cnpj = st.text_input("CNPJ", value=_dados_empresa()["cnpj"], key="gfip_cnpj")
 
     with st.spinner("Calculando GFIP..."):
         df = calcular_gfip_mes(int(mes), int(ano))
@@ -186,10 +198,12 @@ def aba_gfip() -> None:
         "fgts": "FGTS (8%)", "inss_patronal": "INSS Pat.",
         "rat": "RAT", "total_guia": "Total",
     })
-    st.dataframe(_df_gfip, width="stretch", hide_index=True)
+    _moeda_gfip = ["Salário", "FGTS (8%)", "INSS Pat.", "RAT", "Total"]
+    st.dataframe(_df_gfip.assign(**{c: _df_gfip[c].apply(formatar_moeda) for c in _moeda_gfip}),
+                 width="stretch", hide_index=True)
     _exportar(_df_gfip, nome=f"gfip_{mes:02d}{ano}", key_prefix="gfip_tbl",
               titulo_pdf=f"GFIP/SEFIP - {mes:02d}/{ano}",
-              colunas_moeda=["Salário", "FGTS (8%)", "INSS Pat.", "RAT", "Total"])
+              colunas_moeda=_moeda_gfip)
 
     c_pdf, c_sef = st.columns(2)
     with c_pdf:

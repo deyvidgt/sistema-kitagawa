@@ -53,7 +53,7 @@ def acabando():
     if df.empty:
         st.success("Nenhum produto acabando. 👍")
         return
-    filtro = st.multiselect("Mostrar", list(avisos.ORDEM), default=list(avisos.ORDEM), key="av_filtro")
+    filtro = st.multiselect("Mostrar", list(avisos.ORDEM), default=list(avisos.ORDEM), key="av_filtro", placeholder="Escolha uma ou mais opções")
     df = df[df["situacao"].isin(filtro)]
     st.dataframe(
         df[["situacao", "produto", "classe", "unidade", "saldo", "estoque_minimo", "minimo_origem", "consumo_dia", "dias_restantes",

@@ -27,6 +27,12 @@ except ImportError:
         gerar_cracha_pdf, gerar_cracha_lote,
     )
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
 logger = logging.getLogger(__name__)
 
 
@@ -43,7 +49,7 @@ def aba_cracha() -> None:
             "Verso: nome, RG, CPF, instruções, código de barras. "
             "Furo tipo jacaré oval no topo."
         ),
-        icone="🪪",
+        icone="🆔",
     )
 
     # ── Carrega funcionários ──────────────────────────────────────────────────
@@ -82,7 +88,7 @@ def aba_cracha() -> None:
                                       help="Cor da faixa do topo e rodapé")
             _h = cor_hex.lstrip("#")
             cor_fundo_cfg: tuple = tuple(int(_h[i:i+2], 16) for i in (0, 2, 4))
-            cnpj_empresa = st.text_input("CNPJ da empresa",
+            cnpj_empresa = st.text_input("CNPJ da empresa", value=_dados_empresa()["cnpj"],
                                          placeholder="00.000.000/0001-00", key="crc_cnpj")
             validade_cfg = st.text_input("Válido até (MM/AAAA)",
                                          placeholder="ex: 12/2026 — opcional", key="crc_val")
@@ -97,7 +103,7 @@ def aba_cracha() -> None:
                 st.caption("Barcode à esquerda, QR à direita.")
     cor_fundo = cor_fundo_cfg  # usado abaixo nas gerações
 
-    tab_ind, tab_lote = st.tabs(["🪪 Individual", "📦 Lote por Equipe"])
+    tab_ind, tab_lote = st.tabs(["🆔 Individual", "📦 Lote por Equipe"])
 
     # ── INDIVIDUAL ────────────────────────────────────────────────────────────
     with tab_ind:
@@ -107,7 +113,7 @@ def aba_cracha() -> None:
                                     key="crc_func",
                                     label_visibility="collapsed")
         with c2:
-            empresa = st.text_input("Empresa", value="Kitagawa", key="crc_empresa")
+            empresa = st.text_input("Empresa", value=_dados_empresa()["nome"] or "Kitagawa", key="crc_empresa")
 
         row = df_f[df_f["nome"] == nome_sel].iloc[0]
 
@@ -133,7 +139,7 @@ def aba_cracha() -> None:
             st.caption(f"**CPF:** {_mascarar_cpf(cpf_raw)}  |  **Nasc.:** {_fmt_data_br(nasc) if nasc else '--'}")
 
         _chave = f"_crc_{nome_sel}"
-        if st.button("🪪 Gerar Crachá", type="primary", key="crc_gerar",
+        if st.button("🆔 Gerar Crachá", type="primary", key="crc_gerar",
                      width="stretch"):
             with st.spinner("Gerando..."):
                 try:
@@ -181,7 +187,7 @@ def aba_cracha() -> None:
         equipes = ["Todas"] + sorted(df_f["equipe"].dropna().unique().tolist())
         c1, c2 = st.columns(2)
         equipe_sel   = c1.selectbox("Equipe", equipes, key="crc_equipe_lote")
-        empresa_lote = c2.text_input("Empresa (lote)", value="Kitagawa", key="crc_emp_lote")
+        empresa_lote = c2.text_input("Empresa (lote)", value=_dados_empresa()["nome"] or "Kitagawa", key="crc_emp_lote")
 
         df_lote = df_f if equipe_sel == "Todas" else df_f[df_f["equipe"] == equipe_sel]
         n = len(df_lote)

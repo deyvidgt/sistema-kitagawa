@@ -27,6 +27,18 @@ except ImportError:
     except ImportError:
         _exportar = None
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
+try:
+    from utils.formatadores import MESES_DICT
+except ImportError:
+    from formatadores import MESES_DICT
+
 logger = logging.getLogger(__name__)
 
 # Limites legais 12x36 (CLT + Portaria MTE)
@@ -154,7 +166,7 @@ def aba_jornada_12x36() -> None:
             placeholder="Selecione os plantonistas",
         )
     with c2:
-        mes = st.selectbox("Mês", range(1, 13), index=date.today().month - 1, key="j12_mes")
+        mes = st.selectbox("Mês", range(1, 13), index=date.today().month - 1, format_func=MESES_DICT.get, key="j12_mes")
     with c3:
         ano = st.number_input("Ano", value=date.today().year, step=1, key="j12_ano")
 
@@ -191,8 +203,8 @@ def aba_jornada_12x36() -> None:
               .reset_index())
     k1, k2, k3 = st.columns(3)
     k1.metric("👥 Plantonistas", len(selecionados))
-    k2.metric("🕐 Plantões/funcionário (avg)", f"{resumo['plantoes'].mean():.0f}")
-    k3.metric("⏱️ Horas/mês (avg)", f"{resumo['horas'].mean():.0f}h")
+    k2.metric("🕐 Plantões/funcionário (avg)", f"{num_br(resumo['plantoes'].mean(), '.0f')}")
+    k3.metric("⏱️ Horas/mês (avg)", f"{num_br(resumo['horas'].mean(), '.0f')}h")
 
     # ── Visualização da escala ────────────────────────────────────────────────
     st.markdown("### 📅 Grade de Escala")

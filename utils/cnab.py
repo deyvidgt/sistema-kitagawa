@@ -22,6 +22,18 @@ except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
+
+try:
+    from utils.formatadores import MESES_DICT
+except ImportError:
+    from formatadores import MESES_DICT
+
 logger = logging.getLogger(__name__)
 
 _BANCOS = {
@@ -265,7 +277,7 @@ def _painel_remessa() -> None:
                              format_func=lambda k: f"{k} — {_BANCOS[k]}", key="cnab_banco")
     with c2:
         mes = st.selectbox("Competência — Mês", range(1, 13), index=date.today().month - 1,
-                           key="cnab_mes")
+                           format_func=MESES_DICT.get, key="cnab_mes")
     with c3:
         ano = st.number_input("Ano", value=date.today().year, step=1, key="cnab_ano")
 
@@ -275,9 +287,9 @@ def _painel_remessa() -> None:
     with c5:
         conta = st.text_input("Conta corrente", placeholder="123456", key="cnab_conta")
     with c6:
-        cnpj_emp = st.text_input("CNPJ empresa", key="cnab_cnpj")
+        cnpj_emp = st.text_input("CNPJ empresa", value=_dados_empresa()["cnpj"], key="cnab_cnpj")
     with c7:
-        nome_emp = st.text_input("Nome empresa", key="cnab_nome")
+        nome_emp = st.text_input("Nome empresa", value=_dados_empresa()["nome"], key="cnab_nome")
 
     try:
         with get_connection() as conn:

@@ -197,6 +197,11 @@ _KIT_COMPONENTS = """
 .stApp [data-testid="stTabs"] [role="tab"]:nth-child(6) { animation-delay: .25s; }
 .stApp [data-testid="stTabs"] [role="tab"]:nth-child(n+7) { animation-delay: .30s; }
 .stApp [role="tabpanel"] { animation: kit-painel-entra .3s ease-out; }
+/* muitas abas (Configurações, Pagamentos, WhatsApp...) quebram linha em vez de
+   esconder as últimas atrás da setinha; no celular continua a rolagem lateral */
+@media (min-width: 640px) {
+    .stApp [data-testid="stTabs"] [role="tablist"] { flex-wrap: wrap; row-gap: 4px; }
+}
 @media (prefers-reduced-motion: reduce) {
     .stApp [data-testid="stTabs"] [role="tab"], .stApp [role="tabpanel"] { animation: none; }
 }

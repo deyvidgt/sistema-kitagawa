@@ -3,6 +3,12 @@ import sqlite3
 import os
 import shutil
 import logging
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 from datetime import datetime
 import glob
@@ -457,6 +463,14 @@ if __name__ == "__main__":
         menu_interativo()
 
 
+def _fmt_quando(valor) -> str:
+    """'2026-10-19 20:48:35' → '19/10/2026 20:48'."""
+    v = str(valor or "")
+    if len(v) >= 16 and v[4] == "-":
+        return f"{v[8:10]}/{v[5:7]}/{v[:4]} {v[11:16]}"
+    return v or "-"
+
+
 def _historico_db() -> None:
     """Seção com histórico de backups registrados na tabela backup_history."""
     import streamlit as _st
@@ -494,19 +508,22 @@ def _historico_db() -> None:
     tam_total_mb = df["tamanho_bytes"].sum() / (1024 * 1024)
     m1, m2, m3 = _st.columns(3)
     m1.metric("Total registrado", total)
-    m2.metric("Último backup", ultimo[:16] if ultimo else "-")
-    m3.metric("Tamanho acumulado", f"{tam_total_mb:.1f} MB")
+    m2.metric("Último backup", _fmt_quando(ultimo))
+    m3.metric("Tamanho acumulado", f"{num_br(tam_total_mb, '.1f')} MB")
 
     df["tamanho"] = df["tamanho_bytes"].apply(
-        lambda b: f"{b/1024/1024:.1f} MB" if b >= 1024*1024 else f"{b/1024:.0f} KB"
+        lambda b: f"{num_br(b/1024/1024, '.1f')} MB" if b >= 1024*1024 else f"{b/1024:.0f} KB"
     )
+    df["criado_em"] = df["criado_em"].apply(_fmt_quando)
     df["tipo"] = df["tipo"].replace({
         "manual": "🖱️ Manual",
         "auto_diario": "🕑 Auto-diário",
         "pre_restauracao": "🔄 Pré-restauração",
     })
     _st.dataframe(
-        df[["criado_em", "arquivo", "tipo", "tamanho", "status", "usuario"]],
+        df[["criado_em", "arquivo", "tipo", "tamanho", "status", "usuario"]].rename(columns={
+            "criado_em": "Data", "arquivo": "Arquivo", "tipo": "Tipo", "tamanho": "Tamanho",
+            "status": "Situação", "usuario": "Usuário"}),
         width="stretch",
         hide_index=True,
     )
@@ -693,9 +710,12 @@ def aba_gerenciar_backups() -> None:
         from utils import backup_turso as _bt
     except ImportError:
         import backup_turso as _bt
-    cabecalho_pagina("💾 Gerenciar Backups", "Backups do banco de dados SQLite")
+    _nuvem = _bt.turso_ativo()
+    cabecalho_pagina("💾 Gerenciar Backups",
+                     "Backups do banco na nuvem (Turso) e do arquivo local" if _nuvem
+                     else "Backups do banco de dados local")
 
-    if _bt.turso_ativo():
+    if _nuvem:
         tab_nuvem, tab_hist, tab_arquivos, tab_restaurar = _st.tabs(
             ["☁️ Nuvem (dados reais)", "📜 Histórico", "📁 Arquivos em Disco", "♻️ Restaurar"]
         )

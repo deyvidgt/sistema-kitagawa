@@ -45,6 +45,12 @@ except ImportError:
     def _calcular_inss(s): return s * 0.09
     def _calcular_irrf(s, **kw): return {"irrf": 0.0}
 
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -119,7 +125,10 @@ def _escala_semana(nome: str) -> list[dict]:
 
 
 def _ponto_mes(nome: str, mes: Optional[int] = None, ano: Optional[int] = None) -> pd.DataFrame:
-    """Retorna registros de ponto do mês solicitado (padrão: mês atual)."""
+    """Retorna registros de ponto do mês solicitado (padrão: mês atual).
+
+    Tabela `registros` — onde o Registrar Ponto, a importação e o app gravam
+    (a antiga `ponto_registros` não recebe mais nada)."""
     hoje = date.today()
     m = mes or hoje.month
     a = ano or hoje.year
@@ -127,7 +136,7 @@ def _ponto_mes(nome: str, mes: Optional[int] = None, ano: Optional[int] = None) 
         with get_connection() as conn:
             df = pd.read_sql(
                 """SELECT data, entrada, almoco_ida, almoco_retorno, saida, total_horas
-                FROM ponto_registros WHERE nome = ?
+                FROM registros WHERE nome = ?
                 AND strftime('%Y-%m', data) = ?
                 ORDER BY data""",
                 conn,
@@ -783,11 +792,11 @@ def _resposta_regra(intencao: str, nome: str, nivel: str = "funcionario") -> str
             if rows:
                 atual = rows[0]
                 linhas = [
-                    f"- **{r[1]}**: R$ {r[0]:,.2f}" + (f" — _{r[2]}_" if r[2] else "")
+                    f"- **{r[1]}**: {formatar_moeda(r[0])}" + (f" — _{r[2]}_" if r[2] else "")
                     for r in rows
                 ]
                 return (
-                    f"Seu **salário atual** é de **R$ {atual[0]:,.2f}** "
+                    f"Seu **salário atual** é de **{formatar_moeda(atual[0])}** "
                     f"(vigência: {atual[1]}).\n\n"
                     + ("**Histórico recente:**\n" + "\n".join(linhas) if len(rows) > 1 else "")
                 )
@@ -795,7 +804,7 @@ def _resposta_regra(intencao: str, nome: str, nivel: str = "funcionario") -> str
                 d = _dados_funcionario(nome)
                 sal = d.get("salario_base")
                 if sal:
-                    return f"Seu **salário base cadastrado** é de **R$ {float(sal):,.2f}**."
+                    return f"Seu **salário base cadastrado** é de **{formatar_moeda(float(sal))}**."
                 return "Não encontrei informações de salário. Consulte o RH."
         except Exception as e:
             logger.warning("chatbot salario: %s", e)

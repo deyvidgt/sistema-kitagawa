@@ -41,6 +41,12 @@ try:
 except ImportError:
     from formatadores import formatar_cpf
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
 logger = logging.getLogger(__name__)
 
 
@@ -343,13 +349,13 @@ def aba_ppp() -> None:
     c1, c2 = st.columns(2)
     func_nome = c1.selectbox("Funcionário *", funcionarios, key="ppp_func")
     data_saida = c2.date_input("Data de Saída (apenas rescisão)",
-                                value=None, key="ppp_saida")
+                                value=None, key="ppp_saida", format="DD/MM/YYYY")
 
     func_dados = _buscar_dados_funcionario(func_nome)
 
     with st.expander("🏢 Dados da Empresa"):
-        empresa = st.text_input("Razão Social *", value="IRMÃOS KITAGAWA LTDA", key="ppp_emp")
-        cnpj = st.text_input("CNPJ", key="ppp_cnpj")
+        empresa = st.text_input("Razão Social *", value=_dados_empresa()["nome"] or "IRMÃOS KITAGAWA LTDA", key="ppp_emp")
+        cnpj = st.text_input("CNPJ", value=_dados_empresa()["cnpj"], key="ppp_cnpj")
 
     with st.expander("👤 Responsável Técnico"):
         resp = st.text_input("Nome / Razão Social do Responsável *", key="ppp_resp")

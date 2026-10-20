@@ -555,9 +555,9 @@ def aba_registros_app() -> None:
     with tab_reg:
         c1, c2, c3, c4 = st.columns([1, 1, 1, 1])
         with c1:
-            d_ini = st.date_input("De", value=date.today() - timedelta(days=7), key="rap_ini")
+            d_ini = st.date_input("De", value=date.today() - timedelta(days=7), key="rap_ini", format="DD/MM/YYYY")
         with c2:
-            d_fim = st.date_input("Até", value=date.today(), key="rap_fim")
+            d_fim = st.date_input("Até", value=date.today(), key="rap_fim", format="DD/MM/YYYY")
         with c3:
             maquinas = [""] + listar_maquinas()
             filtro_maq = st.selectbox("Máquina", maquinas, key="rap_maq",

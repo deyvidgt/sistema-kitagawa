@@ -228,11 +228,11 @@ def secao_importacao_lote_atestados() -> None:
                                           key=f"at_la_t_{arq_file.name}")
                     d_ini  = st.date_input("📅 Data início *",
                                            value=date.today(),
-                                           key=f"at_la_di_{arq_file.name}")
+                                           key=f"at_la_di_{arq_file.name}", format="DD/MM/YYYY")
                 with c2:
                     d_fim  = st.date_input("📅 Data fim",
                                            value=date.today(),
-                                           key=f"at_la_df_{arq_file.name}")
+                                           key=f"at_la_df_{arq_file.name}", format="DD/MM/YYYY")
                     cid    = st.text_input("🔬 CID-10",
                                            key=f"at_la_cid_{arq_file.name}",
                                            help="Código da Classificação Internacional de Doenças")

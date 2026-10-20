@@ -38,6 +38,12 @@ except Exception:
         _MESES_PT = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho",
                      "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"]
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 
@@ -214,14 +220,14 @@ def aba_sazonalidade_ia() -> None:
         top_alta = df_mensal.nlargest(3, "extras_total")
         st.markdown("#### 🔥 Meses de maior demanda")
         for _, r in top_alta.iterrows():
-            st.metric(r["periodo_label"], f"{r['extras_total']:.0f}h extras",
-                      delta=f"{r['pct_extras']:.1f}% do total")
+            st.metric(r["periodo_label"], f"{num_br(r['extras_total'], '.0f')}h extras",
+                      delta=f"{num_br(r['pct_extras'], '.1f')}% do total")
     with col_h2:
         top_baixa = df_mensal.nsmallest(3, "extras_total")
         st.markdown("#### 🌿 Meses de menor demanda")
         for _, r in top_baixa.iterrows():
-            st.metric(r["periodo_label"], f"{r['extras_total']:.0f}h extras",
-                      delta=f"{r['pct_extras']:.1f}% do total")
+            st.metric(r["periodo_label"], f"{num_br(r['extras_total'], '.0f')}h extras",
+                      delta=f"{num_br(r['pct_extras'], '.1f')}% do total")
 
     if not df_per.empty:
         st.divider()

@@ -1117,13 +1117,19 @@ def aba_ocorrencias() -> None:
     except ImportError:
         from ui_estilo import cabecalho_pagina, divisor_secao
     cabecalho_pagina(
-        "Advertências e Ocorrências Disciplinares",
+        "Ocorrências",
         subtitulo=(
-            "Registro completo de advertências verbais/escritas, suspensões, elogios e ocorrências. "
+            "Registro do dia a dia: advertências verbais, elogios, quase-acidentes e demais ocorrências. "
             "Documentos conservados conforme CLT — base legal para aplicação de justa causa (art. 482)."
         ),
         icone="⚠️",
     )
+    _c_txt, _c_btn = st.columns([3, 1], vertical_alignment="center")
+    _c_txt.caption("A **advertência escrita e a suspensão formal** (PDF para o funcionário assinar) "
+                   "ficam em 📋 Advertências.")
+    if _c_btn.button("📋 Abrir Advertências →", key="oc_ir_advertencias", width="stretch"):
+        st.session_state["_navegar_para_aba"] = "Advertências"
+        st.rerun()
 
     # ✅ FIX 7: _criar_tabela() removida daqui — era chamada em cada rerun do Streamlit,
     # causando I/O e locking desnecessários. A tabela agora é garantida via

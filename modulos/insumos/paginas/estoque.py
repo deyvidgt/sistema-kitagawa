@@ -18,7 +18,7 @@ def pagina():
 
     f1, f2, f3, f4 = st.columns([3, 2, 2, 1.4])
     busca = f1.text_input("Buscar produto ou princípio ativo", placeholder="ex.: glifosato, XEQUE MATE")
-    classes = f2.multiselect("Classe", CLASSES + ["Sem classe"])
+    classes = f2.multiselect("Classe", CLASSES + ["Sem classe"], placeholder="Escolha uma ou mais opções")
     locs = f3.multiselect("Locais", locais, placeholder="Todos")
     zerados = f4.toggle("Mostrar zerados", value=False)
 

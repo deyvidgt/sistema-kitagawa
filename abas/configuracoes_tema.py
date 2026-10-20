@@ -440,6 +440,29 @@ details > summary span {{
     background-color: var(--card-bg) !important;
     color: var(--accent) !important;
 }}
+/* Streamlit 1.65: moldura dos campos de data, área de upload e botões
+   segmentados (st.segmented_control / st.pills) vêm com fundo claro fixo —
+   com o texto do tema escuro ficavam ilegíveis */
+[data-testid="stDateInputField"],
+[data-testid="stTimeInputTimeDisplay"],
+[data-testid="stFileUploaderDropzone"] {{
+    background-color: var(--bg-secondary) !important;
+    border-color: var(--border) !important;
+}}
+[data-testid="stFileUploaderDropzone"] button,
+[data-testid="stLinkButton"] a,
+[data-testid="stButtonGroup"] button {{
+    background-color: var(--btn-bg, var(--bg-secondary)) !important;
+    border-color: var(--border) !important;
+    color: var(--text-primary) !important;
+}}
+[data-testid="stButtonGroup"] button[aria-checked="true"] {{
+    background-color: var(--accent) !important;
+    border-color: var(--accent) !important;
+}}
+[data-testid="stButtonGroup"] button[aria-checked="true"] p {{
+    color: var(--on-accent, #ffffff) !important;
+}}
 /* Número input setas */
 [data-baseweb="input"] button {{
     color: var(--text-primary) !important;
