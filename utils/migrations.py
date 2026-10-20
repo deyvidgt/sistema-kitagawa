@@ -699,7 +699,7 @@ def executar_migracoes() -> None:
                     ("agente_nocivo",              "TEXT DEFAULT 'Não'"),
                     ("agente_nocivo_qual",         "TEXT"),
                     ("dependentes_salario_familia","INTEGER DEFAULT 0"),
-                    ("reside_propriedade",         "TEXT DEFAULT 'Própria'"),
+                    ("reside_propriedade",         "TEXT DEFAULT 'Não'"),
                     ("tipo_salario",               "TEXT DEFAULT 'Mensal'"),
                 ]
                 _cols_atuais = obter_colunas(conn, "funcionarios")
@@ -1186,6 +1186,9 @@ def executar_migracoes() -> None:
 
             # ── Migração 4.19: histórico de rescisões ─────────────────────────
             migrar_para_4_19(conn)
+
+            # ── Migração 4.20: "Reside na Propriedade" sem o padrão 'Própria' ──
+            migrar_para_4_20(conn)
 
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
@@ -2598,3 +2601,34 @@ def migrar_para_4_19(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.19")
     logger.info("✓ Migração 4.19 concluída (tabela rescisoes).")
+
+
+def migrar_para_4_20(conn: sqlite3.Connection) -> None:
+    """funcionarios.reside_propriedade é Sim/Não, mas a migração 2.8 criou a coluna com
+    DEFAULT 'Própria' — valor que nenhuma tela oferece e que saía assim na ficha em PDF.
+    Troca 'Própria' (e o legado 'Nao') por 'Não' e cria um trigger que faz o mesmo nas
+    inserções novas que não informam o campo (importação, recrutamento...): o SQLite não
+    muda o DEFAULT de uma coluna sem refazer a tabela."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.20"):
+        return
+    try:
+        if "reside_propriedade" in obter_colunas(conn, "funcionarios"):
+            conn.execute(
+                "UPDATE funcionarios SET reside_propriedade = 'Não' "
+                "WHERE reside_propriedade IN ('Própria', 'Nao')"
+            )
+            conn.execute("""
+                CREATE TRIGGER IF NOT EXISTS trg_funcionarios_reside_padrao
+                AFTER INSERT ON funcionarios
+                WHEN NEW.reside_propriedade = 'Própria'
+                BEGIN
+                    UPDATE funcionarios SET reside_propriedade = 'Não' WHERE rowid = NEW.rowid;
+                END
+            """)
+    except Exception as e:
+        logger.warning("migrar_para_4_20: %s", e)
+        return  # sem gravar a versão: tenta de novo no próximo boot
+
+    _salvar_versao(conn, "4.20")
+    logger.info("✓ Migração 4.20 concluída (reside_propriedade 'Própria' → 'Não').")
