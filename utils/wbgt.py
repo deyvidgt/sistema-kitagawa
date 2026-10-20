@@ -359,6 +359,18 @@ def aba_wbgt() -> None:
                 width="stretch", hide_index=True,
             )
             st.caption(f"{len(df)} leitura(s) nos últimos {dias_sel} dias")
+            try:
+                try:
+                    from utils.pdf_documentos import gerar_pdf_wbgt
+                except ImportError:
+                    from pdf_documentos import gerar_pdf_wbgt
+                st.download_button(
+                    "📄 Baixar registro das leituras (PDF)", mime="application/pdf", key="wbgt_pdf",
+                    data=gerar_pdf_wbgt(df.to_dict("records"), f"últimos {dias_sel} dias"),
+                    file_name=f"Monitoramento_calor_{date.today()}.pdf",
+                )
+            except Exception as e:
+                _exibir_erro(e, "gerar o PDF das leituras")
             secao_editar_excluir(
                 df, "monitoramento_calor",
                 rotulo=lambda r: f"{r['data']} {r['hora']} · {r['local']} · WBGT {r['wbgt']}°C ({r['status']})",

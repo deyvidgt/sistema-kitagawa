@@ -175,6 +175,35 @@ def gerar_proximos_periodicos(risco_padrao: str = "baixo") -> int:
     return criados
 
 
+def guia_encaminhamento_pdf(exame_id: int) -> tuple[bytes, str]:
+    """Guia de encaminhamento para o exame (PDF) e o nome do arquivo."""
+    try:
+        from utils.pdf_documentos import gerar_pdf_encaminhamento_aso
+        from utils.cpf_cripto import decifrar_cpf
+        from utils.formatadores import formatar_cpf
+    except ImportError:
+        from pdf_documentos import gerar_pdf_encaminhamento_aso
+        from cpf_cripto import decifrar_cpf
+        from formatadores import formatar_cpf
+    with get_connection() as conn:
+        cur = conn.execute("SELECT funcionario, tipo_exame, data_prevista, medico, observacoes "
+                           "FROM agenda_exames WHERE id=?", (exame_id,))
+        ex = dict(zip([d[0] for d in cur.description], cur.fetchone()))
+        cur = conn.execute("SELECT cpf, funcao, equipe, data_admissao FROM funcionarios WHERE nome=? LIMIT 1",
+                           (ex["funcionario"],))
+        row = cur.fetchone()
+    func = {}
+    if row:
+        try:
+            cpf = formatar_cpf(decifrar_cpf(row[0])) if row[0] else ""
+        except Exception:
+            cpf = ""
+        func = {"cpf": cpf, "funcao": row[1], "setor": row[2], "admissao": row[3]}
+    ex["tipo"] = _TIPOS_EXAME.get(ex["tipo_exame"], ex["tipo_exame"])
+    nome_arq = f"Encaminhamento_{ex['tipo']}_{ex['funcionario'].replace(' ', '_')}.pdf"
+    return gerar_pdf_encaminhamento_aso(ex, func), nome_arq
+
+
 def enviar_alerta_whatsapp_exame(funcionario: str, data_prevista: str,
                                   tel_gestor: str) -> str:
     msg = (f"📋 Olá! Lembrete: o exame periódico de *{funcionario}* está previsto "
@@ -273,6 +302,20 @@ def aba_agenda_exames() -> None:
                 ],
                 key="ae", titulo="✏️ Corrigir ou excluir um exame da agenda",
             )
+
+            _ex = st.selectbox(
+                "📄 Guia de encaminhamento para", df.to_dict("records"), index=None, key="ae_guia_sel",
+                placeholder="Escolha o exame para imprimir a guia",
+                format_func=lambda r: f"{r['funcionario']} — {_TIPOS_EXAME.get(r['tipo_exame'], r['tipo_exame'])} "
+                                      f"— {r['data_prevista'] or 'sem data'}",
+            )
+            if _ex:
+                try:
+                    _pdf, _nome = guia_encaminhamento_pdf(int(_ex["id"]))
+                    st.download_button("📄 Baixar guia de encaminhamento (PDF)", data=_pdf, file_name=_nome,
+                                       mime="application/pdf", key="ae_guia_pdf")
+                except Exception as e:
+                    st.error(f"❌ Não foi possível gerar a guia. Motivo: {e}")
 
     with tab_agendar:
         c1, c2 = st.columns(2)

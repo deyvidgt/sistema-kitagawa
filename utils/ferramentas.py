@@ -214,6 +214,31 @@ def _motivo_nao_excluir(ferr: dict) -> Optional[str]:
     return None
 
 
+def _botao_termo(historico_id: int, key: str) -> None:
+    """Termo de entrega e responsabilidade da ferramenta (para o funcionário assinar)."""
+    try:
+        from utils.pdf_documentos import gerar_pdf_termo_ferramenta
+    except ImportError:
+        from pdf_documentos import gerar_pdf_termo_ferramenta
+    try:
+        with get_connection() as conn:
+            cur = conn.execute(
+                """SELECT h.ferramenta_numero, h.funcionario, h.data_entrega, h.condicao_saida,
+                          h.observacoes, f.tipo, f.marca
+                   FROM ferramentas_historico h LEFT JOIN ferramentas f ON f.id = h.ferramenta_id
+                   WHERE h.id=?""", (historico_id,))
+            row = cur.fetchone()
+            cols = [d[0] for d in cur.description]
+        if not row:
+            return
+        ent = dict(zip(cols, row))
+        st.download_button("📄 Baixar termo de entrega (PDF)", data=gerar_pdf_termo_ferramenta(ent),
+                           mime="application/pdf", key=key,
+                           file_name=f"Termo_{ent['ferramenta_numero']}_{ent['funcionario'].replace(' ', '_')}.pdf")
+    except Exception as e:
+        _exibir_erro(e, "gerar o termo de entrega")
+
+
 def contar_por_status() -> dict[str, int]:
     try:
         with get_connection() as conn:
@@ -292,6 +317,15 @@ def aba_ferramentas() -> None:
             _op = st.radio("Operação", ["Entrega ao funcionário", "Devolução"], horizontal=True, key="ferr_op")
 
             if _op == "Entrega ao funcionário":
+                _ent = st.session_state.get("_ferr_entregue")
+                if _ent:
+                    st.success(f"✅ **{_ent[0]}** entregue para {_ent[1]}.")
+                    with get_connection() as conn:
+                        _hid = conn.execute(
+                            "SELECT MAX(id) FROM ferramentas_historico WHERE ferramenta_numero=? AND funcionario=?",
+                            _ent).fetchone()[0]
+                    if _hid:
+                        _botao_termo(int(_hid), key="ferr_termo_novo")
                 disp = df_all[df_all["status"] == "Disponível"]
                 if disp.empty:
                     st.info("Nenhuma ferramenta disponível para entrega.")
@@ -323,7 +357,8 @@ def aba_ferramentas() -> None:
                                     registrado_por=resp,
                                     obs=obs_ent,
                                 )
-                                st.success(f"✅ **{num_sel}** entregue para {func_sel}.")
+                                # a mensagem e o termo aparecem depois do rerun (o st.success sumia com ele)
+                                st.session_state["_ferr_entregue"] = (num_sel, func_sel)
                                 st.rerun()
                             except Exception as e:
                                 _exibir_erro(e, "registrar entrega")
@@ -427,3 +462,10 @@ def aba_ferramentas() -> None:
                 width="stretch", hide_index=True,
             )
             st.caption(f"{len(df_h)} movimentação(ões)")
+            _mov = st.selectbox(
+                "📄 Termo de entrega de", df_h.to_dict("records"), index=None, key="ferr_hist_termo",
+                placeholder="Escolha a entrega para imprimir o termo",
+                format_func=lambda r: f"{r['ferramenta_numero']} — {r['funcionario']} — entregue {r['data_entrega']}",
+            )
+            if _mov:
+                _botao_termo(int(_mov["id"]), key="ferr_termo_hist")

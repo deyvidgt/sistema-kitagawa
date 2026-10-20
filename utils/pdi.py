@@ -236,6 +236,18 @@ def aba_pdi() -> None:
                     for _, p in df_todos.iterrows()}
             sel = st.selectbox("PDI", list(opts.keys()), key="pdi_ac_sel")
             pdi_id = int(opts[sel])
+            try:
+                try:
+                    from utils.pdf_documentos import gerar_pdf_pdi
+                except ImportError:
+                    from pdf_documentos import gerar_pdf_pdi
+                _pdi = df_todos[df_todos["id"] == pdi_id].iloc[0].to_dict()
+                st.download_button("📄 Baixar este PDI (PDF)", mime="application/pdf", key=f"pdi_pdf_{pdi_id}",
+                                   data=gerar_pdf_pdi(_pdi, listar_acoes(pdi_id).to_dict("records")),
+                                   file_name=f"PDI_{_pdi['funcionario'].replace(' ', '_')}.pdf")
+            except Exception as e:
+                logger.warning("pdi: PDF — %s", e)
+                st.caption("⚠️ Não foi possível gerar o PDF do PDI.")
 
             st.markdown("### Adicionar Ação ao PDI")
             desc  = st.text_input("Descrição da ação", key="pdi_ac_desc")

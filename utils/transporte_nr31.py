@@ -272,6 +272,12 @@ def alertas_vistoria_vencendo() -> list[dict]:
 
 # ── UI ────────────────────────────────────────────────────────────────────────
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
+
 def _tab_veiculos() -> None:
     st.subheader("Frota de Veículos")
 
@@ -448,6 +454,37 @@ def _tab_viagens() -> None:
     if _bex:
         _bex(df_exib, "viagens_transporte", key_prefix="trp_hist",
              titulo_pdf=f"Viagens — Transporte Rural NR-31 (últimos {dias_hist} dias)")
+
+    _rot_viagem = lambda r: f"{r['data']} {r['horario_saida'] or ''} · {r['placa']} · {r['origem'] or '?'} → {r['destino'] or '?'}"  # noqa: E731
+    _v = st.selectbox("📄 Lista de passageiros da viagem", df_viag.to_dict("records"), index=None,
+                      key="trp_pdf_sel", placeholder="Escolha a viagem para imprimir", format_func=_rot_viagem)
+    if _v:
+        try:
+            try:
+                from utils.pdf_documentos import gerar_pdf_viagem
+            except ImportError:
+                from pdf_documentos import gerar_pdf_viagem
+            with get_connection() as conn:
+                cur = conn.execute("SELECT * FROM transporte_veiculos WHERE placa=?", (_v["placa"],))
+                vei = dict(zip([d[0] for d in cur.description], cur.fetchone() or ()))
+            st.download_button("📄 Baixar lista de passageiros (PDF)", mime="application/pdf", key="trp_pdf",
+                               data=gerar_pdf_viagem(_v, vei, json.loads(_v["passageiros"] or "[]")),
+                               file_name=f"Viagem_{_v['data']}_{_v['placa']}.pdf")
+        except Exception as e:
+            _exibir_erro(e, ctx="gerar a lista de passageiros")
+
+    secao_editar_excluir(
+        df_viag, "transporte_viagens", rotulo=_rot_viagem,
+        campos=[
+            Campo("data", "Data", "data", obrigatorio=True),
+            Campo("horario_saida", "Saída", "hora"), Campo("horario_retorno", "Retorno", "hora"),
+            Campo("origem", "Origem"), Campo("destino", "Destino"), Campo("motorista", "Motorista"),
+            Campo("km_inicial", "Km inicial", "numero"), Campo("km_final", "Km final", "numero"),
+            Campo("passageiros", "Passageiros", "lista", listar_nomes_funcionarios_ativos()),
+            Campo("observacoes", "Observações", "area"),
+        ],
+        key="trp_viag", titulo="✏️ Corrigir ou excluir uma viagem",
+    )
 
 
 def _tab_compliance() -> None:

@@ -323,6 +323,22 @@ def aba_nr31() -> None:
                                       f"{r['responsavel']} ({r['nao_conformes']} não conf.)",
             )
             if insp:
+                try:
+                    try:
+                        from utils.pdf_documentos import gerar_pdf_inspecao_nr31
+                    except ImportError:
+                        from pdf_documentos import gerar_pdf_inspecao_nr31
+                    _resp = carregar_inspecao(str(insp["data"]), insp["turno"], insp["frente"] or "", insp["responsavel"])
+                    _itens = [{"categoria": cat, "descricao": desc, "conforme": _resp[cod][0], "observacao": _resp[cod][1]}
+                              for cod, cat, desc in ITENS_NR31 if cod in _resp]
+                    st.download_button(
+                        "📄 Baixar checklist desta inspeção (PDF)",
+                        data=gerar_pdf_inspecao_nr31(insp, _itens), mime="application/pdf",
+                        file_name=f"NR31_{insp['data']}_{insp['turno']}_{(insp['frente'] or 'frente').replace(' ', '_')}.pdf",
+                        key="nr31_h_pdf",
+                    )
+                except Exception as e:
+                    _exibir_erro(e, "gerar o PDF da inspeção")
                 if st.button("✏️ Abrir no Checklist do Dia para corrigir", key="nr31_h_abrir"):
                     from datetime import date as _d
                     st.session_state["nr31_data"] = _d.fromisoformat(str(insp["data"])[:10])
