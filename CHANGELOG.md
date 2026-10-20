@@ -1,5 +1,10 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.11 (2026-10-20)
+### Corrigido
+- **📝 Editar funcionário trocava a escala para 12x36**: quando a escala gravada (ex.: `5X2`, `4X2`, `5X1`) não estava igual a uma opção da lista, o campo abria em *12x36* e o **Salvar** gravava essa escala sem aviso, mesmo mexendo só no telefone. Agora a escala atual aparece selecionada e só muda se você escolher outra
+- **Escala "5x2 (Seg-Sex)"** escolhida no cadastro contava sábado e domingo como dia normal (H1) no cálculo do ponto; agora sábado é H2 e domingo H3, como no 5x2
+
 ## 2026.10.10 (2026-10-20)
 ### Adicionado
 - **📣 Aviso prévio para assinar** (🚪 Desligamento, passo 1️⃣): aviso do empregador **indenizado** ou **trabalhado** e o **pedido de demissão** do funcionário (cumpre, pede dispensa ou não cumpre), já preenchidos com nome, CPF, função, admissão e as datas (o aviso conta do dia seguinte — Súmula 380 TST). No trabalhado, a redução da jornada: **rural, 1 dia de folga por semana** (Lei 5.889/73, art. 15), ou urbana (CLT art. 488); os dias a mais da Lei 12.506 saem como indenizados. Assinaturas do empregador e do funcionário (*ciente em*) e duas testemunhas para o caso de recusa. Botões **📄 Gerar**, **⬇️ Baixar** e **🖨️ Imprimir**

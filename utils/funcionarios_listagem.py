@@ -614,12 +614,17 @@ def secao_listagem() -> None:
                                                    help="Nome da equipe ou setor (ex: Colheita, Plantio)")
 
                         from config import Config
-                        opcoes_escala = Config.schedule.ESCALAS_DISPONIVEIS
-                        escala_atual  = str(row.get("tipo_escala") or row.get("escala") or "5x2").lower()
+                        opcoes_escala = list(Config.schedule.ESCALAS_DISPONIVEIS)
+                        escala_atual  = str(row.get("tipo_escala") or row.get("escala") or "5x2").strip()
                         idx_escala    = next(
-                            (i for i, opt in enumerate(opcoes_escala) if opt.lower() == escala_atual),
-                            2,
+                            (i for i, opt in enumerate(opcoes_escala) if opt.lower() == escala_atual.lower()),
+                            None,
                         )
+                        # Escala fora da lista (ex.: "5X2", "4X2" do banco) entra como opção:
+                        # antes caía no índice 2 (12x36) e o Salvar trocava a escala sem ninguém ver.
+                        if idx_escala is None:
+                            opcoes_escala.insert(0, escala_atual)
+                            idx_escala = 0
                         nova_esc    = e7.selectbox("Escala", opcoes_escala, index=idx_escala,
                                                     help="Escala de trabalho definida no contrato")
                         novo_status = e8.selectbox(

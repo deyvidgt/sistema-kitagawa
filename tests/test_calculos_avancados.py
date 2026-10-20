@@ -155,6 +155,11 @@ class TestVerificarDiaEscala:
         dom = date(2026, 4, 26)  # domingo
         assert self._check(dom, "5x2") == "H3"
 
+    def test_5x2_rotulo_do_cadastro_domingo_h3(self):
+        # "5x2 (Seg-Sex)" é a opção da lista do cadastro; antes virava H1 todo dia
+        dom = date(2026, 4, 26)
+        assert self._check(dom, "5x2 (Seg-Sex)", date(2026, 1, 5)) == "H3"
+
     def test_12x36_trabalha_dia_0_h1(self):
         # ✅ FIX: 2026-01-01 é feriado (H3). Usar 2026-04-07 (terça, sem feriado).
         inicio = date(2026, 4, 7)

@@ -135,7 +135,7 @@ def verificar_dia_escala(
             return "H3"
 
     # Escala 5x2 (Segunda a Sexta fixa)
-    if tipo_escala == "5X2":
+    if tipo_escala.startswith("5X2"):  # inclui "5x2 (Seg-Sex)" da lista do cadastro
         dia_semana = data_alvo.weekday()
         if dia_semana < 5:  # Seg a Sex
             return "H1"
