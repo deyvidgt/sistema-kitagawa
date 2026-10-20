@@ -12,9 +12,9 @@
 
 | Aba | Para que serve |
 |---|---|
-| 📋 **Ciclos** | Ciclos criados |
+| 📋 **Ciclos** | Ciclos criados; corrigir, fechar ou excluir |
 | ✏️ **Avaliar** | Preencher uma avaliação |
-| 📊 **Resultados** | Notas consolidadas do ciclo e detalhes por pessoa |
+| 📊 **Resultados** | Notas consolidadas, detalhes por pessoa e resultado em PDF |
 | ➕ **Novo Ciclo** | Criar ciclo e perguntas |
 
 ---
@@ -29,6 +29,14 @@
 
 ### 3. Ver resultados
 **📊 Resultados** → **Ciclo** → tabela com a nota geral de cada avaliação; em **Ver detalhes de**, escolha a pessoa para ver notas e comentários.
+
+Em **📄 Resultado em PDF da avaliação de**, escolha a avaliação e clique em **📄 Baixar resultado (PDF)** ou **🖨️ Imprimir** — para dar a devolutiva e colher a ciência.
+
+### 4. Corrigir ou excluir
+- **Ciclo** (aba **📋 Ciclos**): em **✏️ Corrigir, fechar ou excluir um ciclo**, mude o nome, o período ou o **status** (para fechar o ciclo) e clique em **💾 Salvar alterações**. Excluir o ciclo **apaga também as avaliações dele**.
+- **Avaliação** (aba **📊 Resultados**): em **✏️ Corrigir comentário ou excluir uma avaliação**, ajuste os comentários ou exclua uma avaliação feita por engano (as notas não se editam: exclua e avalie de novo).
+
+A exclusão pede **Confirmar exclusão deste registro** e é permanente.
 
 ---
 

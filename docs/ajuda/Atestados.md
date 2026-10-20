@@ -13,7 +13,7 @@
 | Aba | Para que serve |
 |---|---|
 | ➕ **Novo Atestado** | Registrar um atestado ou ASO, com o arquivo anexado |
-| 🔍 **Consultar / Gerenciar** | Ver, filtrar, exportar, baixar o documento ou excluir |
+| 🔍 **Consultar / Gerenciar** | Ver, filtrar, exportar, baixar o documento, corrigir ou excluir |
 | 📊 **Absenteísmo** | Gráficos de faltas/atrasos e de atestados por CID, mês e tipo |
 | 🩺 **Vencimentos ASO** | Quem está com o exame periódico vencido, vencendo ou sem ASO |
 | 📦 **Importar em Lote** | Lançar muitos atestados/ASOs de uma vez (planilha ou vários PDFs) |
@@ -46,7 +46,7 @@
 
 ---
 
-## Consultar, baixar e excluir
+## Consultar, baixar, corrigir e excluir
 
 Na aba **🔍 Consultar / Gerenciar**:
 
@@ -54,7 +54,8 @@ Na aba **🔍 Consultar / Gerenciar**:
 - No topo aparecem: total de atestados, total de dias, quantos funcionários foram afastados e o **CID mais frequente**.
 - Exporte a lista para **Excel**.
 - Em **📎 Visualizar Documento Anexado**, escolha o atestado e clique em **📄 Baixar Documento**.
-- Para apagar um registro lançado errado: abra **🗑️ Excluir Atestado**, digite o **ID** (primeira coluna da tabela), marque **Confirmar exclusão permanente** e clique em **❌ Excluir**. Não tem volta.
+- Para corrigir um lançamento: Abra **✏️ Corrigir ou excluir um atestado**, escolha o registro em **Registro**, corrija tipo, datas de início e fim, CID, descrição do CID, médico, CRM ou observação e clique em **💾 Salvar alterações**. Os dias de afastamento são contados de novo pelas datas.
+- Para apagar um registro lançado errado: na mesma caixa, marque **Confirmar exclusão deste registro** e clique em **🗑️ Excluir**. Não tem volta.
 
 ---
 
@@ -96,4 +97,4 @@ Na aba **📦 Importar em Lote** há duas formas:
 
 **Onde vejo a taxa de absenteísmo?** Na própria aba 📊 Absenteísmo, ou nos botões *KPI no Dashboard*, *Relatório completo* e *Diagnóstico IA* que ficam no topo dela.
 
-**Lancei com a data errada.** Exclua pelo ID (aba Consultar) e lance de novo.
+**Lancei com a data errada.** Corrija em **✏️ Corrigir ou excluir um atestado** (aba Consultar). Se foi para o funcionário errado, exclua ali e lance de novo.

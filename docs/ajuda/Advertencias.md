@@ -13,7 +13,7 @@
 | Aba | Para que serve |
 |---|---|
 | ➕ **Nova** | Registrar e gerar o PDF |
-| 📋 **Histórico** | Consultar, reemitir PDF, mudar status |
+| 📋 **Histórico** | Consultar, reemitir PDF, mudar status, corrigir ou anular |
 | 📊 **Painel** | Totais: registros, ativas, suspensões |
 
 ---
@@ -25,7 +25,7 @@
 3. **Descrição detalhada dos fatos** (obrigatória): o quê, quando, onde, quem presenciou.
 4. Se for suspensão: **Dias de suspensão** (máximo **30 dias** — CLT art. 474).
 5. Se quiser, **Observações internas** (não saem no documento).
-6. **💾 Registrar e Gerar PDF** → baixe, imprima e colha a assinatura. Aparece o número do registro (ID).
+6. **💾 Registrar e Gerar PDF** → baixe (ou clique em **🖨️ Imprimir**, que abre a impressão direto) e colha a assinatura. Aparece o número do registro (ID).
 
 > Se o funcionário se recusar a assinar, peça a duas testemunhas que assinem declarando a recusa.
 
@@ -34,8 +34,11 @@
 ## Histórico e status
 
 Na aba **📋 Histórico**, escolha o registro em **Selecionar ID para ações**:
-- **📄 Reemitir PDF**;
+- **📄 Reemitir PDF** (com **🖨️ Imprimir** ao lado);
 - **✏️ Alterar status**: ✅ *Ativa* · 🔒 *Cumprida* (suspensão já cumprida) · 🚫 *Cancelada* (registro indevido).
+
+### Corrigir ou anular
+Abra **✏️ Corrigir ou anular uma advertência**, escolha o registro em **Registro**, corrija tipo, data, motivo, dias de suspensão, cargo, setor, testemunhas, descrição dos fatos ou observações e clique em **💾 Salvar alterações**. Ela **não é apagada** (é documento legal): para invalidar, escreva o **Motivo da anulação**, marque **Confirmar anulação deste registro** e clique em **🚫 Anular** — fica marcada como *cancelada*, com o motivo nas observações. Toda alteração fica na *🔍 Auditoria*, com o valor de antes e o de depois.
 
 ---
 
@@ -63,4 +66,4 @@ Use as duas de forma combinada conforme a rotina da empresa.
 
 ## Perguntas comuns
 
-**Registrei para a pessoa errada.** Mude o status para **🚫 Cancelada** e registre de novo.
+**Registrei para a pessoa errada.** O funcionário não muda na correção: anule em **✏️ Corrigir ou anular uma advertência** (ou mude o status para **🚫 Cancelada**) e registre de novo.

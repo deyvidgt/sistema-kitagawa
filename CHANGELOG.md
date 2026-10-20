@@ -1,5 +1,13 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.9 (2026-10-20)
+### Alterado
+- **Ajuda de cada tela** explica onde corrigir, excluir ou anular um lançamento e os PDFs novos: Advertências, Agenda de Exames (guia de encaminhamento), Atestados, Avaliação 360° (resultado em PDF), Banco de Horas, CAT, CNH, Cursos NR, DDS (lista de presença), Ferramentas (termo de entrega), Gestão de Contratos, Histórico Salarial, Jornada 12x36 (desfazer escala salva), NR-31 (checklist em PDF), Onboarding, Ordem de Serviço, PDI, Recrutamento, Sucessão, Transporte Rural (lista de passageiros) e Monitoramento de Calor
+- **🖨️ Imprimir** citado na Ajuda de Contrato PDF, EPI, Ocorrências, PPP, Adiantamentos e Vales, Relatórios de Ponto, Pagamentos e Trabalhistas e Funcionários
+
+### Corrigido
+- A Ajuda de **Atestados**, **Banco de Horas**, **Histórico Salarial** e **Cursos NR** ainda mandava excluir digitando o ID, numa tela que não existe mais
+
 ## 2026.10.8 (2026-10-20)
 ### Adicionado
 - **🏖️ Venda de 10 dias de férias (abono pecuniário — CLT art. 143)**: campo *💰 Dias vendidos* no agendamento, limitado a 1/3 das férias. O abono e o 1/3 sobre ele entram no líquido **sem INSS (art. 144) nem IRRF**; aviso e recibo mostram os dias vendidos. **Termo de venda de férias** em PDF (o requerimento do funcionário, com o valor estimado) para assinar (migração 4.18: `ferias.abono_dias`)

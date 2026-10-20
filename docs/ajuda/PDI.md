@@ -14,7 +14,7 @@
 |---|---|
 | 📋 **PDIs Ativos** | Ver os planos, filtrar por funcionário, mudar status |
 | ➕ **Novo PDI** | Criar o plano |
-| ⚙️ **Ações** | Incluir ações num PDI |
+| ⚙️ **Ações** | Incluir ações num PDI; PDF do plano; corrigir ou excluir |
 
 ---
 
@@ -23,6 +23,14 @@
 1. **➕ Novo PDI** → **Funcionário**, **Gestor responsável**, **Objetivo geral do PDI**, **Ciclo / referência** e **Prazo final** → **✅ Criar PDI**.
 2. **⚙️ Ações** → escolha o **PDI** → **Descrição da ação**, **Responsável** e **Prazo** → **➕ Adicionar Ação**. Repita para cada etapa.
 3. **📋 PDIs Ativos** → abra o plano para acompanhar as ações e mudar o **Status do PDI** (*em andamento, concluído, cancelado, suspenso*) e o status de cada ação (*pendente, em andamento, concluída, cancelada*).
+4. **⚙️ Ações** → com o PDI escolhido, **📄 Baixar este PDI (PDF)** ou **🖨️ Imprimir** — o plano com as ações, para o funcionário e o gestor assinarem.
+
+### Corrigir ou excluir
+Na aba **⚙️ Ações**, com o PDI escolhido:
+- **✏️ Corrigir ou excluir uma ação deste PDI** — descrição, responsável, prazo e status da ação;
+- **✏️ Corrigir ou excluir este PDI (com as ações)** — objetivo, ciclo, prazo final, gestor e status. Excluir o PDI **apaga também as ações dele**.
+
+Escolha o item, corrija e clique em **💾 Salvar alterações**; para apagar, marque **Confirmar exclusão deste registro** → **🗑️ Excluir** (permanente).
 
 ---
 

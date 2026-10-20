@@ -22,7 +22,7 @@
 2. Abra **🏢 Dados da Empresa** e confira **Razão Social** e **CNPJ**.
 3. Abra **👤 Responsável Técnico** e informe **nome** e **CNPJ/CPF ou CREA** (engenheiro de segurança ou médico do trabalho responsável pelos laudos).
 4. Escreva **Observações adicionais**, se precisar.
-5. Clique em **📄 Gerar PPP (PDF)** e baixe.
+5. Clique em **📄 Gerar PPP (PDF)** e baixe — ou **🖨️ Imprimir**, direto.
 
 ---
 

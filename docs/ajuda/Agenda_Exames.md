@@ -12,7 +12,7 @@
 
 | Aba | Para que serve |
 |---|---|
-| 📋 **Agenda** | Lista de exames; marcar como realizado |
+| 📋 **Agenda** | Lista de exames; marcar como realizado; guia de encaminhamento; corrigir ou excluir |
 | ➕ **Agendar Exame** | Marcar um exame |
 | ⚙️ **Automático** | Gerar os periódicos de todos |
 
@@ -30,6 +30,14 @@
 Aba **📋 Agenda** (ligue **Apenas pendentes/atrasados** para filtrar) → escolha o **Exame**, informe a **Data realizado** e o **Resultado** → **✅ Confirmar**.
 
 > Lembre de lançar o **ASO** em *🩺 Atestados* (com o PDF) — é ele que entra no controle de vencimentos de ASO.
+
+## Guia de encaminhamento
+
+Na aba **📋 Agenda**, em **📄 Guia de encaminhamento para**, escolha o exame e clique em **📄 Baixar guia de encaminhamento (PDF)** ou **🖨️ Imprimir**. É o papel que o funcionário leva à clínica.
+
+## Corrigir ou excluir
+
+Abra **✏️ Corrigir ou excluir um exame da agenda**, escolha o registro em **Registro**, corrija tipo de exame, status, data prevista, data em que foi feito, médico/clínica, resultado ou observações e clique em **💾 Salvar alterações**. Para apagar, marque **Confirmar exclusão deste registro** e clique em **🗑️ Excluir** — é permanente. O funcionário não muda na correção: se lançou para a pessoa errada, exclua e lance de novo. Toda alteração e exclusão fica na *🔍 Auditoria*, com o valor de antes e o de depois.
 
 ## Gerar os periódicos automaticamente
 

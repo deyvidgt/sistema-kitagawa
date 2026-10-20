@@ -13,7 +13,7 @@
 | Aba | Para que serve |
 |---|---|
 | 🌡️ **Lançar Leitura** | Registrar uma medição |
-| 📊 **Histórico** | Medições dos últimos N dias |
+| 📊 **Histórico** | Medições dos últimos N dias; registro em PDF; corrigir ou excluir |
 | 📖 **Tabela NR-15** | Os limites usados pelo sistema |
 
 ---
@@ -47,6 +47,9 @@
 ## Histórico
 
 Ajuste o **Período (dias)** para ver as medições, com WBGT, regime e status de cada uma.
+
+- **📄 Baixar registro das leituras (PDF)** ou **🖨️ Imprimir** — as leituras do período, para o PGRTR e a fiscalização.
+- Abra **✏️ Corrigir ou excluir uma leitura**, escolha o registro em **Registro**, corrija data, hora, local, quem mediu, regime, radiação solar ou as três temperaturas e clique em **💾 Salvar alterações**. O **WBGT e o status são recalculados** sozinhos. Para apagar, marque **Confirmar exclusão deste registro** → **🗑️ Excluir**.
 
 ---
 

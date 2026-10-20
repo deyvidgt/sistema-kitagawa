@@ -28,7 +28,7 @@ No topo aparecem alertas de **contrato de experiência** vencendo nos próximos 
 4. Em **dados operacionais**: admissão, salário base, equipe, turno, **escala** (5x2, 6x1, 12x36…), data de início da escala e tipo de contrato.
 5. Clique em **✅ Salvar Ficha de Admissão**.
 
-O sistema confere os **dígitos do CPF e do PIS** e avisa se estiverem errados. Depois de salvar, oferece **📄 Baixar OS para impressão e assinatura** — a **Ordem de Serviço de segurança (NR-01)**, que o funcionário deve assinar antes de começar.
+O sistema confere os **dígitos do CPF e do PIS** e avisa se estiverem errados. Depois de salvar, oferece **📄 Baixar OS para impressão e assinatura** (e **🖨️ Imprimir**) — a **Ordem de Serviço de segurança (NR-01)**, que o funcionário deve assinar antes de começar.
 
 > 💡 Admissão de muitos de uma vez: **📥 Importar Funcionários via Planilha Excel** (no fim da tela) ou o menu *📥 Importar Funcionários*.
 
@@ -49,7 +49,7 @@ O sistema confere os **dígitos do CPF e do PIS** e avisa se estiverem errados. 
 | 📝 **Editar** | Abre o formulário de edição |
 | 📋 (abaixo de Editar) | **Histórico de alterações** daquele cadastro |
 | 🗑️ | Excluir (pede confirmação) |
-| 📄 (rodapé) | Gera a **ficha em PDF** — informe a cidade para a assinatura e clique em **🖨️ Gerar PDF**; 🔄 gera de novo com outra cidade |
+| 📄 (rodapé) | Gera a **ficha em PDF** — informe a cidade para a assinatura e clique em **🖨️ Gerar PDF**; depois **⬇️ PDF** baixa e **🖨️** imprime direto; 🔄 gera de novo com outra cidade |
 
 ---
 

@@ -8,7 +8,7 @@
 
 | Aba | Para que serve |
 |---|---|
-| 📋 **Listagem** | Todas as CNHs com status; editar, ver ficha, exportar Excel |
+| 📋 **Listagem** | Todas as CNHs com status; editar, ver ficha, exportar Excel, excluir |
 | ➕ **Cadastrar / Atualizar** | Lançar ou renovar a CNH de alguém |
 | 📦 **Importação em lote** | Enviar várias CNHs (arquivos) de uma vez |
 
@@ -55,6 +55,10 @@ Motoristas de comboio, ônibus de funcionários e tratoristas de transbordo exig
 4. Preencha categoria e validade
 5. Faça upload da foto ou PDF da CNH
 6. Clique **Salvar CNH**
+
+## Excluir uma CNH
+
+Na **📋 Listagem**, escolha o funcionário e abra **🗑️ Excluir a CNH de (nome)** → marque **Confirmar exclusão desta CNH** → **🗑️ Excluir CNH**. É permanente. Para uma CNH renovada não precisa excluir: lance a nova em **➕ Cadastrar / Atualizar**.
 
 ---
 

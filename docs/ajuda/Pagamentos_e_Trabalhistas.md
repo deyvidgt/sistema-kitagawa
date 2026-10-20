@@ -26,7 +26,7 @@
 1. Escolha **👤 Funcionário** e **Ano**. O salário vem do cadastro (pode ajustar em **Salário Base**).
 2. Escolha a **Data de Referência** (ex.: 30/11 para a 1ª parcela, 20/12 para a 2ª).
 3. Confira: meses computados (mês com **15 dias ou mais** conta inteiro), valor bruto, **1ª parcela** (50%, sem descontos), **2ª parcela** (com INSS e IRRF) e líquido.
-4. **📄 Gerar PDF do 13º**.
+4. **📄 Gerar PDF do 13º** — baixe ou clique em **🖨️ Imprimir**.
 
 ## 🏖️ Férias Proporcionais
 Escolha funcionário e **Data de Referência**. O sistema conta **2,5 dias por mês** do período aquisitivo (máx. 30), calcula férias + **1/3** e os descontos. Se a pessoa já tem **períodos aquisitivos completos** sem férias, aparece um aviso.
@@ -59,7 +59,7 @@ São os mesmos descontos de *Relatórios de Ponto › Descontos do Mês* e entra
 
 ## 🧾 Gerar Holerite PDF
 1. Escolha **👤 Funcionário** (ou **Todos**), **📅 Mês** e **Ano**.
-2. Um funcionário: **🧾 Gerar Holerite PDF** e baixe. Se faltar dado no cadastro (CPF, PIS, função…), aparece *"Cadastro incompleto"*.
+2. Um funcionário: **🧾 Gerar Holerite PDF** e baixe (ou **🖨️ Imprimir**, direto). Se faltar dado no cadastro (CPF, PIS, função…), aparece *"Cadastro incompleto"*.
 3. Todos: **🗂️ Gerar ZIP — Holerites (mês/ano)** (erros, se houver, ficam listados; **🔄 Regenerar ZIP** refaz).
 4. WhatsApp: escreva a mensagem e use **📤 Enviar via API** (com a API configurada) ou **💬 Abrir WhatsApp Web**.
 

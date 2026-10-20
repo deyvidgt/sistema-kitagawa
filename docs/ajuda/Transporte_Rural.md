@@ -13,7 +13,7 @@
 | Aba | Para que serve |
 |---|---|
 | 🚌 **Frota** | Cadastrar e desativar veículos |
-| 📋 **Viagens** | Registrar viagens e ver o histórico |
+| 📋 **Viagens** | Registrar viagens, ver o histórico, lista de passageiros em PDF, corrigir ou excluir |
 | ✅ **Compliance** | Vistorias vencidas ou vencendo |
 
 ---
@@ -29,6 +29,9 @@ Para tirar de uso: **🗑️ Desativar veículo** → escolha → marque a confi
 **📋 Viagens › ➕ Nova viagem**: **Data**, **Veículo**, **Motorista**, **Origem** (ex.: *Alojamento Norte*), **Destino** (ex.: *Frente B7*), **Horário de saída**, **Passageiros** (escolha os funcionários) e observações → **💾 Registrar viagem**.
 
 Em **Histórico de Viagens**, escolha o **Período** para ver as viagens registradas.
+
+- **📄 Lista de passageiros da viagem** — escolha a viagem e clique em **📄 Baixar lista de passageiros (PDF)** ou **🖨️ Imprimir**: veículo, motorista, trajeto e os passageiros, com espaço para assinatura.
+- Abra **✏️ Corrigir ou excluir uma viagem**, escolha o registro em **Registro**, corrija data, saída, retorno, origem, destino, motorista, km inicial e final, passageiros ou observações e clique em **💾 Salvar alterações**. Para apagar, marque **Confirmar exclusão deste registro** → **🗑️ Excluir**.
 
 ## Compliance
 

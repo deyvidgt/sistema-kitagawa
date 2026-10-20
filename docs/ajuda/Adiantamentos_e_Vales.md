@@ -35,7 +35,7 @@ Entra para todos os ativos com salário no cadastro. Quem já tem adiantamento n
 ## Recibo e exclusão
 
 Na aba **📋 Lançamentos do mês**, escolha o **Vale**:
-- **⬇️ Recibo para assinar (PDF)** — o funcionário assina autorizando o desconto;
+- **⬇️ Recibo para assinar (PDF)** (ou **🖨️ Imprimir**, direto) — o funcionário assina autorizando o desconto;
 - **🗑️ Excluir vale** — com confirmação.
 
 ---

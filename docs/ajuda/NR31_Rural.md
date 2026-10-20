@@ -75,6 +75,11 @@ Cada inspeção calcula automaticamente:
   conformidade) — abra uma para ver os itens marcados
 ```
 
+Em **✏️ Corrigir ou excluir uma inspeção**, escolha a inspeção:
+- **📄 Baixar checklist desta inspeção (PDF)** ou **🖨️ Imprimir** — o checklist com os itens marcados, para assinar e guardar para a fiscalização;
+- **✏️ Abrir no Checklist do Dia para corrigir** — carrega a inspeção na aba **📋 Checklist do Dia**; ajuste os itens e salve de novo (substitui a anterior);
+- **🗑️ Excluir inspeção** — com confirmação; é permanente.
+
 ---
 
 ### Integração com DDS

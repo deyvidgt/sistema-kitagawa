@@ -12,7 +12,7 @@
 
 | Aba | Para que serve |
 |---|---|
-| 🔍 **Consultar histórico** | Salário atual, gráfico e lista de reajustes de uma pessoa |
+| 🔍 **Consultar histórico** | Salário atual, gráfico e lista de reajustes de uma pessoa; corrigir ou remover |
 | ➕ **Registrar reajuste** | Lançar um novo reajuste |
 | 📋 **Visão geral** | Todos os reajustes de um ano, com **📥 Exportar CSV** |
 
@@ -36,7 +36,7 @@ Se o novo valor for igual ao atual, nada é registrado.
 
 Em **🔍 Consultar histórico**, escolha o funcionário: aparecem o **Salário atual**, o **gráfico de evolução** e a tabela (data, anterior, novo, %, motivo).
 
-Para apagar um lançamento errado: **🗑️ Remover registro incorreto** → escolha o registro → marque a confirmação → **🗑️ Remover este registro**. Não tem volta.
+Para acertar um lançamento: Abra **✏️ Corrigir ou remover um reajuste**, escolha o registro em **Registro**, corrija data, motivo, salário anterior, salário novo, responsável ou observação e clique em **💾 Salvar alterações**. Como no registro, isso **não muda o Salário Base do cadastro**. Para apagar, marque **Confirmar exclusão deste registro** e clique em **🗑️ Excluir**. Não tem volta.
 
 ## Visão geral
 

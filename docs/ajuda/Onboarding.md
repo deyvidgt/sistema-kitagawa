@@ -12,7 +12,7 @@
 
 | Aba | Para que serve |
 |---|---|
-| 📋 **Checklist** | Marcar as tarefas de um funcionário |
+| 📋 **Checklist** | Marcar as tarefas de um funcionário; PDF; corrigir ou excluir tarefa |
 | ➕ **Novo Onboarding** | Criar o checklist de quem ainda não tem |
 | 📊 **Painel** | Progresso de todos; excluir checklist |
 
@@ -31,6 +31,9 @@
 1. Aba **📋 Checklist** → escolha o **Funcionário**.
 2. As tarefas aparecem por grupo, com o placar (ex.: *Documentação — 3/8*). Marque as concluídas.
 3. Para algo específico da função: **➕ Adicionar tarefa manual** → **Adicionar**.
+4. **📄 Baixar checklist (PDF)** ou **🖨️ Imprimir** — o checklist com o andamento, para arquivar na pasta do funcionário.
+
+Para acertar uma tarefa: Abra **✏️ Corrigir ou excluir uma tarefa**, escolha o registro em **Registro**, corrija tarefa, categoria, responsável, prazo, concluída ou observações e clique em **💾 Salvar alterações**. Uma tarefa que não se aplica pode ser excluída ali (marque **Confirmar exclusão deste registro** → **🗑️ Excluir**).
 
 ---
 
@@ -54,6 +57,6 @@ Mostra o andamento de todos os checklists. Para apagar o checklist de alguém (e
 
 ## Perguntas comuns
 
-**Uma tarefa não se aplica (ex.: e-mail corporativo).** Marque como concluída com uma observação, ou ignore — ela não trava nada.
+**Uma tarefa não se aplica (ex.: e-mail corporativo).** Exclua em **✏️ Corrigir ou excluir uma tarefa**, marque como concluída com uma observação, ou ignore — ela não trava nada.
 
 **Onde emito o ASO, o EPI e o crachá?** Em *🩺 Atestados*, *🦺 EPI* e *🏷️ Crachá*; o checklist só controla que foram feitos.

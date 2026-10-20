@@ -32,6 +32,7 @@ A Ordem de Serviço (OS) de SST é **obrigatória** para todos os funcionários 
 - Todas as OS por funcionário e data
 - Filtro por funcionário
 - Indicação de assinada / não assinada
+- Abra **✏️ Editar ou excluir um registro**, escolha o registro em **Registro**, corrija função, obra/setor, datas de emissão e assinatura, nº da OS, responsável, se o funcionário assinou ou observação e clique em **💾 Salvar alterações**. Para apagar, marque **Confirmar exclusão deste registro** → **🗑️ Excluir**
 
 **Cadastro:**
 - Vinculada a funcionário, função e obra/setor
@@ -40,7 +41,7 @@ A Ordem de Serviço (OS) de SST é **obrigatória** para todos os funcionários 
 
 **Passo a passo do registro** (aba **➕ Registrar OS**): funcionário → função → obra/setor → nº da OS (opcional) → data de emissão → data de assinatura → marque **✅ Funcionário assinou** → responsável → anexe o **📎 PDF da OS assinada** → **💾 Salvar OS**.
 
-**Gerar a OS para imprimir:** ao cadastrar um funcionário em *👥 Funcionários*, o sistema oferece **📄 Baixar OS para impressão e assinatura** já preenchida.
+**Gerar a OS para imprimir:** ao cadastrar um funcionário em *👥 Funcionários*, o sistema oferece **📄 Baixar OS para impressão e assinatura** já preenchida (ou **🖨️ Imprimir**, que abre a impressão direto).
 
 **Aba Pendentes:**
 - Lista funcionários ativos **sem nenhuma OS registrada** — situação de risco legal

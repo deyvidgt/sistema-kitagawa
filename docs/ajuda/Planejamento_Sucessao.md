@@ -12,7 +12,7 @@
 
 | Aba | Para que serve |
 |---|---|
-| 📋 **Plano de Sucessão** | Cargos críticos, titulares, substitutos e prontidão |
+| 📋 **Plano de Sucessão** | Cargos críticos, titulares, substitutos e prontidão; corrigir ou remover |
 | ➕ **Adicionar Entrada** | Cadastrar um substituto para um cargo |
 
 ---
@@ -24,6 +24,8 @@
 3. **Prontidão do substituto**: ✅ *Pronto imediato* · 🕐 *Pronto em 12 meses* · 🕑 *Pronto em 24 meses* · 📚 *Em desenvolvimento*.
 4. **Observações / plano de desenvolvimento** (o que falta para ele estar pronto) → **✅ Salvar Entrada**.
 5. Confira o quadro em **📋 Plano de Sucessão**.
+
+Para acertar uma entrada: Abra **✏️ Corrigir uma entrada**, escolha o registro em **Registro**, corrija cargo crítico, titular, substituto, prontidão ou observações e clique em **💾 Salvar alterações**. Para remover, use o **🗑️** da própria linha do quadro.
 
 ---
 

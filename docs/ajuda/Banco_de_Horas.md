@@ -13,8 +13,8 @@
 | Aba | Para que serve |
 |---|---|
 | 📊 **Visão Geral** | Saldo de todos, filtros, exportação e o fechamento do mês |
-| 📋 **Extrato Individual** | Saldo e lançamentos de uma pessoa; importar extras de um mês |
-| ➕ **Lançamento Manual** | Crédito/débito avulso e estorno |
+| 📋 **Extrato Individual** | Saldo e lançamentos de uma pessoa; importar extras de um mês; corrigir ou estornar |
+| ➕ **Lançamento Manual** | Crédito/débito avulso |
 
 ---
 
@@ -49,8 +49,8 @@ Em **📋 Extrato Individual**: **Saldo Atual** e todos os lançamentos (data, t
 5. **💬 Descrição / Motivo** e **✍️ Aprovado por**.
 6. **💾 Salvar Lançamento**.
 
-### Estornar um lançamento errado
-**🗑️ Estornar / Excluir Lançamento** → informe o **ID do lançamento** (está no extrato), confira os dados que aparecem, marque **Confirmar exclusão** e clique em **❌ Excluir**.
+### Corrigir ou estornar um lançamento errado
+Na aba **📋 Extrato Individual**, escolha o funcionário e, embaixo do extrato, Abra **✏️ Corrigir ou estornar um lançamento**, escolha o registro em **Registro**, corrija data, tipo (crédito/débito), horas, origem, aprovado por ou descrição e clique em **💾 Salvar alterações**. O saldo é refeito na hora. Para estornar, marque **Confirmar exclusão deste registro** e clique em **🗑️ Excluir**.
 
 ---
 
