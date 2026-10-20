@@ -208,7 +208,7 @@ def aba_convocacao_urgencia() -> None:
             f"👥 Funcionários ({len(todos_nomes)} com telefone):",
             todos_nomes,
             default=todos_nomes,
-            key="cv_selecionados",
+            key="cv_selecionados", placeholder="Escolha uma ou mais opções",
         )
 
         if not selecionados:

@@ -229,10 +229,12 @@ def aba_gestao_contratos() -> None:
                                 format_func=lambda k: _TIPOS[k], key="gc_n_tipo")
         c3, c4 = st.columns(2)
         with c3:
-            inicio = st.text_input("Data início (AAAA-MM-DD)",
-                                   value=date.today().isoformat(), key="gc_n_ini")
+            inicio = st.date_input("Data início", value=date.today(),
+                                   format="DD/MM/YYYY", key="gc_n_ini").isoformat()
         with c4:
-            fim = st.text_input("Data fim (vazio = indeterminado)", key="gc_n_fim")
+            _fim = st.date_input("Data fim (vazio = indeterminado)", value=None,
+                                 format="DD/MM/YYYY", key="gc_n_fim")
+            fim = _fim.isoformat() if _fim else ""
         valor = st.number_input("Valor mensal (R$)", min_value=0.0, step=100.0, key="gc_n_val")
         objeto = st.text_area("Objeto / função", height=68, key="gc_n_obj")
         ren_auto = st.checkbox("Renovação automática ao vencer", key="gc_n_ren")

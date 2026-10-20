@@ -154,7 +154,7 @@ def aba_dds() -> None:
     with tab_reg:
         c1, c2, c3 = st.columns(3)
         with c1:
-            data_sel = st.date_input("Data", value=date.today(), key="dds_data")
+            data_sel = st.date_input("Data", value=date.today(), key="dds_data", format="DD/MM/YYYY")
             turno_sel = st.selectbox("Turno", _TURNOS, key="dds_turno")
         with c2:
             frente_sel = st.text_input("Frente / Equipe",

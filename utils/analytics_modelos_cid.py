@@ -32,7 +32,7 @@ _GRUPOS_CID = {
     "J": "🤧 Respiratórias (Gripe/Covid)",
     "M": "💪 Musculoesqueléticas (LER/Lombar)",
     "F": "🧠 Saúde Mental (Ansiedade/Depressão)",
-    "K": "🫀 Digestivas",
+    "K": "❤️ Digestivas",
     "S": "🩹 Lesões/Acidentes",
     "Z": "📋 Consultas/Preventivos",
     "R": "❓ Sintomas Inespecíficos",

@@ -329,10 +329,10 @@ def _tab_veiculos() -> None:
                                        value=20, key="trp_cap")
         motorista   = st.text_input("Motorista responsável", key="trp_motorista")
         c5, c6 = st.columns(2)
-        d_vist      = c5.date_input("Data da última vistoria", key="trp_dvist")
+        d_vist      = c5.date_input("Data da última vistoria", key="trp_dvist", format="DD/MM/YYYY")
         v_vist      = c6.date_input("Validade da vistoria",
                                      value=date.today() + timedelta(days=180),
-                                     key="trp_vvist")
+                                     key="trp_vvist", format="DD/MM/YYYY")
         obs         = st.text_area("Observações", height=68, key="trp_obs")
 
         if st.button("💾 Salvar veículo", key="trp_salvar_vei", type="primary"):
@@ -378,7 +378,7 @@ def _tab_viagens() -> None:
 
     with st.expander("➕ Nova viagem", expanded=True):
         c1, c2, c3 = st.columns(3)
-        data_viag   = c1.date_input("Data", key="trp_v_data")
+        data_viag   = c1.date_input("Data", key="trp_v_data", format="DD/MM/YYYY")
         placa_sel   = c2.selectbox("Veículo", list(mapa_vei.keys()), key="trp_v_placa")
         motorista_v = c3.text_input("Motorista", key="trp_v_motor")
         c4, c5 = st.columns(2)
@@ -393,7 +393,7 @@ def _tab_viagens() -> None:
 
         passageiros = st.multiselect(
             "Passageiros", nomes, key="trp_v_pass",
-            help="Selecione todos os trabalhadores transportados nesta viagem",
+            help="Selecione todos os trabalhadores transportados nesta viagem", placeholder="Escolha uma ou mais opções",
         )
         cap_vei = int(df_vei[df_vei["placa"] == placa_sel]["capacidade"].iloc[0])
         if passageiros and len(passageiros) > cap_vei:

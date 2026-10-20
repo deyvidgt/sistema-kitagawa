@@ -187,7 +187,7 @@ def aba_nr31() -> None:
     with tab_check:
         c1, c2, c3, c4 = st.columns([2, 1, 2, 2])
         with c1:
-            data_sel = st.date_input("Data", value=date.today(), key="nr31_data")
+            data_sel = st.date_input("Data", value=date.today(), key="nr31_data", format="DD/MM/YYYY")
         with c2:
             turno_sel = st.selectbox("Turno", _TURNOS, key="nr31_turno")
         with c3:

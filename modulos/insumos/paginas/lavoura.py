@@ -343,7 +343,7 @@ def _lancar_chuvas():
     grade = pd.DataFrame({"Fazenda": faz["nome"].to_numpy(),
                           "mm": [ja.get(int(i)) for i in faz["id"]]}).astype({"mm": "float"})
     editado = st.data_editor(grade, hide_index=True, width="stretch", key=f"chv_grade_{v}_{dia}",
-                             disabled=["Fazenda"], height=min(38 + 35 * len(grade), 420),
+                             disabled=["Fazenda"], height=min(38 + 35 * len(grade), 420), placeholder="",
                              column_config={"mm": st.column_config.NumberColumn("mm", min_value=0.0, step=0.5,
                                                                                 format="%.1f")})
     st.caption("Deixe em branco as fazendas sem leitura. Um dia já lançado é corrigido com o novo valor. "

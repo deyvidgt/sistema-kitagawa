@@ -55,6 +55,12 @@ except ImportError:
         LIMITE_DIAS_COMPENSACAO,
     )
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 
@@ -196,6 +202,7 @@ def _secao_visao_geral() -> None:
         _map_fn = getattr(df_exib.style, "map", None) or getattr(df_exib.style, "applymap", None)
         _styled = _map_fn(_colorir_saldo, subset=["Saldo (h)"])
 
+    _styled = _styled.format({"Saldo (h)": lambda v: f"{num_br(v, '+.2f')} h"})
     st.dataframe(_styled, width="stretch", hide_index=True)
 
     # Exportar
@@ -526,7 +533,7 @@ def _secao_extrato() -> None:
             st.session_state["kitagawa_func_ativo"] = func_sel
 
         cor = "normal" if saldo >= 0 else "inverse"
-        st.metric("Saldo Atual", f"{saldo:.2f}h", delta_color=cor)
+        st.metric("Saldo Atual", f"{num_br(saldo, '.2f')}h", delta_color=cor)
 
     df = obter_extrato(func_sel)
     if df.empty:

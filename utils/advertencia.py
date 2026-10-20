@@ -267,7 +267,7 @@ def _tab_nova() -> None:
     ca, cb, cc = st.columns(3)
     cargo = ca.text_input("Cargo", value=df["cargo"], key="adv_cargo")
     setor = cb.text_input("Setor", value=df["setor"], key="adv_setor")
-    data_oc = cc.date_input("Data da ocorrência *", value=date.today(), key="adv_data")
+    data_oc = cc.date_input("Data da ocorrência *", value=date.today(), key="adv_data", format="DD/MM/YYYY")
 
     motivo_sel = st.selectbox("Motivo *", MOTIVOS_PADRAO, key="adv_motivo")
     motivo = motivo_sel
@@ -396,6 +396,11 @@ def aba_advertencias() -> None:
             def cabecalho_pagina(t, s="", i=""): st.title(f"{i} {t}")
 
     cabecalho_pagina("Advertências", "Advertência e Suspensão Disciplinar Formal", "📋")
+    _c_txt, _c_btn = st.columns([3, 1], vertical_alignment="center")
+    _c_txt.caption("Ocorrências do dia a dia (elogios, quase-acidentes, advertência verbal) ficam em ⚠️ Ocorrências.")
+    if _c_btn.button("⚠️ Abrir Ocorrências →", key="adv_ir_ocorrencias", width="stretch"):
+        st.session_state["_navegar_para_aba"] = "Ocorrências"
+        st.rerun()
     tab1, tab2, tab3 = st.tabs(["➕ Nova", "📋 Histórico", "📊 Painel"])
     with tab1: _tab_nova()
     with tab2: _tab_historico()

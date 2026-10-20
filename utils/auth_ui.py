@@ -593,6 +593,8 @@ def exigir_login() -> None:
     # Tenta restaurar sessão do token gravado no navegador (sobrevive ao F5)
     if _restaurar_sessao_do_token():
         _injetar_gravador_cookie(st.session_state["_kit_tok_gravar"])
+        # F5 não é um login novo: o 👋 de boas-vindas só aparece ao entrar com a senha
+        st.session_state["_boas_vindas_exibido"] = True
         return  # sessão restaurada com sucesso
 
     # Sessão não encontrada — injeta leitor de cookie e mostra login

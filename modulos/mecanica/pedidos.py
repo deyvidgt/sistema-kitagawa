@@ -431,7 +431,7 @@ def _novo_pedido():
     escolhidas = st.multiselect(
         "Peças do pedido", pecas["Codigo"].astype(str).tolist(), default=a_repor["Codigo"].astype(str).tolist(),
         format_func=lambda c: rotulos.get(c, c), key=f"ped_novo_pecas_{n}_{fornecedor}",
-        help="Já vêm marcadas as peças deste fornecedor que estão no mínimo ou abaixo.",
+        help="Já vêm marcadas as peças deste fornecedor que estão no mínimo ou abaixo.", placeholder="Escolha uma ou mais opções",
     )
     if not escolhidas:
         st.caption("Escolha as peças para montar o pedido.")

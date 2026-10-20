@@ -798,9 +798,9 @@ def _secao_nova_solicitacao(usuario: str) -> None:
         if tipo_key == "ferias":
             c3, c4 = st.columns(2)
             with c3:
-                dados["inicio"] = str(st.date_input("Início", value=date.today(), key="aprov_ferias_ini"))
+                dados["inicio"] = str(st.date_input("Início", value=date.today(), key="aprov_ferias_ini", format="DD/MM/YYYY"))
             with c4:
-                dados["fim"] = str(st.date_input("Fim", value=date.today(), key="aprov_ferias_fim"))
+                dados["fim"] = str(st.date_input("Fim", value=date.today(), key="aprov_ferias_fim", format="DD/MM/YYYY"))
             dados["dias"] = (
                 (date.fromisoformat(dados["fim"]) - date.fromisoformat(dados["inicio"])).days + 1
             )
@@ -808,21 +808,21 @@ def _secao_nova_solicitacao(usuario: str) -> None:
         elif tipo_key == "hora_extra":
             c3, c4 = st.columns(2)
             with c3:
-                dados["data"] = str(st.date_input("Data", value=date.today(), key="aprov_he_data"))
+                dados["data"] = str(st.date_input("Data", value=date.today(), key="aprov_he_data", format="DD/MM/YYYY"))
             with c4:
                 dados["horas"] = st.number_input("Horas extras", min_value=0.5, max_value=12.0,
                                                   value=1.0, step=0.5, key="aprov_he_h")
 
         elif tipo_key == "abono_falta":
-            dados["data"] = str(st.date_input("Data da falta", value=date.today(), key="aprov_ab_data"))
+            dados["data"] = str(st.date_input("Data da falta", value=date.today(), key="aprov_ab_data", format="DD/MM/YYYY"))
             dados["motivo"] = st.text_input("Motivo", key="aprov_ab_motivo")
 
         elif tipo_key == "troca_escala":
             c3, c4 = st.columns(2)
             with c3:
-                dados["data_original"] = str(st.date_input("Data original", key="aprov_te_orig"))
+                dados["data_original"] = str(st.date_input("Data original", key="aprov_te_orig", format="DD/MM/YYYY"))
             with c4:
-                dados["data_nova"] = str(st.date_input("Nova data", key="aprov_te_nova"))
+                dados["data_nova"] = str(st.date_input("Nova data", key="aprov_te_nova", format="DD/MM/YYYY"))
             dados["substituto"] = st.selectbox(
                 "Substituto (opcional)", [""] + [n for n in nomes if n != func], key="aprov_te_sub",
                 format_func=lambda n: n or "— ninguém —")

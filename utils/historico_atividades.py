@@ -28,6 +28,18 @@ import streamlit as st
 from utils.db import get_connection
 from utils.download_utils import download_button as _dl_button
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 # ── Ícones por tipo de evento ─────────────────────────────────────────────────
@@ -88,7 +100,7 @@ def _coletar_eventos(nome_func: str) -> list[dict]:
                         "titulo": "Admissão",
                         "descricao": (
                             f"Cargo: {funcao or '—'} | Equipe: {equipe or '—'} | "
-                            f"Turno: {turno or '—'} | Salário: R$ {sal or 0:,.2f}"
+                            f"Turno: {turno or '—'} | Salário: {formatar_moeda(sal or 0)}"
                         ),
                     })
                 if dem:
@@ -140,7 +152,7 @@ def _coletar_eventos(nome_func: str) -> list[dict]:
                         "tipo": "reajuste_salarial",
                         "titulo": f"Reajuste Salarial {var}",
                         "descricao": (
-                            f"De R$ {r[1]:,.2f} → R$ {r[2]:,.2f} | "
+                            f"De {formatar_moeda(r[1])} → {formatar_moeda(r[2])} | "
                             f"Motivo: {r[4] or '—'} | Resp.: {r[5] or '—'}"
                         ),
                     })
@@ -436,7 +448,7 @@ def aba_historico_atividades() -> None:
             st.caption(f"**Admissão:** {info[2] or '—'} | **Status:** {info[3] or '—'}")
         with fc3:
             try:
-                st.metric("Salário Atual", f"R$ {float(info[4] or 0):,.2f}")
+                st.metric("Salário Atual", f"R$ {num_br(float(info[4] or 0), ',.2f')}")
             except Exception:
                 pass
 

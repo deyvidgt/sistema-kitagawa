@@ -41,7 +41,7 @@ def aba_changelog() -> None:
 
         # Destaca a versão mais recente
         expanded = (i == 0)
-        with st.expander(f"## {titulo}" if i == 0 else titulo, expanded=expanded):
+        with st.expander(f"**{titulo}**" if i == 0 else titulo, expanded=expanded):
             if corpo:
                 st.markdown(corpo)
             else:

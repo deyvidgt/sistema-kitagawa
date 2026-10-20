@@ -23,6 +23,24 @@ except ImportError:
     def _exibir_erro(e, ctx="operação", **kw):
         st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 _MESES_NOMES = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -242,8 +260,8 @@ def gerar_relatorio_executivo_pdf(mes: int, ano: int, empresa: str) -> bytes:
         ("Absenteísmo",        f"{kpis.get('taxa_absenteismo', 0):.1f}%"),
     ]
     row2 = [
-        ("Folha Bruta (R$)",   f"R$ {kpis.get('folha_bruta', 0):,.2f}"),
-        ("Folha Líquida (R$)", f"R$ {kpis.get('folha_liquida', 0):,.2f}"),
+        ("Folha Bruta (R$)",   f"{formatar_moeda(kpis.get('folha_bruta', 0))}"),
+        ("Folha Líquida (R$)", f"{formatar_moeda(kpis.get('folha_liquida', 0))}"),
         ("Horas Extras",       f"{kpis.get('horas_extras', 0):.1f}h"),
         ("Alertas Críticos",   str(kpis.get("alertas_criticos", 0))),
     ]
@@ -270,7 +288,7 @@ def gerar_relatorio_executivo_pdf(mes: int, ano: int, empresa: str) -> bytes:
             pdf.set_fill_color(245, 245, 245) if fill else pdf.set_fill_color(255, 255, 255)
             pdf.cell(80, 6, str(r["setor"])[:35],                    fill=True, border=1)
             pdf.cell(40, 6, str(int(r["funcionarios"])),             fill=True, border=1)
-            pdf.cell(60, 6, f"R$ {r['salario_medio']:,.2f}",        fill=True, border=1, ln=True)
+            pdf.cell(60, 6, f"{formatar_moeda(r['salario_medio'])}",        fill=True, border=1, ln=True)
             fill = not fill
     else:
         pdf.set_font("Helvetica", "I", 9)
@@ -348,7 +366,7 @@ def aba_relatorio_executivo() -> None:
         ano = st.number_input("Ano", min_value=2020, max_value=2030,
                               value=hoje.year, step=1, key="re_ano")
     with c3:
-        empresa = st.text_input("Nome da empresa", value="Irmãos Kitagawa Ltda.", key="re_empresa")
+        empresa = st.text_input("Nome da empresa", value=_dados_empresa()["nome"] or "Irmãos Kitagawa Ltda.", key="re_empresa")
 
     # Preview dos KPIs antes de gerar
     if st.button("🔍 Preview dos KPIs", key="re_preview"):
@@ -358,11 +376,11 @@ def aba_relatorio_executivo() -> None:
         k1.metric("👥 Headcount",      kpis.get("headcount", 0))
         k2.metric("➕ Admissões",       kpis.get("admissoes", 0))
         k3.metric("➖ Demissões",       kpis.get("demissoes", 0))
-        k4.metric("📉 Absenteísmo",    f"{kpis.get('taxa_absenteismo', 0):.1f}%")
+        k4.metric("📉 Absenteísmo",    f"{num_br(kpis.get('taxa_absenteismo', 0), '.1f')}%")
         k5, k6, k7, k8 = st.columns(4)
-        k5.metric("💰 Folha Bruta",    f"R$ {kpis.get('folha_bruta', 0):,.0f}")
-        k6.metric("💵 Folha Líquida",  f"R$ {kpis.get('folha_liquida', 0):,.0f}")
-        k7.metric("⏰ Horas Extras",   f"{kpis.get('horas_extras', 0):.0f}h")
+        k5.metric("💰 Folha Bruta",    f"R$ {num_br(kpis.get('folha_bruta', 0), ',.0f')}")
+        k6.metric("💵 Folha Líquida",  f"R$ {num_br(kpis.get('folha_liquida', 0), ',.0f')}")
+        k7.metric("⏰ Horas Extras",   f"{num_br(kpis.get('horas_extras', 0), '.0f')}h")
         k8.metric("🚨 Alertas Críticos", kpis.get("alertas_criticos", 0))
 
         df_set = _headcount_por_setor()

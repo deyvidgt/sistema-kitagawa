@@ -164,7 +164,7 @@ def pagina_ordens_servico():
                 servicos = dict(zip(plano_maq["ID"], plano_maq["Servico"]))
                 revisoes_feitas = st.multiselect("Revisões do plano feitas nesta O.S.:", list(servicos),
                                                  format_func=servicos.get,
-                                                 help="Ficam registradas no horímetro desta O.S. (tela 🗓️ Revisões).")
+                                                 help="Ficam registradas no horímetro desta O.S. (tela 🗓️ Revisões).", placeholder="Escolha uma ou mais opções")
         status_sel = st.selectbox("Status Final:", ["✅ Liberado", "🔧 Em Manutenção", "⚠️ Parado por Falta de Peça"])
         diagnostico_val = st.text_area("Diagnóstico / Serviço realizado:")
 
@@ -318,7 +318,7 @@ def pagina_ordens_servico():
 
 
 # ---------------------------------------------------------------------------
-# 🛞 Pneus e lagartas
+# ⚙️ Pneus e lagartas
 # ---------------------------------------------------------------------------
 
 def _fmt_horas(valor):
@@ -403,7 +403,7 @@ def pagina_revisoes():
 
 def pagina_pneus():
     mostrar_aviso()
-    st.title("🛞 Pneus e Lagartas")
+    st.title("⚙️ Pneus e Lagartas")
     col_pn1, col_pn2 = st.columns([1, 2])
     with col_pn1:
         st.write("### Registrar Troca/Instalação")
@@ -418,7 +418,7 @@ def pagina_pneus():
         pn_modelo = st.text_input("Modelo/Medidas:")
         pn_horimetro = st.number_input("Horímetro de Instalação:", min_value=0, step=1)
 
-        if st.button("Registrar Instalação 🛞", type="primary"):
+        if st.button("Registrar Instalação ⚙️", type="primary"):
             if not pn_maquina:
                 st.error("Escolha a máquina (cadastre em **Máquinas e Pessoas** se a lista estiver vazia).")
                 return

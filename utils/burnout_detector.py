@@ -392,7 +392,7 @@ def aba_burnout() -> None:
                 "Mostrar apenas:",
                 ["🔴 Crítico", "🟠 Risco", "🟡 Atenção", "🟢 Normal"],
                 default=["🔴 Crítico", "🟠 Risco", "🟡 Atenção"],
-                key="bo_filtro",
+                key="bo_filtro", placeholder="Escolha uma ou mais opções",
             )
             map_nivel = {
                 "🔴 Crítico": "Crítico", "🟠 Risco": "Risco",

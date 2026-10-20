@@ -714,9 +714,9 @@ def _secao_importacao_lote_nr() -> None:
                     nr_nom  = st.text_input("📖 Nome do curso", key=f"nr_la_n_{arq_f.name}")
                 with c2:
                     dt_rea  = st.date_input("📅 Data realização", value=_date.today(),
-                                            key=f"nr_la_dr_{arq_f.name}")
+                                            key=f"nr_la_dr_{arq_f.name}", format="DD/MM/YYYY")
                     dt_venc = st.date_input("📅 Validade", value=None,
-                                            key=f"nr_la_dv_{arq_f.name}")
+                                            key=f"nr_la_dv_{arq_f.name}", format="DD/MM/YYYY")
                     ch      = st.number_input("⏱️ Carga horária (h)", min_value=0, value=8,
                                              key=f"nr_la_ch_{arq_f.name}")
 

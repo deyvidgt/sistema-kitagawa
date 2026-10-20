@@ -48,6 +48,13 @@ except ImportError:
     from cpf_cripto import decifrar_cpf
 
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
 def _fmt_data(v) -> str:
     """Data no padrão dd-mm-aaaa para exibição no portal."""
     return formatar_data(v, "%d-%m-%Y")
@@ -995,9 +1002,9 @@ def _tab_saldos(nome: str) -> None:
         saldo = 0.0
 
     c1, c2, c3 = st.columns(3)
-    c1.metric("🕐 Horas no mês", f"{h_normal:.1f} h")
-    c2.metric("⏱️ Horas extras no mês", f"{h_extra:.1f} h")
-    c3.metric("🏦 Banco de horas", f"{saldo:+.1f} h")
+    c1.metric("🕐 Horas no mês", f"{num_br(h_normal, '.1f')} h")
+    c2.metric("⏱️ Horas extras no mês", f"{num_br(h_extra, '.1f')} h")
+    c3.metric("🏦 Banco de horas", f"{num_br(saldo, '+.1f')} h")
     st.caption(
         f"Horas no mês referem-se a {hoje.strftime('%m/%Y')} (registros de ponto). "
         "Banco de horas é o saldo acumulado — todo o histórico de créditos e débitos."
@@ -1652,7 +1659,10 @@ def _botao_copiar(texto: str) -> None:
 <script>
 (function() {{
   var b = document.getElementById('b'), txt = {json.dumps(texto)};
-  try {{ b.style.color = getComputedStyle(window.parent.document.body).color; }} catch (e) {{}}
+  // cor do tema (variável --text-primary do :root); o body fica com a cor padrão do Streamlit
+  try {{ var d = window.parent.document;
+        b.style.color = getComputedStyle(d.documentElement).getPropertyValue('--text-primary').trim()
+                        || getComputedStyle(d.body).color; }} catch (e) {{}}
   function ok() {{ b.textContent = '✅ Link copiado'; setTimeout(function() {{ b.textContent = '📋 Copiar link'; }}, 2000); }}
   function velho() {{
     var t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t);
@@ -1775,6 +1785,14 @@ def _admin_comunicados() -> None:
             marca = "📌 " if r.get("destaque") == 1 else ""
             st.write(f"{marca}**{r['titulo']}** — {r['mensagem']}")
         with c2:
-            if st.button("Remover", key=f"portal_com_del_{r['id']}"):
-                desativar_comunicado(int(r["id"]))
+            if st.session_state.get("_portal_com_del_pend") == int(r["id"]):
+                if st.button("✅ Confirmar", key=f"portal_com_del_ok_{r['id']}", type="primary"):
+                    st.session_state.pop("_portal_com_del_pend", None)
+                    desativar_comunicado(int(r["id"]))
+                    st.rerun()
+                if st.button("Cancelar", key=f"portal_com_del_nao_{r['id']}"):
+                    st.session_state.pop("_portal_com_del_pend", None)
+                    st.rerun()
+            elif st.button("Remover", key=f"portal_com_del_{r['id']}"):
+                st.session_state["_portal_com_del_pend"] = int(r["id"])
                 st.rerun()

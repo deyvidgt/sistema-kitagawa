@@ -259,9 +259,9 @@ def aba_agenda_exames() -> None:
                                 format_func=lambda k: _TIPOS_EXAME[k], key="ae_ag_tipo")
         c3, c4 = st.columns(2)
         with c3:
-            dt_prev = st.text_input("Data prevista (AAAA-MM-DD)",
-                                     value=(date.today() + timedelta(days=30)).isoformat(),
-                                     key="ae_ag_dt")
+            dt_prev = st.date_input("Data prevista",
+                                    value=date.today() + timedelta(days=30),
+                                    format="DD/MM/YYYY", key="ae_ag_dt").isoformat()
         with c4:
             medico = st.text_input("Médico / clínica", key="ae_ag_med")
         tel_gest = st.text_input("Tel. gestor para WhatsApp (55XXXXXXXXXX)", key="ae_ag_tel")

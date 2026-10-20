@@ -33,6 +33,18 @@ except ImportError:
     except ImportError:
         _exportar = None
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 _DDL = """
@@ -260,9 +272,9 @@ def aba_beneficios() -> None:
             k1, k2, k3 = st.columns(3)
             k1.metric("👥 Funcionários c/ benefício", df_fold["funcionario"].nunique())
             k2.metric("💰 Custo empresa total",
-                      f"R$ {df_fold['custo_empresa'].sum():,.2f}")
+                      f"R$ {num_br(df_fold['custo_empresa'].sum(), ',.2f')}")
             k3.metric("💳 Desconto total funcionários",
-                      f"R$ {df_fold['desconto_func'].sum():,.2f}")
+                      f"R$ {num_br(df_fold['desconto_func'].sum(), ',.2f')}")
 
             _df_benef = df_fold[["funcionario", "beneficio", "tipo", "valor_total",
                           "desconto_func", "custo_empresa"]].rename(columns={
@@ -362,12 +374,12 @@ def aba_beneficios() -> None:
 
         calc = calcular_vt_funcionario(float(s_sal), float(s_vdia), int(s_dias))
         r1, r2, r3 = st.columns(3)
-        r1.metric("💳 VT Total",        f"R$ {calc['valor_total']:,.2f}")
-        r2.metric("💸 Desconto Func.",  f"R$ {calc['desconto_func']:,.2f}",
-                  delta=f"-{calc['desconto_func']/max(calc['valor_total'],0.01)*100:.1f}%",
+        r1.metric("💳 VT Total",        f"R$ {num_br(calc['valor_total'], ',.2f')}")
+        r2.metric("💸 Desconto Func.",  f"R$ {num_br(calc['desconto_func'], ',.2f')}",
+                  delta=f"-{num_br(calc['desconto_func']/max(calc['valor_total'],0.01)*100, '.1f')}%",
                   delta_color="inverse")
-        r3.metric("🏢 Custo Empresa",   f"R$ {calc['custo_empresa']:,.2f}")
+        r3.metric("🏢 Custo Empresa",   f"R$ {num_br(calc['custo_empresa'], ',.2f')}")
         st.caption(
-            f"Desconto aplicado: R$ {s_sal*0.06:,.2f} (6% do salário) "
+            f"Desconto aplicado: {formatar_moeda(s_sal*0.06)} (6% do salário) "
             f"{'— limitado ao valor do VT' if s_sal*0.06 > calc['valor_total'] else ''}."
         )

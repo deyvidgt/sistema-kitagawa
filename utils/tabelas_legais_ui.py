@@ -8,9 +8,11 @@ Lê/grava via constantes_trabalhistas: banco (chave "tabelas_legais") + tabelas_
 """
 from __future__ import annotations
 
+import copy
 import logging
 
 import streamlit as st
+
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +22,8 @@ def _ler_tabelas() -> dict:
         from utils.constantes_trabalhistas import carregar_tabelas_do_json
     except ImportError:
         from constantes_trabalhistas import carregar_tabelas_do_json
-    return carregar_tabelas_do_json()
+    # cópia: o editor altera o dict e ele não pode vazar para os cálculos antes de salvar
+    return copy.deepcopy(carregar_tabelas_do_json())
 
 
 def _salvar_tabelas(dados: dict) -> bool:
@@ -31,105 +34,99 @@ def _salvar_tabelas(dados: dict) -> bool:
     return salvar_tabelas_legais(dados)
 
 
+def _brl(v: float) -> str:
+    return f"R${v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _pct(v: float) -> str:
+    return f"{v * 100:.2f}".rstrip("0").rstrip(".").replace(".", ",") + "%"
+
+
+# Formato do tabelas_legais.json: cada faixa guarda só o "teto" e a alíquota em
+# fração (0.075 = 7,5%); o "de" de uma faixa é o teto da anterior + R$0,01.
 def _secao_inss(tabelas: dict) -> dict:
     st.markdown("### 📊 Tabela INSS")
-    inss = tabelas.get("inss_2026", tabelas.get("inss", {}))
+    inss = tabelas.get("inss", {})
     if not inss:
-        st.warning("Dados INSS não encontrados no JSON."); return tabelas
+        st.warning("Dados INSS não encontrados."); return tabelas
 
-    faixas = inss.get("faixas", [])
-    sal_min = inss.get("salario_minimo", 1621.00)
-    teto = inss.get("teto", 8475.55)
-
-    c1, c2 = st.columns(2)
-    novo_min = c1.number_input("Salário Mínimo (R$)", value=float(sal_min),
-                                format="%.2f", step=10.0, key="tl_sal_min")
-    novo_teto = c2.number_input("Teto do Salário de Contribuição (R$)", value=float(teto),
-                                 format="%.2f", step=10.0, key="tl_teto")
+    novo_teto = st.number_input("Teto do Salário de Contribuição (R$)",
+                                value=float(inss.get("teto_contribuicao", 8475.55)),
+                                format="%.2f", step=10.0, key="tl_teto")
 
     st.markdown("**Faixas de Contribuição Progressiva:**")
-    novos_faixas = []
-    for i, faixa in enumerate(faixas):
-        cf1, cf2, cf3, cf4 = st.columns([2, 2, 2, 1])
-        de = cf1.number_input(f"De (R$) #{i+1}", value=float(faixa.get("de", 0)),
-                               format="%.2f", key=f"tl_f_de_{i}")
-        ate = cf2.number_input(f"Até (R$) #{i+1}", value=float(faixa.get("ate", 0)),
-                                format="%.2f", key=f"tl_f_ate_{i}")
-        aliq = cf3.number_input(f"Alíquota (%) #{i+1}", value=float(faixa.get("aliquota", 0)),
-                                 min_value=0.0, max_value=30.0, format="%.1f",
-                                 key=f"tl_f_al_{i}")
-        novos_faixas.append({"de": de, "ate": ate, "aliquota": aliq})
+    novas_faixas, de = [], 0.0
+    for i, faixa in enumerate(inss.get("faixas", [])):
+        cf1, cf2, cf3 = st.columns(3)
+        cf1.text_input(f"De (R$) #{i+1}", value=_brl(de), disabled=True, key=f"tl_f_de_{i}")
+        ate = cf2.number_input(f"Até (R$) #{i+1}", value=float(faixa.get("teto", 0)),
+                               min_value=0.0, format="%.2f", key=f"tl_f_ate_{i}")
+        aliq = cf3.number_input(f"Alíquota (%) #{i+1}", value=float(faixa.get("aliquota", 0)) * 100,
+                                min_value=0.0, max_value=30.0, step=0.5, format="%.2f",
+                                key=f"tl_f_al_{i}") / 100
+        desc = (f"Até {_brl(ate)}" if i == 0 else f"{_brl(de)} a {_brl(ate)}") + f" → {_pct(aliq)}"
+        novas_faixas.append({**faixa, "teto": round(ate, 2), "aliquota": round(aliq, 6), "descricao": desc})
+        de = round(ate + 0.01, 2)
 
-    chave_inss = "inss_2026" if "inss_2026" in tabelas else "inss"
-    tabelas[chave_inss] = {
-        **inss,
-        "salario_minimo": novo_min,
-        "teto": novo_teto,
-        "faixas": novos_faixas,
-    }
+    tabelas["inss"] = {**inss, "teto_contribuicao": novo_teto, "faixas": novas_faixas}
     return tabelas
 
 
 def _secao_irrf(tabelas: dict) -> dict:
     st.markdown("### 📊 Tabela IRRF")
-    irrf = tabelas.get("irrf_2026", tabelas.get("irrf", {}))
+    irrf = tabelas.get("irrf", {})
     if not irrf:
-        st.warning("Dados IRRF não encontrados no JSON."); return tabelas
+        st.warning("Dados IRRF não encontrados."); return tabelas
 
-    isencao = irrf.get("isencao_ate", 2428.80)
-    deduc_dep = irrf.get("deducao_dependente", 189.59)
-    simplif = irrf.get("desconto_simplificado", 607.20)
+    ci1, ci2 = st.columns(2)
+    novo_dep = ci1.number_input("Dedução por Dependente (R$)",
+                                value=float(irrf.get("deducao_por_dependente", 189.59)),
+                                format="%.2f", key="tl_irrf_dep")
+    novo_simpl = ci2.number_input("Desconto Simplificado (R$)",
+                                  value=float(irrf.get("desconto_simplificado", 607.20)),
+                                  format="%.2f", key="tl_irrf_simpl")
 
-    ci1, ci2, ci3 = st.columns(3)
-    novo_isen = ci1.number_input("Isenção até (R$)", value=float(isencao),
-                                  format="%.2f", key="tl_irrf_isen")
-    novo_dep = ci2.number_input("Dedução por Dependente (R$)", value=float(deduc_dep),
-                                 format="%.2f", key="tl_irrf_dep")
-    novo_simpl = ci3.number_input("Desconto Simplificado (R$)", value=float(simplif),
-                                   format="%.2f", key="tl_irrf_simpl")
-
-    faixas_irrf = irrf.get("faixas", [])
     st.markdown("**Faixas IRRF:**")
-    novas_faixas = []
-    for i, f in enumerate(faixas_irrf):
-        rf1, rf2, rf3, rf4 = st.columns([2, 2, 1, 2])
-        de = rf1.number_input(f"De #{i+1}", value=float(f.get("de",0)), format="%.2f",
-                               key=f"tl_irrf_de_{i}")
-        ate = rf2.number_input(f"Até #{i+1}", value=float(f.get("ate",0)), format="%.2f",
-                                key=f"tl_irrf_ate_{i}")
-        aliq = rf3.number_input(f"Alíq% #{i+1}", value=float(f.get("aliquota",0)),
-                                 min_value=0.0, max_value=40.0, format="%.1f",
-                                 key=f"tl_irrf_al_{i}")
-        ded = rf4.number_input(f"Ded. #{i+1}", value=float(f.get("deducao",0)), format="%.2f",
-                                key=f"tl_irrf_ded_{i}")
-        novas_faixas.append({"de": de, "ate": ate, "aliquota": aliq, "deducao": ded})
+    st.caption("A última faixa não tem limite (\"acima de\").")
+    faixas = irrf.get("faixas", [])
+    novas_faixas, de = [], 0.0
+    for i, f in enumerate(faixas):
+        ultima = i == len(faixas) - 1
+        rf1, rf2, rf3, rf4 = st.columns(4)
+        rf1.text_input(f"De #{i+1}", value=_brl(de), disabled=True, key=f"tl_irrf_de_{i}")
+        if ultima:
+            rf2.text_input(f"Até #{i+1}", value="sem limite", disabled=True, key=f"tl_irrf_ate_{i}")
+            ate = float(f.get("teto", 99999.99))
+        else:
+            ate = rf2.number_input(f"Até #{i+1}", value=float(f.get("teto", 0)), min_value=0.0,
+                                   format="%.2f", key=f"tl_irrf_ate_{i}")
+        aliq = rf3.number_input(f"Alíquota (%) #{i+1}", value=float(f.get("aliquota", 0)) * 100,
+                                min_value=0.0, max_value=40.0, step=0.5, format="%.2f",
+                                key=f"tl_irrf_al_{i}") / 100
+        ded = rf4.number_input(f"Dedução (R$) #{i+1}", value=float(f.get("deducao", 0)),
+                               min_value=0.0, format="%.2f", key=f"tl_irrf_ded_{i}")
+        desc = "Isento" if aliq == 0 else _pct(aliq)
+        novas_faixas.append({**f, "teto": round(ate, 2), "aliquota": round(aliq, 6),
+                             "deducao": round(ded, 2), "descricao": desc})
+        de = round(ate + 0.01, 2)
 
-    chave_irrf = "irrf_2026" if "irrf_2026" in tabelas else "irrf"
-    tabelas[chave_irrf] = {
-        **irrf,
-        "isencao_ate": novo_isen,
-        "deducao_dependente": novo_dep,
-        "desconto_simplificado": novo_simpl,
-        "faixas": novas_faixas,
-    }
+    tabelas["irrf"] = {**irrf, "deducao_por_dependente": novo_dep,
+                       "desconto_simplificado": novo_simpl, "faixas": novas_faixas}
     return tabelas
 
 
 def _secao_outros(tabelas: dict) -> dict:
     st.markdown("### 📋 Outros Valores Legais")
+    outros = tabelas.get("outros", {})
     c1, c2 = st.columns(2)
+    novo_sal = c1.number_input("Salário Mínimo Nacional (R$)",
+                               value=float(outros.get("salario_minimo", 1621.00)),
+                               format="%.2f", key="tl_sal_geral")
+    novo_fgts = c2.number_input("FGTS (%)", value=float(outros.get("fgts_aliquota", 0.08)) * 100,
+                                min_value=0.0, max_value=20.0, format="%.1f",
+                                key="tl_fgts") / 100
 
-    sal_min_geral = tabelas.get("salario_minimo", 1621.00)
-    novo_sal = c1.number_input("Salário Mínimo Nacional (R$)", value=float(sal_min_geral),
-                                format="%.2f", key="tl_sal_geral")
-
-    fgts = tabelas.get("fgts_aliquota", 0.08)
-    novo_fgts = c2.number_input("FGTS (%)", value=float(fgts)*100,
-                                 min_value=0.0, max_value=20.0, format="%.1f",
-                                 key="tl_fgts") / 100
-
-    tabelas["salario_minimo"] = novo_sal
-    tabelas["fgts_aliquota"] = novo_fgts
+    tabelas["outros"] = {**outros, "salario_minimo": novo_sal, "fgts_aliquota": novo_fgts}
     return tabelas
 
 
@@ -146,12 +143,13 @@ def aba_tabelas_legais() -> None:
 
     st.info(
         "As tabelas são aplicadas nos cálculos de holerite, 13º, férias e rescisão. "
-        "Atualize sempre que houver mudança na legislação."
+        "Atualize sempre que houver mudança na legislação. A virada de ano (estimativa pelo INPC) "
+        "fica em ⚙️ Configurações → ⚖️ Legais."
     )
 
     tabelas = _ler_tabelas()
     if not tabelas:
-        st.error("Arquivo tabelas_legais.json não encontrado ou inválido."); return
+        st.error("Tabelas legais não encontradas (banco e tabelas_legais.json)."); return
 
     tab1, tab2, tab3 = st.tabs(["📊 INSS", "📊 IRRF", "📋 Outros"])
 

@@ -9,7 +9,7 @@ from .. import ui
 
 ICONES = {"CRIAR": "🟢", "ALTERAR": "✏️", "EXCLUIR": "🗑️", "MESCLAR": "🔗", "LOGIN": "🔓", "LOGOUT": "🚪",
           "LOGIN FALHOU": "⚠️", "BLOQUEIO": "🔒", "DESBLOQUEAR": "🔓", "SENHA": "🔑", "IMPORTAR": "📥",
-          "RESTAURAR": "🛟", "ALERTA": "⛔"}
+          "RESTAURAR": "🆘", "ALERTA": "⛔"}
 
 
 def pagina():

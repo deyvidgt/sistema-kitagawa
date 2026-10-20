@@ -35,6 +35,12 @@ try:
 except ImportError:
     from export_utils import botoes_exportar as _exportar
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
 logger = logging.getLogger(__name__)
 
 # IRPF 2025 mudou em maio: jan–abr (Lei 14.848/2024) e mai–dez (Lei 15.191/2025)
@@ -255,9 +261,9 @@ def aba_dirf() -> None:
     with c1:
         ano = st.number_input("Ano-calendário", value=date.today().year - 1, step=1, key="dirf_ano")
     with c2:
-        empresa = st.text_input("Nome da empresa", key="dirf_emp")
+        empresa = st.text_input("Nome da empresa", value=_dados_empresa()["nome"], key="dirf_emp")
     with c3:
-        cnpj_emp = st.text_input("CNPJ da empresa", key="dirf_cnpj")
+        cnpj_emp = st.text_input("CNPJ da empresa", value=_dados_empresa()["cnpj"], key="dirf_cnpj")
 
     with st.spinner("Calculando rendimentos..."):
         df = coletar_rendimentos_anuais(int(ano))
@@ -288,12 +294,13 @@ def aba_dirf() -> None:
     df_exib = df.copy()
     if "cpf" in df_exib.columns:
         df_exib["cpf"] = df_exib["cpf"].apply(lambda x: formatar_cpf(_decifrar_cpf(x)))
-    for col in ["bruto", "inss", "irrf", "fgts"]:
+    for col in ["salario_base", "bruto", "inss", "irrf", "fgts", "liquido"]:
         if col in df_exib.columns:
             df_exib[col] = df_exib[col].apply(formatar_moeda)
     _df_dirf = df_exib.rename(columns={
         "nome": "Nome", "cpf": "CPF", "bruto": "Bruto",
         "inss": "INSS", "irrf": "IRRF", "fgts": "FGTS",
+        "salario_base": "Salário base", "liquido": "Líquido",
     })
     st.dataframe(_df_dirf, width="stretch", hide_index=True)
     _exportar(_df_dirf, nome=f"dirf_{ano}", key_prefix="dirf_tbl",

@@ -226,7 +226,7 @@ def aba_ferramentas() -> None:
             tipo = st.selectbox("Tipo", TIPOS_FERRAMENTA, key="ferr_tipo")
         with c2:
             marca = st.text_input("Marca / Fabricante", key="ferr_marca")
-            data_compra = st.date_input("Data de compra", value=None, key="ferr_compra")
+            data_compra = st.date_input("Data de compra", value=None, key="ferr_compra", format="DD/MM/YYYY")
         with c3:
             condicao = st.selectbox("Condição inicial", CONDICOES, key="ferr_cond")
             obs = st.text_input("Observações", key="ferr_obs")
@@ -271,7 +271,7 @@ def aba_ferramentas() -> None:
                     func_sel = st.selectbox("Funcionário", _nomes, key="ferr_ent_func")
                     c1, c2 = st.columns(2)
                     with c1:
-                        dt_ent = st.date_input("Data entrega", value=date.today(), key="ferr_ent_dt")
+                        dt_ent = st.date_input("Data entrega", value=date.today(), key="ferr_ent_dt", format="DD/MM/YYYY")
                         cond_saida = st.selectbox("Condição na saída", CONDICOES, key="ferr_ent_cond")
                     with c2:
                         resp = st.text_input("Registrado por", key="ferr_ent_resp")
@@ -311,7 +311,7 @@ def aba_ferramentas() -> None:
                     )
                     c1, c2 = st.columns(2)
                     with c1:
-                        dt_dev = st.date_input("Data devolução", value=date.today(), key="ferr_dev_dt")
+                        dt_dev = st.date_input("Data devolução", value=date.today(), key="ferr_dev_dt", format="DD/MM/YYYY")
                         cond_ret = st.selectbox("Condição na devolução", CONDICOES, key="ferr_dev_cond")
                     with c2:
                         obs_dev = st.text_input("Observações", key="ferr_dev_obs")

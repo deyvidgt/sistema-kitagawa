@@ -381,7 +381,7 @@ def _widget_ficha_impl(nome: str, _pilha) -> None:
         if arqs_pes:
             st.markdown("**📂 Documentos em disco:**")
             for a in arqs_pes:
-                st.markdown(f"🪪 `{a['nome']}` — {a['tamanho_kb']} KB")
+                st.markdown(f"🆔 `{a['nome']}` — {a['tamanho_kb']} KB")
             st.divider()
 
         if not df_doc.empty:
@@ -473,11 +473,13 @@ def _p360_css() -> None:
         font-weight:600;font-size:16px;color:#0F6E56;flex-shrink:0}
     .p360-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;
         font-weight:500;padding:2px 9px;border-radius:20px;margin:2px 3px 2px 0}
-    .p360-ok  {background:#E1F5EE;color:#0F6E56}
-    .p360-warn{background:#FAEEDA;color:#854F0B}
-    .p360-err {background:#FCEBEB;color:#A32D2D}
-    .p360-info{background:#E6F1FB;color:#185FA5}
-    .p360-gray{background:#F1EFE8;color:#5F5E5A}
+    /* .p360-badge.x + !important: o tema força a cor de todo span (texto claro
+       no tema escuro), e o selo tem fundo claro próprio */
+    .p360-badge.p360-ok  {background:#E1F5EE;color:#0F6E56 !important}
+    .p360-badge.p360-warn{background:#FAEEDA;color:#854F0B !important}
+    .p360-badge.p360-err {background:#FCEBEB;color:#A32D2D !important}
+    .p360-badge.p360-info{background:#E6F1FB;color:#185FA5 !important}
+    .p360-badge.p360-gray{background:#F1EFE8;color:#5F5E5A !important}
     .p360-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);
         border-radius:12px;padding:14px 16px;height:100%}
     .p360-metric-val{font-size:24px;font-weight:600;color:var(--color-text-primary);line-height:1.2}

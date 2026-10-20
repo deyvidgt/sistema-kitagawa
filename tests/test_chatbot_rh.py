@@ -630,9 +630,9 @@ class TestQuemEQuando:
         mem_conn.executescript("""
             INSERT INTO funcionarios (nome) VALUES ('CLEONICE APARECIDA SOUZA'),
                 ('MARIA DA SILVA'), ('MARIA JOSE SANTOS'), ('ANA PAULA FERREIRA');
-            CREATE TABLE IF NOT EXISTS ponto_registros (nome TEXT, data TEXT, entrada TEXT,
+            CREATE TABLE IF NOT EXISTS registros (nome TEXT, data TEXT, entrada TEXT,
                 almoco_ida TEXT, almoco_retorno TEXT, saida TEXT, total_horas REAL);
-            INSERT INTO ponto_registros VALUES
+            INSERT INTO registros (nome, data, entrada, almoco_ida, almoco_retorno, saida, total_horas) VALUES
                 ('CLEONICE APARECIDA SOUZA', '2026-07-01', '07:00', '11:00', '12:00', '16:00', 8.0),
                 ('CLEONICE APARECIDA SOUZA', '2026-08-03', '07:00', '11:00', '12:00', '16:00', 8.0);
         """)

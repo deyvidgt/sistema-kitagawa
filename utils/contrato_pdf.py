@@ -230,9 +230,12 @@ def aba_contrato_pdf() -> None:
     cargo    = st.text_input("Cargo",   value=dados[1] if dados[1] else "", key="ct_cargo")
     salario  = st.number_input("Salário (R$)", value=float(dados[2]) if dados[2] else 0.0,
                                 step=100.0, key="ct_sal")
-    data_adm = st.text_input("Data de admissão (AAAA-MM-DD)",
-                              value=dados[3][:10] if dados[3] else date.today().isoformat(),
-                              key="ct_adm")
+    try:
+        from utils.documentos_rh import _data as _ler_data
+    except ImportError:
+        from documentos_rh import _data as _ler_data
+    data_adm = st.date_input("Data de admissão", value=_ler_data(dados[3]) or date.today(),
+                             format="DD/MM/YYYY", key="ct_adm").isoformat()
     cpf_val  = st.text_input("CPF", value=formatar_cpf(decifrar_cpf(dados[4])) if dados[4] else "", key="ct_cpf")
 
     c3, c4 = st.columns(2)

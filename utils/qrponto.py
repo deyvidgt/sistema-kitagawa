@@ -35,6 +35,12 @@ from typing import Optional
 
 import streamlit as st
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 # Brasília = UTC-3 (sem DST desde 2019)
@@ -699,8 +705,8 @@ def _pagina_historico_publico(nome_func: str, token: str = "") -> None:
 
         c1, c2, c3 = st.columns(3)
         c1.metric("Dias registrados", dias_reg)
-        c2.metric("Total de horas", f"{total_h:.1f}h")
-        c3.metric("Extras", f"{extra_50 + extra_100:.1f}h")
+        c2.metric("Total de horas", f"{num_br(total_h, '.1f')}h")
+        c3.metric("Extras", f"{num_br(extra_50 + extra_100, '.1f')}h")
 
         # Tabela simplificada
         df_exib = df.rename(columns={

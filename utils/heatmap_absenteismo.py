@@ -27,6 +27,12 @@ except ImportError:
     except ImportError:
         _exportar = None
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 _DIAS_PT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
@@ -129,7 +135,7 @@ def painel_heatmap() -> None:
     k1, k2, k3 = st.columns(3)
     k1.metric("📋 Registros analisados", f"{total_reg:,}")
     k2.metric("❌ Total de faltas", int(total_fal))
-    k3.metric("📊 Taxa geral de absenteísmo", f"{taxa_geral:.1f}%")
+    k3.metric("📊 Taxa geral de absenteísmo", f"{num_br(taxa_geral, '.1f')}%")
 
     st.divider()
 

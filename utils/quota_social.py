@@ -20,6 +20,12 @@ except ImportError:
     from db import get_connection
     from formatadores import formatar_moeda
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 # Lei 8.213/91 — Art. 93: cotas PCD por nº empregados
@@ -111,7 +117,7 @@ def aba_quota_social() -> None:
     st.markdown("---")
     st.markdown("### ♿ Cota PCD — Lei 8.213/91 Art. 93")
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("📊 % Legal",        f"{dados['pct_pcd_legal']*100:.0f}%")
+    k1.metric("📊 % Legal",        f"{num_br(dados['pct_pcd_legal']*100, '.0f')}%")
     k2.metric("✅ Cotas obrig.",   dados["cota_pcd_obrig"])
     k3.metric("👤 PCD ativos",     dados["pcd_atual"])
     status_pcd = "✅ CONFORME" if dados["conforme_pcd"] else f"❌ DÉFICIT: {dados['deficit_pcd']} vaga(s)"
@@ -130,7 +136,7 @@ def aba_quota_social() -> None:
     st.markdown("---")
     st.markdown("### 👨‍🎓 Jovem Aprendiz — Lei 10.097/00")
     j1, j2, j3, j4 = st.columns(4)
-    j1.metric("📊 % Mínimo",       f"{_QUOTA_APRENDIZ_REF*100:.0f}%")
+    j1.metric("📊 % Mínimo",       f"{num_br(_QUOTA_APRENDIZ_REF*100, '.0f')}%")
     j2.metric("✅ Vagas obrig.",   dados["cota_aprendiz_obrig"])
     j3.metric("👤 Aprendizes",     dados["aprendiz_atual"])
     status_ap = "✅ CONFORME" if dados["conforme_aprendiz"] else f"❌ DÉFICIT: {dados['deficit_aprendiz']}"

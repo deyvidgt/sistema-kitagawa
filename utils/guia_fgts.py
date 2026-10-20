@@ -27,6 +27,18 @@ from typing import Optional
 import pandas as pd
 import streamlit as st
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -215,9 +227,9 @@ def alertas_fgts() -> list[dict]:
                     "dias_restantes": dias,
                     "nivel": nivel,
                     "mensagem": (
-                        f"FGTS {comp_fmt} VENCIDA há {abs(dias)}d — R$ {valor:,.2f}"
+                        f"FGTS {comp_fmt} VENCIDA há {abs(dias)}d — {formatar_moeda(valor)}"
                         if dias < 0 else
-                        f"FGTS {comp_fmt} vence em {dias}d — R$ {valor:,.2f} — venc. {venc_str}"
+                        f"FGTS {comp_fmt} vence em {dias}d — {formatar_moeda(valor)} — venc. {venc_str}"
                     ),
                 })
         except ValueError:
@@ -272,7 +284,7 @@ def aba_guia_fgts() -> None:
             c1.metric("Guias registradas", total_guias)
             c2.metric("✅ Pagas", int(pagas))
             c3.metric("⏳ Pendentes", int(pendentes))
-            c4.metric("💰 Total recolhido", f"R$ {df[df['pago']==1]['valor_total'].sum():,.2f}")
+            c4.metric("💰 Total recolhido", f"R$ {num_br(df[df['pago']==1]['valor_total'].sum(), ',.2f')}")
 
             # Tabela
             exibir = df[[
@@ -296,7 +308,7 @@ def aba_guia_fgts() -> None:
                 comp_pagar = st.selectbox(
                     "Marcar como paga",
                     pendentes_df["competencia"].tolist(),
-                    format_func=lambda c: f"{c[5:7]}/{c[:4]} — R$ {pendentes_df[pendentes_df['competencia']==c]['valor_total'].values[0]:,.2f}",
+                    format_func=lambda c: f"{c[5:7]}/{c[:4]} — {formatar_moeda(pendentes_df[pendentes_df['competencia']==c]['valor_total'].values[0])}",
                     key="fgts_comp_pagar",
                 )
                 col_data, col_btn = st.columns([2, 1])
@@ -340,7 +352,7 @@ def aba_guia_fgts() -> None:
 
             total_calc = val_men + val_res
             if total_calc > 0:
-                st.info(f"💰 Total calculado: **R$ {total_calc:,.2f}**")
+                st.info(f"💰 Total calculado: **{formatar_moeda(total_calc)}**")
 
             if st.form_submit_button("💾 Salvar Guia", type="primary", width="stretch"):
                 if val_men <= 0:
@@ -375,7 +387,7 @@ def aba_guia_fgts() -> None:
                     if ok:
                         st.success(
                             f"✅ Guia **{int(mes_g):02d}/{int(ano_g)}** registrada — "
-                            f"{int(n_func)} trabalhadores — R$ {total_calc:,.2f} — "
+                            f"{int(n_func)} trabalhadores — {formatar_moeda(total_calc)} — "
                             f"vence {venc_g.strftime('%d/%m/%Y')}"
                         )
                         st.rerun()

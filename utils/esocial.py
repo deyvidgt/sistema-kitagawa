@@ -37,6 +37,12 @@ except ImportError:
     from calculos_trabalhistas import calcular_inss, calcular_irrf
     from constantes_trabalhistas import FGTS_ALIQUOTA
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
 logger = logging.getLogger(__name__)
 
 _VERSAO_LEIAUTE = "S-1.3"
@@ -476,10 +482,10 @@ def aba_esocial() -> None:
 
     c_emp1, c_emp2 = st.columns(2)
     with c_emp1:
-        cnpj_emp = st.text_input("CNPJ do empregador", placeholder="00.000.000/0001-00",
+        cnpj_emp = st.text_input("CNPJ do empregador", value=_dados_empresa()["cnpj"], placeholder="00.000.000/0001-00",
                                   key="es_cnpj")
     with c_emp2:
-        razao   = st.text_input("Razão social", key="es_razao")
+        razao   = st.text_input("Razão social", value=_dados_empresa()["nome"], key="es_razao")
     amb     = st.radio("Ambiente", ["2 — Testes/Homologação", "1 — Produção"],
                        index=0, key="es_amb", horizontal=True)
 

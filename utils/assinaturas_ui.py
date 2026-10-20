@@ -150,7 +150,7 @@ def _tab_historico() -> None:
         return
     df = pd.DataFrame(docs)
     f1, f2 = st.columns(2)
-    status = f1.multiselect("Situação", list(_a.STATUS), format_func=_a.STATUS.get, key="ass_h_st")
+    status = f1.multiselect("Situação", list(_a.STATUS), format_func=_a.STATUS.get, key="ass_h_st", placeholder="Todas")
     busca = f2.text_input("Funcionário", key="ass_h_busca")
     if status:
         df = df[df["status"].isin(status)]

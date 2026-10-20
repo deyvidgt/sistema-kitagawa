@@ -38,6 +38,12 @@ except Exception:
         _MESES_PT = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho",
                      "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"]
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 logger = logging.getLogger(__name__)
 
 
@@ -462,7 +468,7 @@ def aba_previsao_turnover() -> None:
 
         _k1, _k2, _k3, _k4, _k5 = st.columns(5)
         _k1.metric("👥 Desligamentos",  _kpis["total_desligados"])
-        _k2.metric("📊 Turnover acum.", f"{_kpis['taxa_anual']:.1f}%")
+        _k2.metric("📊 Turnover acum.", f"{num_br(_kpis['taxa_anual'], '.1f')}%")
         _k3.metric("⏱️ Tempo médio",    _fmt_meses(_kpis["tempo_medio_meses"]))
         _k4.metric("💰 Custo est.",     _fmt_brl(_kpis["custo_estimado"]))
         _k5.metric("📅 Pico de saídas", f"{_kpis['pico_mes']} ({_kpis['pico_desligados']})")

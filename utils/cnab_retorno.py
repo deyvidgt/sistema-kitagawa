@@ -21,6 +21,18 @@ except ImportError:
     def _exibir_erro(e, ctx="operação", **kw):
         st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 # ── Códigos de ocorrência CNAB 240 (padrão Febraban) ─────────────────────────
@@ -206,10 +218,10 @@ def painel_retorno() -> None:
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Total registros", resultado["total_registros"])
-    c2.metric("Créditos efetuados", f"R$ {resultado['total_creditos']:,.2f}")
-    c3.metric("Com erro/pendência", f"R$ {resultado['total_erros']:,.2f}")
+    c2.metric("Créditos efetuados", f"R$ {num_br(resultado['total_creditos'], ',.2f')}")
+    c3.metric("Com erro/pendência", f"R$ {num_br(resultado['total_erros'], ',.2f')}")
     ok_count = sum(1 for r in resultado["registros"] if r["_ok"])
-    c4.metric("Taxa de sucesso", f"{ok_count / max(resultado['total_registros'], 1) * 100:.1f}%")
+    c4.metric("Taxa de sucesso", f"{num_br(ok_count / max(resultado['total_registros'], 1) * 100, '.1f')}%")
 
     st.divider()
 
@@ -253,4 +265,4 @@ def painel_retorno() -> None:
     if erros:
         with st.expander(f"⚠️ {len(erros)} pagamento(s) com erro ou pendência"):
             for r in erros:
-                st.warning(f"**{r['Favorecido']}** — {r['Status']} — R$ {r['Valor (R$)']:,.2f}")
+                st.warning(f"**{r['Favorecido']}** — {r['Status']} — {formatar_moeda(r['Valor (R$)'])}")

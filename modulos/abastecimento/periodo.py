@@ -7,10 +7,16 @@ from datetime import date, timedelta
 INICIO_TUDO = date(2000, 1, 1)
 
 
-def _aplicar(chave_ini, chave_fim, dias):
+def _aplicar(chave_ini, chave_fim, chave_atalho, atalhos):
+    rotulo = st.session_state.get(chave_atalho)
+    if rotulo is None:
+        return
+    dias = atalhos[rotulo]
     st.session_state[chave_ini] = (INICIO_TUDO if dias is None
                                    else date.today() - timedelta(days=dias))
     st.session_state[chave_fim] = date.today()
+    # o atalho é um "botão": não fica marcado depois de aplicado (as datas podem mudar à mão)
+    st.session_state[chave_atalho] = None
 
 
 def filtro_periodo(prefixo: str, atalhos: dict, larguras: list, exportar: bool = False):
@@ -25,12 +31,16 @@ def filtro_periodo(prefixo: str, atalhos: dict, larguras: list, exportar: bool =
     st.session_state.setdefault(chave_ini, INICIO_TUDO)
     st.session_state.setdefault(chave_fim, date.today())
 
-    cols = st.columns(list(larguras) + ([1.7] if exportar else []), vertical_alignment="bottom")
+    # atalhos num só controle segmentado: no celular as colunas empilham e 5 botões
+    # soltos ocupavam a tela inteira; assim viram uma linha só
+    larg = list(larguras[:2]) + [sum(larguras[2:])]
+    cols = st.columns(larg + ([1.7] if exportar else []), vertical_alignment="bottom")
     data_ini = cols[0].date_input("De",  key=chave_ini, format="DD/MM/YYYY")
     data_fim = cols[1].date_input("Até", key=chave_fim, format="DD/MM/YYYY")
-    for col, (rotulo, dias) in zip(cols[2:], atalhos.items()):
-        col.button(rotulo, key=f"{prefixo}_{rotulo}", width="stretch",
-                   on_click=_aplicar, args=(chave_ini, chave_fim, dias))
+    chave_atalho = f"{prefixo}_atalho"
+    cols[2].segmented_control("Atalho de período", list(atalhos), key=chave_atalho,
+                              label_visibility="collapsed", width="stretch",
+                              on_change=_aplicar, args=(chave_ini, chave_fim, chave_atalho, atalhos))
     if exportar:
         return data_ini, data_fim, cols[-1]
     return data_ini, data_fim

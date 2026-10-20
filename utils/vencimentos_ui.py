@@ -112,9 +112,9 @@ def aba_vencimentos() -> None:
     else:
         df = pd.DataFrame(itens)
         f1, f2, f3 = st.columns([2, 2, 3])
-        tipos = f1.multiselect("Tipo", [t for t in _v.TIPOS if t in set(df["tipo"])], key="venc_f_tipo")
+        tipos = f1.multiselect("Tipo", [t for t in _v.TIPOS if t in set(df["tipo"])], key="venc_f_tipo", placeholder="Todos os tipos")
         niveis = f2.multiselect("Situação", list(_ICONE_NIVEL), format_func=_ICONE_NIVEL.get,
-                                key="venc_f_nivel")
+                                key="venc_f_nivel", placeholder="Todas")
         busca = f3.text_input("Funcionário", placeholder="Buscar pelo nome", key="venc_f_busca")
         if tipos:
             df = df[df["tipo"].isin(tipos)]

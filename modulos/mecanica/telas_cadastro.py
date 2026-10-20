@@ -111,7 +111,7 @@ def _formulario_nova_peca():
 
         st.markdown("**🔗 Fornecedor e aplicação**")
         fornecedor = st.selectbox("Fornecedor principal", fornecedores, format_func=lambda x: x or "— nenhum —")
-        maquinas = st.multiselect("Máquinas que usam esta peça", maquinas_lista)
+        maquinas = st.multiselect("Máquinas que usam esta peça", maquinas_lista, placeholder="Escolha uma ou mais opções")
         obs = st.text_area("Observações", placeholder="Ex.: trocar a cada 500 h; usar com junta nova")
 
         enviado = st.form_submit_button("📦 Cadastrar peça", type="primary", width="stretch")

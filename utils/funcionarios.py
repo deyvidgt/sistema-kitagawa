@@ -137,7 +137,7 @@ def aba_funcionarios():
         from utils.ui_estilo import cabecalho_pagina, divisor_secao
     except ImportError:
         from ui_estilo import cabecalho_pagina, divisor_secao
-    cabecalho_pagina("Gestão de Colaboradores KITAGAWA", icone="👥")
+    cabecalho_pagina("Gestão de Colaboradores", icone="👥")
 
     tab_gest, tab_hist_at, tab_hist_sal = st.tabs([
         "👥 Cadastro e Gestão",

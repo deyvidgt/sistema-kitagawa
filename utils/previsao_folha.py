@@ -34,6 +34,18 @@ except ImportError:
     def _plotly_chart(fig, **kw): st.plotly_chart(fig, **kw)
     def _exibir_erro(e, ctx="operação", **kw): st.error(f"❌ {e}")
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
+try:
+    from utils.formatadores import formatar_moeda
+except ImportError:
+    from formatadores import formatar_moeda
+
 logger = logging.getLogger(__name__)
 
 
@@ -260,9 +272,9 @@ def aba_previsao_folha() -> None:
     ultima = df_prev["previsao"].iloc[-1]
     primeira = df_prev["previsao"].iloc[0]
     tendencia = ((ultima - primeira) / max(primeira, 1)) * 100
-    k1.metric("📅 Próximo mês", f"R$ {df_prev['previsao'].iloc[0]:,.2f}")
-    k2.metric("📈 Tendência",   f"{tendencia:+.1f}%")
-    k3.metric("💰 Total previsto", f"R$ {df_prev['previsao'].sum():,.2f}")
+    k1.metric("📅 Próximo mês", f"R$ {num_br(df_prev['previsao'].iloc[0], ',.2f')}")
+    k2.metric("📈 Tendência",   f"{num_br(tendencia, '+.1f')}%")
+    k3.metric("💰 Total previsto", f"R$ {num_br(df_prev['previsao'].sum(), ',.2f')}")
 
     # Gráfico
     try:
@@ -312,7 +324,7 @@ def aba_previsao_folha() -> None:
     df_exib = df_prev.copy()
     df_exib.columns = ["Competência", "Previsão (R$)", "Cenário Otimista (R$)", "Cenário Pessimista (R$)", "Fonte"]
     for col in ["Previsão (R$)", "Cenário Otimista (R$)", "Cenário Pessimista (R$)"]:
-        df_exib[col] = df_exib[col].map(lambda v: f"R$ {v:,.2f}")
+        df_exib[col] = df_exib[col].map(lambda v: f"{formatar_moeda(v)}")
     st.dataframe(df_exib, width="stretch", hide_index=True)
 
     fonte = df_prev["fonte"].iloc[0]

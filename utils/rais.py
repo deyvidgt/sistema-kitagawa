@@ -32,6 +32,12 @@ except ImportError:
     def _exibir_erro(e, ctx="operação", **kw):
         st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
+
+try:
+    from utils.db_config import dados_empresa as _dados_empresa
+except ImportError:
+    from db_config import dados_empresa as _dados_empresa
+
 logger = logging.getLogger(__name__)
 
 # ── Tabelas de referência ─────────────────────────────────────────────────────
@@ -269,12 +275,12 @@ def aba_rais() -> None:
         ano_base = int(st.number_input("Ano-base (ano da RAIS)", value=ano_atual - 1,
                                         min_value=2015, max_value=ano_atual, step=1, key="rais_ano"))
     with c2:
-        cnpj_emp = st.text_input("CNPJ do estabelecimento", placeholder="00.000.000/0001-00",
+        cnpj_emp = st.text_input("CNPJ do estabelecimento", value=_dados_empresa()["cnpj"], placeholder="00.000.000/0001-00",
                                   key="rais_cnpj")
 
     c3, c4 = st.columns(2)
     with c3:
-        razao = st.text_input("Razão social", key="rais_razao")
+        razao = st.text_input("Razão social", value=_dados_empresa()["nome"], key="rais_razao")
     with c4:
         municipio = st.text_input("Município IBGE (7 dígitos)",
                                    value="3550308", help="Ex: 3550308 = São Paulo",

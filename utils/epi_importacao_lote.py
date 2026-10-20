@@ -143,9 +143,9 @@ def secao_importacao_lote_epi() -> None:
                                        help="Certificado de Aprovação emitido pelo MTE")
                 with c2:
                     dt_ent = st.date_input("Data entrega", value=date.today(),
-                                           key=f"epi_lde_{arq.name}")
+                                           key=f"epi_lde_{arq.name}", format="DD/MM/YYYY")
                     dt_val = st.date_input("Validade", value=None,
-                                           key=f"epi_ldv_{arq.name}")
+                                           key=f"epi_ldv_{arq.name}", format="DD/MM/YYYY")
                     qtd = st.number_input("Quantidade", min_value=1, value=1,
                                           key=f"epi_lq_{arq.name}")
 

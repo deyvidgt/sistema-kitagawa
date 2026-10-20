@@ -134,9 +134,7 @@ def mostrar_dashboard_alertas():
     Função principal para exibir dashboard de alertas no Streamlit.
     Inclui painel fixo de saúde do backup no topo, independente dos demais alertas.
     """
-    st.subheader("🚨 Central de Alertas e Notificações")
-    st.caption("Situações que requerem atenção imediata")
-
+    # título e subtítulo vêm de aba_alertas() (cabecalho_pagina) — não repetir aqui
     # ── Painel de saúde do backup (sempre visível) ────────────────────────────
     _painel_saude_backup()
 
@@ -195,7 +193,7 @@ def mostrar_dashboard_alertas():
         filtro_severidade = st.multiselect(
             "Filtrar por Severidade",
             severidades_unicas,
-            default=severidades_unicas
+            default=severidades_unicas, placeholder="Escolha uma ou mais opções"
         )
     
     with col_filtro2:
@@ -203,7 +201,7 @@ def mostrar_dashboard_alertas():
         filtro_tipo = st.multiselect(
             "Filtrar por Tipo",
             tipos_unicos,
-            default=tipos_unicos
+            default=tipos_unicos, placeholder="Escolha uma ou mais opções"
         )
     
     # Aplicar filtros

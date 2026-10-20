@@ -40,6 +40,12 @@ _NUM_ACORDO_AUSENTE = "99999999999999999"  # 17 dígitos — REP-A sem acordo co
 
 # ── Formatação de campos ─────────────────────────────────────────────────────
 
+
+try:
+    from utils.formatadores import MESES_DICT
+except ImportError:
+    from formatadores import MESES_DICT
+
 def _so_digitos(valor: Optional[str]) -> str:
     return "".join(ch for ch in str(valor or "") if ch.isdigit())
 
@@ -381,7 +387,7 @@ def aba_afd(com_cabecalho: bool = True) -> None:
     c1, c2 = st.columns(2)
     with c1:
         mes = int(st.selectbox("Mês de referência", list(range(1, 13)),
-                               index=hoje.month - 1, key="afd_mes"))
+                               index=hoje.month - 1, format_func=MESES_DICT.get, key="afd_mes"))
     with c2:
         ano = int(st.number_input("Ano", value=hoje.year, min_value=2015,
                                   max_value=hoje.year, step=1, key="afd_ano"))

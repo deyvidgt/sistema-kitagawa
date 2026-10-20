@@ -74,6 +74,19 @@ def formatar_moeda(valor: Union[float, int, None]) -> str:
         return "R$ 0,00"
 
 
+def num_br(valor: Union[float, int, None], fmt: str = ",.2f") -> str:
+    """Formata como o format() do Python, mas no padrão brasileiro.
+
+    >>> num_br(45282.49)
+    '45.282,49'
+    >>> num_br(7.1, ".1f")
+    '7,1'
+    """
+    if _isna(valor) or valor is None:
+        valor = 0
+    return format(float(valor), fmt).replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def formatar_horas(minutos: Union[int, float, None]) -> str:
     """
     Converte minutos em formato HH:MM

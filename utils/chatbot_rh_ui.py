@@ -28,6 +28,12 @@ except ImportError:
     )
 
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
 def _responder(pergunta: str, nome_func: str, nivel: str, historico: list[dict]) -> tuple[str, str]:
     """(resposta, backend). Groq (principal) → Claude com ferramentas → Claude com contexto → regras."""
     resposta = _chamar_groq_rh(pergunta, nome_func, nivel, historico)
@@ -277,7 +283,7 @@ def aba_chatbot_rh() -> None:
 
     k1, k2, k3 = st.columns(3)
     sinal_bh = "+" if saldo_bh >= 0 else ""
-    k1.metric("⏱️ Banco de horas", f"{sinal_bh}{saldo_bh:.1f}h")
+    k1.metric("⏱️ Banco de horas", f"{sinal_bh}{num_br(saldo_bh, '.1f')}h")
     k2.metric(
         "🏖️ Próximas férias",
         ferias_info["proximas"][0]["inicio"] if ferias_info["proximas"] else "Não agendadas",

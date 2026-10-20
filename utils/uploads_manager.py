@@ -201,7 +201,7 @@ _TIPO_PARA_PASTA: dict[str, str] = {
 # Ícones para exibição na UI
 ICONES_PASTA: dict[str, str] = {
     "ASO": "🏥", "ATESTADOS MÉDICOS": "💊", "CNH": "🚗", "CURSOS NR": "🎓",
-    "DOCUMENTOS PESSOAIS": "🪪", "EPI": "🦺", "FOLHA DE PONTO": "🗓️", "FGTS": "🏦",
+    "DOCUMENTOS PESSOAIS": "🆔", "EPI": "🦺", "FOLHA DE PONTO": "🗓️", "FGTS": "🏦",
     "ADVERTÊNCIAS": "📜", "OCORRÊNCIAS": "⚠️", "ORDEM DE SERVIÇO": "📋",
     "PERIÓDICOS": "🩺", "AMBIENTAL": "🌿", "PGRTR-PCMSO-LTCAT": "📑",
 }
@@ -662,7 +662,7 @@ ICONES_CATEGORIA: dict[str, str] = {
     "Atestados Médicos":  "💊",
     "CNH":                "🚗",
     "Cursos NR":          "🎓",
-    "Documentos Pessoais":"🪪",
+    "Documentos Pessoais":"🆔",
     "EPI":                "🦺",
     "folha de ponto":     "🗓️",
     "GUIA DO FGTS":       "🏦",

@@ -374,7 +374,7 @@ def _tab_nova_cat() -> None:
     st.markdown("---")
     st.markdown("**Dados do Acidente**")
     d1, d2, d3 = st.columns(3)
-    data_acidente = d1.date_input("Data do Acidente *", value=date.today(), key="cat_data")
+    data_acidente = d1.date_input("Data do Acidente *", value=date.today(), key="cat_data", format="DD/MM/YYYY")
     hora_str = d2.text_input("Hora (HH:MM)", placeholder="08:30", key="cat_hora")
     local_acidente = d3.text_input("Local", placeholder="Galpão 2 - Setor colheita", key="cat_local")
 
@@ -397,7 +397,7 @@ def _tab_nova_cat() -> None:
     data_ini_afastamento = ""
     dias_afastamento = 0
     if houve_afastamento:
-        data_ini_afastamento = str(q3.date_input("Início afastamento", value=date.today(), key="cat_ini_afas"))
+        data_ini_afastamento = str(q3.date_input("Início afastamento", value=date.today(), key="cat_ini_afas", format="DD/MM/YYYY"))
         dias_afastamento = q4.number_input("Dias", min_value=1, max_value=365, value=1, key="cat_dias_afas")
 
     st.markdown("---")

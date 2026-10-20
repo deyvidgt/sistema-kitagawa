@@ -48,6 +48,13 @@ except ImportError:
     except ImportError:
         _audit = None
 
+
+try:
+    from utils.formatadores import num_br
+except ImportError:
+    from formatadores import num_br
+
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -427,7 +434,7 @@ def secao_historico_salarial() -> None:
             m2.metric("Reajustes registrados", len(df))
             m3.metric(
                 "Variação total",
-                f"{var_total:+.1f}%",
+                f"{num_br(var_total, '+.1f')}%",
                 delta_color="normal",
             )
 
@@ -542,7 +549,7 @@ def secao_historico_salarial() -> None:
             st.metric(
                 "Reajuste calculado",
                 _fmt_brl(r_sal_novo),
-                delta=f"{delta_pct:+.1f}%",
+                delta=f"{num_br(delta_pct, '+.1f')}%",
             )
 
         if st.button("💾 Salvar reajuste", key="hs_reg_salvar", type="primary"):

@@ -735,7 +735,8 @@ def _tab_ia() -> None:
                 st.success("🟢 **Groq** — chave configurada")
                 st.caption(f"Chave: `{groq_key[:8]}...{groq_key[-4:]}`")
             else:
-                st.error("🔴 **Groq** — chave não configurada")
+                st.warning("🟡 **Groq** — não configurado (opcional: sem a chave, o chatbot "
+                           "e as análises usam respostas por regras)")
             st.markdown("**Modelo:** llama-3.3-70b-versatile")
             st.markdown("**Custo:** gratuito (tier free console.groq.com)")
             st.markdown("**Uso:** chatbot RH, análise preditiva (principal)")

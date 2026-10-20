@@ -206,7 +206,7 @@ def faixas_irrf_vigentes() -> tuple[list[tuple[float, float, float]], float]:
     dados = carregar_tabelas_do_json()
     try:
         faixas_raw = dados["irrf"]["faixas"]
-        faixas = [(f["limite"], f["aliquota"], f["deducao"]) for f in faixas_raw]
+        faixas = [(f.get("teto", f.get("limite")), f["aliquota"], f["deducao"]) for f in faixas_raw]
         ded_dep = dados["irrf"].get("deducao_por_dependente", DEDUCAO_POR_DEPENDENTE_IRRF)
         return faixas, ded_dep
     except Exception:

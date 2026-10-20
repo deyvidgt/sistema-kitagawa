@@ -33,6 +33,12 @@ except ImportError:
 TERCEIROS_PADRAO = 0.058  # Sistema S + salário-educação + INCRA (varia por FPAS)
 
 
+
+try:
+    from utils.formatadores import MESES_DICT
+except ImportError:
+    from formatadores import MESES_DICT
+
 def _inss_segurado(salario: float) -> float:
     v = calcular_inss(salario)
     if isinstance(v, dict):
@@ -106,7 +112,7 @@ def aba_dctfweb() -> None:
     c1, c2, c3 = st.columns(3)
     with c1:
         mes = int(st.selectbox("Mês", list(range(1, 13)),
-                               index=hoje.month - 1, key="dctf_mes"))
+                               index=hoje.month - 1, format_func=MESES_DICT.get, key="dctf_mes"))
     with c2:
         ano = int(st.number_input("Ano", value=hoje.year, min_value=2015,
                                   max_value=hoje.year, step=1, key="dctf_ano"))
