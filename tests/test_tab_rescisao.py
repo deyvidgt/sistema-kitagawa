@@ -198,14 +198,20 @@ class TestRescisaoSemJustaCausa:
         assert abs(r["saldo_salario"] - esperado) < 5.0
 
     def test_fgts_mes_8_porcento(self):
+        """8% do que é salário na rescisão: saldo, 13º e aviso indenizado (Súmula 305 TST)."""
         r = _rescisao(salario_base=3000.0)
-        assert abs(r["fgts_mes"] - 3000.0 * 0.08) < 0.50
+        base = r["saldo_salario"] + r["decimo_terceiro_prop"] + r["aviso_valor"]
+        assert abs(r["fgts_mes"] - base * 0.08) < 0.05
 
-    def test_irrf_sobre_aviso_previo(self):
-        """IRRF deve incluir aviso prévio indenizado na base (Súmula 310 STJ revogada)."""
-        r_com_aviso = _rescisao(salario_base=10000.0, fgts_acumulado=50000.0)
-        # Com salário alto, o IRRF deve ser significativo
-        assert r_com_aviso["irrf_rescisao"] > 0.0
+    def test_irrf_nao_incide_sobre_aviso_previo(self):
+        """Aviso prévio indenizado é isento de IRRF (Lei 7.713/88, art. 6º, V): o IRRF da
+        rescisão sem justa causa é o mesmo do pedido de demissão (mesmo saldo e mesmo 13º)."""
+        demissao = date(2025, 12, 31)  # sem projeção mudando os avos do 13º
+        sjc = _rescisao(salario_base=10000.0, demissao=demissao)
+        assert sjc["aviso_valor"] > 0
+        pd_ = _rescisao(salario_base=10000.0, demissao=demissao, tipo_demissao="pedido_demissao")
+        assert sjc["irrf_rescisao_detalhes"]["irrf"] == pd_["irrf_rescisao_detalhes"]["irrf"]
+        assert sjc["irrf_rescisao"] > 0.0  # o saldo de salário alto continua tributado
 
     def test_label_multa_correto_sem_justa_causa(self):
         r = _rescisao()
@@ -420,9 +426,9 @@ class TestImportacao:
                     "calcular_irrf", "calcular_inss", "_TIPOS_DEMISSAO"):
             assert hasattr(m, sym)
 
-    def test_tipos_demissao_tem_5(self):
+    def test_tipos_demissao_tem_8(self):
         from calculos_trabalhistas import _TIPOS_DEMISSAO
-        assert len(_TIPOS_DEMISSAO) == 5
+        assert len(_TIPOS_DEMISSAO) == 8
 
     def test_tipos_demissao_contem_chaves_corretas(self):
         from calculos_trabalhistas import _TIPOS_DEMISSAO

@@ -164,8 +164,10 @@ def test_pagamentos_e_trabalhistas_gera_o_mesmo_trct(banco, monkeypatch):
     _streamlit_real(monkeypatch)
     import streamlit as st_real
     import abas.tab_rescisao as tr
+    import abas.rescisao as resc  # campos_aviso_e_descontos vem de lá
     import utils.trct as t
     monkeypatch.setattr(tr, "st", st_real)
+    monkeypatch.setattr(resc, "st", st_real)
     gerados = []
     original = t.gerar_trct
     monkeypatch.setattr(tr, "gerar_trct", lambda nome, res: gerados.append(nome) or original(nome, res))

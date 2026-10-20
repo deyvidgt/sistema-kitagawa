@@ -1,5 +1,24 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.10 (2026-10-20)
+### Adicionado
+- **📣 Aviso prévio para assinar** (🚪 Desligamento, passo 1️⃣): aviso do empregador **indenizado** ou **trabalhado** e o **pedido de demissão** do funcionário (cumpre, pede dispensa ou não cumpre), já preenchidos com nome, CPF, função, admissão e as datas (o aviso conta do dia seguinte — Súmula 380 TST). No trabalhado, a redução da jornada: **rural, 1 dia de folga por semana** (Lei 5.889/73, art. 15), ou urbana (CLT art. 488); os dias a mais da Lei 12.506 saem como indenizados. Assinaturas do empregador e do funcionário (*ciente em*) e duas testemunhas para o caso de recusa. Botões **📄 Gerar**, **⬇️ Baixar** e **🖨️ Imprimir**
+- **Aviso trabalhado na rescisão sem justa causa**: 30 dias cumpridos, com o acréscimo proporcional indenizado e projetado
+- **Pedido de demissão**: aviso cumprido, dispensado pela empresa ou **não cumprido — desconto de 30 dias** (CLT art. 487, §2º)
+- **Contratos a prazo**: término (experiência, determinado, safra — com a indenização de 1/12 por mês da Lei 5.889/73, art. 14, opcional), **rescisão antecipada pelo empregador** (art. 479: metade dos dias que faltavam + multa de 40%) e **pelo empregado** (art. 480: desconto até o mesmo limite)
+- **Descontos na rescisão**: 1ª parcela do 13º já paga e vales/adiantamentos do mês (preenchidos com os vales lançados)
+- **📜 Rescisões registradas** (Calculadora de Rescisão): guarda o cálculo, controla o **prazo de 10 dias** para pagar (CLT art. 477, §6º) e avisa a atrasada (multa de um salário, §8º); marca como paga e emite o TRCT de novo (migração 4.19: tabela `rescisoes`)
+
+### Alterado
+- O **Desligamento** abre a Calculadora de Rescisão já com o funcionário, a **data** e o **tipo** escolhidos lá
+- **FGTS do mês** da rescisão calculado sobre saldo de salário, horas do banco, 13º e aviso indenizado (Súmula 305 TST) — antes era 8% do salário-base
+- As horas do banco de horas pagas na rescisão entram na base do INSS e do IRRF (são horas extras)
+- O TRCT mostra o prazo de pagamento, o término previsto do contrato e os descontos novos
+
+### Corrigido
+- **IRRF da rescisão cobrava imposto sobre o aviso prévio indenizado**, que é isento (Lei 7.713/88, art. 6º, V). Numa demissão sem justa causa com salário de R$ 5.000 e 8 anos de casa, descontava R$ 2.315,96 a mais do líquido
+- **TRCT descrevia errado o aviso prévio**: na justa causa saía "Trabalhado – N dias" (não há aviso) e no pedido de demissão saíam os dias proporcionais (o funcionário deve só 30)
+
 ## 2026.10.9 (2026-10-20)
 ### Alterado
 - **Ajuda de cada tela** explica onde corrigir, excluir ou anular um lançamento e os PDFs novos: Advertências, Agenda de Exames (guia de encaminhamento), Atestados, Avaliação 360° (resultado em PDF), Banco de Horas, CAT, CNH, Cursos NR, DDS (lista de presença), Ferramentas (termo de entrega), Gestão de Contratos, Histórico Salarial, Jornada 12x36 (desfazer escala salva), NR-31 (checklist em PDF), Onboarding, Ordem de Serviço, PDI, Recrutamento, Sucessão, Transporte Rural (lista de passageiros) e Monitoramento de Calor
