@@ -29,9 +29,11 @@ except ImportError:
         st.error(f"❌ Não foi possível {ctx}. Motivo: {e}")
 
 try:
-    from utils.documentos_rh import aviso_ferias, recibo_ferias
+    from utils.documentos_rh import (TESTEMUNHAS_COLETIVAS, aviso_ferias, comunicado_ferias_coletivas,
+                                     recibo_ferias, termo_abono_pecuniario)
 except ImportError:
-    from documentos_rh import aviso_ferias, recibo_ferias
+    from documentos_rh import (TESTEMUNHAS_COLETIVAS, aviso_ferias, comunicado_ferias_coletivas,
+                               recibo_ferias, termo_abono_pecuniario)
 
 logger = logging.getLogger(__name__)
 
@@ -242,6 +244,15 @@ def aba_ferias():
                 d_ini = c1.date_input("Início das férias", format="DD-MM-YYYY")
                 d_fim = c2.date_input("Fim das férias",    format="DD-MM-YYYY")
 
+                abono_dias = st.number_input(
+                    "💰 Dias vendidos (abono pecuniário)", min_value=0, max_value=10, value=0, step=1,
+                    help=(
+                        "CLT art. 143: o funcionário pode converter 1/3 das férias em dinheiro "
+                        "(ex.: 20 dias de descanso + 10 vendidos). O pedido é dele, feito até "
+                        "15 dias antes do fim do período aquisitivo."
+                    ),
+                )
+
                 obs_ferias = st.text_input(
                     "📝 Observação (opcional)",
                     placeholder="Ex: Férias coletivas, acordo com gestor, etc.",
@@ -263,6 +274,12 @@ def aba_ferias():
                         _ok = False
                     elif _eh_fracionado and _dias_periodo < 5:
                         st.error("❌ Cada período fracionado deve ter ≥ 5 dias corridos (CLT art. 134 §1º).")
+                        _ok = False
+                    elif abono_dias * 2 > _dias_periodo:
+                        st.error(
+                            f"❌ Só dá para vender até 1/3 das férias (CLT art. 143): com {_dias_periodo} "
+                            f"dias de descanso, no máximo {_dias_periodo // 2} dias vendidos."
+                        )
                         _ok = False
 
                     if _ok and _eh_fracionado and _ciclo_str:
@@ -318,10 +335,10 @@ def aba_ferias():
                                 cursor.execute(
                                     "INSERT INTO ferias "
                                     "(nome_funcionario, data_inicio, data_fim, "
-                                    " observacao, periodo_numero, ciclo_inicio) "
-                                    "VALUES (?, ?, ?, ?, ?, ?)",
+                                    " observacao, periodo_numero, ciclo_inicio, abono_dias) "
+                                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
                                     (func_sel, str(d_ini), str(d_fim),
-                                     _obs_final, _periodo_num, _ciclo_str),
+                                     _obs_final, _periodo_num, _ciclo_str, int(abono_dias)),
                                 )
                                 if _audit:
                                     try:
@@ -338,7 +355,8 @@ def aba_ferias():
                             invalidar("ferias", "funcionarios")
                             st.success(
                                 f"✅ {_dias_periodo} dias gravados para {func_sel} "
-                                f"({'período ' + str(_periodo_num) + '/3' if _eh_fracionado else 'férias integrais'})!"
+                                f"({'período ' + str(_periodo_num) + '/3' if _eh_fracionado else 'férias integrais'})"
+                                + (f" + {int(abono_dias)} dias vendidos" if abono_dias else "") + "!"
                             )
                             st.rerun()
 
@@ -377,6 +395,8 @@ def aba_ferias():
                 st.caption("Nenhum ciclo fracionado registrado ainda.")
         except Exception as _e_res:
             logger.debug("ferias resumo ciclos: %s", _e_res)
+
+    _secao_ferias_coletivas()
 
     # 3. Listagem: editar, aviso/recibo e excluir (com confirmação)
     st.divider()
@@ -424,6 +444,9 @@ def aba_ferias():
                 _dur_str = f" *({_dur} dias)*"
             except Exception:
                 _dur_str = ""
+            _ab = int(row.get("abono_dias") or 0)
+            if _ab:
+                _dur_str += f" *+ {_ab} vendidos*"
             col_info.write(
                 f"**{row['nome_funcionario']}**: {row['data_inicio']} até {row['data_fim']}{_dur_str}{_obs}"
             )
@@ -475,18 +498,20 @@ def aba_ferias():
             elif st.session_state.get("_ferias_acao") == ("docs", _fid):
                 with st.container(border=True):
                     st.caption("O **aviso** deve ser entregue com 30 dias de antecedência (CLT art. 135); "
-                               "o **recibo**, assinado no pagamento, até 2 dias antes do início (art. 145).")
-                    _d1, _d2 = st.columns(2)
+                               "o **recibo**, assinado no pagamento, até 2 dias antes do início (art. 145)."
+                               + (" O **termo de venda** é o pedido do funcionário para vender os dias "
+                                  "(art. 143): ele assina e a empresa guarda." if _ab else ""))
+                    _d1, _d2, *_d3 = st.columns(3 if _ab else 2)
                     _base = "".join(c if c.isalnum() else "_" for c in row["nome_funcionario"]).strip("_")
                     try:
                         _d1.download_button(
                             "⬇️ Aviso de férias (PDF)",
                             data=aviso_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
-                                              row.get("ciclo_inicio")),
+                                              row.get("ciclo_inicio"), abono_dias=_ab),
                             file_name=f"aviso_ferias_{_base}_{row['data_inicio']}.pdf",
                             mime="application/pdf", key=f"ferias_aviso_{_fid}", width="stretch")
                         _recibo = recibo_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
-                                                row.get("ciclo_inicio"))
+                                                row.get("ciclo_inicio"), abono_dias=_ab)
                         if _recibo:
                             _d2.download_button(
                                 "⬇️ Recibo de férias (PDF)", data=_recibo,
@@ -494,20 +519,32 @@ def aba_ferias():
                                 mime="application/pdf", key=f"ferias_recibo_{_fid}", width="stretch")
                         else:
                             _d2.info("Recibo indisponível: cadastre o salário-base do funcionário.")
+                        _termo = None
+                        if _ab:
+                            _termo = termo_abono_pecuniario(row["nome_funcionario"], row["data_inicio"],
+                                                            row["data_fim"], _ab, row.get("ciclo_inicio"))
+                            _d3[0].download_button(
+                                "⬇️ Termo de venda de férias (PDF)", data=_termo,
+                                file_name=f"termo_venda_ferias_{_base}_{row['data_inicio']}.pdf",
+                                mime="application/pdf", key=f"ferias_termo_{_fid}", width="stretch")
                         try:
                             from utils.email_envio import botao_enviar as _enviar_email
                         except ImportError:
                             from email_envio import botao_enviar as _enviar_email
                         _anexos = [(f"aviso_ferias_{_base}.pdf",
                                     aviso_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
-                                                 row.get("ciclo_inicio")), "application/pdf")]
+                                                 row.get("ciclo_inicio"), abono_dias=_ab), "application/pdf")]
                         if _recibo:
                             _anexos.append((f"recibo_ferias_{_base}.pdf", _recibo, "application/pdf"))
+                        if _termo:
+                            _anexos.append((f"termo_venda_ferias_{_base}.pdf", _termo, "application/pdf"))
                         _enviar_email(
                             row["nome_funcionario"], "Aviso de férias",
                             f"Olá, {row['nome_funcionario']}.\n\nSegue o aviso de férias de "
                             f"{row['data_inicio']} a {row['data_fim']}"
-                            + (" e o recibo" if _recibo else "") + ".\nPor favor, confira e assine.\n\nRH",
+                            + (", o recibo" if _recibo else "")
+                            + (" e o termo de venda de férias" if _termo else "")
+                            + ".\nPor favor, confira e assine.\n\nRH",
                             _anexos, chave=f"ferias_email_{_fid}")
                     except Exception as _e_doc:
                         _exibir_erro(_e_doc, ctx="gerar o documento de férias")
@@ -519,6 +556,145 @@ def aba_ferias():
         painel_alertas_ferias_whatsapp()
     except Exception as _e_wha:
         logger.debug("ferias: painel_alertas_whatsapp — %s", _e_wha)
+
+
+def _secao_ferias_coletivas() -> None:
+    with st.expander("👥 Férias Coletivas (CLT art. 139)", expanded=False):
+        st.caption(
+            "Lança o mesmo período para vários funcionários de uma vez: até 2 períodos por ano, "
+            "cada um com 10 dias ou mais. Comunique o Ministério do Trabalho e o sindicato com "
+            "15 dias de antecedência (art. 139 §§2º e 3º). Quem tem menos de 12 meses de casa "
+            "goza férias proporcionais e começa um novo período aquisitivo (art. 140)."
+        )
+        with get_connection() as conn:
+            df_col = pd.read_sql(
+                "SELECT nome, COALESCE(equipe, '') AS equipe FROM funcionarios "
+                "WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO', 'INATIVO') "
+                "ORDER BY nome",
+                conn,
+            )
+        if df_col.empty:
+            st.info("Nenhum funcionário ativo.")
+            return
+        equipes = sorted(e for e in df_col["equipe"].unique() if e)
+        equipe = st.selectbox("Equipe", ["Todas"] + equipes, key="ferias_col_equipe",
+                              help="Preenche a lista abaixo com a equipe escolhida.")
+        sugeridos = (df_col["nome"] if equipe == "Todas"
+                     else df_col.loc[df_col["equipe"] == equipe, "nome"]).tolist()
+        with st.form("form_ferias_coletivas"):
+            nomes = st.multiselect("Funcionários", df_col["nome"].tolist(), default=sugeridos,
+                                   key=f"ferias_col_nomes_{equipe}")
+            c1, c2 = st.columns(2)
+            d_ini = c1.date_input("Início", format="DD/MM/YYYY", key="ferias_col_ini")
+            d_fim = c2.date_input("Fim", format="DD/MM/YYYY", key="ferias_col_fim")
+            obs = st.text_input("📝 Observação (opcional)", placeholder="Ex: Entressafra", key="ferias_col_obs")
+            enviar = st.form_submit_button("Gravar férias coletivas", type="primary", key="ferias_col_gravar")
+        if enviar and not nomes:
+            st.warning("Escolha ao menos um funcionário.")
+        elif enviar:
+            try:
+                gravados, pulados = lancar_ferias_coletivas(nomes, d_ini, d_fim, obs)
+            except ValueError as e:
+                st.error(f"❌ {e}")
+            except Exception as e:
+                _exibir_erro(e, ctx="gravar as férias coletivas")
+            else:
+                if gravados:
+                    st.success(f"✅ Férias coletivas gravadas para {len(gravados)} funcionário(s). "
+                               "Gere o comunicado abaixo para assinatura.")
+                if pulados:
+                    st.warning("Ficaram de fora:\n\n"
+                               + "\n".join(f"- **{n}**: {m}" for n, m in pulados.items()))
+
+        st.markdown("**📄 Comunicado para assinatura**")
+        periodos = periodos_ferias_coletivas()
+        if not periodos:
+            st.caption("Nenhuma férias coletiva lançada ainda.")
+            return
+        rotulos = [f"{p['inicio']} a {p['fim']} — {len(p['nomes'])} funcionário(s)" for p in periodos]
+        escolha = st.selectbox("Período", range(len(periodos)), format_func=lambda i: rotulos[i],
+                               key="ferias_col_periodo")
+        p = periodos[escolha]
+        st.caption(f"Lista de ciência dos funcionários, assinatura do empregador e de "
+                   f"{TESTEMUNHAS_COLETIVAS} testemunhas.")
+        try:
+            st.download_button(
+                "⬇️ Gerar comunicado de férias coletivas (PDF)",
+                data=comunicado_ferias_coletivas(p["nomes"], p["inicio"], p["fim"], p["observacao"]),
+                file_name=f"comunicado_ferias_coletivas_{p['inicio']}.pdf",
+                mime="application/pdf", key="ferias_col_pdf", width="stretch")
+        except Exception as e:
+            _exibir_erro(e, ctx="gerar o comunicado de férias coletivas")
+
+
+def periodos_ferias_coletivas() -> list[dict]:
+    """Férias coletivas lançadas, agrupadas por período (mais recente primeiro):
+    [{inicio, fim, observacao, nomes}]."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT data_inicio, data_fim, nome_funcionario, COALESCE(observacao, '') FROM ferias "
+            "WHERE coletiva = 1 ORDER BY data_inicio DESC, data_fim, nome_funcionario"
+        ).fetchall()
+    periodos: dict[tuple, dict] = {}
+    for ini, fim, nome, obs in rows:
+        p = periodos.setdefault((ini, fim), {"inicio": ini, "fim": fim, "nomes": [],
+                                             "observacao": obs.removeprefix("Férias coletivas").lstrip(" |")})
+        p["nomes"].append(nome)
+    return list(periodos.values())
+
+
+def lancar_ferias_coletivas(nomes: list[str], inicio: date, fim: date,
+                            observacao: str = "") -> tuple[list[str], dict[str, str]]:
+    """Grava o mesmo período para vários funcionários (CLT art. 139), com a escala junto.
+    Devolve (gravados, {nome: motivo}) — quem já tem férias no período ou já teve 2 coletivas
+    no ano fica de fora. Levanta ValueError se o período for inválido."""
+    if fim < inicio:
+        raise ValueError("O fim das férias é antes do início.")
+    if (fim - inicio).days + 1 < 10:
+        raise ValueError("Cada período de férias coletivas deve ter pelo menos 10 dias corridos "
+                         "(CLT art. 139 §1º).")
+    obs = "Férias coletivas" + (f" | {observacao.strip()}" if observacao.strip() else "")
+    gravados: list[str] = []
+    pulados: dict[str, str] = {}
+    with get_connection() as conn:
+        for nome in nomes:
+            conflito = conn.execute(
+                "SELECT data_inicio, data_fim FROM ferias WHERE nome_funcionario = ? "
+                "AND data_inicio <= ? AND data_fim >= ? LIMIT 1",
+                (nome, str(fim), str(inicio)),
+            ).fetchone()
+            if conflito:
+                pulados[nome] = f"já tem férias de {conflito[0]} a {conflito[1]}"
+                continue
+            n_coletivas = conn.execute(
+                "SELECT COUNT(*) FROM ferias WHERE nome_funcionario = ? AND coletiva = 1 "
+                "AND substr(data_inicio, 1, 4) = ?",
+                (nome, str(inicio.year)),
+            ).fetchone()[0]
+            if n_coletivas >= 2:
+                pulados[nome] = f"já teve 2 férias coletivas em {inicio.year} (limite do art. 139 §1º)"
+                continue
+            conn.execute(
+                "INSERT INTO ferias (nome_funcionario, data_inicio, data_fim, observacao, coletiva) "
+                "VALUES (?, ?, ?, ?, 1)",
+                (nome, str(inicio), str(fim), obs),
+            )
+            for i in range((fim - inicio).days + 1):
+                conn.execute(
+                    "INSERT INTO escala (nome, data, status) VALUES (?, ?, ?) "
+                    "ON CONFLICT(nome, data) DO UPDATE SET status=excluded.status",
+                    (nome, str(inicio + timedelta(days=i)), "Férias"),
+                )
+            gravados.append(nome)
+    if gravados:
+        if _audit:
+            try:
+                _audit.registrar_criacao("ferias", 0, {"coletivas": gravados, "inicio": str(inicio),
+                                                       "fim": str(fim)})
+            except Exception:
+                pass
+        _invalidar_ferias()
+    return gravados, pulados
 
 
 def excluir_ferias(ferias_id: int) -> None:

@@ -257,9 +257,10 @@ def periodo_aquisitivo(admissao: date | None, inicio: date, ciclo_inicio=None) -
     return ini, _somar_anos(ini, 1) - timedelta(days=1)
 
 
-def valores_ferias(salario: float, dias: int, dependentes: int = 0) -> dict:
-    """Férias (salário ÷ 30 × dias) + 1/3 constitucional, com INSS e IRRF sobre o total.
-    Não inclui médias de horas extras/adicionais — conferir com a folha quando houver."""
+def valores_ferias(salario: float, dias: int, dependentes: int = 0, abono_dias: int = 0) -> dict:
+    """Férias (salário ÷ 30 × dias) + 1/3 constitucional, com INSS e IRRF sobre elas.
+    Dias vendidos (abono pecuniário, CLT art. 143) + 1/3 entram no líquido, isentos de INSS
+    (art. 144) e de IRRF. Não inclui médias de horas extras/adicionais — conferir com a folha."""
     try:
         from utils.calculos_trabalhistas import calcular_inss, calcular_irrf
     except ImportError:
@@ -270,8 +271,11 @@ def valores_ferias(salario: float, dias: int, dependentes: int = 0) -> dict:
     inss = calcular_inss(bruto)
     irrf_r = calcular_irrf(bruto, int(dependentes or 0), deducao_inss=inss)
     irrf = float(irrf_r["irrf"] if isinstance(irrf_r, dict) else irrf_r)
+    abono = round(salario / 30 * int(abono_dias or 0), 2)
+    terco_abono = round(abono / 3, 2)
     return {"ferias": ferias, "terco": terco, "bruto": bruto, "inss": inss, "irrf": round(irrf, 2),
-            "liquido": round(bruto - inss - irrf, 2)}
+            "abono": abono, "terco_abono": terco_abono,
+            "liquido": round(bruto - inss - irrf + abono + terco_abono, 2)}
 
 
 def _duas_assinaturas(pdf, empresa: dict, nome: str) -> None:
@@ -296,7 +300,87 @@ def _local_data(pdf, empresa: dict, hoje: date) -> None:
     pdf.cell(0, 7, pdf._safe(f"{local + ', ' if local else ''}{_por_extenso(hoje)}."), ln=True, align="R")
 
 
-def aviso_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None = None) -> bytes:
+TESTEMUNHAS_COLETIVAS = 4
+
+
+def comunicado_ferias_coletivas(nomes: list[str], inicio, fim, observacao: str = "",
+                                hoje: date | None = None) -> bytes:
+    """Comunicado de férias coletivas (CLT art. 139): período, lista dos funcionários com a
+    ciência de cada um, assinatura do empregador e de 4 testemunhas."""
+    hoje = hoje or date.today()
+    empresa = _dados_empresa()
+    d_ini, d_fim = _data(inicio), _data(fim)
+    dias = (d_fim - d_ini).days + 1
+    pdf = KitagawaPDF(titulo="COMUNICADO DE FÉRIAS COLETIVAS", subtitulo=empresa["nome"])
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    pdf.ln(6)
+    pdf.set_font("Helvetica", "", 11)
+    paragrafos = [
+        f"Comunicamos que, nos termos do art. 139 da Consolidação das Leis do Trabalho, os "
+        f"funcionários relacionados abaixo gozarão férias coletivas no período de {d_ini:%d/%m/%Y} a "
+        f"{d_fim:%d/%m/%Y} ({dias} dias), devendo retornar ao trabalho em "
+        f"{d_fim + timedelta(days=1):%d/%m/%Y}.",
+        "A remuneração das férias, acrescida de 1/3, será paga até 2 (dois) dias antes do início do "
+        "período (CLT art. 145). Quem tem menos de 12 meses de casa goza férias proporcionais e "
+        "inicia novo período aquisitivo (art. 140).",
+    ]
+    if observacao.strip():
+        paragrafos.append(f"Observação: {observacao.strip()}")
+    for p in paragrafos:
+        pdf.multi_cell(0, 6, pdf._safe(p), align="J")
+        pdf.ln(2)
+
+    pdf.ln(2)
+    pdf.cabecalho_secao("Ciência dos funcionários")
+    largura = pdf.w - pdf.l_margin - pdf.r_margin
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.cell(10, 7, "#", border=1, align="C")
+    pdf.cell(largura * 0.5 - 10, 7, "Nome", border=1)
+    pdf.cell(largura * 0.5, 7, "Assinatura", border=1, ln=True)
+    pdf.set_font("Helvetica", "", 9)
+    for i, nome in enumerate(nomes, 1):
+        pdf.cell(10, 9, str(i), border=1, align="C")
+        pdf.cell(largura * 0.5 - 10, 9, pdf._safe(nome), border=1)
+        pdf.cell(largura * 0.5, 9, "", border=1, ln=True)
+
+    pdf.ln(6)
+    _local_data(pdf, empresa, hoje)
+    if pdf.get_y() > pdf.h - 110:  # empregador + 4 testemunhas não cabem: tudo na próxima página
+        pdf.add_page()
+    pdf.ln(16)
+    y = pdf.get_y()
+    pdf.line(pdf.w / 2 - 45, y, pdf.w / 2 + 45, y)
+    pdf.set_xy(pdf.w / 2 - 45, y + 1)
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.cell(90, 5, pdf._safe(empresa["nome"] or "Empregador"), align="C", ln=True)
+    pdf.set_x(pdf.w / 2 - 45)
+    pdf.set_font("Helvetica", "", 8)
+    pdf.cell(90, 4, "Empregador", align="C", ln=True)
+
+    pdf.ln(4)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(0, 7, "Testemunhas", ln=True)
+    for linha in range(TESTEMUNHAS_COLETIVAS // 2):
+        pdf.ln(16)
+        y = pdf.get_y()
+        for coluna, x in enumerate((15, pdf.w - 95)):
+            n = linha * 2 + coluna + 1
+            pdf.line(x, y, x + 80, y)
+            pdf.set_xy(x, y + 1)
+            pdf.set_font("Helvetica", "B", 8)
+            pdf.cell(80, 4, pdf._safe(f"Testemunha {n}"), align="C")
+            pdf.set_xy(x, y + 5)
+            pdf.set_font("Helvetica", "", 8)
+            pdf.cell(80, 4, pdf._safe("Nome: ______________________________"), align="L")
+            pdf.set_xy(x, y + 10)
+            pdf.cell(80, 4, pdf._safe("CPF: _______________________________"), align="L")
+        pdf.set_y(y + 14)
+    return bytes(pdf.output())
+
+
+def aviso_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None = None,
+                 abono_dias: int = 0) -> bytes:
     """Aviso de férias: entregue ao funcionário com 30 dias de antecedência (CLT art. 135),
     com a ciência dele assinada."""
     hoje = hoje or date.today()
@@ -317,7 +401,9 @@ def aviso_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None = 
     paragrafos = [
         f"Nos termos do art. 135 da Consolidação das Leis do Trabalho, comunicamos que suas férias{aq_txt} "
         f"serão concedidas no período de {d_ini:%d/%m/%Y} a {d_fim:%d/%m/%Y} ({dias} dias), devendo "
-        f"retornar ao trabalho em {d_fim + timedelta(days=1):%d/%m/%Y}.",
+        f"retornar ao trabalho em {d_fim + timedelta(days=1):%d/%m/%Y}."
+        + (f" A seu pedido, {int(abono_dias)} dias foram convertidos em abono pecuniário "
+           f"(CLT art. 143)." if abono_dias else ""),
         "A remuneração das férias, acrescida de 1/3, será paga até 2 (dois) dias antes do início "
         "do período (CLT art. 145).",
         "Solicitamos que dê ciência deste aviso assinando abaixo.",
@@ -334,7 +420,57 @@ def aviso_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None = 
     return bytes(pdf.output())
 
 
-def recibo_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None = None) -> bytes | None:
+def termo_abono_pecuniario(nome: str, inicio, fim, abono_dias: int, ciclo_inicio=None,
+                           hoje: date | None = None) -> bytes:
+    """Requerimento de abono pecuniário (venda de até 1/3 das férias, CLT art. 143): o pedido é
+    do funcionário, que assina; o empregador dá o de acordo."""
+    hoje = hoje or date.today()
+    f = _dados_funcionario(nome) or {"nome": nome}
+    empresa = _dados_empresa()
+    d_ini, d_fim = _data(inicio), _data(fim)
+    dias = (d_fim - d_ini).days + 1
+    abono_dias = int(abono_dias)
+    aq = periodo_aquisitivo(_data(f.get("data_admissao")), d_ini, ciclo_inicio)
+    aq_txt = f", referentes ao período aquisitivo de {aq[0]:%d/%m/%Y} a {aq[1]:%d/%m/%Y}," if aq else ""
+    pdf = KitagawaPDF(titulo="REQUERIMENTO DE ABONO PECUNIÁRIO", subtitulo=empresa["nome"])
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    pdf.ln(10)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.multi_cell(0, 7, pdf._safe(f"À {empresa['nome'] or 'empresa'}"), align="L")
+    pdf.ln(4)
+    cpf = _cpf(f.get("cpf"))
+    ident = f.get("nome", nome) + (f", CPF {cpf}" if cpf else "")
+    if f.get("funcao"):
+        ident += f", na função de {f['funcao']}"
+    paragrafos = [
+        f"Eu, {ident}, venho requerer, nos termos do art. 143 da Consolidação das Leis do Trabalho, "
+        f"a conversão de {abono_dias} dias das minhas férias{aq_txt} em abono pecuniário.",
+        f"Assim, gozarei {dias} dias de descanso, de {d_ini:%d/%m/%Y} a {d_fim:%d/%m/%Y}, e receberei "
+        f"em dinheiro os {abono_dias} dias convertidos, acrescidos de 1/3, junto com a remuneração "
+        "das férias (CLT art. 145).",
+        "Declaro que faço este pedido por livre vontade.",
+    ]
+    salario = float(f.get("salario_base") or 0)
+    if salario > 0:
+        v = valores_ferias(salario, dias, abono_dias=abono_dias)
+        paragrafos.append(
+            f"Valor estimado do abono: {_brl(v['abono'])} + 1/3 de {_brl(v['terco_abono'])}, "
+            f"total de {_brl(v['abono'] + v['terco_abono'])}, sem desconto de INSS (CLT art. 144).")
+    for p in paragrafos:
+        pdf.multi_cell(0, 7, pdf._safe(p), align="J")
+        pdf.ln(3)
+    pdf.ln(4)
+    _local_data(pdf, empresa, hoje)
+    _duas_assinaturas(pdf, empresa, f.get("nome", nome))
+    pdf.ln(8)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.cell(0, 5, pdf._safe("De acordo do empregador em ____/____/________"), ln=True, align="L")
+    return bytes(pdf.output())
+
+
+def recibo_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None = None,
+                  abono_dias: int = 0) -> bytes | None:
     """Recibo de pagamento das férias (CLT art. 145). None se o funcionário não tem salário no cadastro."""
     hoje = hoje or date.today()
     f = _dados_funcionario(nome)
@@ -344,7 +480,7 @@ def recibo_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None =
     empresa = _dados_empresa()
     d_ini, d_fim = _data(inicio), _data(fim)
     dias = (d_fim - d_ini).days + 1
-    v = valores_ferias(salario, dias, int(f.get("dependentes_salario_familia") or 0))
+    v = valores_ferias(salario, dias, int(f.get("dependentes_salario_familia") or 0), int(abono_dias or 0))
     aq = periodo_aquisitivo(_data(f.get("data_admissao")), d_ini, ciclo_inicio)
     pdf = KitagawaPDF(titulo="RECIBO DE FÉRIAS", subtitulo=empresa["nome"])
     pdf.alias_nb_pages()
@@ -360,11 +496,16 @@ def recibo_ferias(nome: str, inicio, fim, ciclo_inicio=None, hoje: date | None =
     if aq:
         pdf.campo("Período aquisitivo", f"{aq[0]:%d/%m/%Y} a {aq[1]:%d/%m/%Y}")
     pdf.campo("Período de gozo", f"{d_ini:%d/%m/%Y} a {d_fim:%d/%m/%Y} ({dias} dias)")
+    if abono_dias:
+        pdf.campo("Dias vendidos", f"{int(abono_dias)} (abono pecuniário - CLT art. 143)")
     pdf.campo("Salário-base", _brl(salario))
     pdf.ln(4)
     pdf.cabecalho_secao("Valores")
     linhas = [("Férias", v["ferias"], ""), ("1/3 constitucional", v["terco"], ""),
               ("INSS", v["inss"], "-"), ("IRRF", v["irrf"], "-")]
+    if abono_dias:
+        linhas[2:2] = [("Abono pecuniário (isento)", v["abono"], ""),
+                       ("1/3 sobre o abono (isento)", v["terco_abono"], "")]
     pdf.set_font("Helvetica", "", 10)
     for rot, val, sinal in linhas:
         pdf.cell(120, 7, pdf._safe(rot), border="B")
