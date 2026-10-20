@@ -18,6 +18,12 @@ except ImportError:
     import recrutamento as rec
 
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
+
 def _secao_nova_vaga() -> None:
     with st.expander("➕ Nova vaga", expanded=False):
         with st.form("form_rec_vaga", clear_on_submit=True):
@@ -138,6 +144,18 @@ def _secao_candidatos(vaga: dict) -> None:
             rec.excluir_candidato(int(opcoes[alvo]))
             st.rerun()
 
+    # O CPF fica cifrado no banco: não entra no formulário (corrigir = remover e adicionar de novo)
+    secao_editar_excluir(
+        df, "recrutamento_candidatos",
+        rotulo=lambda r: f"{r['nome']} — {rec.ETAPAS.get(r['etapa'], r['etapa'])}",
+        campos=[
+            Campo("nome", "Nome", obrigatorio=True), Campo("telefone", "Telefone"),
+            Campo("cidade", "Cidade"), Campo("observacao", "Observação", "area"),
+        ],
+        key=f"rec_cand_{vid}", permitir_excluir=False,
+        titulo="✏️ Corrigir dados de um candidato",
+    )
+
 
 def aba_recrutamento() -> None:
     try:
@@ -170,6 +188,21 @@ def aba_recrutamento() -> None:
     _secao_candidatos(vaga)
 
     st.divider()
+    secao_editar_excluir(
+        vagas[vagas["id"] == sel], "recrutamento_vagas",
+        rotulo=lambda r: f"#{r['id']} — {r['titulo']}",
+        campos=[
+            Campo("titulo", "Título", obrigatorio=True), Campo("funcao", "Função", obrigatorio=True),
+            Campo("equipe", "Equipe"), Campo("quantidade", "Vagas", "inteiro"),
+            Campo("salario", "Salário (R$)", "numero"),
+            Campo("tipo_contrato", "Contrato", "opcoes", list(rec.TIPOS_CONTRATO), rotulos=rec.TIPOS_CONTRATO),
+            Campo("safra", "Safra"), Campo("observacao", "Observações", "area"),
+        ],
+        key=f"rec_vaga_{sel}",
+        pode_excluir=lambda r: (f"a vaga tem {int(r['candidatos'])} candidato(s). Remova-os antes, ou só encerre a vaga."
+                                if int(r.get("candidatos") or 0) else None),
+        titulo="✏️ Corrigir ou excluir esta vaga",
+    )
     if vaga["status"] == "aberta":
         if st.button("🔒 Encerrar vaga", key=f"rec_enc_{vaga['id']}"):
             rec.encerrar_vaga(int(vaga["id"]))

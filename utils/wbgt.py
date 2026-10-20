@@ -33,6 +33,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 # ── Quadro 3 NR-15 Anexo 3 — limites WBGT por regime de trabalho ─────────────
 # Fonte: NR-15 Portaria MTE 3214/1978, Anexo 3 (calor)
 # chave = regime → lista de (% trabalho, % descanso, WBGT_leve, WBGT_moderado, WBGT_pesado)
@@ -171,6 +176,26 @@ def registrar_leitura(
              avaliacao["regime_recomendado"], operador),
         )
     return {"wbgt": wbgt, **avaliacao}
+
+
+def recalcular_leitura(leitura_id: int) -> None:
+    """Refaz WBGT, limite e situação a partir das temperaturas gravadas (depois de uma correção)."""
+    with get_connection() as conn:
+        row = conn.execute(
+            """SELECT regime_trabalho, temperatura_bulbo_seco, temperatura_bulbo_umido,
+                      temperatura_globo, com_radiacao_solar FROM monitoramento_calor WHERE id=?""",
+            (leitura_id,),
+        ).fetchone()
+        if not row:
+            return
+        regime, tbs, tbu, tg, sol = row
+        wbgt = calcular_wbgt(float(tbu), float(tg), float(tbs), bool(sol))
+        av = avaliar_exposicao(wbgt, regime)
+        conn.execute(
+            """UPDATE monitoramento_calor SET wbgt=?, limite_nr15=?, status=?, regime_recomendado=?
+               WHERE id=?""",
+            (wbgt, av["limite_aplicado"], av["status"], av["regime_recomendado"], leitura_id),
+        )
 
 
 def listar_leituras(dias: int = 30) -> pd.DataFrame:
@@ -334,6 +359,21 @@ def aba_wbgt() -> None:
                 width="stretch", hide_index=True,
             )
             st.caption(f"{len(df)} leitura(s) nos últimos {dias_sel} dias")
+            secao_editar_excluir(
+                df, "monitoramento_calor",
+                rotulo=lambda r: f"{r['data']} {r['hora']} · {r['local']} · WBGT {r['wbgt']}°C ({r['status']})",
+                campos=[
+                    Campo("data", "Data", "data", obrigatorio=True), Campo("hora", "Hora", "hora", obrigatorio=True),
+                    Campo("local", "Local / Frente"), Campo("operador", "Medido por"),
+                    Campo("regime_trabalho", "Regime de trabalho", "opcoes", REGIMES_TRABALHO),
+                    Campo("com_radiacao_solar", "Com radiação solar (campo aberto)", "sim_nao"),
+                    Campo("temperatura_bulbo_umido", "Bulbo úmido (°C)", "numero"),
+                    Campo("temperatura_globo", "Globo negro (°C)", "numero"),
+                    Campo("temperatura_bulbo_seco", "Bulbo seco (°C)", "numero"),
+                ],
+                key="wbgt", ao_salvar=recalcular_leitura,
+                titulo="✏️ Corrigir ou excluir uma leitura",
+            )
 
     # ── REFERÊNCIA NR-15 ──────────────────────────────────────────────────────
     with tab_ref:

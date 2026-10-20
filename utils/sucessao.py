@@ -34,6 +34,11 @@ CREATE TABLE IF NOT EXISTS plano_sucessao (
 );
 """
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 _PRONTIDAO = {
     "pronto_imediato": "✅ Pronto imediato",
     "pronto_12m": "🕐 Pronto em 12 meses",
@@ -151,6 +156,20 @@ def aba_sucessao() -> None:
                     if r.get("observacoes"):
                         st.caption(f"   {r['observacoes']}")
                 st.divider()
+
+            secao_editar_excluir(
+                df, "plano_sucessao",
+                rotulo=lambda r: f"{r['cargo_critico']} — titular {r['titular']} → substituto {r['substituto']}",
+                campos=[
+                    Campo("cargo_critico", "Cargo crítico", "opcoes", cargos_db, obrigatorio=True),
+                    Campo("titular", "Titular", "opcoes", nomes),
+                    Campo("substituto", "Substituto", "opcoes", nomes, obrigatorio=True),
+                    Campo("prontidao", "Prontidão", "opcoes", list(_PRONTIDAO), rotulos=_PRONTIDAO),
+                    Campo("observacoes", "Observações", "area"),
+                ],
+                key="suc", permitir_excluir=False,  # remover já fica no 🗑️ de cada linha
+                titulo="✏️ Corrigir uma entrada",
+            )
 
     with tab_add:
         st.markdown("### Cadastrar Substituto")

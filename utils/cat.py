@@ -39,6 +39,11 @@ logger = logging.getLogger(__name__)
 
 # ─── Constantes legais ────────────────────────────────────────────────────────
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 TIPOS_CAT = ["Inicial", "Reabertura", "Comunicação de Óbito"]
 
 TIPOS_ACIDENTE = [
@@ -89,6 +94,7 @@ STATUS_LABELS = {
     "registrada":      "📋 Registrada",
     "comunicada_inss": "✅ Comunicada ao INSS",
     "encerrada":       "🔒 Encerrada",
+    "Anulada":         "🚫 Anulada",
 }
 
 
@@ -464,7 +470,7 @@ def _tab_historico() -> None:
     filtro_func = f1.selectbox("Funcionário", [""] + listar_nomes_funcionarios_ativos(), key="cat_h_func")
     filtro_status = f2.selectbox(
         "Status",
-        ["", "registrada", "comunicada_inss", "encerrada"],
+        ["", "registrada", "comunicada_inss", "encerrada", "Anulada"],
         format_func=lambda x: STATUS_LABELS.get(x, "Todos") if x else "Todos",
         key="cat_h_status",
     )
@@ -483,6 +489,40 @@ def _tab_historico() -> None:
                        "Óbito", "Status", "N° CAT INSS", "Registrado Em"]
     st.dataframe(df_exib, width="stretch", hide_index=True)
     st.caption(f"{len(df)} registro(s)")
+
+    # Corrigir ou anular (CAT é documento legal: não se apaga, fica "Anulada" com o motivo)
+    try:
+        with get_connection() as conn:
+            _ph = ",".join("?" * len(df))
+            df_full = pd.read_sql(f"SELECT * FROM cat_registros WHERE id IN ({_ph})", conn,
+                                  params=[int(i) for i in df["id"]])
+    except Exception as e:
+        logger.warning("cat: carregar CATs para edição — %s", e)
+        df_full = pd.DataFrame()
+    secao_editar_excluir(
+        df_full, "cat_registros",
+        rotulo=lambda r: f"#{r['id']} — {r['funcionario']} — {r['data_acidente']} ({STATUS_LABELS.get(r['status'], r['status'])})",
+        campos=[
+            Campo("tipo_cat", "Tipo de CAT", "opcoes", TIPOS_CAT),
+            Campo("tipo_acidente", "Tipo de acidente", "opcoes", TIPOS_ACIDENTE),
+            Campo("data_acidente", "Data do acidente", "data", obrigatorio=True),
+            Campo("hora_acidente", "Hora", "hora"),
+            Campo("local_acidente", "Local"),
+            Campo("parte_corpo", "Parte do corpo", "opcoes", PARTES_CORPO),
+            Campo("agente_causador", "Agente causador", "opcoes", AGENTES_CAUSADORES),
+            Campo("houve_afastamento", "Houve afastamento", "sim_nao"),
+            Campo("data_inicio_afastamento", "Início do afastamento", "data"),
+            Campo("dias_afastamento", "Dias de afastamento", "inteiro"),
+            Campo("obito", "Óbito", "sim_nao"),
+            Campo("cid", "CID"), Campo("diagnostico", "Diagnóstico"),
+            Campo("local_atendimento", "Local de atendimento"),
+            Campo("medico_nome", "Médico"), Campo("crm_medico", "CRM"),
+            Campo("descricao", "Descrição do acidente", "area", obrigatorio=True),
+            Campo("observacoes", "Observações", "area"),
+        ],
+        key="cat", anular=True, col_obs="observacoes",
+        titulo="✏️ Corrigir ou anular uma CAT",
+    )
 
     st.markdown("---")
     sel_id = st.selectbox("Selecionar CAT pelo ID para ações", df["id"].tolist(), key="cat_h_sel")
@@ -514,7 +554,8 @@ def _tab_historico() -> None:
     with col_status:
         with st.expander("✏️ Atualizar status / N° INSS"):
             _status_opts = ["registrada", "comunicada_inss", "encerrada"]
-            idx_atual = _status_opts.index(dados_cat.get("status", "registrada"))
+            _st_atual = dados_cat.get("status", "registrada")
+            idx_atual = _status_opts.index(_st_atual) if _st_atual in _status_opts else 0
             novo_status = st.selectbox(
                 "Novo status",
                 _status_opts,
@@ -535,6 +576,8 @@ def _tab_dashboard() -> None:
     st.subheader("Painel de Acidentes")
 
     df = listar_cats()
+    if not df.empty:
+        df = df[df["status"] != "Anulada"]  # CAT anulada não conta nos indicadores
     if df.empty:
         st.info("Nenhuma CAT registrada ainda.")
         return

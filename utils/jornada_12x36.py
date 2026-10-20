@@ -113,25 +113,56 @@ def validar_escala_12x36(df: pd.DataFrame) -> list[str]:
     return alertas
 
 
+_OBS_ESCALA = "Escala 12x36"
+
+
 def salvar_escala_no_banco(df: pd.DataFrame) -> int:
-    """Persiste a escala gerada na tabela registros_ponto. Retorna nº inseridos."""
+    """Grava os dias de trabalho no ponto (registros + registros_ponto, via inserir_registro).
+    Dia que já tem ponto lançado fica como está. Retorna nº inseridos.
+
+    Antes gravava só em registros_ponto — a tabela legada que o Relatórios de Ponto,
+    a folha e o espelho não leem; a escala salva não aparecia em lugar nenhum."""
+    try:
+        from utils.db_registros import inserir_registro
+    except ImportError:
+        from db_registros import inserir_registro
     inseridos = 0
     try:
         with get_connection() as conn:
             for _, r in df[df["tipo"] == "TRABALHO"].iterrows():
-                try:
-                    conn.execute(
-                        """INSERT OR IGNORE INTO registros_ponto
-                           (nome, data, entrada, saida, normal, observacao)
-                           VALUES (?, ?, ?, ?, ?, 'Escala 12x36')""",
-                        (r["funcionario"], r["data"], r["entrada"], r["saida"], 12.0),
-                    )
+                ja_tem = conn.execute("SELECT 1 FROM registros WHERE nome=? AND data=?",
+                                      (r["funcionario"], str(r["data"]))).fetchone()
+                if ja_tem:
+                    continue
+                if inserir_registro(conn, {"nome": r["funcionario"], "data": str(r["data"]),
+                                           "entrada": r["entrada"], "saida": r["saida"],
+                                           "normal": 12.0, "observacao": _OBS_ESCALA}):
                     inseridos += 1
-                except Exception:
-                    pass
     except Exception as e:
         logger.error("salvar_escala_no_banco: %s", e)
     return inseridos
+
+
+def remover_escala_salva(nomes: list[str], mes: int, ano: int) -> int:
+    """Desfaz uma escala 12x36 salva: apaga do ponto do mês os dias lançados por ela
+    (observação "Escala 12x36"); pontos lançados de outro jeito ficam. Retorna nº removidos."""
+    if not nomes:
+        return 0
+    prefixo = f"{int(ano):04d}-{int(mes):02d}-%"
+    ph = ",".join("?" * len(nomes))
+    removidos = 0
+    try:
+        with get_connection() as conn:
+            for tabela in ("registros", "registros_ponto"):
+                cur = conn.execute(
+                    f"DELETE FROM {tabela} WHERE observacao=? AND data LIKE ? AND nome IN ({ph})",
+                    (_OBS_ESCALA, prefixo, *nomes),
+                )
+                if tabela == "registros":
+                    removidos = cur.rowcount or 0
+    except Exception as e:
+        logger.error("remover_escala_salva: %s", e)
+    return removidos
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -175,6 +206,15 @@ def aba_jornada_12x36() -> None:
     if not selecionados:
         st.info("Selecione ao menos um funcionário.")
         return
+
+    with st.expander("↩️ Desfazer uma escala já salva neste mês"):
+        st.caption(f"Remove do ponto de **{MESES_DICT.get(int(mes))}/{int(ano)}** os dias que a escala 12x36 "
+                   "lançou para os funcionários selecionados. Pontos lançados de outro jeito ficam.")
+        st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+        _conf_rm = st.checkbox("Confirmar remoção da escala salva", key="j12_rm_conf")
+        if st.button("🗑️ Remover escala salva", key="j12_rm_btn", type="secondary", disabled=not _conf_rm):
+            n = remover_escala_salva(selecionados, int(mes), int(ano))
+            st.success(f"✅ {n} dia(s) de escala removido(s) do ponto.")
 
     if st.button("⚙️ Gerar Escala 12x36", type="primary", key="j12_gerar"):
         df_esc = gerar_escala_12x36(selecionados, int(mes), int(ano), inicio)
@@ -233,7 +273,7 @@ def aba_jornada_12x36() -> None:
 
     # ── Salvar no banco ───────────────────────────────────────────────────────
     st.divider()
-    st.warning("⚠️ Salvar importará os dias de trabalho na tabela de ponto (OR IGNORE: sem duplicatas).")
+    st.warning("⚠️ Salvar lança os dias de trabalho no ponto. Dia que já tem ponto lançado fica como está.")
     if st.checkbox("Confirmar importação da escala para o banco de ponto", key="j12_conf"):
         if st.button("💾 Salvar Escala no Banco", type="primary",
                      disabled=bool(alertas), key="j12_salvar"):

@@ -31,6 +31,14 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.audit import audit as _audit
+except ImportError:
+    try:
+        from audit import audit as _audit
+    except ImportError:
+        _audit = None
+
 # ── Itens do checklist NR-31 ─────────────────────────────────────────────────
 # (codigo, categoria, descricao)
 ITENS_NR31: list[tuple[str, str, str]] = [
@@ -152,6 +160,20 @@ def carregar_inspecao(data: str, turno: str, frente: str, responsavel: str) -> d
         return {}
 
 
+def excluir_inspecao(data: str, turno: str, frente: str, responsavel: str) -> int:
+    """Apaga uma inspeção inteira (todos os itens). Retorna quantos itens saíram."""
+    with get_connection() as conn:
+        cur = conn.execute(
+            "DELETE FROM nr31_checklist WHERE data=? AND turno=? AND frente=? AND responsavel=?",
+            (data, turno, frente, responsavel),
+        )
+        n = cur.rowcount or 0
+    if _audit:
+        _audit.registrar_exclusao("nr31_checklist", 0, {"data": data, "turno": turno, "frente": frente,
+                                                        "responsavel": responsavel, "itens": n})
+    return n
+
+
 def contar_nao_conformes_hoje() -> int:
     try:
         with get_connection() as conn:
@@ -181,10 +203,9 @@ def aba_nr31() -> None:
 
     criar_tabela_nr31()
 
-    tab_check, tab_hist = st.tabs(["📋 Checklist do Dia", "📊 Histórico"])
-
     # ── TAB 1: CHECKLIST ──────────────────────────────────────────────────────
-    with tab_check:
+    # função (e não st.stop()): sem responsável, só esta aba para — o Histórico continua aparecendo
+    def _checklist_do_dia() -> None:
         c1, c2, c3, c4 = st.columns([2, 1, 2, 2])
         with c1:
             data_sel = st.date_input("Data", value=date.today(), key="nr31_data", format="DD/MM/YYYY")
@@ -197,10 +218,15 @@ def aba_nr31() -> None:
 
         if not resp_sel:
             st.info("Preencha o responsável para iniciar o checklist.")
-            st.stop()
+            return
 
         # Carrega inspeção anterior se existir
         _anterior = carregar_inspecao(str(data_sel), turno_sel, frente_sel, resp_sel)
+        if _anterior:
+            st.info("✏️ Esta inspeção já foi salva: as respostas abaixo são as gravadas. "
+                    "Corrija e clique em **Salvar Inspeção** para substituir.")
+        # chave por inspeção: trocar data/turno/frente/responsável recarrega as respostas daquela
+        _k = f"{data_sel}_{turno_sel}_{frente_sel}_{resp_sel}"
 
         respostas: dict[str, tuple[str, str]] = {}
         nc_count = 0
@@ -215,13 +241,13 @@ def aba_nr31() -> None:
                     conf = st.selectbox(
                         desc, _OPCOES_CONFORMIDADE,
                         index=_OPCOES_CONFORMIDADE.index(prev_conf) if prev_conf in _OPCOES_CONFORMIDADE else 2,
-                        key=f"nr31_{cod}_conf",
+                        key=f"nr31_{cod}_conf_{_k}",
                     )
                 with _co:
                     obs = st.text_input(
                         "Observação", value=prev_obs,
                         placeholder="Descreva o problema ou ação corretiva...",
-                        key=f"nr31_{cod}_obs",
+                        key=f"nr31_{cod}_obs_{_k}",
                         label_visibility="collapsed",
                     )
                 respostas[cod] = (conf, obs)
@@ -253,6 +279,12 @@ def aba_nr31() -> None:
             except Exception as e:
                 _exibir_erro(e, "salvar inspeção NR-31")
 
+    tab_check, tab_hist = st.tabs(["📋 Checklist do Dia", "📊 Histórico"])
+
+
+    with tab_check:
+        _checklist_do_dia()
+
     # ── TAB 2: HISTÓRICO ──────────────────────────────────────────────────────
     with tab_hist:
         df = listar_inspecoes()
@@ -282,3 +314,27 @@ def aba_nr31() -> None:
             width="stretch", hide_index=True,
         )
         st.caption(f"{len(df)} inspeção(ões) registrada(s)")
+
+        with st.expander("✏️ Corrigir ou excluir uma inspeção"):
+            insp = st.selectbox(
+                "Inspeção", df.to_dict("records"), index=None, key="nr31_h_sel",
+                placeholder="Escolha a inspeção",
+                format_func=lambda r: f"{r['data']} · {r['turno']} · {r['frente'] or 'sem frente'} · "
+                                      f"{r['responsavel']} ({r['nao_conformes']} não conf.)",
+            )
+            if insp:
+                if st.button("✏️ Abrir no Checklist do Dia para corrigir", key="nr31_h_abrir"):
+                    from datetime import date as _d
+                    st.session_state["nr31_data"] = _d.fromisoformat(str(insp["data"])[:10])
+                    st.session_state["nr31_turno"] = insp["turno"]
+                    st.session_state["nr31_frente"] = insp["frente"] or ""
+                    st.session_state["nr31_resp"] = insp["responsavel"]
+                    st.toast("Aberta na aba 📋 Checklist do Dia.", icon="✏️")
+                    st.rerun()
+                st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+                _conf = st.checkbox("Confirmar exclusão desta inspeção", key="nr31_h_conf")
+                if st.button("🗑️ Excluir inspeção", key="nr31_h_excluir", type="secondary", disabled=not _conf):
+                    n = excluir_inspecao(str(insp["data"]), insp["turno"], insp["frente"] or "", insp["responsavel"])
+                    st.toast(f"Inspeção excluída ({n} itens).", icon="🗑️")
+                    st.session_state.pop("nr31_h_sel", None)
+                    st.rerun()

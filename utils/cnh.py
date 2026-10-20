@@ -82,6 +82,34 @@ def _garantir_tabela(conn) -> None:
     """)
 
 
+def excluir_cnh(nome_funcionario: str) -> bool:
+    """Apaga a CNH do funcionário (lançada no funcionário errado, por exemplo)."""
+    try:
+        with get_connection() as conn:
+            cur = conn.execute(
+                "SELECT numero_registro, categoria, validade FROM cnh_funcionarios WHERE nome_funcionario=?",
+                (nome_funcionario,),
+            )
+            antes = cur.fetchone()
+            if not antes:
+                return False
+            conn.execute("DELETE FROM cnh_funcionarios WHERE nome_funcionario=?", (nome_funcionario,))
+        try:
+            try:
+                from utils.audit import audit as _audit
+            except ImportError:
+                from audit import audit as _audit
+            _audit.registrar_exclusao("cnh_funcionarios", 0, {
+                "nome_funcionario": nome_funcionario, "numero_registro": antes[0],
+                "categoria": antes[1], "validade": antes[2]})
+        except Exception:
+            pass
+        return True
+    except Exception as e:
+        logger.exception("cnh: erro ao excluir CNH de %s: %s", nome_funcionario, e)
+        return False
+
+
 def salvar_cnh(
     nome_funcionario: str,
     numero_registro: str = "",
@@ -312,6 +340,17 @@ def aba_cnh() -> None:
                     st.session_state["kitagawa_func_ativo"] = _func_escolhido
                     st.session_state["_navegar_para_aba"] = "Ficha do Funcionário"
                     st.rerun()
+
+            with st.expander(f"🗑️ Excluir a CNH de {_func_escolhido}"):
+                st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
+                _conf_cnh = st.checkbox("Confirmar exclusão desta CNH", key=f"cnh_del_conf_{_func_escolhido}")
+                if st.button("🗑️ Excluir CNH", key=f"cnh_del_{_func_escolhido}", type="secondary",
+                             disabled=not _conf_cnh):
+                    if excluir_cnh(_func_escolhido):
+                        st.toast(f"CNH de {_func_escolhido} excluída.", icon="🗑️")
+                        st.rerun()
+                    else:
+                        st.error("❌ Não foi possível excluir a CNH.")
 
             # Download Excel
             try:

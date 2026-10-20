@@ -27,6 +27,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 _DDL = """
 CREATE TABLE IF NOT EXISTS agenda_exames (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -242,13 +247,32 @@ def aba_agenda_exames() -> None:
                 sel  = st.selectbox("Exame", list(opts.keys()), key="ae_sel_real")
                 c1, c2 = st.columns(2)
                 with c1:
-                    dt_real = st.text_input("Data realizado", value=date.today().isoformat(), key="ae_dt")
+                    dt_real = st.date_input("Data realizado", value=date.today(), format="DD/MM/YYYY",
+                                            key="ae_dt").isoformat()
                 with c2:
                     result  = st.selectbox("Resultado", ["Apto", "Apto c/ restrições", "Inapto"], key="ae_result")
                 if st.button("✅ Confirmar", key="ae_conf_real"):
                     marcar_realizado(opts[sel], dt_real, result)
                     st.success("✅ Exame marcado como realizado.")
                     st.rerun()
+
+            secao_editar_excluir(
+                df, "agenda_exames",
+                rotulo=lambda r: f"#{r['id']} {r['funcionario']} — {_TIPOS_EXAME.get(r['tipo_exame'], r['tipo_exame'])} "
+                                 f"— previsto {r['data_prevista'] or '—'} ({r['status']})",
+                campos=[
+                    Campo("tipo_exame", "Tipo de exame", "opcoes", list(_TIPOS_EXAME), rotulos=_TIPOS_EXAME),
+                    Campo("status", "Status", "opcoes", ["pendente", "atrasado", "realizado", "cancelado"],
+                          rotulos={"pendente": "Pendente", "atrasado": "Atrasado",
+                                   "realizado": "Realizado", "cancelado": "Cancelado"}),
+                    Campo("data_prevista", "Data prevista", "data"),
+                    Campo("data_realizado", "Realizado em", "data"),
+                    Campo("medico", "Médico / clínica"),
+                    Campo("resultado", "Resultado", "opcoes", ["", "Apto", "Apto c/ restrições", "Inapto"]),
+                    Campo("observacoes", "Observações", "area"),
+                ],
+                key="ae", titulo="✏️ Corrigir ou excluir um exame da agenda",
+            )
 
     with tab_agendar:
         c1, c2 = st.columns(2)

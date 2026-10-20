@@ -75,6 +75,20 @@ def _e_tipo_aso(tipo: str) -> bool:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
+
+def _recalcular_dias(atestado_id: int) -> None:
+    """Depois de corrigir as datas, refaz a contagem de dias como no cadastro."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT data_inicio, data_fim FROM atestados WHERE id=?", (atestado_id,)).fetchone()
+        if row and row[0] and row[1]:
+            dias = _calcular_dias(date.fromisoformat(str(row[0])[:10]), date.fromisoformat(str(row[1])[:10]))
+            conn.execute("UPDATE atestados SET dias=? WHERE id=?", (dias, atestado_id))
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CRIAÇÃO DA TABELA (chamada no init_db / migração)
@@ -412,17 +426,22 @@ def _secao_consultar_atestados() -> None:
             _b, _n, _m = st.session_state[_chave_at_doc]
             _st_download_button(label=f"⬇️ {_n}", data=_b, file_name=_n, mime=_m)
 
-    # Excluir registro
-    with st.expander("🗑️ Excluir Atestado"):
-        id_del = st.number_input("ID do atestado a excluir", min_value=1, step=1, key="at_del_id")
-        confirmar = st.checkbox("Confirmar exclusão permanente", key="at_del_conf")
-        if st.button("❌ Excluir", type="secondary", disabled=not confirmar, key="btn_at_del"):
-            with get_connection() as conn:
-                conn.execute("DELETE FROM atestados WHERE id=?", (int(id_del),))
-            st.success(f"Atestado ID {id_del} excluído.")
-            # ✅ FIX: invalidar() centralizado
-            invalidar("atestados")
-            st.rerun()
+    # Corrigir ou excluir (escolhe pela lista — antes era digitando o ID)
+    secao_editar_excluir(
+        df, "atestados",
+        rotulo=lambda r: f"ID {r['id']} — {r['nome_funcionario']} — {r['tipo']} — "
+                         f"{r['data_inicio']} a {r['data_fim']} ({r['dias']}d)",
+        campos=[
+            Campo("tipo", "Tipo", "opcoes", _TIPOS_AFASTAMENTO + _TIPOS_ASO),
+            Campo("data_inicio", "Data de início", "data", obrigatorio=True),
+            Campo("data_fim", "Data de fim", "data", obrigatorio=True),
+            Campo("cid", "CID-10"), Campo("descricao_cid", "Descrição do CID"),
+            Campo("medico", "Nome do médico"), Campo("crm", "CRM"),
+            Campo("observacao", "Observação", "area"),
+        ],
+        key="at", ao_salvar=_recalcular_dias, ao_mudar=lambda: invalidar("atestados"),
+        titulo="✏️ Corrigir ou excluir um atestado",
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────

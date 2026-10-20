@@ -26,6 +26,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 _DDL = """
 CREATE TABLE IF NOT EXISTS contratos_rh (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -193,6 +198,24 @@ def aba_gestao_contratos() -> None:
             if _exportar:
                 _exportar(_df_contratos, nome="gestao_contratos", key_prefix="ctrt_tbl",
                           titulo_pdf="Gestão de Contratos")
+
+            secao_editar_excluir(
+                df, "contratos_rh",
+                rotulo=lambda r: f"#{r['id']} {r['funcionario']} — {_TIPOS.get(r['tipo'], r['tipo'])} "
+                                 f"— {r['data_inicio']} a {r['data_fim'] or 'indeterminado'} ({r['status']})",
+                campos=[
+                    Campo("tipo", "Tipo", "opcoes", list(_TIPOS), rotulos=_TIPOS),
+                    Campo("status", "Status", "opcoes", ["ativo", "encerrado"],
+                          rotulos={"ativo": "Ativo", "encerrado": "Encerrado"}),
+                    Campo("data_inicio", "Início", "data", obrigatorio=True),
+                    Campo("data_fim", "Fim (vazio = indeterminado)", "data"),
+                    Campo("valor_mensal", "Valor mensal (R$)", "numero"),
+                    Campo("renovacao_auto", "Renovação automática", "sim_nao"),
+                    Campo("objeto", "Objeto / função", "area"),
+                    Campo("observacoes", "Observações", "area"),
+                ],
+                key="gc", titulo="✏️ Corrigir ou excluir um contrato",
+            )
 
             # Encerrar contrato
             ids = df["id"].tolist()

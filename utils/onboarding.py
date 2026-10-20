@@ -27,6 +27,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 # Categorias e tarefas padrão do onboarding
 TEMPLATES: dict[str, list[str]] = {
     "Documentação": [
@@ -221,6 +226,19 @@ def _tab_checklist() -> None:
             if nova_tar.strip():
                 adicionar_tarefa(func, nova_tar.strip(), nova_cat, nova_resp, str(nova_prazo))
                 st.success("Adicionado!"); st.rerun()
+
+    secao_editar_excluir(
+        df, "onboarding_tarefas",
+        rotulo=lambda r: f"{'✅' if r['concluido'] else '⏳'} {r['categoria']} — {r['tarefa']} (prazo {r['prazo'] or '—'})",
+        campos=[
+            Campo("tarefa", "Tarefa", obrigatorio=True),
+            Campo("categoria", "Categoria", "opcoes", list(TEMPLATES.keys()) + ["Outro"]),
+            Campo("responsavel", "Responsável"), Campo("prazo", "Prazo", "data"),
+            Campo("concluido", "Concluída", "sim_nao"),
+            Campo("observacoes", "Observações", "area"),
+        ],
+        key=f"ob_{func}", titulo="✏️ Corrigir ou excluir uma tarefa",
+    )
 
 
 def _tab_novo() -> None:

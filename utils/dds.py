@@ -35,6 +35,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 # ── Temas sugeridos (NR-31 / NR-6 / NR-15) ───────────────────────────────────
 TEMAS_SUGERIDOS = [
     "Uso correto de EPIs (facão, perneira, luva, bota)",
@@ -260,6 +265,18 @@ def aba_dds() -> None:
             "condutor":"Condutor","tema":"Tema","_qtd_part":"Participantes",
         })
         st.dataframe(df_ex, width="stretch", hide_index=True)
+        secao_editar_excluir(
+            df, "dds",
+            rotulo=lambda r: f"{r['data']} · {r['turno']} · {r['tema'][:50]} · {r['condutor']}",
+            campos=[
+                Campo("data", "Data", "data", obrigatorio=True), Campo("turno", "Turno", "opcoes", _TURNOS),
+                Campo("frente", "Frente / Equipe"), Campo("condutor", "Condutor do DDS", obrigatorio=True),
+                Campo("tema", "Tema abordado", obrigatorio=True),
+                Campo("participantes", "Participantes", "lista", listar_nomes_funcionarios_ativos()),
+                Campo("observacoes", "Observações", "area"),
+            ],
+            key="dds", titulo="✏️ Corrigir ou excluir um DDS",
+        )
 
         # Detalhe de participantes
         if not df.empty:

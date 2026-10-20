@@ -35,6 +35,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 TIPOS_FERRAMENTA = [
     "Facão de Corte",
     "Podão",
@@ -181,6 +186,32 @@ def listar_historico(ferramenta_id: Optional[int] = None,
     except Exception as e:
         logger.error("ferramentas.listar_historico: %s", e)
         return pd.DataFrame()
+
+
+def ajustar_apos_edicao(ferramenta_id: int) -> None:
+    """Status mudou à mão (extraviado, descartado, voltou da manutenção...): se estava com
+    alguém, fecha a entrega em aberto no histórico e tira o funcionário atual."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT status, condicao FROM ferramentas WHERE id=?", (ferramenta_id,)).fetchone()
+        if not row or row[0] == "Em uso":
+            return
+        conn.execute(
+            """UPDATE ferramentas_historico SET data_devolucao=?, condicao_retorno=?
+               WHERE ferramenta_id=? AND data_devolucao IS NULL""",
+            (date.today().isoformat(), row[0] if row[0] in ("Extraviado", "Descartado") else row[1],
+             ferramenta_id),
+        )
+        conn.execute("UPDATE ferramentas SET funcionario_atual=NULL WHERE id=?", (ferramenta_id,))
+
+
+def _motivo_nao_excluir(ferr: dict) -> Optional[str]:
+    with get_connection() as conn:
+        n = conn.execute("SELECT COUNT(*) FROM ferramentas_historico WHERE ferramenta_id=?",
+                         (int(ferr["id"]),)).fetchone()[0]
+    if n:
+        return (f"a ferramenta já tem {n} movimentação(ões) no histórico. "
+                "Para tirá-la de uso, mude o status para **Descartado** ou **Extraviado** acima.")
+    return None
 
 
 def contar_por_status() -> dict[str, int]:
@@ -353,6 +384,22 @@ def aba_ferramentas() -> None:
                 width="stretch", hide_index=True,
             )
             st.caption(f"{len(df_inv)} ferramenta(s)")
+            secao_editar_excluir(
+                df_inv, "ferramentas",
+                rotulo=lambda r: f"{r['numero']} — {r['tipo']} — {r['status']}"
+                                 + (f" (com {r['funcionario_atual']})" if r.get("funcionario_atual") else ""),
+                campos=[
+                    Campo("numero", "Número (gravado na ferramenta)", obrigatorio=True),
+                    Campo("tipo", "Tipo", "opcoes", TIPOS_FERRAMENTA),
+                    Campo("marca", "Marca / Fabricante"),
+                    Campo("data_compra", "Data de compra", "data"),
+                    Campo("status", "Status", "opcoes", [s for s in STATUS_FERRAMENTA if s != "Em uso"]),
+                    Campo("condicao", "Condição", "opcoes", CONDICOES),
+                    Campo("observacoes", "Observações", "area"),
+                ],
+                key="ferr", ao_salvar=ajustar_apos_edicao, pode_excluir=_motivo_nao_excluir,
+                titulo="✏️ Corrigir, mudar status ou excluir uma ferramenta",
+            )
 
     # ── HISTÓRICO ─────────────────────────────────────────────────────────────
     with tab_hist:
