@@ -17,6 +17,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -402,6 +407,7 @@ def aba_ppp() -> None:
             fname = f"PPP_{func_nome.replace(' ','_')}_{date.today()}.pdf"
             _dl_btn("⬇️ Baixar PPP PDF", data=pdf_b, file_name=fname,
                     mime="application/pdf", key="ppp_dl")
+            botao_imprimir_pdf(pdf_b)
             st.success("PPP gerado com sucesso!")
         except Exception as e:
             _exibir_erro(e, ctx="gerar PPP")

@@ -35,6 +35,11 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
 from config import Config
 from utils.db import get_connection
 from utils.calculos import calcular_pagamento
@@ -235,6 +240,7 @@ def _modo_individual(nome: str, mes_label: str, mes_num: int, ano: int,
             width="stretch",
             key=f"tab6_dl_{nome}_{mes_num}_{ano}",
         )
+        botao_imprimir_pdf(st.session_state[chave_pdf])
 
         # ── Envio por WhatsApp ────────────────────────────────────────────
         st.divider()

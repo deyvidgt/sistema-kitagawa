@@ -13,6 +13,11 @@ Módulo dividido em 2026.4 para reduzir tamanho e melhorar startup:
 """
 import logging
 import streamlit as st
+
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
 try:
     from utils.download_utils import exibir_erro as _exibir_erro
 except ImportError:
@@ -726,5 +731,6 @@ def aba_relatorios():
                         mime="application/pdf",
                         type="primary",
                     )
+                    botao_imprimir_pdf(_pdf_bytes)
                 except Exception as _e_carta:
                     _exibir_erro(_e_carta, "gerar carta de ponto")

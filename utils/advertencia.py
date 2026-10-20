@@ -17,6 +17,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -315,6 +320,7 @@ def _tab_nova() -> None:
                 fname = f"Advertencia_{func.replace(' ','_')}_{data_oc}.pdf"
                 _dl_btn("⬇️ Baixar PDF", data=pdf_b, file_name=fname,
                         mime="application/pdf", key="adv_dl")
+                botao_imprimir_pdf(pdf_b)
                 _botao_assinar(func, f"Termo de {tipo.lower()} de {data_oc}", fname, pdf_b, "adv_assinar")
             except Exception as e:
                 _exibir_erro(e, ctx="gerar PDF")
@@ -386,6 +392,7 @@ def _tab_historico() -> None:
                 fname = f"Advertencia_{dados['funcionario'].replace(' ','_')}_{dados['data_ocorrencia']}.pdf"
                 _dl_btn("⬇️ Baixar PDF", data=pdf_b, file_name=fname,
                         mime="application/pdf", key="adv_dl2")
+                botao_imprimir_pdf(pdf_b)
                 _botao_assinar(dados["funcionario"],
                                f"Termo de {str(dados.get('tipo', 'advertência')).lower()} de {dados['data_ocorrencia']}",
                                fname, pdf_b, "adv_assinar2")

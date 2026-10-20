@@ -20,6 +20,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -542,6 +547,7 @@ def _tab_historico() -> None:
                 fname = f"CAT_{dados_cat['funcionario'].replace(' ','_')}_{dados_cat['data_acidente']}.pdf"
                 _dl_btn("⬇️ Baixar PDF", data=pdf_bytes, file_name=fname,
                         mime="application/pdf", key="cat_dl_pdf")
+                botao_imprimir_pdf(pdf_bytes)
             except Exception as e:
                 _exibir_erro(e, ctx="gerar PDF da CAT")
 

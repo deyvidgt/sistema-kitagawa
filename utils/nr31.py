@@ -19,6 +19,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -331,12 +336,14 @@ def aba_nr31() -> None:
                     _resp = carregar_inspecao(str(insp["data"]), insp["turno"], insp["frente"] or "", insp["responsavel"])
                     _itens = [{"categoria": cat, "descricao": desc, "conforme": _resp[cod][0], "observacao": _resp[cod][1]}
                               for cod, cat, desc in ITENS_NR31 if cod in _resp]
+                    _pdf_insp = gerar_pdf_inspecao_nr31(insp, _itens)
                     st.download_button(
                         "📄 Baixar checklist desta inspeção (PDF)",
-                        data=gerar_pdf_inspecao_nr31(insp, _itens), mime="application/pdf",
+                        data=_pdf_insp, mime="application/pdf",
                         file_name=f"NR31_{insp['data']}_{insp['turno']}_{(insp['frente'] or 'frente').replace(' ', '_')}.pdf",
                         key="nr31_h_pdf",
                     )
+                    botao_imprimir_pdf(_pdf_insp)
                 except Exception as e:
                     _exibir_erro(e, "gerar o PDF da inspeção")
                 if st.button("✏️ Abrir no Checklist do Dia para corrigir", key="nr31_h_abrir"):

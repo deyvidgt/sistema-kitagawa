@@ -19,6 +19,11 @@ from typing import Optional
 import pandas as pd
 import streamlit as st
 
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
 
 try:
     from utils.formatadores import num_br
@@ -261,6 +266,7 @@ def _secao_espelho_ponto(
                 width="stretch",
                 type="primary",
             )
+            botao_imprimir_pdf(pdf_bytes)
         except Exception as _e_pdf:
             logger.warning("espelho: PDF: %s", _e_pdf)
             st.warning("⚠️ PDF indisponível — fpdf2 não instalado.")

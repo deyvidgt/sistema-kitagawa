@@ -15,6 +15,11 @@ from typing import Optional
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
     from utils.formatadores import formatar_moeda, formatar_cpf
     from utils.cpf_cripto import decifrar_cpf
@@ -282,6 +287,7 @@ def aba_contrato_pdf() -> None:
             mime="application/pdf",
             key="ct_dl",
         )
+        botao_imprimir_pdf(st.session_state["_ct_pdf"])
         try:
             from utils.assinaturas import botao_enviar_assinatura as _assinar
         except ImportError:

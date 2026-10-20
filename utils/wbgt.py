@@ -21,6 +21,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -364,11 +369,13 @@ def aba_wbgt() -> None:
                     from utils.pdf_documentos import gerar_pdf_wbgt
                 except ImportError:
                     from pdf_documentos import gerar_pdf_wbgt
+                _pdf_wbgt = gerar_pdf_wbgt(df.to_dict("records"), f"últimos {dias_sel} dias")
                 st.download_button(
                     "📄 Baixar registro das leituras (PDF)", mime="application/pdf", key="wbgt_pdf",
-                    data=gerar_pdf_wbgt(df.to_dict("records"), f"últimos {dias_sel} dias"),
+                    data=_pdf_wbgt,
                     file_name=f"Monitoramento_calor_{date.today()}.pdf",
                 )
+                botao_imprimir_pdf(_pdf_wbgt)
             except Exception as e:
                 _exibir_erro(e, "gerar o PDF das leituras")
             secao_editar_excluir(

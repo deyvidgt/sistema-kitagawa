@@ -16,6 +16,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -194,9 +199,11 @@ def _tab_checklist() -> None:
             from utils.pdf_documentos import gerar_pdf_onboarding
         except ImportError:
             from pdf_documentos import gerar_pdf_onboarding
-        st.download_button("📄 Baixar checklist (PDF)", data=gerar_pdf_onboarding(func, df.to_dict("records")),
+        pdf = gerar_pdf_onboarding(func, df.to_dict("records"))
+        st.download_button("📄 Baixar checklist (PDF)", data=pdf,
                            mime="application/pdf", key=f"ob_pdf_{func}",
                            file_name=f"Onboarding_{func.replace(' ', '_')}.pdf")
+        botao_imprimir_pdf(pdf)
     except Exception as e:
         logger.warning("onboarding: PDF — %s", e)
         st.caption("⚠️ Não foi possível gerar o PDF do checklist.")

@@ -16,6 +16,11 @@ import logging
 import re
 import streamlit as st
 
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
 logger = logging.getLogger(__name__)
 import pandas as pd
 from datetime import date, datetime, timedelta
@@ -402,6 +407,7 @@ def secao_cadastro() -> None:
                                         type="primary",
                                         width="stretch",
                                     )
+                                    botao_imprimir_pdf(_pdf_os)
                                     try:
                                         from utils.assinaturas import botao_enviar_assinatura as _assinar
                                     except ImportError:

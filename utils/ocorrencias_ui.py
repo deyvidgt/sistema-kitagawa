@@ -16,6 +16,11 @@ from typing import Optional
 
 import pandas as pd
 import streamlit as st
+
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
 try:
     from utils.download_utils import exibir_erro as _exibir_erro
 except ImportError:
@@ -209,6 +214,7 @@ def _secao_boletinho() -> None:
                     mime="application/pdf",
                     type="primary", width="stretch",
                 )
+                botao_imprimir_pdf(pdf_bytes)
                 st.info("💡 O PDF já está disponível acima. Após o download, o formulário pode ser limpo.")
 
             except Exception as ex:
@@ -299,6 +305,7 @@ def _secao_boletinho() -> None:
                 mime="application/pdf",
                 key="bolt_regen_dl",
             )
+            botao_imprimir_pdf(_pdf_b)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -724,6 +731,7 @@ def _secao_consultar() -> None:
                     mime="application/pdf",
                     key="dl_oc_pdf",
                 )
+                botao_imprimir_pdf(_pdf_oc)
 
     with st.expander("📎 Baixar Documento Anexado"):
         ids_com_doc = df[

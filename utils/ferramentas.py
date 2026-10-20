@@ -18,6 +18,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -232,9 +237,11 @@ def _botao_termo(historico_id: int, key: str) -> None:
         if not row:
             return
         ent = dict(zip(cols, row))
-        st.download_button("📄 Baixar termo de entrega (PDF)", data=gerar_pdf_termo_ferramenta(ent),
+        pdf = gerar_pdf_termo_ferramenta(ent)
+        st.download_button("📄 Baixar termo de entrega (PDF)", data=pdf,
                            mime="application/pdf", key=key,
                            file_name=f"Termo_{ent['ferramenta_numero']}_{ent['funcionario'].replace(' ', '_')}.pdf")
+        botao_imprimir_pdf(pdf)
     except Exception as e:
         _exibir_erro(e, "gerar o termo de entrega")
 

@@ -16,6 +16,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
     from utils.download_utils import plotly_chart as _plotly_chart
     from utils.export_utils import botoes_exportar as _exportar
@@ -299,9 +304,11 @@ def aba_avaliacao_desempenho() -> None:
                                 _notas = [(p["texto"], _resp.get(str(p["id"]), "—"))
                                           for p in _carregar_perguntas(ciclo_id2)]
                                 _ciclo = df_ciclos[df_ciclos["id"] == ciclo_id2].iloc[0].to_dict()
+                                _pdf_av = gerar_pdf_avaliacao(_ciclo, _av, _notas)
                                 st.download_button("📄 Baixar resultado (PDF)", mime="application/pdf",
-                                                   key="av_pdf", data=gerar_pdf_avaliacao(_ciclo, _av, _notas),
+                                                   key="av_pdf", data=_pdf_av,
                                                    file_name=f"Avaliacao_{func_sel.replace(' ', '_')}.pdf")
+                                botao_imprimir_pdf(_pdf_av)
                             except Exception as e:
                                 st.error(f"❌ Não foi possível gerar o PDF. Motivo: {e}")
 
