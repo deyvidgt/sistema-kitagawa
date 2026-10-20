@@ -1181,6 +1181,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.17: documentos enviados para assinatura gov.br ─────
             migrar_para_4_17(conn)
 
+            # ── Migração 4.18: venda de 1/3 das férias e férias coletivas ─────
+            migrar_para_4_18(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2539,3 +2542,23 @@ def migrar_para_4_17(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.17")
     logger.info("✓ Migração 4.17 concluída (assinaturas_documentos).")
+
+
+def migrar_para_4_18(conn: sqlite3.Connection) -> None:
+    """ferias.abono_dias (dias vendidos — abono pecuniário, CLT art. 143) e
+    ferias.coletiva (1 = lançada como férias coletivas, CLT art. 139)."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.18"):
+        return
+    try:
+        cols = set(obter_colunas(conn, "ferias"))
+        if "abono_dias" not in cols:
+            conn.execute("ALTER TABLE ferias ADD COLUMN abono_dias INTEGER NOT NULL DEFAULT 0")
+        if "coletiva" not in cols:
+            conn.execute("ALTER TABLE ferias ADD COLUMN coletiva INTEGER NOT NULL DEFAULT 0")
+    except Exception as e:
+        logger.warning("migrar_para_4_18: %s", e)
+        return  # sem gravar a versão: tenta de novo no próximo boot
+
+    _salvar_versao(conn, "4.18")
+    logger.info("✓ Migração 4.18 concluída (ferias.abono_dias / ferias.coletiva).")
