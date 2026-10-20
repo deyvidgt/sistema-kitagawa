@@ -49,6 +49,43 @@ except ImportError:
         _gerar_pdf_ficha_funcionario = None  # type: ignore
 
 
+def _status_ferias(admissao: date, registros: list, hoje: date) -> dict:
+    """Semáforo de férias do cartão, pela CLT: 12 meses de casa dão direito (art. 130), a
+    empresa tem os 12 meses seguintes para conceder (art. 134) e, passado esse prazo, as férias
+    estão vencidas — pagas em dobro (art. 137). registros: [(data_inicio, ciclo_inicio)] das
+    férias lançadas; partes fracionadas do mesmo período contam uma vez. Os períodos são
+    quitados do mais antigo para o mais novo."""
+    try:
+        from utils.documentos_rh import periodo_aquisitivo, _somar_anos
+    except ImportError:
+        from documentos_rh import periodo_aquisitivo, _somar_anos
+
+    gozados = set()
+    for inicio, ciclo in registros:
+        p = periodo_aquisitivo(admissao, inicio, ciclo)
+        if p:
+            gozados.add((p[0].year, p[0].month))
+    adquiridos = 0
+    while _somar_anos(admissao, adquiridos + 1) <= hoje:
+        adquiridos += 1
+    pendentes = [_somar_anos(admissao, k) for k in range(min(len(gozados), adquiridos), adquiridos)]
+
+    if not pendentes:
+        inicio_atual = _somar_anos(admissao, adquiridos)
+        pct = (hoje - inicio_atual).days / 365 * 100
+        return {"cor": "#2e7d32", "label": "🟢 Em dia", "pct": min(100, pct)}
+    vencidos = sum(1 for p in pendentes if _somar_anos(p, 2) <= hoje)
+    if vencidos:
+        return {"cor": "#c62828", "pct": 100,
+                "label": f"⛔ VENCIDAS ({vencidos} período{'s' if vencidos > 1 else ''})"}
+    limite = _somar_anos(pendentes[0], 2)
+    dias = (limite - hoje).days
+    pct = min(100, (365 - dias) / 365 * 100)
+    if dias <= 60:
+        return {"cor": "#e65100", "label": f"⚠️ Conceder em {dias}d", "pct": pct}
+    return {"cor": "#f9a825", "label": f"🟡 A conceder — prazo em {dias}d", "pct": pct}
+
+
 @st.cache_data(ttl=120, show_spinner=False)
 def _carregar_lista_funcionarios(limite: int = 1000) -> pd.DataFrame:
     """Lista de funcionários para a tela de listagem.
@@ -180,44 +217,32 @@ def secao_listagem() -> None:
                    + (f" ⚠️ limite {_LIMIT_LISTA} atingido" if _total_sem_filtro >= _LIMIT_LISTA else ""))
 
         # ── Pré-carrega dados de férias para o semáforo de vencimento ─────────
-        _ferias_status: dict = {}   # nome → {"meses": int, "cor": str, "label": str}
+        _ferias_status: dict = {}   # nome → {"cor": str, "label": str, "pct": float}
         try:
-            from datetime import date as _date_f
-            from dateutil.relativedelta import relativedelta as _rd
-            _hoje_f = _date_f.today()
+            _hoje_f = date.today()
             with get_connection() as _conn_fer_list:
                 _df_fer_all = pd.read_sql(
-                    "SELECT nome_funcionario, MAX(data_inicio) as ultima FROM ferias GROUP BY nome_funcionario",
+                    "SELECT nome_funcionario, data_inicio, ciclo_inicio FROM ferias",
                     _conn_fer_list,
                 )
                 _df_adm_all = pd.read_sql(
                     "SELECT nome, data_admissao FROM funcionarios WHERE data_admissao IS NOT NULL",
                     _conn_fer_list,
                 )
-            _ultima_fer = dict(zip(_df_fer_all["nome_funcionario"], _df_fer_all["ultima"]))
+            _regs_fer: dict = {}
+            for _nf, _ini_f, _ciclo_f in _df_fer_all.itertuples(index=False):
+                _ini_d = pd.to_datetime(_ini_f, errors="coerce")
+                if not pd.isna(_ini_d):
+                    _regs_fer.setdefault(_nf, []).append((_ini_d.date(), _ciclo_f))
             _adm_map    = dict(zip(_df_adm_all["nome"], _df_adm_all["data_admissao"]))
 
             for _nome_f in df_funcs["nome"].tolist():
-                _ref_str = _ultima_fer.get(_nome_f) or _adm_map.get(_nome_f)
-                if not _ref_str:
+                _adm_d = pd.to_datetime(_adm_map.get(_nome_f), errors="coerce")
+                if pd.isna(_adm_d) or _adm_d.date() > _hoje_f:
                     continue
                 try:
-                    _ref_d = pd.to_datetime(_ref_str).date()
-                    _meses_sem = (_rd(_hoje_f, _ref_d).years * 12
-                                  + _rd(_hoje_f, _ref_d).months)
-                    _dias_rest = max(0, 365 - (_hoje_f - _ref_d).days)
-                    if _meses_sem >= 12:
-                        _cor, _label = "#c62828", f"⛔ VENCIDAS ({_meses_sem}m)"
-                    elif _meses_sem >= 11:
-                        _cor, _label = "#e65100", f"⚠️ Vence em ~{_dias_rest}d"
-                    elif _meses_sem >= 9:
-                        _cor, _label = "#f9a825", f"🟡 {_dias_rest}d restantes"
-                    else:
-                        _cor, _label = "#2e7d32", f"🟢 {_dias_rest}d restantes"
-                    _ferias_status[_nome_f] = {
-                        "meses": _meses_sem, "cor": _cor,
-                        "label": _label, "pct": min(100, _meses_sem / 12 * 100),
-                    }
+                    _ferias_status[_nome_f] = _status_ferias(
+                        _adm_d.date(), _regs_fer.get(_nome_f, []), _hoje_f)
                 except Exception:
                     pass
         except Exception as _e_fer_pre:
