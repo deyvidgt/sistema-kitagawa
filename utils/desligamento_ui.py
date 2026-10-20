@@ -29,6 +29,13 @@ except ImportError:
 
 _ROTULO = {"epi": "🦺 EPIs", "uniforme": "👕 Uniformes", "ferramenta": "🔧 Ferramentas"}
 
+# Motivo do desligamento → tipo da Calculadora de Rescisão
+_TIPO_DO_MOTIVO = {
+    "Sem Justa Causa": "sem_justa_causa", "Pedido de Demissão": "pedido_demissao",
+    "Justa Causa": "justa_causa", "Acordo Mútuo": "acordo", "Culpa Recíproca": "culpa_reciproca",
+    "Término de Contrato": "termino_contrato",
+}
+
 
 def _ir_para(aba: str) -> None:
     st.session_state["_navegar_para_aba"] = aba
@@ -69,8 +76,22 @@ def aba_desligamento() -> None:
     data_d = c2.date_input("Data do desligamento", value=date.today(), format="DD/MM/YYYY", key="dsl_data")
     motivo = c3.selectbox("Motivo", MOTIVOS_SAIDA, key="dsl_motivo")
 
-    # 1. Pendências
-    st.markdown("#### 1️⃣ Devoluções")
+    # 1. Aviso prévio
+    st.markdown("#### 1️⃣ Aviso prévio")
+    if motivo in ("Justa Causa", "Término de Contrato", "Aposentadoria", "Falecimento"):
+        st.caption("Neste motivo não há aviso prévio.")
+    else:
+        try:
+            try:
+                from utils.aviso_previo import secao_aviso_previo
+            except ImportError:
+                from aviso_previo import secao_aviso_previo
+            secao_aviso_previo(nome, motivo, key="dsl_avp")
+        except Exception as e:
+            _exibir_erro(e, ctx="montar o aviso prévio")
+
+    # 2. Pendências
+    st.markdown("#### 2️⃣ Devoluções")
     try:
         pend = dsl.pendencias(nome)
     except Exception as e:
@@ -106,15 +127,18 @@ def aba_desligamento() -> None:
             for item in itens:
                 st.write(f"{modulo}: {item}")
 
-    # 2. Verbas
-    st.markdown("#### 2️⃣ Verbas rescisórias")
+    # 3. Verbas
+    st.markdown("#### 3️⃣ Verbas rescisórias")
     if st.button("🧮 Abrir a Calculadora de Rescisão neste funcionário", key="dsl_rescisao"):
-        st.session_state["rescisao_modo"] = "Buscar do cadastro"
-        st.session_state["rescisao_func"] = nome
+        # a Calculadora lê e apaga este preset antes de montar os campos
+        st.session_state["_rescisao_preset"] = {"nome": nome, "data": data_d,
+                                                "tipo": _TIPO_DO_MOTIVO.get(motivo)}
         _ir_para("Calculadora de Rescisão")
+    st.caption("Abre com o funcionário, a data e o tipo daqui. Calcule, gere o TRCT e clique em "
+               "**💾 Registrar esta rescisão** para controlar o prazo de pagamento.")
 
-    # 3. Efetivar
-    st.markdown("#### 3️⃣ Baixa no cadastro")
+    # 4. Efetivar
+    st.markdown("#### 4️⃣ Baixa no cadastro")
     exame = st.checkbox("Agendar exame demissional (Agenda de Exames) para a data do desligamento",
                         value=True, key="dsl_exame")
     st.warning("⚠️ O funcionário sai das listas de ativos (ponto, escala, folha). "

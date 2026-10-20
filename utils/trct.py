@@ -15,11 +15,11 @@ from datetime import date
 try:
     from utils.documentos_rh import (KitagawaPDF, _brl, _cpf, _dados_empresa, _dados_funcionario,
                                      _data_br, _local_data)
-    from utils.calculos_trabalhistas import _TIPOS_DEMISSAO
+    from utils.calculos_trabalhistas import _TIPOS_DEMISSAO, descricao_aviso
 except ImportError:
     from documentos_rh import (KitagawaPDF, _brl, _cpf, _dados_empresa, _dados_funcionario,
                                _data_br, _local_data)
-    from calculos_trabalhistas import _TIPOS_DEMISSAO
+    from calculos_trabalhistas import _TIPOS_DEMISSAO, descricao_aviso
 
 # Verbas de calcular_rescisao() que não são pagas ao trabalhador no TRCT
 _VERBAS_FGTS = ("FGTS do mês", "Multa")
@@ -58,12 +58,13 @@ def gerar_trct(nome: str, resultado: dict, hoje: date | None = None) -> bytes:
                   ("Matrícula", str(f.get("matricula") or ""))])
 
     pdf.cabecalho_secao("Contrato")
-    av = r.get("aviso_previo") or {}
     projecao = r.get("data_projetada")
+    fim_contrato = r.get("data_fim_contrato")
     _campos(pdf, [("Causa do afastamento", _TIPOS_DEMISSAO.get(r["tipo_demissao"], r["tipo_demissao"])),
                   ("Admissão", f"{r['admissao']:%d/%m/%Y}"),
                   ("Data do afastamento", f"{r['demissao']:%d/%m/%Y}"),
-                  ("Aviso prévio", f"{str(av.get('tipo', '')).title()} - {av.get('dias_total', 0)} dias" if av else ""),
+                  ("Aviso prévio", descricao_aviso(r)),
+                  ("Término previsto", f"{fim_contrato:%d/%m/%Y}" if fim_contrato else ""),
                   ("Projeção do aviso", f"{projecao:%d/%m/%Y}" if projecao and projecao != r["demissao"] else ""),
                   ("Tempo de casa", r["tempo_casa"]),
                   ("Salário-base", _brl(r["salario_base"]))])
@@ -83,6 +84,7 @@ def gerar_trct(nome: str, resultado: dict, hoje: date | None = None) -> bytes:
     pdf.ln(2)
     pdf.set_font("Helvetica", "", 10)
     descontos = [("INSS", r.get("inss_rescisao", 0)), ("IRRF", r.get("irrf_rescisao", 0))]
+    descontos += [(d["desconto"], d["valor"]) for d in r.get("descontos", [])]
     for rot, val in descontos:
         pdf.cell(largura - 45, 6, pdf._safe(f"(-) {rot}"), border="B")
         pdf.cell(45, 6, pdf._safe(_brl(val)), border="B", ln=True, align="R")
@@ -99,9 +101,10 @@ def gerar_trct(nome: str, resultado: dict, hoje: date | None = None) -> bytes:
 
     pdf.ln(3)
     pdf.set_font("Helvetica", "", 9)
+    prazo = f", ou seja, até {r['prazo_pagamento']:%d/%m/%Y}" if r.get("prazo_pagamento") else ""
     pdf.multi_cell(0, 5, pdf._safe(
         "O pagamento das verbas rescisórias deve ser feito em até 10 (dez) dias contados do término "
-        "do contrato (CLT art. 477, §6º). A assinatura deste termo dá quitação apenas das parcelas e "
+        f"do contrato (CLT art. 477, §6º){prazo}. A assinatura deste termo dá quitação apenas das parcelas e "
         "valores nele discriminados (CLT art. 477, §2º)."), align="J")
     pdf.ln(3)
     _local_data(pdf, empresa, hoje)

@@ -426,6 +426,11 @@ def calcular_rescisao(
     saldo_banco_horas: float = 0.0,
     fgts_acumulado: float = 0.0,
     periodos_gozados: Optional[int] = None,
+    aviso_modo: str = "",
+    adiantamento_13: float = 0.0,
+    outros_descontos: float = 0.0,
+    data_fim_contrato: Optional[date] = None,
+    indenizacao_safra: bool = False,
 ) -> dict:
     """
     Calcula rescisão contratual completa.
@@ -435,12 +440,26 @@ def calcular_rescisao(
       Os gozados são sempre os mais antigos; os não gozados que já passaram do
       prazo concessivo são pagos em dobro (CLT art. 137).
 
+    aviso_modo (ver _AVISO_MODOS; vazio = o primeiro da lista):
+      sem_justa_causa  → "indenizado" | "trabalhado" (30 dias cumpridos; o acréscimo
+                         da Lei 12.506/2011 é indenizado e projetado)
+      pedido_demissao  → "cumprido" | "dispensado" (empregador abre mão) |
+                         "nao_cumprido" (desconta 30 dias — CLT art. 487, §2º)
+    adiantamento_13: 1ª parcela do 13º já paga — sai como desconto.
+    outros_descontos: vales e adiantamentos do mês ainda não descontados.
+    data_fim_contrato: término previsto do contrato a prazo (obrigatória na rescisão antecipada).
+    indenizacao_safra: no término de contrato de safra, paga 1/12 do salário por mês de
+      serviço ou fração acima de 14 dias (Lei 5.889/73, art. 14).
+
     Tipos suportados:
       "sem_justa_causa"       → empresa demite sem motivo
       "justa_causa"           → demissão por falta grave do empregado
       "pedido_demissao"       → funcionário pede demissão
       "acordo"                → acordo mútuo (Lei 13.467/2017)
       "culpa_reciproca"       → CLT art. 484
+      "termino_contrato"      → fim do prazo (experiência, determinado, safra)
+      "antecipada_empregador" → CLT art. 479 (metade dos dias que faltavam + multa 40%)
+      "antecipada_empregado"  → CLT art. 480 (indeniza o empregador até o limite do art. 479)
 
     Returns:
         dict com todos os verbas rescisórias e totais
@@ -465,36 +484,57 @@ def calcular_rescisao(
         raise ValueError(f"Tipo de demissão inválido: {tipo_demissao!r}. "
                          f"Use um de: {', '.join(_TIPOS_DEMISSAO)}.")
 
+    modos = _AVISO_MODOS.get(tipo_demissao, ())
+    aviso_modo = str(aviso_modo or "").strip().lower()
+    if modos:
+        aviso_modo = aviso_modo or modos[0]
+        if aviso_modo not in modos:
+            raise ValueError(f"Aviso prévio {aviso_modo!r} não se aplica a {tipo_demissao}. "
+                             f"Use um de: {', '.join(modos)}.")
+    else:
+        aviso_modo = ""
+
+    adiantamento_13 = float(adiantamento_13 or 0.0)
+    outros_descontos = float(outros_descontos or 0.0)
+    if adiantamento_13 < 0 or outros_descontos < 0:
+        raise ValueError("Os descontos não podem ser negativos.")
+
+    dias_restantes = 0
+    if tipo_demissao in ("antecipada_empregador", "antecipada_empregado"):
+        if data_fim_contrato is None or data_fim_contrato <= demissao:
+            raise ValueError("Informe o término previsto do contrato (depois da data de saída).")
+        dias_restantes = (data_fim_contrato - demissao).days
+
     # — Saldo de salário (dias trabalhados no mês da demissão) —
     # Mês comercial de 30 dias: demissão no dia 31 = salário integral, não 31/30.
     dias_no_mes = min(demissao.day, 30)
     saldo_salario = round((salario_base / 30) * dias_no_mes, 2)
 
     # — Aviso prévio —
-    # ✅ FIX BUG #7: culpa_reciproca (CLT art. 484) tem direito a 50% do aviso
-    # prévio indenizado — antes ficava como "trabalhado" e aviso_valor = 0.0.
-    # Lei 13.467/2017 art. 484-A, §1º, I: acordo mútuo também paga 50%.
-    tipo_av = "indenizado" if tipo_demissao in (
-        "sem_justa_causa", "acordo", "culpa_reciproca"
-    ) else "trabalhado"
+    # Sem justa causa: indenizado (todo) ou trabalhado (30 dias cumpridos + acréscimo
+    # da Lei 12.506/2011 indenizado). Acordo (art. 484-A, §1º, I) e culpa recíproca
+    # (Súmula 14 TST): metade do aviso indenizado. Pedido de demissão: o aviso é do
+    # empregado (30 dias; a proporcionalidade só vale a favor dele) — se não cumprir,
+    # a empresa desconta (art. 487, §2º). Justa causa e contratos a prazo: sem aviso.
+    tipo_av = "indenizado" if (tipo_demissao in ("acordo", "culpa_reciproca")
+                               or aviso_modo == "indenizado") else "trabalhado"
     dados_av = calcular_aviso_previo(salario_base, admissao, referencia=ref, tipo=tipo_av)
-    if tipo_av == "indenizado":
-        if tipo_demissao in ("acordo", "culpa_reciproca"):
-            aviso_valor = round(dados_av["valor_aviso"] * 0.5, 2)  # 50% — Lei 13.467/2017
-        else:
-            aviso_valor = dados_av["valor_aviso"]                    # 100% — sem_justa_causa
-    else:
-        aviso_valor = 0.0
+    dias_indenizados = 0
+    aviso_valor = 0.0
+    if tipo_demissao == "sem_justa_causa":
+        dias_indenizados = dados_av["dias_total"] if aviso_modo == "indenizado" else dados_av["dias_acrescimo"]
+        aviso_valor = round(salario_base / 30 * dias_indenizados, 2)
+    elif tipo_demissao in ("acordo", "culpa_reciproca"):
+        dias_indenizados = dados_av["dias_total"] // 2
+        aviso_valor = round(dados_av["valor_aviso"] * 0.5, 2)  # 50% — Lei 13.467/2017
+    desconto_aviso = round(salario_base, 2) if aviso_modo == "nao_cumprido" else 0.0
+    dados_av = {**dados_av, "modo": aviso_modo, "dias_indenizados": dias_indenizados,
+                "fgts_aviso": round(aviso_valor * FGTS_ALIQUOTA, 2)}
 
     # — Projeção do aviso indenizado (CLT art. 487 §1º, OJ 82 SDI-1 TST) —
     # O período do aviso indenizado integra o tempo de serviço para 13º e férias.
     from datetime import timedelta as _td
-    # Acordo e culpa recíproca: projeta só os dias efetivamente pagos (metade).
-    data_projetada = ref
-    if tipo_demissao == "sem_justa_causa":
-        data_projetada = ref + _td(days=dados_av["dias_total"])
-    elif tipo_demissao in ("acordo", "culpa_reciproca"):
-        data_projetada = ref + _td(days=dados_av["dias_total"] // 2)
+    data_projetada = ref + _td(days=dias_indenizados)
 
     # — 13º proporcional — conta até a data projetada (não até o fim do mês)
     # ✅ FIX: justa causa (CLT art. 482) não tem direito ao 13º proporcional.
@@ -531,6 +571,23 @@ def calcular_rescisao(
     ferias_venc = round(valor_periodo * (n_vencidos - n_dobro), 2)
     ferias_venc_dobro = round(valor_periodo * 2 * n_dobro, 2)
 
+    # — Contratos a prazo —
+    # Art. 479: o empregador paga metade da remuneração dos dias que faltavam;
+    # art. 480: o empregado indeniza os prejuízos, até esse mesmo limite (desconto).
+    indenizacao_prazo = round(salario_base / 30 * dias_restantes / 2, 2)
+    indenizacao_479 = indenizacao_prazo if tipo_demissao == "antecipada_empregador" else 0.0
+    desconto_480 = indenizacao_prazo if tipo_demissao == "antecipada_empregado" else 0.0
+    # Safra (Lei 5.889/73, art. 14): 1/12 do salário por mês de serviço ou fração > 14 dias
+    valor_safra = 0.0
+    if indenizacao_safra and tipo_demissao == "termino_contrato":
+        try:
+            from dateutil.relativedelta import relativedelta as _rd_s
+            _d = _rd_s(demissao + _td(days=1), admissao)
+            meses_safra = _d.years * 12 + _d.months + (1 if _d.days > 14 else 0)
+        except ImportError:
+            meses_safra = ((demissao - admissao).days + 1 + 15) // 30
+        valor_safra = round(salario_base / 12 * meses_safra, 2)
+
     # — FGTS e multa —
     # ✅ FIX: // 365 subestimava anos em anos bissextos — mesmo padrão corrigido
     # em calcular_aviso_previo. anos_completos só é exibido aqui como informação;
@@ -540,13 +597,22 @@ def calcular_rescisao(
         anos_completos = _rd(demissao, admissao).years
     except ImportError:
         anos_completos = (demissao - admissao).days // 365
-    # FGTS do mês corrente (estimativa: 8% do salário base)
-    fgts_mes = round(salario_base * FGTS_ALIQUOTA, 2)
+    # — Banco de horas —
+    valor_banco_horas = 0.0
+    if saldo_banco_horas != 0:
+        valor_hora = calcular_valor_hora(salario_base)
+        valor_banco_horas = round(saldo_banco_horas * valor_hora, 2)  # negativo = desconto
+    # Horas do banco pagas na rescisão são horas extras: salário para INSS, IRRF e FGTS
+    horas_pagas = max(0.0, valor_banco_horas)
+
+    # FGTS do mês rescisório: 8% de saldo de salário, horas, 13º e aviso indenizado
+    # (Súmula 305 TST). Férias indenizadas e indenizações não entram.
+    fgts_mes = round((saldo_salario + horas_pagas + decimo_terceiro_prop + aviso_valor) * FGTS_ALIQUOTA, 2)
     # ✅ Garantir que FGTS acumulado nunca seja negativo para o cálculo de multa
     fgts_acumulado = max(0.0, fgts_acumulado)
     # Multa FGTS
     multa_fgts = 0.0
-    if tipo_demissao == "sem_justa_causa":
+    if tipo_demissao in ("sem_justa_causa", "antecipada_empregador"):
         multa_fgts = round(fgts_acumulado * 0.40, 2)
     elif tipo_demissao == "acordo":
         multa_fgts = round(fgts_acumulado * 0.20, 2)
@@ -557,18 +623,12 @@ def calcular_rescisao(
     # Antes, o label era fixo "Multa FGTS (40%)" mesmo nos casos de acordo mútuo
     # (Lei 13.467/2017) e culpa recíproca (CLT art. 484), onde a alíquota legal é 20%.
     # O termo de rescisão e o holerite mostravam percentual incorreto ao trabalhador.
-    if tipo_demissao == "sem_justa_causa":
+    if tipo_demissao in ("sem_justa_causa", "antecipada_empregador"):
         _label_multa = "Multa FGTS (40% — Lei 8.036/90)"
     elif tipo_demissao in ("acordo", "culpa_reciproca"):
         _label_multa = "Multa FGTS (20% — Lei 13.467/2017 / CLT art. 484)"
     else:
         _label_multa = "Multa FGTS"
-
-    # — Banco de horas —
-    valor_banco_horas = 0.0
-    if saldo_banco_horas != 0:
-        valor_hora = calcular_valor_hora(salario_base)
-        valor_banco_horas = round(saldo_banco_horas * valor_hora, 2)  # negativo = desconto
 
     # — Define quais verbas são devidas por tipo —
     verbas = _verbas_por_tipo(tipo_demissao)
@@ -589,31 +649,26 @@ def calcular_rescisao(
     _add("Férias Vencidas (+1/3)",     ferias_venc,            verbas["ferias_venc"] and ferias_venc > 0)
     _add("Férias Vencidas em Dobro (+1/3) — CLT art. 137", ferias_venc_dobro,
          verbas["ferias_venc"] and ferias_venc_dobro > 0)
-    _add("Aviso Prévio Indenizado",    aviso_valor,            verbas["aviso_ind"])
+    _add("Aviso Prévio Indenizado" if aviso_modo != "trabalhado"
+         else f"Aviso Prévio Indenizado (acréscimo de {dias_indenizados} dias — Lei 12.506/2011)",
+         aviso_valor,            verbas["aviso_ind"])
+    _add("Indenização — CLT art. 479 (metade dos dias que faltavam do contrato)", indenizacao_479)
+    _add("Indenização de safra — Lei 5.889/73, art. 14", valor_safra)
     _add("Banco de Horas",             valor_banco_horas,      valor_banco_horas != 0)
     _add("FGTS do mês",                fgts_mes,               verbas["fgts_mes"])
     _add(f"{_label_multa}",            multa_fgts,             multa_fgts > 0)
 
     # INSS do 13º é apurado em separado do salário (Lei 8.212/91 art. 28 §7º);
-    # aviso indenizado e férias indenizadas não têm incidência.
-    inss_saldo = calcular_inss(saldo_salario)
+    # aviso indenizado, férias indenizadas e indenizações não têm incidência.
+    inss_saldo = calcular_inss(saldo_salario + horas_pagas)
     inss_13 = calcular_inss(decimo_terceiro_prop)
     inss_rescisao = round(inss_saldo + inss_13, 2)
 
-    # ✅ FIX: base do IRRF ampliada para incluir todas as verbas tributáveis.
-    # RIR/2018 art. 693 e RFB IN 1.500/2014:
-    #   ✓ Saldo de salário                → tributável
-    #   ✓ 13º proporcional                → tributável
-    #   ✓ Aviso prévio indenizado         → tributável (Súmula 310 STJ revogada; posição RFB)
-    #   ✗ Férias proporcionais (+1/3)     → ISENTAS (CLT art. 146 + Lei 7.713/88 art. 6º)
-    #   ✗ Férias vencidas (+1/3)          → ISENTAS
-    #   ✗ Multa FGTS                      → não tributável
-    # Versão anterior incluía apenas saldo_salario + decimo_terceiro_prop,
-    # ignorando o aviso prévio indenizado quando devido — subestimava o IRRF.
-    # 13º tem tributação exclusiva (RIR/2018 art. 700) — IRRF apurado em separado.
-    _base_irrf_rescisao = saldo_salario
-    if verbas.get("aviso_ind") and aviso_valor > 0:
-        _base_irrf_rescisao += aviso_valor
+    # IRRF: tributam o saldo de salário (com as horas do banco) e, em separado, o 13º
+    # (tributação exclusiva — RIR/2018 art. 700). São ISENTOS: o aviso prévio indenizado
+    # e as indenizações por rescisão até o limite da lei trabalhista (Lei 7.713/88,
+    # art. 6º, V), as férias indenizadas + 1/3 e a multa do FGTS.
+    _base_irrf_rescisao = saldo_salario + horas_pagas
 
     irrf_rescisao = calcular_irrf(
         max(0.0, _base_irrf_rescisao),
@@ -621,11 +676,21 @@ def calcular_rescisao(
     )
     irrf_13 = calcular_irrf(decimo_terceiro_prop, deducao_inss=inss_13)["irrf"]
     irrf_total = round(irrf_rescisao["irrf"] + irrf_13, 2)
+
+    # Descontos que não são tributos (saem no TRCT abaixo do INSS/IRRF)
+    descontos = [{"desconto": rot, "valor": round(val, 2)} for rot, val in (
+        ("Aviso prévio não cumprido — CLT art. 487, §2º", desconto_aviso),
+        ("Indenização ao empregador — CLT art. 480", desconto_480),
+        ("Adiantamento do 13º (1ª parcela já paga)", adiantamento_13),
+        ("Vales e adiantamentos do mês", outros_descontos),
+    ) if val > 0]
+    total_descontos = round(sum(d["valor"] for d in descontos), 2)
+
     # FGTS não entra no líquido pago ao funcionário (vai para conta FGTS separada)
     # Multa rescisória também é depositada na conta FGTS (GRRF), não paga no TRCT.
     total_sem_fgts = round(total_bruto - fgts_mes, 2) if verbas["fgts_mes"] else total_bruto
     total_sem_fgts = round(total_sem_fgts - multa_fgts, 2)
-    total_liquido = round(total_sem_fgts - inss_rescisao - irrf_total, 2)
+    total_liquido = round(total_sem_fgts - inss_rescisao - irrf_total - total_descontos, 2)
 
     anos, meses_r, _ = _anos_meses_dias(admissao, demissao)
     tempo_casa = f"{anos} ano(s) e {meses_r} mês(es)"
@@ -645,17 +710,25 @@ def calcular_rescisao(
         "periodos_vencidos":    n_vencidos,
         "periodos_em_dobro":    n_dobro,
         "aviso_valor":          aviso_valor,
+        "aviso_modo":           aviso_modo,
         "valor_banco_horas":    valor_banco_horas,
+        "indenizacao_479":      indenizacao_479,
+        "indenizacao_safra":    valor_safra,
+        "data_fim_contrato":    data_fim_contrato,
         "fgts_mes":             fgts_mes,
         "multa_fgts":           multa_fgts,
         "total_bruto":          round(total_bruto, 2),
         "inss_rescisao":        inss_rescisao,
         "irrf_rescisao":        irrf_total,
         "irrf_rescisao_detalhes": irrf_rescisao,
+        "descontos":            descontos,
+        "total_descontos":      total_descontos,
         "total_liquido":        total_liquido,
         "detalhes":             detalhes,
         "aviso_previo":         dados_av,
         "data_projetada":       data_projetada,
+        # CLT art. 477, §6º: pagar em até 10 dias do término do contrato
+        "prazo_pagamento":      demissao + _td(days=10),
     }
 
 
@@ -665,7 +738,43 @@ _TIPOS_DEMISSAO = {
     "pedido_demissao":  "Pedido de Demissão (funcionário pede)",
     "acordo":           "Acordo Mútuo — Lei 13.467/2017",
     "culpa_reciproca":  "Culpa Recíproca — CLT art. 484",
+    "termino_contrato": "Término do Contrato a Prazo (experiência, determinado, safra)",
+    "antecipada_empregador": "Rescisão Antecipada pelo Empregador — CLT art. 479",
+    "antecipada_empregado":  "Rescisão Antecipada pelo Empregado — CLT art. 480",
 }
+
+# Como o aviso prévio é dado, por tipo de desligamento (o primeiro é o padrão)
+_AVISO_MODOS = {
+    "sem_justa_causa": ("indenizado", "trabalhado"),
+    "pedido_demissao": ("cumprido", "dispensado", "nao_cumprido"),
+}
+
+AVISO_MODOS_ROTULOS = {
+    "indenizado":   "Indenizado (a empresa paga e o funcionário não trabalha)",
+    "trabalhado":   "Trabalhado (cumpre 30 dias; o acréscimo da Lei 12.506 é indenizado)",
+    "cumprido":     "Cumprido (o funcionário trabalha os 30 dias)",
+    "dispensado":   "Dispensado pela empresa (sem desconto)",
+    "nao_cumprido": "Não cumprido (desconta 30 dias — CLT art. 487, §2º)",
+}
+
+
+def descricao_aviso(r: dict) -> str:
+    """Como o aviso prévio ficou nesta rescisão, em uma linha (TRCT, tela, histórico)."""
+    tipo = r.get("tipo_demissao", "")
+    av = r.get("aviso_previo") or {}
+    modo = r.get("aviso_modo") or av.get("modo") or ""
+    total = int(av.get("dias_total", 0) or 0)
+    if tipo == "sem_justa_causa":
+        if modo == "trabalhado":
+            extra = int(av.get("dias_acrescimo", 0) or 0)
+            return "Trabalhado - 30 dias" + (f" + {extra} dias indenizados" if extra else "")
+        return f"Indenizado - {total} dias"
+    if tipo in ("acordo", "culpa_reciproca"):
+        return f"Indenizado pela metade - {total // 2} de {total} dias"
+    if tipo == "pedido_demissao":
+        return {"dispensado": "Dispensado pelo empregador",
+                "nao_cumprido": "Não cumprido - 30 dias descontados"}.get(modo, "Cumprido pelo empregado - 30 dias")
+    return "Não se aplica"
 
 
 def _verbas_por_tipo(tipo: str) -> dict:
@@ -688,7 +797,6 @@ def _verbas_por_tipo(tipo: str) -> dict:
     elif tipo == "culpa_reciproca":
         base["aviso_ind"] = True     # 50% do aviso indenizado — CLT art. 484
     return base
-
 
 
 # ─────────────────────────────────────────────────────────────────────────────

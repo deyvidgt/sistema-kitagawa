@@ -1184,6 +1184,9 @@ def executar_migracoes() -> None:
             # ── Migração 4.18: venda de 1/3 das férias e férias coletivas ─────
             migrar_para_4_18(conn)
 
+            # ── Migração 4.19: histórico de rescisões ─────────────────────────
+            migrar_para_4_19(conn)
+
         _migracoes_executadas = True
         logger.info("✓ Todas as migrações concluídas.")
 
@@ -2562,3 +2565,36 @@ def migrar_para_4_18(conn: sqlite3.Connection) -> None:
 
     _salvar_versao(conn, "4.18")
     logger.info("✓ Migração 4.18 concluída (ferias.abono_dias / ferias.coletiva).")
+
+
+def migrar_para_4_19(conn: sqlite3.Connection) -> None:
+    """Tabela rescisoes: rescisões registradas na Calculadora, com o prazo de pagamento
+    (CLT art. 477, §6º), a data em que foram pagas e o cálculo inteiro (para reemitir o TRCT)."""
+    versao_atual = obter_versao_atual(conn)
+    if _versao_tuple(versao_atual) >= _versao_tuple("4.19"):
+        return
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS rescisoes (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                funcionario     TEXT    NOT NULL,
+                tipo            TEXT    NOT NULL,
+                data_demissao   TEXT    NOT NULL,
+                aviso           TEXT    NOT NULL DEFAULT '',
+                total_bruto     REAL    NOT NULL DEFAULT 0,
+                total_liquido   REAL    NOT NULL DEFAULT 0,
+                prazo_pagamento TEXT    NOT NULL,
+                pago_em         TEXT,
+                observacao      TEXT    NOT NULL DEFAULT '',
+                dados_json      TEXT    NOT NULL DEFAULT '{}',
+                registrado_por  TEXT    NOT NULL DEFAULT '',
+                criado_em       TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_rescisoes_func ON rescisoes (funcionario)")
+    except Exception as e:
+        logger.warning("migrar_para_4_19: %s", e)
+        return  # sem gravar a versão: tenta de novo no próximo boot
+
+    _salvar_versao(conn, "4.19")
+    logger.info("✓ Migração 4.19 concluída (tabela rescisoes).")

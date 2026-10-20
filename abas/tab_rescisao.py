@@ -31,7 +31,7 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
-from utils.calculos_trabalhistas import calcular_rescisao, _TIPOS_DEMISSAO
+from utils.calculos_trabalhistas import calcular_rescisao, descricao_aviso, _TIPOS_DEMISSAO
 from utils.trct import gerar_trct
 from utils.formatadores import formatar_moeda
 from utils.download_utils import botao_imprimir_pdf, download_button as _dl_button
@@ -110,9 +110,9 @@ def render(df_func: pd.DataFrame) -> None:
         )
 
     try:
-        from abas.rescisao import _ferias_gozadas
+        from abas.rescisao import _ferias_gozadas, _vales_do_mes, campos_aviso_e_descontos
     except ImportError:
-        from rescisao import _ferias_gozadas
+        from rescisao import _ferias_gozadas, _vales_do_mes, campos_aviso_e_descontos
     _per_goz, _dias_goz = _ferias_gozadas(nome_res)
     per_gozados_res = st.number_input(
         "🏖️ Períodos de férias já gozados",
@@ -123,6 +123,7 @@ def render(df_func: pd.DataFrame) -> None:
             "os que passaram do prazo concessivo são pagos em dobro (CLT art. 137)."
         ),
     )
+    extras = campos_aviso_e_descontos(tipo_res, "dec_res", _vales_do_mes(nome_res, demissao_res))
 
     if admissao_res and salario_res > 0 and demissao_res >= admissao_res:
         # ✅ FIX: sem try/except, qualquer erro em calcular_rescisao expunha
@@ -136,6 +137,7 @@ def render(df_func: pd.DataFrame) -> None:
                 saldo_banco_horas=banco_horas,
                 fgts_acumulado=fgts_acum,
                 periodos_gozados=int(per_gozados_res),
+                **extras,
             )
         except Exception as _e_res:
             st.error(f"❌ Erro ao calcular rescisão: {_e_res}")
@@ -145,17 +147,14 @@ def render(df_func: pd.DataFrame) -> None:
         st.divider()
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Tempo de Casa", res["tempo_casa"])
-        # ✅ FIX BUG: para justa_causa, tipo_av="trabalhado" e o funcionário NÃO tem
-        # direito a aviso prévio (CLT art. 480). calcular_aviso_previo retorna dias_total
-        # como informação geral, mas a UI mostrava "42 dias" mesmo em justa_causa.
-        _dias_aviso_exibir = 0 if av.get("tipo") == "trabalhado" else av["dias_total"]
-        _label_aviso = f"{_dias_aviso_exibir} dias" if _dias_aviso_exibir > 0 else "Sem aviso (justa causa)"
-        m2.metric("Aviso Prévio", _label_aviso)
+        m2.metric("Aviso Prévio", descricao_aviso(res).split(" - ")[0],
+                  help=descricao_aviso(res))
         m3.metric("Total Bruto", formatar_moeda(res["total_bruto"]))
         _irrf_res = res.get("irrf_rescisao", 0)
         _delta_desc = (
             f"−{formatar_moeda(res['inss_rescisao'])} INSS"
             + (f" | −{formatar_moeda(_irrf_res)} IRRF" if _irrf_res > 0 else "")
+            + (f" | −{formatar_moeda(res['total_descontos'])} outros" if res.get("total_descontos") else "")
         )
         m4.metric("💵 Líquido a Receber", formatar_moeda(res["total_liquido"]), delta=_delta_desc)
 
@@ -177,15 +176,17 @@ def render(df_func: pd.DataFrame) -> None:
                 st.info("IRRF: isento (base abaixo de R$ 2.259,20)")
         with col_tot:
             st.success(f"**Líquido: {formatar_moeda(res['total_liquido'])}**")
+        for _d in res.get("descontos", []):
+            st.write(f"• (−) {_d['desconto']}: {formatar_moeda(_d['valor'])}")
+        st.caption(f"⏰ Pagar até **{res['prazo_pagamento']:%d/%m/%Y}** (CLT art. 477, §6º).")
 
         st.markdown("#### Aviso Prévio — Lei 12.506/2011")
         st.table(pd.DataFrame([{
             "Dias Base": 30,
             "Anos Completos": av["anos_completos"],
             "Acréscimo (3 dias/ano)": av["dias_acrescimo"],
-            "Total Aviso": 0 if av.get("tipo") == "trabalhado" else av["dias_total"],
-            "Tipo": "Indenizado" if av["tipo"] == "indenizado" else "Trabalhado",
-            "Valor": formatar_moeda(av["valor_aviso"]),
+            "Nesta rescisão": descricao_aviso(res),
+            "Valor": formatar_moeda(res["aviso_valor"]),
         }]))
 
         st.divider()

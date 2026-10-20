@@ -8,12 +8,13 @@ Interface para calcular verbas rescisórias conforme CLT e
 legislação vigente. Usa calcular_rescisao() de calculos_trabalhistas.py.
 
 Tipos suportados:
-  sem_justa_causa, justa_causa, pedido_demissao, acordo, culpa_reciproca
+  sem_justa_causa, justa_causa, pedido_demissao, acordo, culpa_reciproca,
+  termino_contrato, antecipada_empregador, antecipada_empregado
 """
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 import pandas as pd
@@ -35,9 +36,11 @@ except ImportError:
         _exportar = None
 
 try:
-    from utils.calculos_trabalhistas import calcular_rescisao, _TIPOS_DEMISSAO
+    from utils.calculos_trabalhistas import (calcular_rescisao, descricao_aviso, _TIPOS_DEMISSAO,
+                                             _AVISO_MODOS, AVISO_MODOS_ROTULOS)
 except ImportError:
-    from calculos_trabalhistas import calcular_rescisao, _TIPOS_DEMISSAO
+    from calculos_trabalhistas import (calcular_rescisao, descricao_aviso, _TIPOS_DEMISSAO,
+                                       _AVISO_MODOS, AVISO_MODOS_ROTULOS)
 
 try:
     from utils.formatadores import formatar_moeda
@@ -112,6 +115,59 @@ def _saldo_banco_horas(nome: str) -> float:
         return 0.0
 
 
+def _vales_do_mes(nome: str, dia: date) -> float:
+    """Vales e adiantamentos lançados para o funcionário no mês da demissão."""
+    try:
+        try:
+            from utils.vales import total_vales_por_funcionario
+        except ImportError:
+            from vales import total_vales_por_funcionario
+        return float(total_vales_por_funcionario(dia.month, dia.year).get(nome, 0.0))
+    except Exception as e:
+        logger.warning("rescisao._vales_do_mes: %s", e)
+        return 0.0
+
+
+def campos_aviso_e_descontos(tipo_key: str, prefixo: str, vales_sugeridos: float = 0.0) -> dict:
+    """Campos que dependem do tipo (aviso, término do contrato, safra) e os descontos.
+    Devolve os argumentos extras de calcular_rescisao(). Usado aqui e na aba Rescisão
+    de Pagamentos e Trabalhistas."""
+    extras: dict = {}
+    modos = _AVISO_MODOS.get(tipo_key)
+    if modos:
+        extras["aviso_modo"] = st.radio(
+            "📣 Aviso prévio", list(modos), format_func=AVISO_MODOS_ROTULOS.get,
+            horizontal=True, key=f"{prefixo}_aviso_modo")
+        if tipo_key == "sem_justa_causa" and extras["aviso_modo"] == "trabalhado":
+            st.caption("No aviso trabalhado o funcionário trabalha 30 dias com a jornada reduzida: no "
+                       "**rural, 1 dia de folga por semana** (Lei 5.889/73, art. 15); na cidade, 2 horas "
+                       "a menos por dia ou 7 dias corridos (CLT art. 488). Informe como **data de demissão "
+                       "o último dia do aviso**.")
+    if tipo_key in ("antecipada_empregador", "antecipada_empregado"):
+        extras["data_fim_contrato"] = st.date_input(
+            "📅 Término previsto do contrato", value=date.today() + timedelta(days=30), format="DD/MM/YYYY",
+            key=f"{prefixo}_fim_contrato",
+            help="Último dia do contrato a prazo (experiência, determinado ou safra). A indenização é "
+                 "a metade dos dias que faltavam.")
+    if tipo_key == "termino_contrato":
+        extras["indenizacao_safra"] = st.checkbox(
+            "🌾 Contrato de safra: pagar a indenização de 1/12 do salário por mês (Lei 5.889/73, art. 14)",
+            key=f"{prefixo}_safra",
+            help="Há divergência: parte da jurisprudência entende que o FGTS substituiu essa "
+                 "indenização. Confirme com o contador ou o sindicato.")
+    d1, d2 = st.columns(2)
+    extras["adiantamento_13"] = d1.number_input(
+        "🎄 1ª parcela do 13º já paga (R$)", min_value=0.0, value=0.0, step=50.0, format="%.2f",
+        key=f"{prefixo}_adiant13",
+        help="Se a 1ª parcela do 13º deste ano já foi paga (até 30/11), informe o valor: ela é "
+             "descontada do 13º da rescisão.")
+    extras["outros_descontos"] = d2.number_input(
+        "💵 Vales e adiantamentos do mês (R$)", min_value=0.0, value=float(vales_sugeridos),
+        step=50.0, format="%.2f", key=f"{prefixo}_vales",
+        help="Vem com os vales lançados em Adiantamentos e Vales no mês da demissão.")
+    return extras
+
+
 def _exibir_resultado(r: dict) -> None:
     """Exibe breakdown completo da rescisão calculada."""
     st.markdown("---")
@@ -152,14 +208,18 @@ def _exibir_resultado(r: dict) -> None:
                 st.write(f"• {nome_d}: {formatar_moeda(val_d)}")
             else:
                 st.write(f"• {nome_d}: isento")
+        for d in r.get("descontos", []):
+            st.write(f"• {d['desconto']}: {formatar_moeda(d['valor'])}")
     with col_desc[1]:
         st.markdown("**ℹ️ Aviso Prévio**")
         av = r.get("aviso_previo", {})
-        if av:
-            st.write(f"• Dias: **{av.get('dias_total', 0)}** ({av.get('dias_base', 30)} base + {av.get('dias_acrescimo', 0)} acréscimo)")
-            st.write(f"• Tipo: **{av.get('tipo', '—').title()}**")
-            if av.get("valor_aviso", 0):
-                st.write(f"• Valor: {formatar_moeda(av['valor_aviso'])}")
+        st.write(f"• **{descricao_aviso(r)}**")
+        if av and r.get("aviso_valor", 0):
+            st.write(f"• Direito do funcionário: {av.get('dias_total', 0)} dias "
+                     f"({av.get('dias_base', 30)} + {av.get('dias_acrescimo', 0)} da Lei 12.506/2011)")
+            st.write(f"• Valor: {formatar_moeda(r['aviso_valor'])}")
+        if r.get("data_projetada") and r["data_projetada"] != r["demissao"]:
+            st.write(f"• Projeção do aviso: {r['data_projetada']:%d/%m/%Y}")
 
     # FGTS info
     if r.get("multa_fgts", 0):
@@ -169,6 +229,10 @@ def _exibir_resultado(r: dict) -> None:
             f"Multa rescisória: {formatar_moeda(r['multa_fgts'])} "
             f"(depositado na conta FGTS do empregado, não incluído no líquido pago)"
         )
+
+    if r.get("prazo_pagamento"):
+        st.caption(f"⏰ Pagar até **{r['prazo_pagamento']:%d/%m/%Y}** (10 dias — CLT art. 477, §6º). "
+                   "Depois disso, a multa é de um salário (art. 477, §8º).")
 
     # Total final
     st.divider()
@@ -232,6 +296,25 @@ def _botao_trct(nome: str, resultado: dict) -> None:
         _exibir_erro(e, ctx="gerar o TRCT")
 
 
+def _botao_registrar(nome: str, resultado: dict, do_cadastro: bool) -> None:
+    """Guarda a rescisão no histórico (prazo de pagamento e TRCT para reemitir)."""
+    if not nome or not do_cadastro:
+        return
+    if st.button("💾 Registrar esta rescisão", key="rescisao_registrar",
+                 help="Guarda o cálculo em 📜 Rescisões registradas, com o prazo de pagamento "
+                      "e o TRCT para emitir de novo."):
+        try:
+            try:
+                from utils.rescisoes_registro import registrar_rescisao
+            except ImportError:
+                from rescisoes_registro import registrar_rescisao
+            rid = registrar_rescisao(nome, resultado, str(st.session_state.get("usuario_logado") or ""))
+            st.success(f"✅ Rescisão registrada (nº {rid}). Pagar até "
+                       f"{resultado['prazo_pagamento']:%d/%m/%Y}.")
+        except Exception as e:
+            _exibir_erro(e, ctx="registrar a rescisão")
+
+
 def aba_rescisao() -> None:
     """Aba de Calculadora de Rescisão Contratual. Chamada pelo app.py."""
     try:
@@ -239,6 +322,30 @@ def aba_rescisao() -> None:
     except ImportError:
         from ui_estilo import cabecalho_pagina, divisor_secao
     cabecalho_pagina("Calculadora de Rescisão Contratual", subtitulo="Calcula verbas rescisórias conforme CLT, Lei 12.506/2011 (aviso prévio), Lei 13.467/2017 (reforma trabalhista) e tabelas INSS/IRRF 2026.", icone="🧮")
+
+    tab_calc, tab_hist = st.tabs(["🧮 Calcular", "📜 Rescisões registradas"])
+    with tab_hist:
+        try:
+            try:
+                from utils.rescisoes_registro import secao_rescisoes_registradas
+            except ImportError:
+                from rescisoes_registro import secao_rescisoes_registradas
+            secao_rescisoes_registradas()
+        except Exception as e:
+            _exibir_erro(e, ctx="mostrar as rescisões registradas")
+    with tab_calc:
+        _calculadora()
+
+
+def _calculadora() -> None:
+    # Vindo do Desligamento: funcionário, data e tipo já escolhidos lá
+    preset = st.session_state.pop("_rescisao_preset", None)
+    if preset:
+        st.session_state["rescisao_modo"] = "Buscar do cadastro"
+        st.session_state["rescisao_func"] = preset["nome"]
+        st.session_state["rescisao_demissao"] = preset["data"]
+        if preset.get("tipo") in _TIPOS_DEMISSAO:
+            st.session_state["rescisao_tipo"] = _TIPOS_DEMISSAO[preset["tipo"]]
 
     st.info(
         "**Como usar:** selecione o funcionário (dados preenchidos automaticamente do cadastro), "
@@ -292,8 +399,7 @@ def aba_rescisao() -> None:
             key="rescisao_admissao",
         )
         demissao = r1c3.date_input(
-            "📅 Data de Demissão", value=date.today(), format="DD/MM/YYYY",
-            key="rescisao_demissao",
+            "📅 Data de Demissão", format="DD/MM/YYYY", key="rescisao_demissao",
         )
 
         tipo_label = col_tipo.selectbox(
@@ -329,6 +435,10 @@ def aba_rescisao() -> None:
             key="rescisao_per_gozados",
         )
 
+        _dia_vales = st.session_state.get("rescisao_demissao") or date.today()
+        extras = campos_aviso_e_descontos(
+            tipo_key, "rescisao", _vales_do_mes(func_sel, _dia_vales) if modo == "Buscar do cadastro" else 0.0)
+
         calcular = st.form_submit_button("🧮 Calcular Rescisão", type="primary", width="stretch")
 
     if calcular:
@@ -347,6 +457,7 @@ def aba_rescisao() -> None:
                 saldo_banco_horas=saldo_bh_input,
                 fgts_acumulado=fgts_acumulado,
                 periodos_gozados=int(periodos_gozados),
+                **extras,
             )
             st.session_state["rescisao_resultado"] = resultado
             st.session_state["rescisao_nome"] = (func_sel or "").strip()
@@ -361,6 +472,8 @@ def aba_rescisao() -> None:
         _aviso_estabilidade(st.session_state.get("rescisao_nome", ""), st.session_state["rescisao_resultado"])
         _exibir_resultado(st.session_state["rescisao_resultado"])
         _botao_trct(st.session_state.get("rescisao_nome", ""), st.session_state["rescisao_resultado"])
+        _botao_registrar(st.session_state.get("rescisao_nome", ""), st.session_state["rescisao_resultado"],
+                         modo == "Buscar do cadastro")
 
         st.divider()
         st.caption(

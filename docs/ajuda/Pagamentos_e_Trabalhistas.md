@@ -38,12 +38,14 @@ Escolha funcionário e **Data de Referência**. O sistema conta **2,5 dias por m
 |---|---|
 | Sem Justa Causa | Aviso prévio (Lei 12.506/2011), 13º e férias proporcionais, **multa de 40%** do FGTS |
 | Justa Causa | Só saldo de salário e férias vencidas |
-| Pedido de Demissão | Sem multa do FGTS e sem aviso indenizado |
+| Pedido de Demissão | Sem multa do FGTS; aviso cumprido, dispensado ou descontado |
 | Acordo Mútuo (art. 484-A) | Metade do aviso, **multa de 20%** |
 | Culpa Recíproca (art. 484) | Verbas pela metade, **multa de 20%** |
+| Término de contrato a prazo | Sem aviso e sem multa; na safra, indenização opcional de 1/12 por mês |
+| Rescisão antecipada (arts. 479/480) | Metade dos dias que faltavam: a empresa paga (com multa de 40%) ou o funcionário indeniza |
 
-2. Informe **Data de Demissão**, **Salário Base**, **Saldo Banco de Horas (h)**, **FGTS Acumulado (R$)** (confira no extrato da Caixa) e **🏖️ Períodos de férias já gozados**.
-3. Confira as verbas, o INSS, o IRRF e o **Líquido**.
+2. Informe **Data de Demissão**, **Salário Base**, **Saldo Banco de Horas (h)**, **FGTS Acumulado (R$)** (confira no extrato da Caixa) e **🏖️ Períodos de férias já gozados**. Conforme o tipo, aparecem **📣 Aviso prévio** (indenizado/trabalhado; cumprido/dispensado/não cumprido) e o **término previsto do contrato**; preencha também a **1ª parcela do 13º já paga** e os **vales do mês** (já vêm de *💵 Adiantamentos e Vales*). Os campos são explicados em *📋 Calculadora de Rescisão*.
+3. Confira as verbas, o INSS, o IRRF, os outros descontos, o **Líquido** e a data-limite para pagar (10 dias).
 4. **📄 Gerar TRCT para assinatura (PDF)** e depois **⬇️ Baixar TRCT** ou **🖨️ Imprimir**. É o mesmo TRCT da *📋 Calculadora de Rescisão*: verbas, descontos e líquido, com o FGTS como nota à parte (vai para a conta vinculada) e as assinaturas.
 
 > Para simular sem escolher um funcionário cadastrado, ou para ver o **aviso de estabilidade** (gestante, maternidade, acidente), use *📋 Calculadora de Rescisão*.
