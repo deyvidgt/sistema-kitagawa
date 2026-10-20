@@ -14,7 +14,7 @@
 |---|---|
 | 💰 **13º Salário** | 13º proporcional, 1ª e 2ª parcela, PDF |
 | 🏖️ **Férias Proporcionais** | Dias de direito e valor com 1/3 |
-| 📋 **Rescisão Contratual** | Todas as verbas rescisórias e o termo em PDF |
+| 📋 **Rescisão Contratual** | Todas as verbas rescisórias e o TRCT em PDF |
 | 📊 **Provisões da Equipe** | Reserva mensal de 13º, férias, FGTS e encargos; Excel contábil (DRE) |
 | 💸 **Descontos do Holerite** | Descontos do mês de todos os funcionários |
 | 🧾 **Gerar Holerite PDF** | Holerite de um ou de todos; envio por WhatsApp |
@@ -44,9 +44,9 @@ Escolha funcionário e **Data de Referência**. O sistema conta **2,5 dias por m
 
 2. Informe **Data de Demissão**, **Salário Base**, **Saldo Banco de Horas (h)**, **FGTS Acumulado (R$)** (confira no extrato da Caixa) e **🏖️ Períodos de férias já gozados**.
 3. Confira as verbas, o INSS, o IRRF e o **Líquido**.
-4. **📄 Gerar Termo de Rescisão PDF**.
+4. **📄 Gerar TRCT para assinatura (PDF)** e depois **⬇️ Baixar TRCT** ou **🖨️ Imprimir**. É o mesmo TRCT da *📋 Calculadora de Rescisão*: verbas, descontos e líquido, com o FGTS como nota à parte (vai para a conta vinculada) e as assinaturas.
 
-> Para simular sem escolher um funcionário cadastrado, use *📋 Calculadora de Rescisão*.
+> Para simular sem escolher um funcionário cadastrado, ou para ver o **aviso de estabilidade** (gestante, maternidade, acidente), use *📋 Calculadora de Rescisão*.
 
 ## 📊 Provisões da Equipe
 Mostra, por funcionário e no total, quanto a empresa precisa **reservar todo mês**: 1/12 de 13º, 1/12 de férias + 1/3, FGTS, multa do FGTS provisionada, INSS patronal e RAT/terceiros — e avisa quem tem encargos acima da média. Escolha **Mês de competência**, **Ano**, nome da empresa e **📊 Gerar Excel Contábil (DRE)** (3 abas contábeis). Há também uma **exportação simplificada**.

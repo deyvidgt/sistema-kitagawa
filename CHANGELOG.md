@@ -1,6 +1,23 @@
 # Changelog — Sistema Kitagawa
 
-## Não lançado
+## 2026.10.8 (2026-10-20)
+### Adicionado
+- **🏖️ Venda de 10 dias de férias (abono pecuniário — CLT art. 143)**: campo *💰 Dias vendidos* no agendamento, limitado a 1/3 das férias. O abono e o 1/3 sobre ele entram no líquido **sem INSS (art. 144) nem IRRF**; aviso e recibo mostram os dias vendidos. **Termo de venda de férias** em PDF (o requerimento do funcionário, com o valor estimado) para assinar (migração 4.18: `ferias.abono_dias`)
+- **👥 Férias coletivas (art. 139)**: lança o mesmo período para uma equipe inteira, preenchendo a escala; deixa de fora, com o motivo, quem já tem férias no período ou já teve 2 coletivas no ano; mínimo de 10 dias. **Comunicado de férias coletivas** em PDF com a ciência de cada funcionário, o empregador e **4 testemunhas** (migração 4.18: `ferias.coletiva`)
+- **📄 TRCT para assinatura**: Termo de Rescisão do Contrato de Trabalho numa página, com empregador, trabalhador (CPF, PIS, CTPS), contrato, verbas, descontos, líquido e assinaturas. FGTS do mês e multa saem como nota (vão para a conta vinculada). A **Calculadora de Rescisão** e a aba Rescisão de **Pagamentos e Trabalhistas** geram o mesmo documento
+- **🛡️ Estabilidade provisória**: novo tipo *Gestação confirmada (estabilidade)* em Afastamentos e quadro **Estabilidades em vigor** no Painel (gestante e maternidade/adoção: 5 meses após o parto/início; acidente B91: afastado e 12 meses após a alta). A Calculadora de Rescisão avisa quando o funcionário é estável na data da demissão — vermelho para sem justa causa/acordo, amarelo para justa causa e pedido de demissão (CLT art. 500)
+- **🖨️ Imprimir** ao lado do download de todos os documentos que se assinam — abre a impressão do navegador sem salvar o arquivo: férias (aviso, recibo, termo de venda, comunicado das coletivas), TRCT, advertência, comunicado de afastamento, guia de ASO, CAT, contrato, lista do DDS, ficha de EPI, termo de ferramenta, avaliação, OS NR-01, ficha do funcionário, inspeção NR-31, ocorrências, onboarding, PDI, PPP, lista de passageiros, recibo de vale, registro de calor, espelho e carta de ponto, 13º e holerite
+- **✏️ Editar e 🗑️ excluir** (com confirmação) nas telas que só lançavam: advertências, afastamentos, agenda de exames, atestados, avaliação, banco de horas, CAT, CNH, cursos NR, DDS, ferramentas, gestão de contratos, histórico salarial, jornada 12x36, NR-31, onboarding, ordem de serviço, PDI, recrutamento, sucessão, transporte rural e calor
+- **PDFs novos**: lista de presença do DDS, checklist de inspeção NR-31, termo de entrega de ferramenta, guia de encaminhamento para ASO, lista de passageiros da viagem, registro de leituras de calor, checklist de onboarding, PDI e resultado da avaliação
+
+### Alterado
+- O termo de rescisão antigo de **Pagamentos e Trabalhistas** (que listava FGTS do mês e multa junto das verbas pagas, sem somar no líquido) foi trocado pelo TRCT
+
+### Corrigido
+- **Backup automático na nuvem parava sem aviso**: um erro dentro do laço do Turso (ex.: falha num import) fazia o app passar a fazer backup só do arquivo local — inútil na nuvem — e o backup diário no Drive deixava de acontecer. Agora o erro é registrado e tentado de novo na hora seguinte
+- **Ajuda** atualizada: Férias, Calculadora de Rescisão, Pagamentos e Trabalhistas, Afastamentos e Primeiros Passos
+
+## 2026.10.4 a 2026.10.7 (2026-10-13 a 2026-10-19)
 ### Alterado
 - **Abas que não cabem quebram linha** (Configurações, Pagamentos, WhatsApp, e-Social...) em vez de esconder as últimas atrás da setinha; no celular continua a rolagem
 - **Abastecimento**: os atalhos de período (7d, 30d, 1 ano, Tudo) viraram um único controle — no celular eram 5 botões empilhados
