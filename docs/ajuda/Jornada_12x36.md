@@ -32,4 +32,4 @@
 
 **Preciso usar esta tela para todo plantonista?** Não. O funcionário com escala *12x36* no cadastro já tem as folgas calculadas na *📋 Escala* e no gerador do mês em *✏️ Registrar Ponto*. Esta tela é útil para montar o revezamento de vários plantonistas de uma vez.
 
-**Salvei e quero desfazer.** Corrija os dias em *✏️ Registrar Ponto* (lançar de novo o dia substitui o registro).
+**Salvei e quero desfazer.** Com os mesmos funcionários, mês e ano escolhidos, abra **↩️ Desfazer uma escala já salva neste mês**, marque **Confirmar remoção da escala salva** e clique em **🗑️ Remover escala salva**. Saem do ponto só os dias que a escala lançou; pontos lançados de outro jeito ficam. Para um dia só, corrija em *✏️ Registrar Ponto* (lançar de novo o dia substitui o registro).

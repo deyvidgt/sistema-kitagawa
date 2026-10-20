@@ -42,3 +42,7 @@ Ao contratar, o sistema:
 **Encerrar a vaga.** No fim da página, **🔒 Encerrar vaga**. Ela some da lista (desligue *Só vagas abertas* para ver) e pode ser reaberta.
 
 **Remover um candidato.** No fim da lista, escolha o nome, marque a confirmação e clique em **🗑️ Remover**. Quem já foi contratado não sai da lista.
+
+**Errei o nome ou o telefone do candidato.** Em **✏️ Corrigir dados de um candidato**, escolha a pessoa, corrija nome, telefone, cidade ou observação e clique em **💾 Salvar alterações**.
+
+**Errei os dados da vaga.** Em **✏️ Corrigir ou excluir esta vaga**, corrija título, função, equipe, vagas, salário, contrato, safra ou observações. A vaga só pode ser **excluída** sem candidatos — com candidatos, remova-os antes ou só encerre a vaga.

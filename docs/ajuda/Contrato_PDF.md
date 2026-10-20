@@ -22,7 +22,7 @@
 
 3. Para contratos com prazo, informe o **Prazo (dias)**.
 4. Confira **Nome da empresa** e **CNPJ** e escreva **Observações adicionais** (cláusulas específicas), se houver.
-5. Clique em **📄 Gerar Contrato PDF** e baixe.
+5. Clique em **📄 Gerar Contrato PDF** e baixe — ou clique em **🖨️ Imprimir**, que abre a impressão direto, sem salvar o arquivo.
 
 Imprima em **duas vias** (empresa e funcionário) e colha as assinaturas. O PDF não tem assinatura digital.
 

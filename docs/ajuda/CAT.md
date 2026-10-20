@@ -13,7 +13,7 @@
 | Aba | Para que serve |
 |---|---|
 | ➕ **Nova CAT** | Registrar o acidente |
-| 📋 **Histórico** | PDF, XML S-2210, status e nº da CAT no INSS |
+| 📋 **Histórico** | PDF, XML S-2210, status, nº da CAT no INSS; corrigir ou anular |
 | 📊 **Painel** | Números de acidentes e aviso das CATs **não comunicadas** |
 
 ---
@@ -33,11 +33,14 @@
 ## Depois de registrar
 
 Na aba **📋 Histórico**, escolha a CAT pelo ID:
-- **📄 Gerar PDF** — para arquivo e assinatura;
+- **📄 Gerar PDF** — para arquivo e assinatura (com **🖨️ Imprimir** ao lado);
 - **🏛️ XML S-2210 (e-Social)** — abre o eSocial na aba do evento S-2210 para gerar o XML;
 - **✏️ Atualizar status / N° INSS** — mude para *✅ Comunicada ao INSS* e informe o **número da CAT**; ao final, *🔒 Encerrada*.
 
 O **📊 Painel** avisa quantas CATs ainda não foram comunicadas ao INSS.
+
+### Corrigir ou anular
+Abra **✏️ Corrigir ou anular uma CAT**, escolha o registro em **Registro**, corrija tipo de CAT, tipo de acidente, data, hora, local, parte do corpo, agente causador, afastamento, óbito, dados médicos ou observações e clique em **💾 Salvar alterações**. A CAT **não é apagada** (é documento legal): para invalidar, escreva o **Motivo da anulação**, marque **Confirmar anulação deste registro** e clique em **🚫 Anular** — fica marcada como *Anulada*, com o motivo nas observações. Toda alteração fica na *🔍 Auditoria*, com o valor de antes e o de depois.
 
 ---
 

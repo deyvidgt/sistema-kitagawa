@@ -12,7 +12,7 @@
 
 | Aba | Para que serve |
 |---|---|
-| 📋 **Contratos Ativos** | Lista (com **Mostrar apenas ativos**) e encerramento |
+| 📋 **Contratos Ativos** | Lista (com **Mostrar apenas ativos**), encerramento, correção e exclusão |
 | 🔔 **Alertas de Vencimento** | Contratos que vencem em até 90 dias, com dias restantes |
 | ➕ **Novo Contrato** | Cadastrar um contrato |
 
@@ -29,6 +29,10 @@
 ## Encerrar
 
 **📋 Contratos Ativos** → **Encerrar contrato** → **Motivo do encerramento** → **Confirmar encerramento** → **❌ Encerrar**.
+
+## Corrigir ou excluir
+
+Abra **✏️ Corrigir ou excluir um contrato**, escolha o registro em **Registro**, corrija tipo, status, início, fim (vazio = indeterminado), valor mensal, renovação automática, objeto/função ou observações e clique em **💾 Salvar alterações**. Para apagar, marque **Confirmar exclusão deste registro** e clique em **🗑️ Excluir** — é permanente. O funcionário não muda na correção: se lançou para a pessoa errada, exclua e lance de novo. Toda alteração e exclusão fica na *🔍 Auditoria*, com o valor de antes e o de depois. Para um contrato que terminou, prefira **Encerrar** — fica no histórico.
 
 ---
 

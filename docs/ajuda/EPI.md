@@ -86,7 +86,7 @@ O funcionário pede o EPI pelo **Portal do Colaborador → 📝 Solicitar → EP
 
   Selecione o colaborador
   Visualize todos os EPIs entregues (ativos e devolvidos)
-  → "📄 Baixar Ficha EPI" — PDF com:
+  → "📄 Baixar Ficha EPI" (ou "🖨️ Imprimir", direto) — PDF com:
     • Dados do colaborador (nome, função, matrícula)
     • Tabela: EPI, CA, tamanho, quantidade, data entrega, validade, assinatura
     • Linhas em branco para futuras entregas

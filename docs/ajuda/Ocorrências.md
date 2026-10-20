@@ -66,7 +66,7 @@ No topo da tela aparece, em vermelho, quem já está na **zona de risco** (3 ou 
 
 Na aba **🔍 Consultar / Gerenciar**, filtre por funcionário, tipo, ano, mês, gravidade, status ou responsável. Abaixo da tabela:
 
-- **📄 Gerar Termo de Advertência PDF** — escolha o ID e clique em **📄 Gerar PDF**. Sai com dados do funcionário, descrição, providência, base legal e campos de assinatura.
+- **📄 Gerar Termo de Advertência PDF** — escolha o ID e clique em **📄 Gerar PDF** (depois, baixe ou **🖨️ Imprimir**). Sai com dados do funcionário, descrição, providência, base legal e campos de assinatura.
 - **📎 Baixar Documento Anexado** — baixa o arquivo assinado que foi anexado.
 - **✏️ Atualizar Status** — marque como *Cumprido* (suspensão encerrada) ou *Cancelado* (registro errado), com motivo.
 - **🕐 Histórico de Edições** — trilha completa de alterações.
@@ -80,7 +80,7 @@ Na aba **🔍 Consultar / Gerenciar**, filtre por funcionário, tipo, ano, mês,
 2. Preencha **data** (obrigatória), horário, setor, local, equipamento e o funcionário responsável pelo equipamento.
 3. Em **causador**, selecione da lista ou digite **nome** (obrigatório), matrícula e função.
 4. Escreva o **📝 Histórico do Acidente** (obrigatório), testemunhas e chefia.
-5. Clique em **💾 Salvar e Gerar PDF do Boletinho** e depois em **📄 Baixar Boletinho de Ocorrência (PDF)**.
+5. Clique em **💾 Salvar e Gerar PDF do Boletinho** e depois em **📄 Baixar Boletinho de Ocorrência (PDF)** ou **🖨️ Imprimir**.
 
 Para imprimir de novo um boletinho antigo: em **📁 Boletinhos registrados**, selecione o registro e clique em **📄 Gerar PDF do boletinho selecionado**.
 

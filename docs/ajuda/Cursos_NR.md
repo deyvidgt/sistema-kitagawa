@@ -9,7 +9,7 @@
 | Aba | Para que serve |
 |---|---|
 | 📝 **Registrar** | Lançar um treinamento (NR ou outro) |
-| 🔍 **Consultar** | Filtrar por funcionário, tipo, NR e status; inativar registro |
+| 🔍 **Consultar** | Filtrar por funcionário, tipo, NR e status; corrigir ou inativar registro |
 | 👤 **Por Funcionário** | Cartões com todos os cursos de uma pessoa e PDF do histórico |
 | 🚨 **Alertas** | Vencidos e vencendo nos próximos 60 dias |
 | 📊 **Conformidade** | Situação de cada NR na equipe e resumo dos outros treinamentos |
@@ -75,6 +75,9 @@ Para tirar um registro lançado errado: **🔍 Consultar → 🗑️ Inativar Re
     📋 Norma      — todas ou NR específica
     🔴 Status     — Vencidos / Críticos / Atenção / Válidos
 ```
+
+### Corrigir ou inativar
+Embaixo da tabela, Abra **✏️ Corrigir ou inativar um treinamento**, escolha o registro em **Registro**, corrija data de realização, validade (meses; 0 = não vence), instrutor, instituição, carga horária, nº do certificado ou observação e clique em **💾 Salvar alterações**. O **vencimento é recalculado** sozinho. Treinamento não se apaga: para tirar um lançamento errado das contas, desmarque **Registro ativo** e salve.
 
 ### Status de Vencimento
 

@@ -40,10 +40,10 @@ Em **✏️ Editar descontos deste mês**, informe os valores de **Unimed/Plano 
 > ℹ️ Este líquido considera só os descontos informados aqui. INSS, IRRF e FGTS completos ficam em *💰 Folha Mensal* e *🤖 Assistente de Folha*.
 
 ### 📋 Espelho de Ponto Mensal
-Tabela dia a dia (entrada, almoço, saída, horas normais, extras 50%/100%, adicional noturno) com o botão **📄 Baixar PDF**.
+Tabela dia a dia (entrada, almoço, saída, horas normais, extras 50%/100%, adicional noturno) com o botão **📄 Baixar PDF** e o **🖨️ Imprimir** ao lado.
 
 ### 📄 Carta de Ponto para Assinatura
-Clique em **📄 Gerar Carta de Ponto — (nome) (mês)** e depois em **⬇️ Baixar Carta de Ponto (PDF)**. É o documento mensal com todos os registros, para o funcionário conferir e assinar.
+Clique em **📄 Gerar Carta de Ponto — (nome) (mês)** e depois em **⬇️ Baixar Carta de Ponto (PDF)** ou **🖨️ Imprimir**. É o documento mensal com todos os registros, para o funcionário conferir e assinar.
 
 ---
 
