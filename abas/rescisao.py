@@ -20,6 +20,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
     from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
@@ -217,10 +222,12 @@ def _botao_trct(nome: str, resultado: dict) -> None:
         except ImportError:
             from trct import gerar_trct
         base = "".join(c if c.isalnum() else "_" for c in nome).strip("_")
+        pdf = gerar_trct(nome, resultado)
         st.download_button(
-            "⬇️ Gerar TRCT para assinatura (PDF)", data=gerar_trct(nome, resultado),
+            "⬇️ Gerar TRCT para assinatura (PDF)", data=pdf,
             file_name=f"TRCT_{base}_{resultado['demissao']:%Y-%m-%d}.pdf",
             mime="application/pdf", key="rescisao_trct", width="stretch")
+        botao_imprimir_pdf(pdf)
     except Exception as e:
         _exibir_erro(e, ctx="gerar o TRCT")
 
