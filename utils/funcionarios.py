@@ -157,38 +157,6 @@ def aba_funcionarios():
         secao_historico_salarial()
 
 
-def _aba_gestao_funcionarios():
-
-    # ── FEATURE 8: Alerta de contratos de experiência vencendo ───────────
-    try:
-        from utils.dashboard_alertas import alertas_experiencia_vencendo
-        _exp_alertas = alertas_experiencia_vencendo(dias=7)
-        if _exp_alertas:
-            for _al in _exp_alertas:
-                dr = _al["dias_restantes"]
-                if dr < 0:
-                    st.error(
-                        f"🚨 **{_al['nome']}** — contrato de experiência venceu há "
-                        f"{abs(dr)} dia(s)! Efetivar ou desligar imediatamente."
-                    )
-                elif dr == 0:
-                    st.error(
-                        f"🚨 **{_al['nome']}** — contrato de experiência vence **hoje**! "
-                        "Decisão necessária."
-                    )
-                else:
-                    st.warning(
-                        f"⚠️ **{_al['nome']}** — contrato de experiência vence em "
-                        f"**{dr} dia(s)** ({_al['data_fim'].strftime('%d/%m/%Y')}). "
-                        "Efetivação ou desligamento necessário."
-                    )
-    except Exception:
-        pass
-
-    # --- MIGRAÇÕES (uma só vez por sessão) ---
-    if "col_migracoes_v3_ok" not in st.session_state:
-        _migrar_colunas()
-        st.session_state["col_migracoes_v3_ok"] = True
 def _aba_gestao_funcionarios() -> None:
     """Orquestra as seções de gestão de funcionários (lazy-loaded por seção)."""
 
