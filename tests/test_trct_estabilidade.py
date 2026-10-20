@@ -156,3 +156,26 @@ def test_tela_sem_estabilidade_nao_avisa(tela):
     assert not at.exception, [e.value for e in at.exception]
     assert not at.error
     assert "⬇️ Gerar TRCT para assinatura (PDF)" in [b.proto.label for b in at.get("download_button")]
+
+
+def test_pagamentos_e_trabalhistas_gera_o_mesmo_trct(banco, monkeypatch):
+    """A aba Rescisão de Pagamentos e Trabalhistas usa o TRCT de utils/trct.py (um documento só)."""
+    from tests.test_modulos_estoque import _streamlit_real
+    _streamlit_real(monkeypatch)
+    import streamlit as st_real
+    import abas.tab_rescisao as tr
+    import utils.trct as t
+    monkeypatch.setattr(tr, "st", st_real)
+    gerados = []
+    original = t.gerar_trct
+    monkeypatch.setattr(tr, "gerar_trct", lambda nome, res: gerados.append(nome) or original(nome, res))
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_string(
+        "import pandas as pd\nfrom abas.tab_rescisao import render\n"
+        "render(pd.DataFrame([{'nome': 'ANA', 'funcao': 'TRATORISTA', 'salario_base': 3000.0,"
+        " 'data_admissao': '2023-03-10', 'data_demissao': ''}]))\n", default_timeout=60)
+    at.run()
+    at.button(key="btn_pdf_res").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert gerados == ["ANA"]
+    assert "⬇️ Baixar TRCT" in [b.proto.label for b in at.get("download_button")]

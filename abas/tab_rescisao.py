@@ -32,7 +32,7 @@ import pandas as pd
 import streamlit as st
 
 from utils.calculos_trabalhistas import calcular_rescisao, _TIPOS_DEMISSAO
-from utils.decimo_pdf import _gerar_pdf_rescisao
+from utils.trct import gerar_trct
 from utils.formatadores import formatar_moeda
 from utils.download_utils import download_button as _dl_button
 logger = logging.getLogger(__name__)
@@ -193,22 +193,20 @@ def render(df_func: pd.DataFrame) -> None:
         _chave_pdf_res = f"_pdf_res_{nome_res}_{demissao_res}"
         col_btn_res, col_dl_res = st.columns([1, 1])
         with col_btn_res:
-            if st.button("📄 Gerar Termo de Rescisão PDF", key="btn_pdf_res",
+            if st.button("📄 Gerar TRCT para assinatura (PDF)", key="btn_pdf_res",
                          width="stretch"):
                 with st.spinner("Gerando PDF…"):
                     try:
-                        st.session_state[_chave_pdf_res] = _gerar_pdf_rescisao(
-                            func_res.to_dict(), res
-                        )
+                        st.session_state[_chave_pdf_res] = gerar_trct(nome_res, res)
                     except Exception as _e_res_pdf:
                         st.error(f"❌ Erro ao gerar PDF: {_e_res_pdf}")
 
         with col_dl_res:
             if _chave_pdf_res in st.session_state:
                 _dl_button(
-                    "⬇️ Baixar Termo de Rescisão",
+                    "⬇️ Baixar TRCT",
                     data=st.session_state[_chave_pdf_res],
-                    file_name=f"rescisao_{nome_res.replace(' ', '_')}_{demissao_res}.pdf",
+                    file_name=f"TRCT_{nome_res.replace(' ', '_')}_{demissao_res}.pdf",
                     mime="application/pdf",
                     key="dl_pdf_res",
                     width="stretch",
