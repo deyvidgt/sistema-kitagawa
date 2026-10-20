@@ -172,6 +172,59 @@ def _exibir_resultado(r: dict) -> None:
     total_col[2].metric("Total Líquido", formatar_moeda(r["total_liquido"]))
 
 
+def _aviso_estabilidade(nome: str, resultado: dict) -> None:
+    """Alerta se o funcionário tem estabilidade provisória na data da demissão."""
+    if not nome:
+        return
+    try:
+        try:
+            from utils.afastamentos import estabilidades
+        except ImportError:
+            from afastamentos import estabilidades
+        itens = estabilidades(resultado["demissao"], nome)
+    except Exception as e:
+        logger.warning("rescisao: estabilidades — %s", e)
+        return
+    if not itens:
+        return
+    linhas = "\n".join(
+        f"- {i['motivo']}: estável até **{i['ate']:%d/%m/%Y}** ({i['base_legal']})" if i["ate"]
+        else f"- {i['motivo']}: estável enquanto durar ({i['base_legal']})"
+        for i in itens)
+    if resultado["tipo_demissao"] == "justa_causa":
+        st.warning(f"⚠️ **{nome} tem estabilidade provisória.** A justa causa precisa estar bem "
+                   f"documentada — a estabilidade não protege contra falta grave.\n\n{linhas}")
+    elif resultado["tipo_demissao"] == "pedido_demissao":
+        st.warning(f"⚠️ **{nome} tem estabilidade provisória.** O pedido de demissão de empregado "
+                   f"estável só vale com assistência do sindicato (CLT art. 500).\n\n{linhas}")
+    else:
+        st.error(f"🛑 **{nome} tem estabilidade provisória na data da demissão.** Demitir agora "
+                 f"pode gerar reintegração ou indenização de todo o período estável.\n\n{linhas}")
+
+
+def _botao_trct(nome: str, resultado: dict) -> None:
+    """TRCT em PDF com as verbas do cálculo, para empregador e trabalhador assinarem."""
+    st.divider()
+    st.markdown("**📄 Termo de Rescisão (TRCT)**")
+    if not nome:
+        st.caption("Informe o nome do funcionário e calcule de novo para gerar o TRCT.")
+        return
+    st.caption("Imprima em 2 vias: uma fica com o trabalhador. O pagamento deve sair em até "
+               "10 dias do fim do contrato (CLT art. 477, §6º).")
+    try:
+        try:
+            from utils.trct import gerar_trct
+        except ImportError:
+            from trct import gerar_trct
+        base = "".join(c if c.isalnum() else "_" for c in nome).strip("_")
+        st.download_button(
+            "⬇️ Gerar TRCT para assinatura (PDF)", data=gerar_trct(nome, resultado),
+            file_name=f"TRCT_{base}_{resultado['demissao']:%Y-%m-%d}.pdf",
+            mime="application/pdf", key="rescisao_trct", width="stretch")
+    except Exception as e:
+        _exibir_erro(e, ctx="gerar o TRCT")
+
+
 def aba_rescisao() -> None:
     """Aba de Calculadora de Rescisão Contratual. Chamada pelo app.py."""
     try:
@@ -289,6 +342,7 @@ def aba_rescisao() -> None:
                 periodos_gozados=int(periodos_gozados),
             )
             st.session_state["rescisao_resultado"] = resultado
+            st.session_state["rescisao_nome"] = (func_sel or "").strip()
         except ValueError as ve:
             st.error(f"❌ Erro de validação: {ve}")
             return
@@ -297,7 +351,9 @@ def aba_rescisao() -> None:
             return
 
     if "rescisao_resultado" in st.session_state:
+        _aviso_estabilidade(st.session_state.get("rescisao_nome", ""), st.session_state["rescisao_resultado"])
         _exibir_resultado(st.session_state["rescisao_resultado"])
+        _botao_trct(st.session_state.get("rescisao_nome", ""), st.session_state["rescisao_resultado"])
 
         st.divider()
         st.caption(
