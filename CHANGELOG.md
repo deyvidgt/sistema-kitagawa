@@ -3,6 +3,8 @@
 ## 2026.10.12 (2026-10-20)
 ### Corrigido
 - **🏖️ Férias "VENCIDAS" no cartão de Funcionários antes da hora**: o cartão marcava vencidas com 12 meses sem férias. Pela CLT, com 12 meses o funcionário **adquire** o direito (art. 130) e a empresa ainda tem **mais 12 meses para conceder** (art. 134); só depois disso as férias estão vencidas e são pagas em dobro (art. 137). O cartão agora mostra 🟢 **Em dia**, 🟡 **A conceder — prazo em N dias**, 🟠 **Conceder em N dias** (últimos 60 dias) ou ⛔ **VENCIDAS (N períodos)**. As partes de férias fracionadas contam uma vez e os períodos são quitados do mais antigo para o mais novo
+- **🏖️ Férias — Alertas de Período Aquisitivo** marcava "VENCIDA (Risco de Dobra)" com 10 meses do período **que ainda estava correndo** (nem dava direito) e não via período antigo sem férias. Agora usa a mesma regra do cartão e mostra o **prazo para conceder**
+- **🚨 Alertas / Início — férias**: quem tinha tirado férias **uma vez** nunca mais recebia alerta, mesmo com períodos vencidos depois. Agora cada período é conferido pela mesma regra
 
 ## 2026.10.11 (2026-10-20)
 ### Corrigido

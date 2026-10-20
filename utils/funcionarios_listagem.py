@@ -49,41 +49,10 @@ except ImportError:
         _gerar_pdf_ficha_funcionario = None  # type: ignore
 
 
-def _status_ferias(admissao: date, registros: list, hoje: date) -> dict:
-    """Semáforo de férias do cartão, pela CLT: 12 meses de casa dão direito (art. 130), a
-    empresa tem os 12 meses seguintes para conceder (art. 134) e, passado esse prazo, as férias
-    estão vencidas — pagas em dobro (art. 137). registros: [(data_inicio, ciclo_inicio)] das
-    férias lançadas; partes fracionadas do mesmo período contam uma vez. Os períodos são
-    quitados do mais antigo para o mais novo."""
-    try:
-        from utils.documentos_rh import periodo_aquisitivo, _somar_anos
-    except ImportError:
-        from documentos_rh import periodo_aquisitivo, _somar_anos
-
-    gozados = set()
-    for inicio, ciclo in registros:
-        p = periodo_aquisitivo(admissao, inicio, ciclo)
-        if p:
-            gozados.add((p[0].year, p[0].month))
-    adquiridos = 0
-    while _somar_anos(admissao, adquiridos + 1) <= hoje:
-        adquiridos += 1
-    pendentes = [_somar_anos(admissao, k) for k in range(min(len(gozados), adquiridos), adquiridos)]
-
-    if not pendentes:
-        inicio_atual = _somar_anos(admissao, adquiridos)
-        pct = (hoje - inicio_atual).days / 365 * 100
-        return {"cor": "#2e7d32", "label": "🟢 Em dia", "pct": min(100, pct)}
-    vencidos = sum(1 for p in pendentes if _somar_anos(p, 2) <= hoje)
-    if vencidos:
-        return {"cor": "#c62828", "pct": 100,
-                "label": f"⛔ VENCIDAS ({vencidos} período{'s' if vencidos > 1 else ''})"}
-    limite = _somar_anos(pendentes[0], 2)
-    dias = (limite - hoje).days
-    pct = min(100, (365 - dias) / 365 * 100)
-    if dias <= 60:
-        return {"cor": "#e65100", "label": f"⚠️ Conceder em {dias}d", "pct": pct}
-    return {"cor": "#f9a825", "label": f"🟡 A conceder — prazo em {dias}d", "pct": pct}
+try:  # regra única da CLT para a situação das férias (cartão, aba Férias)
+    from utils.documentos_rh import situacao_ferias as _status_ferias
+except ImportError:
+    from documentos_rh import situacao_ferias as _status_ferias
 
 
 @st.cache_data(ttl=120, show_spinner=False)

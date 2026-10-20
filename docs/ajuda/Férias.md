@@ -1,6 +1,6 @@
 # 🏖️ Férias
 
-> **📌 Em resumo:** agenda as férias de cada funcionário — **integrais** (30 dias) ou **fracionadas** em até 3 períodos, conforme a CLT, com a opção de **vender até 10 dias** — e lança **férias coletivas** para uma equipe inteira de uma vez. Mostra quem está **sem férias marcadas no período aquisitivo atual**, separando 🟡 *a vencer* de 🔴 *vencida (risco de pagar em dobro)*, e manda o resumo dos alertas para o gestor pelo **WhatsApp**. Aviso, recibo, termo de venda e comunicado das coletivas saem em PDF, prontos para **⬇️ baixar** ou **🖨️ imprimir**.
+> **📌 Em resumo:** agenda as férias de cada funcionário — **integrais** (30 dias) ou **fracionadas** em até 3 períodos, conforme a CLT, com a opção de **vender até 10 dias** — e lança **férias coletivas** para uma equipe inteira de uma vez. Mostra quem tem **período aquisitivo completo sem férias**, separando 🟡 *a conceder* (com o prazo) de 🔴 *vencida (pagar em dobro)*, e manda o resumo dos alertas para o gestor pelo **WhatsApp**. Aviso, recibo, termo de venda e comunicado das coletivas saem em PDF, prontos para **⬇️ baixar** ou **🖨️ imprimir**.
 >
 > **Quem usa:** RH. **Onde fica:** menu **🏖️ Férias**.
 
@@ -22,10 +22,12 @@
 
 ## ⚠️ Alertas de Período Aquisitivo
 
-No topo, a tabela lista quem **ainda não tem férias marcadas a partir do início do período aquisitivo atual**: admissão, meses de casa, início do período e status:
+No topo, a tabela lista quem tem **período aquisitivo completo sem férias lançadas**: admissão, meses de casa, **prazo para conceder** e status. Os períodos são quitados do mais antigo para o mais novo, e as partes de férias fracionadas contam como um período só:
 
-- 🟡 **A VENCER** — ainda dentro do prazo, mas sem férias marcadas;
-- 🔴 **VENCIDA (Risco de Dobra)** — já tem **10 meses ou mais** no período sem férias marcadas (limite configurável).
+- 🟡 **A conceder até DD/MM/AAAA** — completou 12 meses e a empresa ainda está no prazo (os 12 meses seguintes, CLT art. 134);
+- 🔴 **VENCIDA — N período(s), pagar em dobro** — o prazo para conceder passou (art. 137).
+
+A mesma regra vale para o cartão do funcionário em **👥 Funcionários** e para os alertas do **Início** e da **🚨 Central de Alertas**.
 
 Se todos já têm férias marcadas, aparece *"✅ Todos os funcionários com direito a férias já possuem agendamentos"*.
 
@@ -105,7 +107,7 @@ Filtre por **👤 Funcionário** e por **Período**: *Todos, Futuras, Em andamen
 
 ## Perguntas comuns
 
-**O funcionário aparece como vencido, mas já tirou férias.** O alerta olha só férias **lançadas no sistema** dentro do período aquisitivo atual. Registre as férias que ele tirou.
+**O funcionário aparece como vencido, mas já tirou férias.** O alerta conta só as férias **lançadas no sistema**, uma por período aquisitivo. Registre as férias que ele tirou (nas fracionadas, informe o *Início do ciclo aquisitivo*).
 
 **Errei as datas.** Em *📅 Férias Registradas*, clique em **✏️** na linha e corrija.
 

@@ -387,3 +387,31 @@ class TestDestinoAlerta:
         from utils.dashboard_alertas import alertas_aprovacoes_pendentes
         monkeypatch.setattr(ap, "listar_solicitacoes", lambda **k: pd.DataFrame())
         assert alertas_aprovacoes_pendentes() == []
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# verificar_ferias_pendentes — regra da CLT (arts. 130, 134, 137)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class TestFeriasPendentes:
+
+    def _gerar(self, mem_conn, admissao, ferias=()):
+        mem_conn.execute("CREATE TABLE ferias (nome_funcionario TEXT, data_inicio TEXT, ciclo_inicio TEXT)")
+        mem_conn.execute("INSERT INTO funcionarios (nome, data_admissao) VALUES ('ANA', ?)", (admissao,))
+        mem_conn.executemany("INSERT INTO ferias VALUES ('ANA', ?, '')", [(f,) for f in ferias])
+        from utils.dashboard_alertas import GeradorAlertasRH
+        g = GeradorAlertasRH()
+        g.hoje = date(2026, 10, 20)
+        with patch("utils.db_helpers.obter_nome_coluna_funcionario", return_value="nome_funcionario"):
+            g.verificar_ferias_pendentes()
+        return [a.tipo for a in g.alertas]
+
+    def test_ferias_tiradas_uma_vez_nao_silenciam_periodos_vencidos_depois(self, mem_conn, patch_conn):
+        # admissão 2021: tirou o 1º período em 2022; 2º e 3º passaram do prazo
+        assert self._gerar(mem_conn, "2021-01-16", ["2022-03-01"]) == ["FÉRIAS_VENCIDA"]
+
+    def test_18_meses_sem_ferias_e_pendente_nao_vencida(self, mem_conn, patch_conn):
+        assert self._gerar(mem_conn, "2025-03-26") == ["FÉRIAS_PENDENTE"]
+
+    def test_em_dia_sem_alerta(self, mem_conn, patch_conn):
+        assert self._gerar(mem_conn, "2024-07-05", ["2025-08-10", "2026-08-01"]) == []

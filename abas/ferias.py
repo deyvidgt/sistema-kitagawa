@@ -17,7 +17,6 @@ try:
     from utils.cache import get_funcionarios_cached
 except ImportError:
     from cache import get_funcionarios_cached
-from config import Config  # ✅ FIX: limiar de alertas agora configurável via config.py
 
 try:
     from utils.audit import audit as _audit
@@ -35,10 +34,10 @@ except ImportError:
 
 try:
     from utils.documentos_rh import (TESTEMUNHAS_COLETIVAS, aviso_ferias, comunicado_ferias_coletivas,
-                                     recibo_ferias, termo_abono_pecuniario)
+                                     recibo_ferias, situacao_ferias, termo_abono_pecuniario)
 except ImportError:
     from documentos_rh import (TESTEMUNHAS_COLETIVAS, aviso_ferias, comunicado_ferias_coletivas,
-                               recibo_ferias, termo_abono_pecuniario)
+                               recibo_ferias, situacao_ferias, termo_abono_pecuniario)
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +62,7 @@ def aba_ferias():
             "WHERE TRIM(UPPER(COALESCE(status,''))) NOT IN ('DEMITIDO', 'INATIVO')",
             conn,
         )
-        df_ferias_reg = pd.read_sql("SELECT nome_funcionario, data_inicio, data_fim FROM ferias", conn)
+        df_ferias_reg = pd.read_sql("SELECT nome_funcionario, data_inicio, ciclo_inicio FROM ferias", conn)
 
     if not df_funcs.empty:
         alertas = []
@@ -83,53 +82,28 @@ def aba_ferias():
                 if total_meses < 12:
                     continue  # ✅ FIX: < 12 — só entra após ao menos 1 período completo
 
-                # Calcula início do período aquisitivo atual
-                # Cada período dura 12 meses a partir da admissão
-                periodos_completos = max(0, total_meses // 12)  # ✅ FIX: 0 = ainda no 1º período
-                try:
-                    inicio_periodo_atual = date(
-                        admissao.year + periodos_completos,
-                        admissao.month,
-                        admissao.day,
-                    )
-                except ValueError:
-                    # Dia 29/fev → ajusta para dia 28
-                    inicio_periodo_atual = date(
-                        admissao.year + periodos_completos,
-                        admissao.month,
-                        28,
-                    )
+                # Regra da CLT (arts. 130, 134 e 137) — a mesma do cartão de Funcionários.
+                # Antes: "VENCIDA" com 10 meses do período em curso, que ainda nem dava direito.
+                ferias_do_func = df_ferias_reg[df_ferias_reg["nome_funcionario"] == func["nome"]]
+                regs = []
+                for _ini, _ciclo in zip(ferias_do_func["data_inicio"], ferias_do_func["ciclo_inicio"]):
+                    _d = pd.to_datetime(_ini, errors="coerce")
+                    if not pd.isna(_d):
+                        regs.append((_d.date(), _ciclo))
+                sit = situacao_ferias(admissao, regs, hoje_dt)
 
-                # Verifica se já tem férias agendadas/gozadas DENTRO do período aquisitivo atual
-                ferias_do_func = df_ferias_reg[
-                    df_ferias_reg["nome_funcionario"] == func["nome"]
-                ]
-                tem_ferias_periodo_atual = False
-                if not ferias_do_func.empty:
-                    for _, fer in ferias_do_func.iterrows():
-                        try:
-                            d_ini_fer = pd.to_datetime(fer["data_inicio"]).date()
-                            if d_ini_fer >= inicio_periodo_atual:
-                                tem_ferias_periodo_atual = True
-                                break
-                        except Exception:
-                            continue
-
-                if not tem_ferias_periodo_atual:
-                    meses_no_periodo = total_meses - periodos_completos * 12
-                    # ✅ FIX: limiares vindos do Config — configuráveis sem alterar código
-                    _lim_vencida = getattr(Config.schedule, "FERIAS_ALERTA_VENCIDA_MESES", 10)
+                if sit["nivel"] != "em_dia":
                     status = (
-                        "🔴 VENCIDA (Risco de Dobra)"
-                        if meses_no_periodo >= _lim_vencida
-                        else "🟡 A VENCER"
+                        f"🔴 VENCIDA — {sit['vencidos']} período(s), pagar em dobro"
+                        if sit["nivel"] == "vencidas"
+                        else f"🟡 A conceder até {sit['prazo'].strftime('%d/%m/%Y')}"
                     )
                     alertas.append(
                         {
                             "Funcionário": func["nome"],
                             "Admissão": admissao.strftime("%d/%m/%Y"),
                             "Meses de Casa": total_meses,
-                            "Início Período Atual": inicio_periodo_atual.strftime("%d/%m/%Y"),
+                            "Prazo para Conceder": sit["prazo"].strftime("%d/%m/%Y"),
                             "Status": status,
                         }
                     )
@@ -183,7 +157,7 @@ def aba_ferias():
                         for _a in _vencidas[:10]:
                             _linhas.append(f"  • {_a['Funcionário']} ({_a['Meses de Casa']} meses)")
                     if _avencer:
-                        _linhas.append(f"\n🟡 *A VENCER ({len(_avencer)}):*")
+                        _linhas.append(f"\n🟡 *A CONCEDER ({len(_avencer)}):*")
                         for _a in _avencer[:10]:
                             _linhas.append(f"  • {_a['Funcionário']} ({_a['Meses de Casa']} meses)")
                     _linhas.append("\nFavor agendar as férias com urgência.")
