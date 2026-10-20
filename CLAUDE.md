@@ -255,7 +255,7 @@ programa/
 ├── utils/
 │   ├── db.py                   # get_connection() — única forma de acessar SQLite
 │   ├── db_core.py              # PRAGMA FK + _obter_db_path()
-│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.10)
+│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.19)
 │   ├── cache.py                # listar_nomes_funcionarios_ativos(), invalidar()
 │   ├── rbac.py                 # pode_acessar(), eh_admin() — 6 perfis
 │   ├── auth_core.py            # JWT, secret key mín 32 chars, NIVEIS
