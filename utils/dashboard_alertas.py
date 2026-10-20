@@ -118,65 +118,68 @@ class GeradorAlertasRH:
                 """, conn)
                 
                 # Buscar férias registradas — coluna pode ser 'nome_funcionario' ou 'nome'
+                regs_ferias: dict = {}
                 try:
                     from utils.db_helpers import obter_nome_coluna_funcionario
                     _col_fer = obter_nome_coluna_funcionario("ferias")
                     df_ferias = pd.read_sql(
-                        f"SELECT DISTINCT {_col_fer} AS nome_funcionario FROM ferias",
+                        f"SELECT {_col_fer} AS nome_funcionario, data_inicio, ciclo_inicio FROM ferias",
                         conn,
                     )
-                    funcionarios_com_ferias = set(df_ferias['nome_funcionario'].tolist())
+                    for _nf, _ini, _ciclo in df_ferias.itertuples(index=False):
+                        _d = pd.to_datetime(_ini, errors='coerce')
+                        if not pd.isna(_d):
+                            regs_ferias.setdefault(_nf, []).append((_d.date(), _ciclo))
                 except Exception:
-                    funcionarios_com_ferias = set()
-                
-                for _, func in df_funcs.iterrows():
-                    try:
-                        # ✅ FIX: pd.to_datetime(None/NaT).date() → AttributeError
-                        # Funcionários sem data_admissao preenchida são ignorados silenciosamente.
-                        _raw_adm = func.get('data_admissao')
-                        if not _raw_adm or str(_raw_adm).strip() in ('', 'None', 'nan', 'NaT'):
-                            continue
-                        _ts_adm = pd.to_datetime(_raw_adm, errors='coerce')
-                        if pd.isna(_ts_adm):
-                            continue
-                        admissao = _ts_adm.date()
+                    regs_ferias = {}
 
-                        # Calcular meses de casa
-                        diff_anos = self.hoje.year - admissao.year
-                        diff_meses = self.hoje.month - admissao.month
-                        total_meses = diff_anos * 12 + diff_meses
-                        
-                        # Direito a férias após 11 meses
-                        if total_meses >= 11:
-                            if func['nome'] not in funcionarios_com_ferias:
-                                # Férias vencidas (mais de 23 meses sem tirar)
-                                if total_meses >= 23:
-                                    self.alertas.append(AlertaRH(
-                                        tipo='FÉRIAS_VENCIDA',
-                                        severidade='CRÍTICA',
-                                        funcionario=func['nome'],
-                                        mensagem=f'Férias VENCIDAS há {total_meses - 12} meses! RISCO DE DOBRA.',
-                                        data_referencia=admissao,
-                                        acao_sugerida='Agendar férias URGENTE'
-                                    ))
-                                # Férias a vencer (11-23 meses)
-                                elif total_meses >= 11:
-                                    if total_meses < 12:
-                                        _msg_fer = f'Período aquisitivo completa em {12 - total_meses} mês(es). Planejar agendamento.'
-                                    else:
-                                        _msg_fer = f'Direito a férias há {total_meses - 12} meses sem agendamento.'
-                                    self.alertas.append(AlertaRH(
-                                        tipo='FÉRIAS_PENDENTE',
-                                        severidade='ALTA' if total_meses >= 18 else 'MÉDIA',
-                                        funcionario=func['nome'],
-                                        mensagem=_msg_fer,
-                                        data_referencia=admissao,
-                                        acao_sugerida='Agendar férias no próximo mês'
-                                    ))
-                    except Exception as e:
-                        logger.error("Erro ao verificar férias de %s: %s", func['nome'], e)
+            try:
+                from utils.documentos_rh import situacao_ferias
+            except ImportError:
+                from documentos_rh import situacao_ferias
+
+            for _, func in df_funcs.iterrows():
+                try:
+                    # ✅ FIX: pd.to_datetime(None/NaT).date() → AttributeError
+                    # Funcionários sem data_admissao preenchida são ignorados silenciosamente.
+                    _raw_adm = func.get('data_admissao')
+                    if not _raw_adm or str(_raw_adm).strip() in ('', 'None', 'nan', 'NaT'):
                         continue
-            
+                    _ts_adm = pd.to_datetime(_raw_adm, errors='coerce')
+                    if pd.isna(_ts_adm):
+                        continue
+                    admissao = _ts_adm.date()
+                    if admissao > self.hoje:
+                        continue
+
+                    # Regra da CLT (arts. 130, 134 e 137), a mesma do cartão e da aba Férias.
+                    # Antes: quem tirou férias uma vez nunca mais tinha alerta.
+                    sit = situacao_ferias(admissao, regs_ferias.get(func['nome'], []), self.hoje)
+                    if sit["nivel"] == "vencidas":
+                        self.alertas.append(AlertaRH(
+                            tipo='FÉRIAS_VENCIDA',
+                            severidade='CRÍTICA',
+                            funcionario=func['nome'],
+                            mensagem=(f'Férias VENCIDAS — {sit["vencidos"]} período(s) passou(aram) do '
+                                      'prazo de concessão. RISCO DE DOBRA (CLT art. 137).'),
+                            data_referencia=sit["prazo"],
+                            acao_sugerida='Agendar férias URGENTE'
+                        ))
+                    elif sit["nivel"] in ("conceder", "a_conceder"):
+                        _dias = (sit["prazo"] - self.hoje).days
+                        self.alertas.append(AlertaRH(
+                            tipo='FÉRIAS_PENDENTE',
+                            severidade='ALTA' if _dias <= 180 else 'MÉDIA',
+                            funcionario=func['nome'],
+                            mensagem=(f'Direito a férias sem agendamento — conceder até '
+                                      f'{sit["prazo"].strftime("%d/%m/%Y")} ({_dias} dias).'),
+                            data_referencia=sit["prazo"],
+                            acao_sugerida='Agendar férias'
+                        ))
+                except Exception as e:
+                    logger.error("Erro ao verificar férias de %s: %s", func['nome'], e)
+                    continue
+
             return len([a for a in self.alertas if a.tipo.startswith('FÉRIAS')])
         
         except Exception as e:

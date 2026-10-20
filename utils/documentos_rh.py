@@ -257,6 +257,42 @@ def periodo_aquisitivo(admissao: date | None, inicio: date, ciclo_inicio=None) -
     return ini, _somar_anos(ini, 1) - timedelta(days=1)
 
 
+def situacao_ferias(admissao: date, registros: list, hoje: date) -> dict:
+    """Situação das férias pela CLT: 12 meses de casa dão direito (art. 130), a empresa tem os
+    12 meses seguintes para conceder (art. 134) e, passado esse prazo, as férias estão vencidas —
+    pagas em dobro (art. 137). registros: [(data_inicio, ciclo_inicio)] das férias lançadas;
+    partes fracionadas do mesmo período contam uma vez. Os períodos são quitados do mais antigo
+    para o mais novo. Devolve cor, label, pct (barra), nivel (em_dia/a_conceder/conceder/vencidas),
+    vencidos (nº de períodos) e prazo (fim do prazo para conceder o período mais antigo, ou None)."""
+    gozados = set()
+    for inicio, ciclo in registros:
+        p = periodo_aquisitivo(admissao, inicio, ciclo)
+        if p:
+            gozados.add((p[0].year, p[0].month))
+    adquiridos = 0
+    while _somar_anos(admissao, adquiridos + 1) <= hoje:
+        adquiridos += 1
+    pendentes = [_somar_anos(admissao, k) for k in range(min(len(gozados), adquiridos), adquiridos)]
+
+    if not pendentes:
+        inicio_atual = _somar_anos(admissao, adquiridos)
+        pct = (hoje - inicio_atual).days / 365 * 100
+        return {"cor": "#2e7d32", "label": "🟢 Em dia", "pct": min(100, pct),
+                "nivel": "em_dia", "vencidos": 0, "prazo": None}
+    limite = _somar_anos(pendentes[0], 2)
+    vencidos = sum(1 for p in pendentes if _somar_anos(p, 2) <= hoje)
+    if vencidos:
+        return {"cor": "#c62828", "pct": 100, "nivel": "vencidas", "vencidos": vencidos, "prazo": limite,
+                "label": f"⛔ VENCIDAS ({vencidos} período{'s' if vencidos > 1 else ''})"}
+    dias = (limite - hoje).days
+    pct = min(100, (365 - dias) / 365 * 100)
+    if dias <= 60:
+        return {"cor": "#e65100", "label": f"⚠️ Conceder em {dias}d", "pct": pct,
+                "nivel": "conceder", "vencidos": 0, "prazo": limite}
+    return {"cor": "#f9a825", "label": f"🟡 A conceder — prazo em {dias}d", "pct": pct,
+            "nivel": "a_conceder", "vencidos": 0, "prazo": limite}
+
+
 def valores_ferias(salario: float, dias: int, dependentes: int = 0, abono_dias: int = 0) -> dict:
     """Férias (salário ÷ 30 × dias) + 1/3 constitucional, com INSS e IRRF sobre elas.
     Dias vendidos (abono pecuniário, CLT art. 143) + 1/3 entram no líquido, isentos de INSS

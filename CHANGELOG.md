@@ -1,5 +1,11 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.12 (2026-10-20)
+### Corrigido
+- **🏖️ Férias "VENCIDAS" no cartão de Funcionários antes da hora**: o cartão marcava vencidas com 12 meses sem férias. Pela CLT, com 12 meses o funcionário **adquire** o direito (art. 130) e a empresa ainda tem **mais 12 meses para conceder** (art. 134); só depois disso as férias estão vencidas e são pagas em dobro (art. 137). O cartão agora mostra 🟢 **Em dia**, 🟡 **A conceder — prazo em N dias**, 🟠 **Conceder em N dias** (últimos 60 dias) ou ⛔ **VENCIDAS (N períodos)**. As partes de férias fracionadas contam uma vez e os períodos são quitados do mais antigo para o mais novo
+- **🏖️ Férias — Alertas de Período Aquisitivo** marcava "VENCIDA (Risco de Dobra)" com 10 meses do período **que ainda estava correndo** (nem dava direito) e não via período antigo sem férias. Agora usa a mesma regra do cartão e mostra o **prazo para conceder**
+- **🚨 Alertas / Início — férias**: quem tinha tirado férias **uma vez** nunca mais recebia alerta, mesmo com períodos vencidos depois. Agora cada período é conferido pela mesma regra
+
 ## 2026.10.11 (2026-10-20)
 ### Corrigido
 - **📝 Editar funcionário trocava a escala para 12x36**: quando a escala gravada (ex.: `5X2`, `4X2`, `5X1`) não estava igual a uma opção da lista, o campo abria em *12x36* e o **Salvar** gravava essa escala sem aviso, mesmo mexendo só no telefone. Agora a escala atual aparece selecionada e só muda se você escolher outra

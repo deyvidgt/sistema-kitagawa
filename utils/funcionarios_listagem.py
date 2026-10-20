@@ -49,6 +49,12 @@ except ImportError:
         _gerar_pdf_ficha_funcionario = None  # type: ignore
 
 
+try:  # regra única da CLT para a situação das férias (cartão, aba Férias)
+    from utils.documentos_rh import situacao_ferias as _status_ferias
+except ImportError:
+    from documentos_rh import situacao_ferias as _status_ferias
+
+
 @st.cache_data(ttl=120, show_spinner=False)
 def _carregar_lista_funcionarios(limite: int = 1000) -> pd.DataFrame:
     """Lista de funcionários para a tela de listagem.
@@ -180,44 +186,32 @@ def secao_listagem() -> None:
                    + (f" ⚠️ limite {_LIMIT_LISTA} atingido" if _total_sem_filtro >= _LIMIT_LISTA else ""))
 
         # ── Pré-carrega dados de férias para o semáforo de vencimento ─────────
-        _ferias_status: dict = {}   # nome → {"meses": int, "cor": str, "label": str}
+        _ferias_status: dict = {}   # nome → {"cor": str, "label": str, "pct": float}
         try:
-            from datetime import date as _date_f
-            from dateutil.relativedelta import relativedelta as _rd
-            _hoje_f = _date_f.today()
+            _hoje_f = date.today()
             with get_connection() as _conn_fer_list:
                 _df_fer_all = pd.read_sql(
-                    "SELECT nome_funcionario, MAX(data_inicio) as ultima FROM ferias GROUP BY nome_funcionario",
+                    "SELECT nome_funcionario, data_inicio, ciclo_inicio FROM ferias",
                     _conn_fer_list,
                 )
                 _df_adm_all = pd.read_sql(
                     "SELECT nome, data_admissao FROM funcionarios WHERE data_admissao IS NOT NULL",
                     _conn_fer_list,
                 )
-            _ultima_fer = dict(zip(_df_fer_all["nome_funcionario"], _df_fer_all["ultima"]))
+            _regs_fer: dict = {}
+            for _nf, _ini_f, _ciclo_f in _df_fer_all.itertuples(index=False):
+                _ini_d = pd.to_datetime(_ini_f, errors="coerce")
+                if not pd.isna(_ini_d):
+                    _regs_fer.setdefault(_nf, []).append((_ini_d.date(), _ciclo_f))
             _adm_map    = dict(zip(_df_adm_all["nome"], _df_adm_all["data_admissao"]))
 
             for _nome_f in df_funcs["nome"].tolist():
-                _ref_str = _ultima_fer.get(_nome_f) or _adm_map.get(_nome_f)
-                if not _ref_str:
+                _adm_d = pd.to_datetime(_adm_map.get(_nome_f), errors="coerce")
+                if pd.isna(_adm_d) or _adm_d.date() > _hoje_f:
                     continue
                 try:
-                    _ref_d = pd.to_datetime(_ref_str).date()
-                    _meses_sem = (_rd(_hoje_f, _ref_d).years * 12
-                                  + _rd(_hoje_f, _ref_d).months)
-                    _dias_rest = max(0, 365 - (_hoje_f - _ref_d).days)
-                    if _meses_sem >= 12:
-                        _cor, _label = "#c62828", f"⛔ VENCIDAS ({_meses_sem}m)"
-                    elif _meses_sem >= 11:
-                        _cor, _label = "#e65100", f"⚠️ Vence em ~{_dias_rest}d"
-                    elif _meses_sem >= 9:
-                        _cor, _label = "#f9a825", f"🟡 {_dias_rest}d restantes"
-                    else:
-                        _cor, _label = "#2e7d32", f"🟢 {_dias_rest}d restantes"
-                    _ferias_status[_nome_f] = {
-                        "meses": _meses_sem, "cor": _cor,
-                        "label": _label, "pct": min(100, _meses_sem / 12 * 100),
-                    }
+                    _ferias_status[_nome_f] = _status_ferias(
+                        _adm_d.date(), _regs_fer.get(_nome_f, []), _hoje_f)
                 except Exception:
                     pass
         except Exception as _e_fer_pre:

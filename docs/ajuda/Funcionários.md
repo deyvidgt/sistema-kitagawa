@@ -38,6 +38,7 @@ O sistema confere os **dígitos do CPF e do PIS** e avisa se estiverem errados. 
 
 - Filtre por **🔍 nome**, **Status** (Todos/Ativo/Demitido), **🏘️ Equipe** e **🏷️ Função**. A lista é paginada (12 por página).
 - Cada cartão mostra matrícula, CPF, função, admissão, telefone (com atalho para WhatsApp), equipe, salário, escala, turno e a **situação das férias** (ex.: ⛔ VENCIDAS).
+- A **situação das férias** segue a CLT: com 12 meses o funcionário adquire o direito e a empresa tem mais 12 meses para conceder. 🟢 **Em dia** — nenhum período esperando; 🟡 **A conceder** — mostra quantos dias faltam para o fim do prazo; 🟠 **Conceder em N dias** — faltam 60 dias ou menos; ⛔ **VENCIDAS** — passou do prazo, as férias são pagas **em dobro** (art. 137). Férias fracionadas contam como um período só.
 
 ### Botões de cada cartão
 | Botão | O que faz |
