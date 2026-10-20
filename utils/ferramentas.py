@@ -35,6 +35,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 TIPOS_FERRAMENTA = [
     "Facão de Corte",
     "Podão",
@@ -183,6 +188,57 @@ def listar_historico(ferramenta_id: Optional[int] = None,
         return pd.DataFrame()
 
 
+def ajustar_apos_edicao(ferramenta_id: int) -> None:
+    """Status mudou à mão (extraviado, descartado, voltou da manutenção...): se estava com
+    alguém, fecha a entrega em aberto no histórico e tira o funcionário atual."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT status, condicao FROM ferramentas WHERE id=?", (ferramenta_id,)).fetchone()
+        if not row or row[0] == "Em uso":
+            return
+        conn.execute(
+            """UPDATE ferramentas_historico SET data_devolucao=?, condicao_retorno=?
+               WHERE ferramenta_id=? AND data_devolucao IS NULL""",
+            (date.today().isoformat(), row[0] if row[0] in ("Extraviado", "Descartado") else row[1],
+             ferramenta_id),
+        )
+        conn.execute("UPDATE ferramentas SET funcionario_atual=NULL WHERE id=?", (ferramenta_id,))
+
+
+def _motivo_nao_excluir(ferr: dict) -> Optional[str]:
+    with get_connection() as conn:
+        n = conn.execute("SELECT COUNT(*) FROM ferramentas_historico WHERE ferramenta_id=?",
+                         (int(ferr["id"]),)).fetchone()[0]
+    if n:
+        return (f"a ferramenta já tem {n} movimentação(ões) no histórico. "
+                "Para tirá-la de uso, mude o status para **Descartado** ou **Extraviado** acima.")
+    return None
+
+
+def _botao_termo(historico_id: int, key: str) -> None:
+    """Termo de entrega e responsabilidade da ferramenta (para o funcionário assinar)."""
+    try:
+        from utils.pdf_documentos import gerar_pdf_termo_ferramenta
+    except ImportError:
+        from pdf_documentos import gerar_pdf_termo_ferramenta
+    try:
+        with get_connection() as conn:
+            cur = conn.execute(
+                """SELECT h.ferramenta_numero, h.funcionario, h.data_entrega, h.condicao_saida,
+                          h.observacoes, f.tipo, f.marca
+                   FROM ferramentas_historico h LEFT JOIN ferramentas f ON f.id = h.ferramenta_id
+                   WHERE h.id=?""", (historico_id,))
+            row = cur.fetchone()
+            cols = [d[0] for d in cur.description]
+        if not row:
+            return
+        ent = dict(zip(cols, row))
+        st.download_button("📄 Baixar termo de entrega (PDF)", data=gerar_pdf_termo_ferramenta(ent),
+                           mime="application/pdf", key=key,
+                           file_name=f"Termo_{ent['ferramenta_numero']}_{ent['funcionario'].replace(' ', '_')}.pdf")
+    except Exception as e:
+        _exibir_erro(e, "gerar o termo de entrega")
+
+
 def contar_por_status() -> dict[str, int]:
     try:
         with get_connection() as conn:
@@ -261,6 +317,15 @@ def aba_ferramentas() -> None:
             _op = st.radio("Operação", ["Entrega ao funcionário", "Devolução"], horizontal=True, key="ferr_op")
 
             if _op == "Entrega ao funcionário":
+                _ent = st.session_state.get("_ferr_entregue")
+                if _ent:
+                    st.success(f"✅ **{_ent[0]}** entregue para {_ent[1]}.")
+                    with get_connection() as conn:
+                        _hid = conn.execute(
+                            "SELECT MAX(id) FROM ferramentas_historico WHERE ferramenta_numero=? AND funcionario=?",
+                            _ent).fetchone()[0]
+                    if _hid:
+                        _botao_termo(int(_hid), key="ferr_termo_novo")
                 disp = df_all[df_all["status"] == "Disponível"]
                 if disp.empty:
                     st.info("Nenhuma ferramenta disponível para entrega.")
@@ -292,7 +357,8 @@ def aba_ferramentas() -> None:
                                     registrado_por=resp,
                                     obs=obs_ent,
                                 )
-                                st.success(f"✅ **{num_sel}** entregue para {func_sel}.")
+                                # a mensagem e o termo aparecem depois do rerun (o st.success sumia com ele)
+                                st.session_state["_ferr_entregue"] = (num_sel, func_sel)
                                 st.rerun()
                             except Exception as e:
                                 _exibir_erro(e, "registrar entrega")
@@ -353,6 +419,22 @@ def aba_ferramentas() -> None:
                 width="stretch", hide_index=True,
             )
             st.caption(f"{len(df_inv)} ferramenta(s)")
+            secao_editar_excluir(
+                df_inv, "ferramentas",
+                rotulo=lambda r: f"{r['numero']} — {r['tipo']} — {r['status']}"
+                                 + (f" (com {r['funcionario_atual']})" if r.get("funcionario_atual") else ""),
+                campos=[
+                    Campo("numero", "Número (gravado na ferramenta)", obrigatorio=True),
+                    Campo("tipo", "Tipo", "opcoes", TIPOS_FERRAMENTA),
+                    Campo("marca", "Marca / Fabricante"),
+                    Campo("data_compra", "Data de compra", "data"),
+                    Campo("status", "Status", "opcoes", [s for s in STATUS_FERRAMENTA if s != "Em uso"]),
+                    Campo("condicao", "Condição", "opcoes", CONDICOES),
+                    Campo("observacoes", "Observações", "area"),
+                ],
+                key="ferr", ao_salvar=ajustar_apos_edicao, pode_excluir=_motivo_nao_excluir,
+                titulo="✏️ Corrigir, mudar status ou excluir uma ferramenta",
+            )
 
     # ── HISTÓRICO ─────────────────────────────────────────────────────────────
     with tab_hist:
@@ -380,3 +462,10 @@ def aba_ferramentas() -> None:
                 width="stretch", hide_index=True,
             )
             st.caption(f"{len(df_h)} movimentação(ões)")
+            _mov = st.selectbox(
+                "📄 Termo de entrega de", df_h.to_dict("records"), index=None, key="ferr_hist_termo",
+                placeholder="Escolha a entrega para imprimir o termo",
+                format_func=lambda r: f"{r['ferramenta_numero']} — {r['funcionario']} — entregue {r['data_entrega']}",
+            )
+            if _mov:
+                _botao_termo(int(_mov["id"]), key="ferr_termo_hist")

@@ -29,6 +29,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 _DDL = """
 CREATE TABLE IF NOT EXISTS avaliacao_ciclos (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -134,7 +139,8 @@ def resultado_ciclo(ciclo_id: int) -> pd.DataFrame:
     try:
         with get_connection() as conn:
             return pd.read_sql(
-                """SELECT avaliado, avaliador, tipo, nota_geral, comentarios, criado_em
+                """SELECT avaliado, avaliador, tipo, nota_geral, comentarios, criado_em,
+                          id, respostas_json
                    FROM avaliacao_respostas WHERE ciclo_id = ?
                    ORDER BY avaliado, tipo""",
                 conn, params=(ciclo_id,),
@@ -182,6 +188,17 @@ def aba_avaliacao_desempenho() -> None:
             for _, c in df_ciclos.iterrows():
                 badge = "🟢 Aberto" if c["status"] == "aberto" else "🔒 Fechado"
                 st.markdown(f"**{c['nome']}** — {c['periodo']}  `{badge}`")
+            secao_editar_excluir(
+                df_ciclos, "avaliacao_ciclos",
+                rotulo=lambda r: f"{r['nome']} — {r['periodo']} ({r['status']})",
+                campos=[
+                    Campo("nome", "Nome do ciclo", obrigatorio=True), Campo("periodo", "Período"),
+                    Campo("status", "Status", "opcoes", ["aberto", "fechado"],
+                          rotulos={"aberto": "🟢 Aberto", "fechado": "🔒 Fechado"}),
+                ],
+                key="av_ciclo_crud", dependentes=[("avaliacao_respostas", "ciclo_id")],
+                titulo="✏️ Corrigir, fechar ou excluir um ciclo (excluir apaga as avaliações dele)",
+            )
 
     with tab_avaliar:
         if df_ciclos.empty:
@@ -267,6 +284,34 @@ def aba_avaliacao_desempenho() -> None:
                             _exportar(_df_det, nome=f"avaliacao_detalhe_{func_sel}",
                                       key_prefix="av_det_tbl", titulo_pdf=f"Avaliação — {func_sel}",
                                       mostrar_pdf=False)
+
+                        _rot_av = lambda r: f"{r['avaliador']} ({r['tipo']}) — nota {r['nota_geral']}"  # noqa: E731
+                        _av = st.selectbox("📄 Resultado em PDF da avaliação de", df_det.to_dict("records"),
+                                           index=None, key="av_pdf_sel", format_func=_rot_av,
+                                           placeholder="Escolha a avaliação")
+                        if _av:
+                            try:
+                                try:
+                                    from utils.pdf_documentos import gerar_pdf_avaliacao
+                                except ImportError:
+                                    from pdf_documentos import gerar_pdf_avaliacao
+                                _resp = json.loads(_av.get("respostas_json") or "{}")
+                                _notas = [(p["texto"], _resp.get(str(p["id"]), "—"))
+                                          for p in _carregar_perguntas(ciclo_id2)]
+                                _ciclo = df_ciclos[df_ciclos["id"] == ciclo_id2].iloc[0].to_dict()
+                                st.download_button("📄 Baixar resultado (PDF)", mime="application/pdf",
+                                                   key="av_pdf", data=gerar_pdf_avaliacao(_ciclo, _av, _notas),
+                                                   file_name=f"Avaliacao_{func_sel.replace(' ', '_')}.pdf")
+                            except Exception as e:
+                                st.error(f"❌ Não foi possível gerar o PDF. Motivo: {e}")
+
+                        secao_editar_excluir(
+                            df_det, "avaliacao_respostas", rotulo=_rot_av,
+                            campos=[Campo("comentarios", "Comentários", "area")],
+                            key=f"av_resp_{ciclo_id2}_{func_sel}",
+                            titulo="✏️ Corrigir comentário ou excluir uma avaliação "
+                                   "(para mudar as notas, avalie de novo: substitui a anterior)",
+                        )
 
     with tab_novo:
         st.markdown("### Criar Novo Ciclo de Avaliação")

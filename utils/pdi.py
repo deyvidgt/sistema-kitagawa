@@ -22,6 +22,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 _DDL = """
 CREATE TABLE IF NOT EXISTS pdi (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -207,7 +212,8 @@ def aba_pdi() -> None:
             gestor = st.selectbox("Gestor responsável", [""] + nomes, key="pdi_n_gestor")
         objetivo = st.text_area("Objetivo geral do PDI", height=80, key="pdi_n_obj")
         ciclo    = st.text_input("Ciclo / referência", placeholder="2026-1", key="pdi_n_ciclo")
-        prazo    = st.text_input("Prazo final", placeholder="2026-12-31", key="pdi_n_prazo")
+        _prazo = st.date_input("Prazo final", value=None, format="DD/MM/YYYY", key="pdi_n_prazo")
+        prazo = _prazo.isoformat() if _prazo else ""
 
         if st.button("✅ Criar PDI", type="primary", key="pdi_n_criar"):
             if not func or not objetivo:
@@ -230,6 +236,18 @@ def aba_pdi() -> None:
                     for _, p in df_todos.iterrows()}
             sel = st.selectbox("PDI", list(opts.keys()), key="pdi_ac_sel")
             pdi_id = int(opts[sel])
+            try:
+                try:
+                    from utils.pdf_documentos import gerar_pdf_pdi
+                except ImportError:
+                    from pdf_documentos import gerar_pdf_pdi
+                _pdi = df_todos[df_todos["id"] == pdi_id].iloc[0].to_dict()
+                st.download_button("📄 Baixar este PDI (PDF)", mime="application/pdf", key=f"pdi_pdf_{pdi_id}",
+                                   data=gerar_pdf_pdi(_pdi, listar_acoes(pdi_id).to_dict("records")),
+                                   file_name=f"PDI_{_pdi['funcionario'].replace(' ', '_')}.pdf")
+            except Exception as e:
+                logger.warning("pdi: PDF — %s", e)
+                st.caption("⚠️ Não foi possível gerar o PDF do PDI.")
 
             st.markdown("### Adicionar Ação ao PDI")
             desc  = st.text_input("Descrição da ação", key="pdi_ac_desc")
@@ -237,7 +255,8 @@ def aba_pdi() -> None:
             with c1:
                 resp  = st.selectbox("Responsável", [""] + nomes, key="pdi_ac_resp")
             with c2:
-                prazo_ac = st.text_input("Prazo", placeholder="2026-06-30", key="pdi_ac_prazo")
+                _prazo_ac = st.date_input("Prazo", value=None, format="DD/MM/YYYY", key="pdi_ac_prazo")
+                prazo_ac = _prazo_ac.isoformat() if _prazo_ac else ""
 
             if st.button("➕ Adicionar Ação", key="pdi_ac_add"):
                 if not desc:
@@ -247,3 +266,27 @@ def aba_pdi() -> None:
                     if ok:
                         st.success("✅ Ação adicionada.")
                         st.rerun()
+
+            secao_editar_excluir(
+                listar_acoes(pdi_id), "pdi_acoes",
+                rotulo=lambda r: f"{_STATUS_EMOJI.get(r['status'], '⏳')} {r['descricao'][:60]} — prazo {r['prazo'] or '—'}",
+                campos=[
+                    Campo("descricao", "Descrição da ação", obrigatorio=True),
+                    Campo("responsavel", "Responsável", "opcoes", [""] + nomes),
+                    Campo("prazo", "Prazo", "data"),
+                    Campo("status", "Status", "opcoes", _STATUS_ACAO),
+                ],
+                key=f"pdi_acao_{pdi_id}", titulo="✏️ Corrigir ou excluir uma ação deste PDI",
+            )
+            secao_editar_excluir(
+                df_todos[df_todos["id"] == pdi_id], "pdi",
+                rotulo=lambda r: f"#{r['id']} {r['funcionario']} — {r['objetivo_geral'][:50]}",
+                campos=[
+                    Campo("objetivo_geral", "Objetivo geral", "area", obrigatorio=True),
+                    Campo("ciclo", "Ciclo / referência"), Campo("prazo", "Prazo final", "data"),
+                    Campo("gestor", "Gestor responsável", "opcoes", [""] + nomes),
+                    Campo("status", "Status", "opcoes", _STATUS_PDI),
+                ],
+                key=f"pdi_{pdi_id}", dependentes=[("pdi_acoes", "pdi_id")],
+                titulo="✏️ Corrigir ou excluir este PDI (com as ações)",
+            )

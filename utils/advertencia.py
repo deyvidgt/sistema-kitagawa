@@ -47,6 +47,11 @@ MOTIVOS_PADRAO = [
 ]
 STATUS_LABELS = {"ativa": "✅ Ativa", "cancelada": "🚫 Cancelada", "cumprida": "🔒 Cumprida"}
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 
 # ─── DB ──────────────────────────────────────────────────────────────────────
 
@@ -339,6 +344,33 @@ def _tab_historico() -> None:
     df_ex["status"] = df_ex["status"].map(STATUS_LABELS).fillna(df_ex["status"])
     st.dataframe(df_ex, width="stretch", hide_index=True)
     st.caption(f"{len(df)} registro(s)")
+
+    # Corrigir ou anular (documento disciplinar: não se apaga, fica "cancelada" com o motivo)
+    try:
+        with get_connection() as conn:
+            _ph = ",".join("?" * len(df))
+            df_full = pd.read_sql(f"SELECT * FROM advertencias WHERE id IN ({_ph})", conn,
+                                  params=[int(i) for i in df["id"]])
+    except Exception as e:
+        logger.warning("advertencia: carregar para edição — %s", e)
+        df_full = pd.DataFrame()
+    secao_editar_excluir(
+        df_full, "advertencias",
+        rotulo=lambda r: f"#{r['id']} — {r['funcionario']} — {r['tipo']} — {r['data_ocorrencia']} "
+                         f"({STATUS_LABELS.get(r['status'], r['status'])})",
+        campos=[
+            Campo("tipo", "Tipo", "opcoes", TIPOS),
+            Campo("data_ocorrencia", "Data da ocorrência", "data", obrigatorio=True),
+            Campo("motivo", "Motivo", "opcoes", MOTIVOS_PADRAO, obrigatorio=True),
+            Campo("dias_suspensao", "Dias de suspensão", "inteiro"),
+            Campo("cargo", "Cargo"), Campo("setor", "Setor"),
+            Campo("testemunha_1", "Testemunha 1"), Campo("testemunha_2", "Testemunha 2"),
+            Campo("descricao", "Descrição dos fatos", "area", obrigatorio=True),
+            Campo("observacoes", "Observações", "area"),
+        ],
+        key="adv", anular=True, col_obs="observacoes", valor_anulado="cancelada",
+        titulo="✏️ Corrigir ou anular uma advertência",
+    )
 
     st.markdown("---")
     sel = st.selectbox("Selecionar ID para ações", df["id"].tolist(), key="adv_h_sel")

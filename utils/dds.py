@@ -35,6 +35,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 # ── Temas sugeridos (NR-31 / NR-6 / NR-15) ───────────────────────────────────
 TEMAS_SUGERIDOS = [
     "Uso correto de EPIs (facão, perneira, luva, bota)",
@@ -119,6 +124,29 @@ def listar_dds(limit: int = 100) -> pd.DataFrame:
         return pd.DataFrame()
 
 
+def _botao_pdf_dds(dds_id: int, key: str) -> None:
+    """Lista de presença do DDS para imprimir e colher as assinaturas."""
+    try:
+        from utils.pdf_documentos import gerar_pdf_dds
+    except ImportError:
+        from pdf_documentos import gerar_pdf_dds
+    import json
+    try:
+        with get_connection() as conn:
+            cur = conn.execute("SELECT data, turno, frente, condutor, tema, participantes, observacoes "
+                               "FROM dds WHERE id=?", (dds_id,))
+            row = cur.fetchone()
+            cols = [d[0] for d in cur.description]
+        if not row:
+            return
+        dds = dict(zip(cols, row))
+        pdf = gerar_pdf_dds(dds, json.loads(dds.get("participantes") or "[]"))
+        st.download_button("📄 Baixar lista de presença (PDF)", data=pdf, mime="application/pdf",
+                           file_name=f"DDS_{dds['data']}_{dds['turno']}.pdf", key=key)
+    except Exception as e:
+        _exibir_erro(e, "gerar a lista de presença do DDS")
+
+
 def contar_dds_hoje() -> int:
     try:
         with get_connection() as conn:
@@ -152,6 +180,10 @@ def aba_dds() -> None:
 
     # ── REGISTRO ──────────────────────────────────────────────────────────────
     with tab_reg:
+        _salvo = st.session_state.get("_dds_salvo")
+        if _salvo:
+            st.success(f"✅ DDS #{_salvo[0]} registrado — {_salvo[1]} participante(s). Tema: *{_salvo[2]}*")
+            _botao_pdf_dds(int(_salvo[0]), key="dds_pdf_novo")
         c1, c2, c3 = st.columns(3)
         with c1:
             data_sel = st.date_input("Data", value=date.today(), key="dds_data", format="DD/MM/YYYY")
@@ -206,10 +238,8 @@ def aba_dds() -> None:
                     participantes=participantes,
                     observacoes=obs_sel,
                 )
-                st.success(
-                    f"✅ DDS #{_id} registrado — {n_part} participante(s). "
-                    f"Tema: *{tema_final[:60]}*"
-                )
+                # a mensagem e o PDF aparecem depois do rerun (antes o st.success sumia com ele)
+                st.session_state["_dds_salvo"] = (_id, n_part, tema_final[:60])
                 st.rerun()
             except Exception as e:
                 _exibir_erro(e, "registrar DDS")
@@ -260,6 +290,18 @@ def aba_dds() -> None:
             "condutor":"Condutor","tema":"Tema","_qtd_part":"Participantes",
         })
         st.dataframe(df_ex, width="stretch", hide_index=True)
+        secao_editar_excluir(
+            df, "dds",
+            rotulo=lambda r: f"{r['data']} · {r['turno']} · {r['tema'][:50]} · {r['condutor']}",
+            campos=[
+                Campo("data", "Data", "data", obrigatorio=True), Campo("turno", "Turno", "opcoes", _TURNOS),
+                Campo("frente", "Frente / Equipe"), Campo("condutor", "Condutor do DDS", obrigatorio=True),
+                Campo("tema", "Tema abordado", obrigatorio=True),
+                Campo("participantes", "Participantes", "lista", listar_nomes_funcionarios_ativos()),
+                Campo("observacoes", "Observações", "area"),
+            ],
+            key="dds", titulo="✏️ Corrigir ou excluir um DDS",
+        )
 
         # Detalhe de participantes
         if not df.empty:
@@ -268,12 +310,11 @@ def aba_dds() -> None:
             idx_sel = st.selectbox(
                 "DDS",
                 df["id"].tolist(),
-                format_func=lambda i: (
-                    df[df["id"]==i][["data","turno","tema"]].values[0]
-                    if not df[df["id"]==i].empty else str(i)
-                ),
+                format_func=lambda i: " · ".join(str(v) for v in df[df["id"] == i][["data", "turno", "tema"]].values[0])
+                if not df[df["id"] == i].empty else str(i),
                 key="dds_det_sel",
             )
+            _botao_pdf_dds(int(idx_sel), key="dds_pdf_hist")
             row_det = df[df["id"] == idx_sel]
             if not row_det.empty:
                 parts = json.loads(row_det.iloc[0]["participantes"] or "[]")

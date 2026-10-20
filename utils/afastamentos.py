@@ -50,6 +50,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 TIPOS_AFASTAMENTO = [
     "Auxílio-Doença (B31)",
     "Auxílio-Doença por Acidente de Trabalho (B91)",
@@ -212,6 +217,20 @@ def atualizar_status_afastamento(af_id: int, status: str, data_fim: str = "",
         return False
 
 
+def recalcular_dias(af_id: int) -> None:
+    """Depois de corrigir as datas: dias = fim − início + 1 (como no cadastro)."""
+    try:
+        with get_connection() as conn:
+            row = conn.execute("SELECT data_inicio, data_fim FROM afastamentos_inss WHERE id=?",
+                               (af_id,)).fetchone()
+            if not row or not row[0] or not row[1]:
+                return
+            dias = (date.fromisoformat(str(row[1])[:10]) - date.fromisoformat(str(row[0])[:10])).days + 1
+            conn.execute("UPDATE afastamentos_inss SET dias_afastamento=? WHERE id=?", (max(dias, 0), af_id))
+    except Exception as e:
+        logger.warning("afastamentos.recalcular_dias: %s", e)
+
+
 def _buscar_func(nome: str) -> dict:
     try:
         with get_connection() as conn:
@@ -372,6 +391,32 @@ def _tab_historico() -> None:
     df_ex["status"] = df_ex["status"].map(STATUS_AFASTAMENTO).fillna(df_ex["status"])
     st.dataframe(df_ex, width="stretch", hide_index=True)
     st.caption(f"{len(df)} registro(s)")
+
+    try:
+        with get_connection() as conn:
+            _ph = ",".join("?" * len(df))
+            df_full = pd.read_sql(f"SELECT * FROM afastamentos_inss WHERE id IN ({_ph})", conn,
+                                  params=[int(i) for i in df["id"]])
+    except Exception as e:
+        logger.warning("afastamentos: carregar para edição — %s", e)
+        df_full = pd.DataFrame()
+    secao_editar_excluir(
+        df_full, "afastamentos_inss",
+        rotulo=lambda r: f"#{r['id']} — {r['funcionario']} — {r['tipo']} — desde {r['data_inicio']}",
+        campos=[
+            Campo("tipo", "Tipo", "opcoes", TIPOS_AFASTAMENTO),
+            Campo("status", "Status", "opcoes", list(STATUS_AFASTAMENTO), rotulos=STATUS_AFASTAMENTO),
+            Campo("data_inicio", "Data de início", "data", obrigatorio=True),
+            Campo("data_fim", "Data de fim", "data"),
+            Campo("cid", "CID"), Campo("protocolo_inss", "Protocolo INSS"),
+            Campo("cargo", "Cargo"), Campo("setor", "Setor"),
+            Campo("salario_base", "Salário base (R$)", "numero"),
+            Campo("motivo", "Motivo"),
+            Campo("observacoes", "Observações", "area"),
+        ],
+        key="af", ao_salvar=recalcular_dias,
+        titulo="✏️ Corrigir ou excluir um afastamento",
+    )
 
     st.markdown("---")
     sel = st.selectbox("Selecionar ID", df["id"].tolist(), key="af_h_sel")

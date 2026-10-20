@@ -48,6 +48,11 @@ except ImportError:
     except ImportError:
         _UPLOADS_OK = False
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 _OS_EMPRESA = "MARCELO KITAGAWA E OUTRO"
 _OS_CNPJ    = "80.014.078/0001-86"
 
@@ -360,6 +365,19 @@ def aba_ordem_servico() -> None:
                 "numero_os":        "Nº OS",
             })
             st.dataframe(exibir, width="stretch", hide_index=True)
+            secao_editar_excluir(
+                df, "ordens_servico",
+                rotulo=lambda r: f"{r['nome_funcionario']} — {r['funcao'] or 'sem função'} — emitida {r['data_emissao']}",
+                campos=[
+                    Campo("funcao", "Função", obrigatorio=True), Campo("obra", "Obra / Setor"),
+                    Campo("data_emissao", "Data de emissão", "data"),
+                    Campo("data_assinatura", "Data de assinatura", "data"),
+                    Campo("numero_os", "Nº da OS"), Campo("responsavel", "Responsável"),
+                    Campo("assinado", "Funcionário assinou", "sim_nao"),
+                    Campo("observacao", "Observação", "area"),
+                ],
+                key="os",
+            )
 
     # ── REGISTRAR ─────────────────────────────────────────────────────────────
     with tab_nova:

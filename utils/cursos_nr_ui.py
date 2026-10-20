@@ -61,6 +61,31 @@ except ImportError:
     )
 
 try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
+
+def _recalcular_vencimento(curso_id: int) -> None:
+    """Realização ou validade corrigida: refaz o vencimento como no cadastro."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT data_realizacao, validade_meses FROM cursos_nr WHERE id=?",
+                           (curso_id,)).fetchone()
+        if not row or not row[0]:
+            return
+        venc = _calcular_vencimento(date.fromisoformat(str(row[0])[:10]), int(row[1] or 0))
+        conn.execute("UPDATE cursos_nr SET data_vencimento=? WHERE id=?",
+                     (venc.isoformat() if venc else None, curso_id))
+
+
+def _limpar_cache_cursos() -> None:
+    try:
+        listar_treinamentos.clear()
+    except Exception:
+        pass
+
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -366,33 +391,23 @@ def _secao_consultar() -> None:
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
 
-    with st.expander("🗑️ Inativar Registro", expanded=False):
-        st.caption("Informe o ID do registro (coluna mais à esquerda) para inativá-lo.")
-        ca, cb = st.columns([1, 2])
-        with ca:
-            id_del = st.number_input("ID", min_value=1, step=1, key="cnr_del_id")
-        with cb:
-            st.write("")
-            st.write("")
-            _conf_cnr = st.checkbox("Confirmar inativação", key="cnr_del_conf")
-            if st.button("🗑️ Inativar", key="cnr_btn_del", type="secondary", disabled=not _conf_cnr):
-                try:
-                    with get_connection() as conn:
-                        _existe = conn.execute("SELECT 1 FROM cursos_nr WHERE id=? AND ativo=1",
-                                               (int(id_del),)).fetchone()
-                        if _existe:
-                            conn.execute("UPDATE cursos_nr SET ativo=0 WHERE id=?", (int(id_del),))
-                    if not _existe:
-                        st.error(f"❌ Não há registro ativo com o ID {int(id_del)}.")
-                    else:
-                        try:
-                            listar_treinamentos.clear()
-                        except Exception:
-                            pass
-                        st.toast(f"✅ Registro #{int(id_del)} inativado.")
-                        st.rerun()
-                except Exception as exc:
-                    st.error(f"❌ Não foi possível inativar o registro. Motivo: {exc}")
+    # Corrigir ou inativar (escolhe pela lista — antes pedia um ID que a tabela não mostra)
+    secao_editar_excluir(
+        df.assign(ativo=1), "cursos_nr",  # a consulta só traz ativos (e não a coluna)
+        rotulo=lambda r: f"{r['nome_funcionario']} — {r['nr_codigo']} {r['nr_nome']} — "
+                         f"realizado {_fmt(r['data_realizacao'])}",
+        campos=[
+            Campo("data_realizacao", "Data de realização", "data", obrigatorio=True),
+            Campo("validade_meses", "Validade (meses; 0 = não vence)", "inteiro"),
+            Campo("instrutor", "Instrutor / responsável"), Campo("instituicao", "Instituição"),
+            Campo("carga_horaria", "Carga horária (h)", "inteiro"),
+            Campo("certificado_num", "Nº do certificado"),
+            Campo("ativo", "Registro ativo (desmarque para inativar)", "sim_nao"),
+            Campo("observacao", "Observação", "area"),
+        ],
+        key="cnr", permitir_excluir=False, ao_salvar=_recalcular_vencimento, ao_mudar=_limpar_cache_cursos,
+        titulo="✏️ Corrigir ou inativar um treinamento",
+    )
 
 
 def _secao_por_funcionario() -> None:

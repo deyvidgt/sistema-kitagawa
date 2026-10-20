@@ -5,7 +5,7 @@ utils/banco_horas_ui.py
 Camada Streamlit do banco de horas — extraída de banco_horas.py (facade pattern).
 
 Contém: _listar_funcionarios_ativos(), _secao_visao_geral(), _secao_extrato(),
-        _secao_lancamento(), _secao_excluir(), aba_banco_horas()
+        _secao_lancamento(), aba_banco_horas()
 """
 from __future__ import annotations
 
@@ -62,6 +62,11 @@ except ImportError:
     from formatadores import num_br
 
 logger = logging.getLogger(__name__)
+
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -539,8 +544,29 @@ def _secao_extrato() -> None:
     if df.empty:
         st.info("Nenhum lançamento para este funcionário.")
     else:
+        df_bruto = df.copy()
         df["tipo"] = df["tipo"].map({"CREDITO": "✅ Crédito", "DEBITO": "🔴 Débito"})
         st.dataframe(df, width="stretch", hide_index=True)
+
+        # Corrigir ou estornar (escolhe pela lista — antes era digitando o ID)
+        secao_editar_excluir(
+            df_bruto, "banco_horas",
+            rotulo=lambda r: f"ID {r['id']} — {r['data']} — "
+                             f"{'Crédito' if r['tipo'] == 'CREDITO' else 'Débito'} de {num_br(r['horas'], '.2f')}h "
+                             f"({r['origem']})",
+            campos=[
+                Campo("data", "Data", "data", obrigatorio=True),
+                Campo("tipo", "Tipo", "opcoes", ["CREDITO", "DEBITO"],
+                      rotulos={"CREDITO": "✅ Crédito", "DEBITO": "🔴 Débito"}),
+                Campo("horas", "Horas", "numero"),
+                Campo("origem", "Origem", "opcoes",
+                      ["MANUAL", "EXTRA_50", "EXTRA_100", "FERIADO", "COMPENSACAO", "FOLGA_COMPENSATORIA"]),
+                Campo("aprovado_por", "Aprovado por"),
+                Campo("descricao", "Descrição", "area"),
+            ],
+            key=f"bh_{func_sel}", ao_mudar=lambda: invalidar("banco_horas"),
+            titulo="✏️ Corrigir ou estornar um lançamento",
+        )
 
         buf_ext = io.BytesIO()
         with pd.ExcelWriter(buf_ext, engine="openpyxl") as _w:
@@ -650,39 +676,6 @@ def _secao_lancamento() -> None:
                 st.error("❌ Erro ao salvar lançamento.")
 
 
-def _secao_excluir() -> None:
-    with st.expander("🗑️ Estornar / Excluir Lançamento"):
-        st.caption("Use para corrigir lançamentos errados.")
-        id_del = st.number_input("ID do lançamento", min_value=1, step=1, key="bh_del_id")
-
-        _detalhe = ""
-        if id_del:
-            try:
-                with get_connection() as conn:
-                    _row = conn.execute(
-                        "SELECT nome_funcionario, tipo, horas, data FROM banco_horas WHERE id=?",
-                        (int(id_del),)
-                    ).fetchone()
-                if _row:
-                    _detalhe = (
-                        f"**{_row[0]}** — {_row[1]} de **{_row[2]:.2f}h** em {_row[3]}"
-                    )
-                    st.markdown(f"Lançamento encontrado: {_detalhe}")
-                else:
-                    st.caption("ID não encontrado.")
-            except Exception as _e_bh:
-                logger.warning("banco_horas: erro ao buscar lançamento ID=%s — %s", id_del, _e_bh)
-                st.caption("⚠️ Erro ao buscar lançamento.")
-
-        conf = st.checkbox("Confirmar exclusão", key="bh_del_conf")
-        if st.button("❌ Excluir", disabled=not conf, key="btn_bh_del"):
-            with get_connection() as conn:
-                conn.execute("DELETE FROM banco_horas WHERE id=?", (int(id_del),))
-            st.success(f"Lançamento {id_del} excluído.")
-            invalidar("banco_horas")
-            st.rerun()
-
-
 def aba_banco_horas() -> None:
     """Ponto de entrada chamado pelo app.py via facade em banco_horas.py."""
     try:
@@ -733,7 +726,6 @@ def aba_banco_horas() -> None:
 
     with tab2:
         _secao_extrato()
-        _secao_excluir()
 
     with tab3:
         _secao_lancamento()

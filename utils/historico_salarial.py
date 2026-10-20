@@ -57,6 +57,11 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+try:
+    from utils.registros_crud import Campo, secao_editar_excluir
+except ImportError:
+    from registros_crud import Campo, secao_editar_excluir
+
 # ─────────────────────────────────────────────────────────────────────────────
 # SCHEMA
 # ─────────────────────────────────────────────────────────────────────────────
@@ -468,46 +473,27 @@ def secao_historico_salarial() -> None:
                 hide_index=True,
             )
 
-            # Opção de excluir registro
-            with st.expander("🗑️ Remover registro incorreto"):
-                try:
-                    ids_raw = pd.read_sql(
-                        "SELECT id, data_reajuste, salario_novo, motivo "
-                        "FROM historico_salarial WHERE nome_funcionario = ? "
-                        "ORDER BY data_reajuste DESC",
-                        __import__("sqlite3").connect(
-                            __import__("utils.db", fromlist=["_DB_PATH"])
-                        ),
-                        params=(nome_sel,),
-                    )
-                except Exception:
-                    ids_raw = pd.DataFrame()
-
-                with get_connection() as conn:
-                    ids_rows = conn.execute(
-                        "SELECT id, data_reajuste, salario_novo, motivo "
-                        "FROM historico_salarial WHERE nome_funcionario = ? "
-                        "ORDER BY data_reajuste DESC",
-                        (nome_sel,),
-                    ).fetchall()
-
-                if ids_rows:
-                    opcoes = {
-                        f"ID {r[0]} — {r[1]} — {_fmt_brl(r[2])} — {r[3] or '(sem motivo)'}": r[0]
-                        for r in ids_rows
-                    }
-                    sel_del = st.selectbox(
-                        "Selecione o registro", list(opcoes.keys()), key="hs_del_sel"
-                    )
-                    st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
-                    conf_del = st.checkbox("Confirmar exclusão do registro selecionado", key="hs_del_conf")
-                    if st.button("🗑️ Remover este registro", key="hs_del_btn", type="secondary",
-                                 disabled=not conf_del):
-                        if excluir_registro(opcoes[sel_del]):
-                            st.success("Registro removido.")
-                            st.rerun()
-                        else:
-                            st.error("❌ Não foi possível remover o registro. Verifique os logs do sistema.")
+            # Corrigir ou remover um reajuste (o % é calculado pelo banco)
+            with get_connection() as conn:
+                _df_hs = pd.read_sql(
+                    "SELECT id, data_reajuste, salario_anterior, salario_novo, motivo, observacao, responsavel "
+                    "FROM historico_salarial WHERE nome_funcionario = ? ORDER BY data_reajuste DESC",
+                    conn, params=(nome_sel,),
+                )
+            secao_editar_excluir(
+                _df_hs, "historico_salarial",
+                rotulo=lambda r: f"ID {r['id']} — {r['data_reajuste']} — {_fmt_brl(float(r['salario_anterior'] or 0))} "
+                                 f"→ {_fmt_brl(float(r['salario_novo'] or 0))} — {r['motivo'] or '(sem motivo)'}",
+                campos=[
+                    Campo("data_reajuste", "Data do reajuste", "data", obrigatorio=True),
+                    Campo("motivo", "Motivo", "opcoes", MOTIVOS_REAJUSTE),
+                    Campo("salario_anterior", "Salário anterior (R$)", "numero"),
+                    Campo("salario_novo", "Salário novo (R$)", "numero"),
+                    Campo("responsavel", "Responsável"),
+                    Campo("observacao", "Observação", "area"),
+                ],
+                key=f"hs_{nome_sel}", titulo="✏️ Corrigir ou remover um reajuste",
+            )
 
     # ── TAB: REGISTRAR ────────────────────────────────────────────────────────
     with tab_registrar:

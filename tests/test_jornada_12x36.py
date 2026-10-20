@@ -106,3 +106,47 @@ class TestValidarEscala:
         df = pd.DataFrame(columns=["funcionario", "data", "tipo", "horas"])
         alertas = validar_escala_12x36(df)
         assert alertas == []
+
+
+class TestSalvarEscala:
+    """A escala salva tem que cair em `registros` (a tabela que o ponto, a folha e o espelho leem)."""
+
+    @pytest.fixture
+    def banco(self, monkeypatch):
+        import sqlite3
+        from contextlib import contextmanager
+        import utils.jornada_12x36 as j
+        conn = sqlite3.connect(":memory:")
+        cols = ("id INTEGER PRIMARY KEY, nome TEXT, data TEXT, entrada TEXT, saida TEXT, almoco_ida TEXT, "
+                "almoco_retorno TEXT, normal REAL, extra_50 REAL, extra_100 REAL, adicional_noturno REAL, "
+                "total_horas REAL, intervalo REAL, observacao TEXT, created_at TEXT, updated_at TEXT, "
+                "UNIQUE(nome, data)")
+        conn.executescript(f"CREATE TABLE registros ({cols}); CREATE TABLE registros_ponto ({cols});")
+        conn.execute("INSERT INTO registros (nome, data, entrada, saida, observacao) "
+                     "VALUES ('Ana', '2026-06-01', '08:00', '17:00', 'lançado à mão')")
+
+        @contextmanager
+        def _ctx():
+            yield conn
+            conn.commit()
+
+        monkeypatch.setattr(j, "get_connection", _ctx)
+        return j, conn
+
+    def test_grava_em_registros_e_respeita_dia_ja_lancado(self, banco):
+        j, conn = banco
+        df = j.gerar_escala_12x36(["Ana"], mes=6, ano=2026)
+        n = j.salvar_escala_no_banco(df)
+        trabalho = int((df["tipo"] == "TRABALHO").sum())
+        ja_tinha = "2026-06-01" in set(df.loc[df["tipo"] == "TRABALHO", "data"].astype(str))
+        assert n == trabalho - (1 if ja_tinha else 0)
+        assert conn.execute("SELECT COUNT(*) FROM registros WHERE observacao='Escala 12x36'").fetchone()[0] == n
+        assert conn.execute("SELECT observacao FROM registros WHERE data='2026-06-01'").fetchone()[0] == "lançado à mão"
+
+    def test_desfazer_remove_so_a_escala(self, banco):
+        j, conn = banco
+        j.salvar_escala_no_banco(j.gerar_escala_12x36(["Ana"], mes=6, ano=2026))
+        assert j.remover_escala_salva(["Ana"], 6, 2026) > 0
+        assert conn.execute("SELECT COUNT(*) FROM registros WHERE observacao='Escala 12x36'").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM registros_ponto WHERE observacao='Escala 12x36'").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM registros").fetchone()[0] == 1  # o lançado à mão fica
