@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 import logging
 import streamlit as st
+
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
 import pandas as pd
 from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta  # ✅ FIX: cálculo de meses correto
@@ -504,12 +509,14 @@ def aba_ferias():
                     _d1, _d2, *_d3 = st.columns(3 if _ab else 2)
                     _base = "".join(c if c.isalnum() else "_" for c in row["nome_funcionario"]).strip("_")
                     try:
+                        _aviso = aviso_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
+                                              row.get("ciclo_inicio"), abono_dias=_ab)
                         _d1.download_button(
-                            "⬇️ Aviso de férias (PDF)",
-                            data=aviso_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
-                                              row.get("ciclo_inicio"), abono_dias=_ab),
+                            "⬇️ Aviso de férias (PDF)", data=_aviso,
                             file_name=f"aviso_ferias_{_base}_{row['data_inicio']}.pdf",
                             mime="application/pdf", key=f"ferias_aviso_{_fid}", width="stretch")
+                        with _d1:
+                            botao_imprimir_pdf(_aviso)
                         _recibo = recibo_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
                                                 row.get("ciclo_inicio"), abono_dias=_ab)
                         if _recibo:
@@ -517,6 +524,8 @@ def aba_ferias():
                                 "⬇️ Recibo de férias (PDF)", data=_recibo,
                                 file_name=f"recibo_ferias_{_base}_{row['data_inicio']}.pdf",
                                 mime="application/pdf", key=f"ferias_recibo_{_fid}", width="stretch")
+                            with _d2:
+                                botao_imprimir_pdf(_recibo)
                         else:
                             _d2.info("Recibo indisponível: cadastre o salário-base do funcionário.")
                         _termo = None
@@ -527,13 +536,13 @@ def aba_ferias():
                                 "⬇️ Termo de venda de férias (PDF)", data=_termo,
                                 file_name=f"termo_venda_ferias_{_base}_{row['data_inicio']}.pdf",
                                 mime="application/pdf", key=f"ferias_termo_{_fid}", width="stretch")
+                            with _d3[0]:
+                                botao_imprimir_pdf(_termo)
                         try:
                             from utils.email_envio import botao_enviar as _enviar_email
                         except ImportError:
                             from email_envio import botao_enviar as _enviar_email
-                        _anexos = [(f"aviso_ferias_{_base}.pdf",
-                                    aviso_ferias(row["nome_funcionario"], row["data_inicio"], row["data_fim"],
-                                                 row.get("ciclo_inicio"), abono_dias=_ab), "application/pdf")]
+                        _anexos = [(f"aviso_ferias_{_base}.pdf", _aviso, "application/pdf")]
                         if _recibo:
                             _anexos.append((f"recibo_ferias_{_base}.pdf", _recibo, "application/pdf"))
                         if _termo:
@@ -618,11 +627,12 @@ def _secao_ferias_coletivas() -> None:
         st.caption(f"Lista de ciência dos funcionários, assinatura do empregador e de "
                    f"{TESTEMUNHAS_COLETIVAS} testemunhas.")
         try:
+            pdf = comunicado_ferias_coletivas(p["nomes"], p["inicio"], p["fim"], p["observacao"])
             st.download_button(
-                "⬇️ Gerar comunicado de férias coletivas (PDF)",
-                data=comunicado_ferias_coletivas(p["nomes"], p["inicio"], p["fim"], p["observacao"]),
+                "⬇️ Gerar comunicado de férias coletivas (PDF)", data=pdf,
                 file_name=f"comunicado_ferias_coletivas_{p['inicio']}.pdf",
                 mime="application/pdf", key="ferias_col_pdf", width="stretch")
+            botao_imprimir_pdf(pdf)
         except Exception as e:
             _exibir_erro(e, ctx="gerar o comunicado de férias coletivas")
 

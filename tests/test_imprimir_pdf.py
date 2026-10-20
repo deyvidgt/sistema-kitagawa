@@ -56,7 +56,8 @@ def test_documentos_de_assinatura_tem_imprimir():
                 "utils/avaliacao_desempenho.py", "utils/funcionarios_cadastro.py", "utils/funcionarios_listagem.py",
                 "utils/nr31.py", "utils/ocorrencias_ui.py", "utils/onboarding.py", "utils/ordem_servico.py",
                 "utils/pdi.py", "utils/ppp.py", "utils/transporte_nr31.py", "utils/vales.py", "utils/wbgt.py",
-                "utils/relatorios_espelho.py", "abas/relatorios.py", "abas/tab_decimo_13.py", "abas/tab_holerite.py"]
+                "utils/relatorios_espelho.py", "abas/relatorios.py", "abas/tab_decimo_13.py", "abas/tab_holerite.py",
+                "abas/ferias.py", "abas/rescisao.py", "abas/tab_rescisao.py"]
     sem = [a for a in arquivos
            if not re.search(r"^\s+botao_imprimir_pdf\(", (RAIZ / a).read_text(encoding="utf-8"), re.M)]
     assert sem == []

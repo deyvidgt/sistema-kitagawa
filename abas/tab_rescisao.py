@@ -34,7 +34,7 @@ import streamlit as st
 from utils.calculos_trabalhistas import calcular_rescisao, _TIPOS_DEMISSAO
 from utils.trct import gerar_trct
 from utils.formatadores import formatar_moeda
-from utils.download_utils import download_button as _dl_button
+from utils.download_utils import botao_imprimir_pdf, download_button as _dl_button
 logger = logging.getLogger(__name__)
 
 
@@ -211,6 +211,7 @@ def render(df_func: pd.DataFrame) -> None:
                     key="dl_pdf_res",
                     width="stretch",
                 )
+                botao_imprimir_pdf(st.session_state[_chave_pdf_res])
 
     elif admissao_res and demissao_res < admissao_res:
         st.error("❌ A data de demissão não pode ser anterior à admissão.")
