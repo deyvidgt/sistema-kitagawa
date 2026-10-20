@@ -56,7 +56,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 5283 passando** (14 skipped — os testes da API pulam sem fastapi) |
+| Testes | pytest — baseline **0 falhas / 5304 passando** (14 skipped — os testes da API pulam sem fastapi) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
 | Versão migrations | `4.20` — definida em `config.py` como `MIGRATION_VERSION` |
 
@@ -135,7 +135,7 @@ O código **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.if
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- Baseline: **0 falhas / 5283 passando** — qualquer saída com falhas é regressão. Os 14 `skipped` (inclui os testes da API, que pulam sem `fastapi`) são pré-existentes.
+- Baseline: **0 falhas / 5304 passando** — qualquer saída com falhas é regressão. Os 14 `skipped` (inclui os testes da API, que pulam sem `fastapi`) são pré-existentes.
 - `_resolve_src()` nos testes busca em `utils/` e `abas/` além da raiz.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat. Monkeypatch: `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca via string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
 
