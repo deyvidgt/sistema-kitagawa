@@ -141,6 +141,25 @@ def test_com_turso_nao_repete_backup_ja_feito(scheduler, monkeypatch):
     assert isolados == []
 
 
+def test_com_turso_erro_no_laco_nao_cai_no_backup_local(scheduler, monkeypatch):
+    """Regressão: um erro dentro do laço da nuvem (aqui, o import do processo isolado) era
+    engolido pelo _loop, que passava a fazer backup do arquivo local — inútil na nuvem — e o
+    do Drive parava. Agora o laço registra o erro e tenta de novo a cada hora."""
+    import utils.backup_turso as bt
+    monkeypatch.setattr(bt, "turso_ativo", lambda: True)
+    monkeypatch.setattr(bt, "drive_disponivel", lambda: True)
+    monkeypatch.setattr(bt, "backup_do_dia_feito", lambda: False)
+    monkeypatch.setitem(sys.modules, "utils.processo_isolado", None)  # import falha
+    monkeypatch.setitem(sys.modules, "processo_isolado", None)
+    modulos = []
+    import utils.backup_modulos as bm
+    monkeypatch.setattr(bm, "executar_backup_automatico", lambda: modulos.append(1))
+    # o BackupManager falso do fixture para o teste se o backup local for chamado
+    sonos = _rodar_laco(scheduler, monkeypatch, -1)  # para na trava de 5 sleeps
+    assert sonos == [600, 3600, 3600, 3600, 3600]
+    assert modulos == [1, 1, 1, 1]  # o backup dos módulos segue de hora em hora
+
+
 def test_thread_criada_uma_vez_por_processo(scheduler, monkeypatch):
     criadas = []
 
