@@ -359,10 +359,6 @@ class TestAbaIaAvancada:
     Todo o Streamlit é mockado pois não há contexto de app.
     """
 
-    @pytest.mark.xfail(
-        reason="Flaky em suite completa: estado de módulos entre testes pode variar.",
-        strict=False,
-    )
     def test_nao_crasha_sem_dados(self):
         """
         Smoke test: aba_ia_avancada() não levanta exceção não-Streamlit sem dados.

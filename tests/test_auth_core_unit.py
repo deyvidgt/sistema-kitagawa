@@ -138,7 +138,6 @@ class TestHashSenha:
 class TestKitLastActive:
     """Garante que _kit_last_active é sempre gravado no login."""
 
-    @pytest.mark.xfail(reason="Flaky: estado global de auth_core", strict=False)
     def test_session_state_tem_last_active_apos_restaurar_token(self):
         """Restauração via token deve gravar _kit_last_active (não partir de 0)."""
         import time
@@ -154,7 +153,6 @@ class TestKitLastActive:
         assert ts > 0, "_kit_last_active deve ser um timestamp positivo"
         assert abs(ts - time.time()) < 5, "_kit_last_active deve ser próximo do timestamp atual"
 
-    @pytest.mark.xfail(reason="Flaky: estado global de auth_core entre testes", strict=False)
     def test_sessao_recente_nao_expira(self):
         """Sessão criada agora não deve expirar com timeout de 120 min."""
         import time, streamlit as st
@@ -167,7 +165,6 @@ class TestKitLastActive:
             resultado = esta_autenticado()
         assert resultado is True, "Sessão recente não deve expirar"
 
-    @pytest.mark.xfail(reason="Flaky: ordem de testes afeta estado global de auth_core", strict=False)
     def test_sessao_antiga_expira(self):
         """Sessão sem atividade por mais tempo que o timeout deve expirar."""
         import time, streamlit as st
