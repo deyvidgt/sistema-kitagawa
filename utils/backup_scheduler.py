@@ -51,13 +51,15 @@ def iniciar_scheduler_backup() -> threading.Thread:
         # A leitura do banco inteiro roda num processo separado: o libsql segura
         # o GIL em cada consulta e congelaria o app durante o backup. Aqui só
         # consulta o Drive (HTTP comum, não trava) para saber se precisa.
-        try:
-            from utils.processo_isolado import rodar_isolado
-        except ImportError:
-            from processo_isolado import rodar_isolado
+        # Nada aqui pode escapar: um erro subiria para o _loop e o backup da nuvem
+        # pararia de vez. Cada falha é registrada e tentada de novo na hora seguinte.
         time.sleep(600)  # deixa o boot (migrações, 1º sync) terminar antes
         while True:
             try:
+                try:
+                    from utils.processo_isolado import rodar_isolado
+                except ImportError:
+                    from processo_isolado import rodar_isolado
                 if bt.drive_disponivel() and not bt.backup_do_dia_feito():
                     rodar_isolado("utils.backup_turso", "executar_backup_automatico")
             except Exception as e:
@@ -73,16 +75,21 @@ def iniciar_scheduler_backup() -> threading.Thread:
             time.sleep(3600)
 
     def _loop() -> None:
+        # O try cobre só a pergunta "o banco é o Turso?". O laço da nuvem roda fora
+        # dele: antes, qualquer erro lá dentro caía aqui e o app passava, sem aviso,
+        # a fazer backup do arquivo local (inútil na nuvem) em vez do Drive.
+        turso = False
         try:
             try:
                 from utils import backup_turso as _bt
             except ImportError:
                 import backup_turso as _bt
-            if _bt.turso_ativo():
-                _loop_turso(_bt)
-                return
+            turso = _bt.turso_ativo()
         except Exception as e:
             logger.error("backup_scheduler: backup Turso indisponível: %s", e)
+        if turso:
+            _loop_turso(_bt)
+            return
 
         espera = _segundos_ate_prox_02h()
         logger.info(
