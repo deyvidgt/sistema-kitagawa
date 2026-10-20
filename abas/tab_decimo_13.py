@@ -12,6 +12,11 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
 from utils.calculos_trabalhistas import calcular_decimo_terceiro
 from utils.decimo_pdf import _gerar_pdf_decimo
 from utils.formatadores import formatar_moeda
@@ -136,3 +141,4 @@ def render(df_func: pd.DataFrame) -> None:
                     key="dl_pdf_13",
                     width="stretch",
                 )
+                botao_imprimir_pdf(st.session_state[_chave_pdf13])

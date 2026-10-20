@@ -16,6 +16,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -371,6 +376,7 @@ def _tab_novo() -> None:
                 fname = f"Afastamento_{func.replace(' ','_')}_{d_ini}.pdf"
                 _dl_btn("⬇️ Baixar Comunicado PDF", data=pdf_b, file_name=fname,
                         mime="application/pdf", key="af_dl")
+                botao_imprimir_pdf(pdf_b)
             except Exception as e:
                 _exibir_erro(e, ctx="gerar PDF")
         else:

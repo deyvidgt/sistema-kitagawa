@@ -19,6 +19,11 @@ from typing import Optional
 
 import pandas as pd
 import streamlit as st
+
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
 try:
     from utils.download_utils import exibir_erro as _exibir_erro
 except ImportError:
@@ -455,6 +460,7 @@ def _secao_entrega() -> None:
             type="primary",
             key="ent_baixar_ficha",
         )
+        botao_imprimir_pdf(_ficha_pdf[1])
 
     # ── Devoluções ────────────────────────────────────────────────────────────
     st.divider()
@@ -634,6 +640,7 @@ def _secao_ficha() -> None:
             mime="application/pdf",
             type="primary",
         )
+        botao_imprimir_pdf(pdf_bytes)
         try:
             from utils.assinaturas import botao_enviar_assinatura as _assinar
         except ImportError:

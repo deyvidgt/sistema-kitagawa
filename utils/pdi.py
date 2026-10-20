@@ -16,6 +16,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -242,9 +247,11 @@ def aba_pdi() -> None:
                 except ImportError:
                     from pdf_documentos import gerar_pdf_pdi
                 _pdi = df_todos[df_todos["id"] == pdi_id].iloc[0].to_dict()
+                _pdf_pdi = gerar_pdf_pdi(_pdi, listar_acoes(pdi_id).to_dict("records"))
                 st.download_button("📄 Baixar este PDI (PDF)", mime="application/pdf", key=f"pdi_pdf_{pdi_id}",
-                                   data=gerar_pdf_pdi(_pdi, listar_acoes(pdi_id).to_dict("records")),
+                                   data=_pdf_pdi,
                                    file_name=f"PDI_{_pdi['funcionario'].replace(' ', '_')}.pdf")
+                botao_imprimir_pdf(_pdf_pdi)
             except Exception as e:
                 logger.warning("pdi: PDF — %s", e)
                 st.caption("⚠️ Não foi possível gerar o PDF do PDI.")

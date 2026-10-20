@@ -341,6 +341,58 @@ def download_button(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# botao_imprimir_pdf — abre a impressão do navegador com o PDF, sem baixar
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _html_imprimir(dados: bytes, label: str) -> str:
+    """Botão HTML que, no clique, monta o PDF num iframe invisível do app e chama a impressão.
+    Tudo no navegador, sem rerun: funciona até dentro de `if st.button(...)`, onde um
+    st.button de imprimir sumiria no clique. Blob e iframe ficam em window.parent, porque o
+    iframe do botão é recriado pelo Streamlit."""
+    import base64
+    import html as _html
+    b64 = base64.b64encode(dados).decode("ascii")
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden; }}
+button {{ width: 100%; height: 40px; border-radius: 8px; cursor: pointer; font: inherit;
+  font-size: 15px; border: 1px solid rgba(128,128,128,.35); background: transparent; }}
+button:hover {{ border-color: #ff4b4b; color: #ff4b4b !important; }}
+</style></head><body>
+<button id="b" type="button" title="Abre a impressão do documento, sem baixar o arquivo">{_html.escape(label)}</button>
+<script>(function () {{
+  const p = window.parent, doc = p.document, b = document.getElementById("b");
+  try {{
+    const cs = p.getComputedStyle(doc.body);
+    b.style.color = cs.color;
+    b.style.fontFamily = cs.fontFamily;
+  }} catch (e) {{}}
+  b.addEventListener("click", function () {{
+    const bin = atob("{b64}");
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = p.URL.createObjectURL(new p.Blob([bytes], {{type: "application/pdf"}}));
+    const antigo = doc.getElementById("kit-imprimir-pdf");
+    if (antigo) antigo.remove();
+    const f = doc.createElement("iframe");
+    f.id = "kit-imprimir-pdf";
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    f.onload = function () {{
+      setTimeout(function () {{ f.contentWindow.focus(); f.contentWindow.print(); }}, 300);
+    }};
+    f.src = url;
+    doc.body.appendChild(f);
+  }});
+}})();</script></body></html>"""
+
+
+def botao_imprimir_pdf(dados: bytes, label: str = "🖨️ Imprimir") -> None:
+    """Botão que abre a impressão do navegador com o PDF, sem baixar o arquivo.
+    Usar logo depois do download do mesmo PDF."""
+    if dados:
+        st.iframe(_html_imprimir(dados, label), height=44)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # plotly_chart — wrapper que substitui o botão 📷 nativo do plotly pelo diálogo
 # ─────────────────────────────────────────────────────────────────────────────
 

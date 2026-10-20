@@ -11,6 +11,11 @@ import logging
 import re
 import streamlit as st
 
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
 
 try:
     from utils.formatadores import formatar_moeda
@@ -420,6 +425,7 @@ def secao_listagem() -> None:
                                 width="stretch",
                                 help="Baixar ficha PDF",
                             )
+                            botao_imprimir_pdf(st.session_state[_chave_pdf_card], label="🖨️")
                             if st.button(
                                 "🔄",
                                 key=f"btn_pdf_reset_{index}",

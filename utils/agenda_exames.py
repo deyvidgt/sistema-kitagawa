@@ -16,6 +16,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
     from utils.export_utils import botoes_exportar as _exportar
 except ImportError:
@@ -314,6 +319,7 @@ def aba_agenda_exames() -> None:
                     _pdf, _nome = guia_encaminhamento_pdf(int(_ex["id"]))
                     st.download_button("📄 Baixar guia de encaminhamento (PDF)", data=_pdf, file_name=_nome,
                                        mime="application/pdf", key="ae_guia_pdf")
+                    botao_imprimir_pdf(_pdf)
                 except Exception as e:
                     st.error(f"❌ Não foi possível gerar a guia. Motivo: {e}")
 

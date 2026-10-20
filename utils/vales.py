@@ -16,6 +16,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -277,6 +282,7 @@ def aba_vales() -> None:
             if pdf:
                 st.download_button("⬇️ Recibo para assinar (PDF)", data=pdf, file_name=f"recibo_vale_{opcoes[sel]}.pdf",
                                    mime="application/pdf", key="vl_recibo", width="stretch")
+                botao_imprimir_pdf(pdf)
         with b2:
             st.warning("⚠️ Esta ação é permanente e não pode ser desfeita.")
             conf_del = st.checkbox("Confirmar exclusão do vale", key="vl_del_conf")

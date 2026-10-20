@@ -23,6 +23,11 @@ from typing import Optional
 import pandas as pd
 import streamlit as st
 
+try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -492,6 +497,7 @@ def aba_ordem_servico() -> None:
                     file_name=f"OS_{_os_pdf[0].replace(' ', '_')}_{date.today()}.pdf",
                     mime="application/pdf", type="primary", width="stretch", key="os_baixar_pdf",
                 )
+                botao_imprimir_pdf(_os_pdf[1])
 
     # ── PENDENTES ─────────────────────────────────────────────────────────────
     with tab_pendentes:

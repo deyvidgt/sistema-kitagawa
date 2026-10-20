@@ -24,6 +24,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
     from utils.cache import listar_nomes_funcionarios_ativos
 except ImportError:
@@ -467,9 +472,11 @@ def _tab_viagens() -> None:
             with get_connection() as conn:
                 cur = conn.execute("SELECT * FROM transporte_veiculos WHERE placa=?", (_v["placa"],))
                 vei = dict(zip([d[0] for d in cur.description], cur.fetchone() or ()))
+            _pdf_viagem = gerar_pdf_viagem(_v, vei, json.loads(_v["passageiros"] or "[]"))
             st.download_button("📄 Baixar lista de passageiros (PDF)", mime="application/pdf", key="trp_pdf",
-                               data=gerar_pdf_viagem(_v, vei, json.loads(_v["passageiros"] or "[]")),
+                               data=_pdf_viagem,
                                file_name=f"Viagem_{_v['data']}_{_v['placa']}.pdf")
+            botao_imprimir_pdf(_pdf_viagem)
         except Exception as e:
             _exibir_erro(e, ctx="gerar a lista de passageiros")
 

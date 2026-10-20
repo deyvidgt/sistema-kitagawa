@@ -18,6 +18,11 @@ import pandas as pd
 import streamlit as st
 
 try:
+    from utils.download_utils import botao_imprimir_pdf
+except ImportError:
+    from download_utils import botao_imprimir_pdf
+
+try:
     from utils.db import get_connection
 except ImportError:
     from db import get_connection
@@ -143,6 +148,7 @@ def _botao_pdf_dds(dds_id: int, key: str) -> None:
         pdf = gerar_pdf_dds(dds, json.loads(dds.get("participantes") or "[]"))
         st.download_button("📄 Baixar lista de presença (PDF)", data=pdf, mime="application/pdf",
                            file_name=f"DDS_{dds['data']}_{dds['turno']}.pdf", key=key)
+        botao_imprimir_pdf(pdf)
     except Exception as e:
         _exibir_erro(e, "gerar a lista de presença do DDS")
 
