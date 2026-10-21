@@ -15,6 +15,7 @@ def preparar(postgres: bool = False):
     """Aponta o sistema para um banco vazio de teste. Chamar ANTES de importar db/conexao."""
     os.environ["KITAGAWA_DB"] = str(Path(tempfile.mkdtemp()) / "teste.db")
     os.environ["STREAMLIT_LOGGER_LEVEL"] = "error"  # vale também para as telas abertas pelo AppTest
+    os.environ["KITAGAWA_SEM_BUSCA_WEB"] = "1"  # bula dos produtos: testes nunca vão à internet
     os.environ.pop("DATABASE_URL", None)
     if postgres:
         import pgserver  # PostgreSQL de teste na própria máquina (pip install pgserver)

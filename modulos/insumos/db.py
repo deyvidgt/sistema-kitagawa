@@ -206,6 +206,7 @@ COLUNAS_NOVAS = {
         "classe_toxicologica": "TEXT", "grupo_quimico": "TEXT", "modo_acao": "TEXT",
         "dose_ha": "REAL", "dose_unidade": "TEXT", "carencia_dias": "INTEGER", "reentrada_horas": "INTEGER",
         "embalagem": "TEXT", "conteudo_embalagem": "REAL",
+        "bula_url": "TEXT", "bula_origem": "TEXT",  # bulas.py: link da bula (sugerido pela internet ou confirmado)
     },
     "usuarios": {"tema": "TEXT"},
     "movimentos": {
@@ -295,7 +296,7 @@ _iniciado = set()
 _trava_inicio = threading.Lock()
 
 # Aumente quando mudar a estrutura (SCHEMA / SCHEMA_PG / COLUNAS_NOVAS): só então o PostgreSQL é alterado.
-VERSAO_ESTRUTURA = "8"
+VERSAO_ESTRUTURA = "9"
 _TRAVA_PG = 728_001  # número da trava (pg_advisory_xact_lock) que enfileira quem for atualizar a estrutura
 
 

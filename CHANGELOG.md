@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.26 (2026-10-21)
+### Novo
+- **🌱 Insumos → 📦 Estoque — link da bula**: nova coluna **📄 Bula** na tabela. O sistema procura sozinho na internet a bula de cada defensivo, biológico, adjuvante e regulador (preferindo o PDF oficial da Adapar e o do fabricante). Na ficha do produto dá para confirmar, escolher outra opção, colar o link certo ou tirar
+
 ## 2026.10.25 (2026-10-21)
 ### Novo
 - **📅 Portal — Meu dia**: no topo, o dia de hoje (trabalho/folga e horário), as batidas de hoje, aviso quando ontem ficou faltando entrada ou saída (com o atalho para pedir ajuste), documentos para assinar e o que está vencendo (exame, curso NR, troca de EPI)
