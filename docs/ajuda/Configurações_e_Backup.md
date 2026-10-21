@@ -27,7 +27,7 @@
 ## 🎨 Aparência
 
 - **Modo Fácil** — letras e botões maiores e mais contraste, **só para o seu usuário**. Também liga pelo menu lateral, abaixo do seu nome (veja *🔎 Modo Fácil*).
-- **Tema** — clique em **Selecionar** embaixo do tema desejado; muda na hora, só na sua tela. **💾 Salvar tema como padrão** faz dele o tema de quem abrir o sistema daqui em diante.
+- **Tema** — clique em **Selecionar** embaixo do tema desejado; muda na hora, só na sua tela. **💾 Salvar tema como padrão** faz dele o tema de quem abrir o sistema daqui em diante. Em todos os temas a letra é a **Inter** (no `KITAGAWA.exe` sem internet, a letra padrão do Windows) e os verdes/laranjas/vermelhos de avisos e gráficos são os mesmos dos cartões.
 - **Ordem do Menu Lateral** — use **↑ ↓** para mudar a posição das telas, depois **💾 Salvar Ordem** (recarregue a página para ver). **↩️ Padrão** volta a ordem original.
 - **Resolução da Janela** — tamanho com que a janela abre no `KITAGAWA.exe` (só no programa instalado).
 

@@ -17,6 +17,12 @@ Interface pública:
     cabecalho_pagina(titulo, ...)   — h1 + subtítulo padronizado
     card_metrica(label, valor, ...) — card HTML de métrica simples
     divisor_secao(label)            — divisor com label centralizado
+    caixa(titulo, variante)         — container com borda (with caixa(...):)
+
+Design system: cores, fonte (Inter), tamanhos de título/métrica, cantos e
+cores de status/gráfico ficam no tema NATIVO (.streamlit/config.toml); este
+módulo só cobre o que o tema não alcança. Ícones: Material Symbols
+(":material/nome:", estilo Rounded do Streamlit); emoji continua aceito.
 """
 
 import streamlit as st
@@ -30,7 +36,7 @@ _KIT_STATUS_CLARO = """
     --kit-warning: #d97706;
     --kit-danger:  #dc2626;
     --kit-info:    #2563eb;
-    --kit-muted:   rgba(26,32,53,.55);
+    --kit-muted:   #5b6478;
 """
 
 _KIT_STATUS_ESCURO = """
@@ -93,6 +99,7 @@ _KIT_SPACING = """
     --kit-space-3: 12px;
     --kit-space-4: 16px;
     --kit-space-6: 24px;
+    --kit-space-8: 32px;
     /* border-radius */
     --kit-radius-sm: 4px;
     --kit-radius-md: 8px;
@@ -180,6 +187,20 @@ _KIT_COMPONENTS = """
     letter-spacing: .6px;
     white-space: nowrap;
 }
+/* ── caixa (st.container nativo; a variante só muda a borda) ──────────── */
+/* borda do tema de sessão: a nativa vem do config.toml claro e some nos temas escuros */
+.stApp [class*="st-key-kitcx_"]          { border-color: var(--kit-border) !important; }
+.stApp [class*="st-key-kitcx_destaque_"] { border-color: var(--kit-accent) !important; border-left-width: 4px !important; }
+.stApp [class*="st-key-kitcx_ok_"]       { border-color: var(--kit-success) !important; border-left-width: 4px !important; }
+.stApp [class*="st-key-kitcx_alerta_"]   { border-color: var(--kit-warning) !important; border-left-width: 4px !important; }
+.stApp [class*="st-key-kitcx_perigo_"]   { border-color: var(--kit-danger) !important; border-left-width: 4px !important; }
+/* ícone Material dentro de HTML próprio (o :material/x: só vira ícone no markdown) */
+.kit-icone {
+    font-family: "Material Symbols Rounded";
+    font-weight: normal; font-style: normal; line-height: 1;
+    font-size: 1.15em; vertical-align: -0.18em;
+    -webkit-font-feature-settings: "liga"; font-feature-settings: "liga";
+}
 /* ── abas animadas: botões entram em cascata, conteúdo surge ao trocar ──── */
 @keyframes kit-aba-entra {
     from { opacity: 0; transform: translateY(-8px); }
@@ -245,6 +266,7 @@ _KIT_COMPONENTS = """
 
 def aplicar_estilos() -> None:
     """Ponto único de injeção CSS. Chamado pelo app.py em cada rerun."""
+    st.session_state[_CHAVE_CONTADOR_CAIXA] = 0  # chaves das caixas recomeçam a cada execução
     # 1. CSS do tema: vars canônicas + regras Streamlit (sidebar, botões, etc.)
     try:
         from abas.configuracoes_tema import _aplicar_tema_css
@@ -349,9 +371,19 @@ def alternador_modo_facil(key: str) -> None:
     )
 
 
+def _icone_html(icone: str) -> str:
+    """":material/nome:" vira o ícone Material; emoji/texto passa como está."""
+    if icone.startswith(":material/") and icone.endswith(":"):
+        return f'<span class="kit-icone">{icone[len(":material/"):-1]}</span>'
+    return icone
+
+
 def cabecalho_pagina(titulo: str, subtitulo: str = "", icone: str = "") -> None:
-    """Renderiza cabeçalho de página com título e subtítulo opcional."""
-    _titulo = f"{icone} {titulo}" if icone else titulo
+    """Renderiza cabeçalho de página com título e subtítulo opcional.
+
+    icone: emoji ou ":material/nome:" (ex.: ":material/badge:").
+    """
+    _titulo = f"{_icone_html(icone)} {titulo}" if icone else titulo
     _sub = f'<p class="kit-subtitle">{subtitulo}</p>' if subtitulo else ""
     st.markdown(
         f'<div class="kit-page-header"><h1>{_titulo}</h1>{_sub}</div>',
@@ -370,7 +402,7 @@ def card_metrica(
 
     status: "" (neutro/azul) | "ok" (verde) | "alerta" (laranja) | "perigo" (vermelho)
     """
-    _icone = f'<span style="margin-right:4px">{icone}</span>' if icone else ""
+    _icone = f'<span style="margin-right:4px">{_icone_html(icone)}</span>' if icone else ""
     _delta = f'<div class="kit-card-delta">{delta}</div>' if delta else ""
     _status_attr = f' data-status="{status}"' if status else ""
     st.markdown(
@@ -396,3 +428,26 @@ def divisor_secao(label: str = "") -> None:
         )
     else:
         st.divider()
+
+
+_CHAVE_CONTADOR_CAIXA = "_kit_caixa_n"
+_VARIANTES_CAIXA = ("destaque", "ok", "alerta", "perigo")
+
+
+def caixa(titulo: str = "", variante: str = ""):
+    """Container com borda para agrupar conteúdo. Use com ``with``:
+
+        with caixa(":material/badge: Dados pessoais"):
+            st.text_input(...)
+
+    titulo:   opcional, em negrito (aceita ":material/nome:" e emoji).
+    variante: "" (neutra) | "destaque" | "ok" | "alerta" | "perigo" — muda só a borda.
+    """
+    if variante and variante not in _VARIANTES_CAIXA:
+        raise ValueError(f"variante inválida: {variante!r} (use {', '.join(_VARIANTES_CAIXA)})")
+    n = st.session_state.get(_CHAVE_CONTADOR_CAIXA, 0) + 1
+    st.session_state[_CHAVE_CONTADOR_CAIXA] = n
+    box = st.container(border=True, key=f"kitcx_{variante or 'neutra'}_{n}")
+    if titulo:
+        box.markdown(f"**{titulo}**")
+    return box

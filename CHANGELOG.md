@@ -1,5 +1,10 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.16 (2026-10-21)
+### Melhorado
+- **Visual padronizado (base da repaginada)**: letra **Inter** em todo o sistema; títulos de tela, números das métricas e cantos arredondados com o mesmo tamanho em todas as telas; avisos (✅ ⚠️ ❌) e cores dos gráficos com os mesmos verde, laranja, vermelho e azul dos cartões. Vale para os 8 temas
+- **💾 Salvar tema como padrão** não apaga mais essas definições (antes regravava a configuração só com as 5 cores). No tema 🌙 Escuro, a cor do fundo secundário e do texto salvos passam a ser as mesmas da tela
+
 ## 2026.10.14 (2026-10-20)
 ### Corrigido
 - **"Reside na Propriedade" = *Própria*** em funcionários cadastrados antes do campo existir ou vindos da importação/recrutamento: era o valor padrão de uma migração antiga, que nenhuma tela oferece, e saía assim na ficha em PDF (o 📝 Editar mostrava *Não*). A migração 4.20 troca por **Não** (também o *Nao* sem acento) e as inserções novas sem o campo passam a gravar **Não**. Quem mora na propriedade precisa estar marcado como **Sim** no Editar

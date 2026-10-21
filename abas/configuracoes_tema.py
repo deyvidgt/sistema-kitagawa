@@ -148,15 +148,35 @@ primaryColor             = "{primary}"
 backgroundColor          = "{bg}"
 secondaryBackgroundColor = "{bg2}"
 textColor                = "{text}"
-font                     = "sans serif"
+font                     = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+codeFont                 = "monospace"
+headingFontSizes         = ["1.5rem", "1.25rem", "1.125rem", "1rem", "0.875rem", "0.75rem"]
+headingFontWeights       = [700, 600, 600, 600, 600, 600]
+metricValueFontSize      = "1.375rem"
+baseRadius               = "8px"
+buttonRadius             = "8px"
+greenColor               = "{green}"
+orangeColor              = "{orange}"
+redColor                 = "{red}"
+blueColor                = "{blue}"
+chartCategoricalColors   = {chart}
 
 [logger]
 level = "warning"
 """
 
+# Cores de status e de gráfico do tema nativo, por base (design system em
+# utils/ui_estilo.py — mesmas cores dos tokens --kit-success/warning/danger/info).
+_STATUS_NATIVO = {
+    "light": {"green": "#16a34a", "orange": "#d97706", "red": "#dc2626", "blue": "#2563eb",
+              "chart": '["#2e6da4", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#dc2626", "#64748b"]'},
+    "dark":  {"green": "#22c55e", "orange": "#f59e0b", "red": "#ef4444", "blue": "#60a5fa",
+              "chart": '["#7ec8ff", "#22c55e", "#f59e0b", "#a78bfa", "#22d3ee", "#ef4444", "#94a3b8"]'},
+}
+
 _TEMA_CONFIG_MAP = {
     "🌞 Claro":           ("light",  "#1a3a5c",  "#ffffff",  "#eaf1fb",  "#1a2035"),
-    "🌙 Escuro":          ("dark",   "#4da6ff",  "#0e1117",  "#1a2035",  "#e8eaf0"),
+    "🌙 Escuro":          ("dark",   "#4da6ff",  "#0e1117",  "#1c2337",  "#e8edf8"),
     "🏭 Kitagawa Azul":   ("light",  "#0a2a5e",  "#f0f4fa",  "#dce8f5",  "#0d2040"),
     "🌿 Kitagawa Verde":  ("dark",   "#8dc63f",  "#2b2b2b",  "#3a3a3a",  "#f0f4e8"),
     "☕ Solarized":        ("light",  "#268bd2",  "#fdf6e3",  "#eee8d5",  "#586e75"),
@@ -546,7 +566,7 @@ def _salvar_tema_em_config(tema: str) -> None:
     set_configuracao("tema_padrao", tema)
     base, primary, bg, bg2, text = _TEMA_CONFIG_MAP[tema]
     conteudo = _CONFIG_TOML_TEMPLATE.format(
-        base=base, primary=primary, bg=bg, bg2=bg2, text=text
+        base=base, primary=primary, bg=bg, bg2=bg2, text=text, **_STATUS_NATIVO[base]
     ).strip()
     try:
         from config import Config as _Cfg
