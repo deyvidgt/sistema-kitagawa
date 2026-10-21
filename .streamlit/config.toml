@@ -1,12 +1,26 @@
 # Tema claro como padrão (na nuvem, sem este arquivo o Streamlit segue o modo
 # claro/escuro do aparelho de quem acessa). Cores = tema "🌞 Claro".
+# Fonte, títulos, métricas, cantos, status e gráficos = design system
+# (utils/ui_estilo.py). O "Salvar como padrão" da tela de Aparência reescreve
+# este arquivo com as mesmas chaves (_CONFIG_TOML_TEMPLATE em configuracoes_tema.py).
 [theme]
 base                     = "light"
 primaryColor             = "#1a3a5c"
 backgroundColor          = "#ffffff"
 secondaryBackgroundColor = "#eaf1fb"
 textColor                = "#1a2035"
-font                     = "sans serif"
+font                     = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+codeFont                 = "monospace"
+headingFontSizes         = ["1.5rem", "1.25rem", "1.125rem", "1rem", "0.875rem", "0.75rem"]
+headingFontWeights       = [700, 600, 600, 600, 600, 600]
+metricValueFontSize      = "1.375rem"
+baseRadius               = "8px"
+buttonRadius             = "8px"
+greenColor               = "#16a34a"
+orangeColor              = "#d97706"
+redColor                 = "#dc2626"
+blueColor                = "#2563eb"
+chartCategoricalColors   = ["#2e6da4", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#dc2626", "#64748b"]
 
 [browser]
 gatherUsageStats = false
