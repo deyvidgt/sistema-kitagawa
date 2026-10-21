@@ -206,6 +206,7 @@ def test_portal_abas_em_linhas():
     assert src.index("abas_em_linhas()") < src.index("st.tabs(")
     css = ui_estilo._CSS_ABAS_EM_LINHAS
     assert "repeat(5" in css and "word-break: normal" in css   # celular: 5 por linha, sem partir palavra
+    assert "min-height: 44px" in css and 'aria-selected="true"' in css  # toque de 44px e aba escolhida destacada
 
 
 def test_tipos_do_portal_fora_do_formulario_do_rh():
