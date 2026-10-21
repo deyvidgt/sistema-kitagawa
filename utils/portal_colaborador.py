@@ -359,6 +359,8 @@ def _resumo_solicitacao(tipo: str, dados: dict) -> str:
         return _fmt_data(dados.get("data"))
     if tipo == "documento_pessoal":
         return dados.get("documento", "")
+    if tipo == "adiantamento":
+        return f"R$ {float(dados.get('valor') or 0):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     if tipo == "folha_ponto":
         papel = "papel entregue" if dados.get("folha_fisica") == "recebida" else "entregue o papel ao RH"
         return f"{int(dados.get('mes', 0)):02d}/{dados.get('ano', '')} · {papel}"

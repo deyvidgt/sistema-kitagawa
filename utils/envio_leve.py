@@ -252,10 +252,11 @@ def _montar(chave: str, dono: str, modo: str, **extra) -> dict | None:
 
 
 def formulario(chave: str, *, tipo: str, dono: str, meta: dict, pronto: bool = True, erro: str = "",
-               rotulo: str = "📷 Tirar foto ou escolher arquivo") -> dict | None:
+               rotulo: str = "📷 Tirar foto ou escolher arquivo", aceita: str = _ACEITA,
+               max_arquivos: int = MAX_ARQUIVOS) -> dict | None:
     """Campo de envio (fotos/PDF) de um pedido. Devolve um envio recebido (de qualquer tipo) ou None."""
     return _montar(chave, dono, "form", tipo=tipo, meta=meta, pronto=bool(pronto), erro=erro, rotulo=rotulo,
-                   aceita=_ACEITA, max_arquivos=MAX_ARQUIVOS, max_mb=MAX_MB)
+                   aceita=aceita, max_arquivos=max_arquivos, max_mb=MAX_MB)
 
 
 def fila(chave: str, dono: str) -> dict | None:

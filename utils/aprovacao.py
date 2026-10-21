@@ -14,6 +14,7 @@ Tipos:
     epi           — Requisição de EPI (ao aprovar registra a entrega na ficha de EPI e baixa o estoque)
     folha_ponto   — Foto/PDF da folha de ponto mandada pelo Portal (utils/folha_ponto_foto.py)
     atestado / documento_pessoal — Foto mandada pelo Portal (utils/documentos_portal.py)
+    adiantamento  — Adiantamento / vale pedido no Portal (ao aprovar, entra em Vales para descontar na folha)
     correcao_cadastral — Correção de dado do cadastro
 
 Ciclo: pendente → aprovado | rejeitado
@@ -107,9 +108,10 @@ _TIPOS: dict[str, str] = {
     "folha_ponto":  "📷 Folha de Ponto",
     "atestado":     "🩺 Atestado",
     "documento_pessoal": "🪪 Documento Pessoal",
+    "adiantamento": "💵 Adiantamento / Vale",
 }
-# Vêm só do Portal, com a foto (não aparecem em "Nova Solicitação" do RH)
-_TIPOS_DO_PORTAL = ("folha_ponto", "atestado", "documento_pessoal")
+# Vêm só do Portal (não aparecem em "Nova Solicitação" do RH; vale o RH lança em Vales)
+_TIPOS_DO_PORTAL = ("folha_ponto", "atestado", "documento_pessoal", "adiantamento")
 
 _STATUS_LABEL: dict[str, str] = {
     "pendente":  "⏳ Pendente",
@@ -226,10 +228,51 @@ def resolver_solicitacao(id_: int, novo_status: str, observacao: str = "") -> bo
             pass
         if novo_status == "aprovado":
             _avisar_aprovacao(id_)
+        _lembrar_aviso_whatsapp(id_, novo_status, observacao)
         return True
     except Exception as e:
         logger.error("resolver_solicitacao: %s", e)
         return False
+
+
+def _lembrar_aviso_whatsapp(id_: int, status: str, observacao: str) -> None:
+    """Depois de aprovar/recusar, a tela oferece 'Avisar pelo WhatsApp' (mensagem pronta)."""
+    try:
+        with get_connection() as conn:
+            row = conn.execute("SELECT tipo, funcionario FROM solicitacoes_aprovacao WHERE id = ?",
+                               (id_,)).fetchone()
+        if row:
+            st.session_state["_aviso_wa"] = {"funcionario": row[1], "tipo": _TIPOS.get(row[0], row[0]),
+                                             "status": status, "observacao": observacao or ""}
+    except Exception as e:
+        logger.debug("aviso WhatsApp: %s", e)
+
+
+def _botao_aviso_whatsapp() -> None:
+    """💬 Avisar <funcionário> no WhatsApp — aparece depois de aprovar/recusar."""
+    aviso = st.session_state.get("_aviso_wa")
+    if not aviso:
+        return
+    try:
+        from utils import portal_recursos as pr
+    except ImportError:
+        import portal_recursos as pr
+    nome = aviso["funcionario"]
+    tipo = aviso["tipo"].split(" ", 1)[-1]  # sem o emoji
+    texto = pr.texto_resposta(nome, tipo, aviso["status"], aviso["observacao"])
+    with st.container(border=True):
+        st.markdown(f"**💬 Avisar {nome} no WhatsApp** que o pedido de {tipo.lower()} foi "
+                    f"{'aprovado' if aviso['status'] == 'aprovado' else 'recusado'}?")
+        c1, c2 = st.columns([3, 1])
+        with c1:
+            st.link_button("💬 Abrir o WhatsApp com a mensagem pronta",
+                           pr.link_whatsapp(pr.telefone(nome), texto), width="stretch")
+        with c2:
+            if st.button("Dispensar", key="aviso_wa_ok", width="stretch"):
+                st.session_state.pop("_aviso_wa", None)
+                st.rerun()
+        if not pr.telefone(nome):
+            st.caption("Sem telefone no cadastro: o WhatsApp abre para você escolher o contato.")
 
 
 def salvar_anexo(
@@ -719,8 +762,25 @@ def aplicar_epi(funcionario: str, dados: dict) -> None:
                      "WHERE id = ?", (qtd, int(dados["epi_id"])))
 
 
+def aplicar_adiantamento(funcionario: str, dados: dict) -> None:
+    """Lança em Vales para descontar na folha do mês (ou do mês seguinte, se a do mês já fechou)."""
+    try:
+        from utils.vales import competencia, folha_fechada, lancar_vale
+    except ImportError:
+        from vales import competencia, folha_fechada, lancar_vale
+    hoje = date.today()
+    comp = competencia(hoje.month, hoje.year)
+    if folha_fechada(funcionario, comp):
+        prox = (hoje.replace(day=1) + timedelta(days=32))
+        comp = competencia(prox.month, prox.year)
+    tipo = "adiantamento" if dados.get("tipo_vale") == "adiantamento" else "vale"
+    lancar_vale(funcionario, float(dados.get("valor") or 0), hoje, comp, tipo=tipo,
+                descricao=("Pedido pelo Portal" + (f" — {dados['motivo']}" if dados.get("motivo") else "")),
+                usuario="Aprovações")
+
+
 _APLICAR = {"ferias": aplicar_ferias, "abono_falta": aplicar_abono, "troca_escala": aplicar_troca_escala,
-            "epi": aplicar_epi}
+            "epi": aplicar_epi, "adiantamento": aplicar_adiantamento}
 
 
 def aprovar_e_aplicar(id_: int, tipo: str, funcionario: str, dados: dict, observacao: str = "") -> str:
@@ -755,6 +815,9 @@ def efeito_da_aprovacao(tipo: str, dados: dict) -> str:
     if tipo == "hora_extra":
         return ("A aprovação vale como autorização. As horas entram no banco de horas "
                 "sozinhas quando forem batidas no ponto.")
+    if tipo == "adiantamento":
+        return ("Ao aprovar, o valor entra em 💵 Vales e é descontado na folha do mês "
+                "(ou do mês seguinte, se a do mês já estiver fechada).")
     return ""
 
 
@@ -880,6 +943,7 @@ def _secao_pendentes(is_gestor: bool) -> None:
     df = listar_solicitacoes(status="pendente")
     n = len(df)
 
+    _botao_aviso_whatsapp()
     with st.container(border=True):
         st.markdown(f"#### ⏳ Pendentes ({n})")
         if df.empty:
@@ -923,6 +987,10 @@ def _secao_pendentes(is_gestor: bool) -> None:
                         st.write(f"**Motivo:** {dados['motivo']}")
                 elif row["tipo"] == "folha_ponto":
                     st.write(_folha_ponto().detalhe(dados))
+                elif row["tipo"] == "adiantamento":
+                    _v = f"R$ {float(dados.get('valor') or 0):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+                    st.write(f"**{'Adiantamento salarial' if dados.get('tipo_vale') == 'adiantamento' else 'Vale'}:**"
+                             f" {_v}" + (f" · **Motivo:** {dados['motivo']}" if dados.get("motivo") else ""))
                 elif row["tipo"] in ("atestado", "documento_pessoal"):
                     st.write(_documentos_portal().detalhe(row["tipo"], dados))
                 elif row["tipo"] == "epi":

@@ -404,7 +404,8 @@ def instrucoes_funcionario(funcionario: str, titulo: str) -> str:
         f"1. Abra {URL_ASSINADOR} e entre com sua conta gov.br (nível prata ou ouro).\n"
         "2. Envie o PDF que o RH te mandou e posicione a assinatura.\n"
         "3. Assine e baixe o arquivo assinado.\n"
-        "4. Devolva para o RH o arquivo baixado (não tire foto nem imprima).\n\n"
+        "4. Devolva o arquivo baixado pelo Portal do Colaborador (aparece em ✍️ Para assinar) "
+        "ou para o RH — não tire foto nem imprima.\n\n"
         "Qualquer dúvida, fale com o RH."
     )
 
