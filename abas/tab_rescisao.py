@@ -8,23 +8,12 @@ from __future__ import annotations
 import logging
 
 try:
-    from utils.constantes_trabalhistas import (
-        SALARIO_MINIMO, JORNADA_MENSAL, FGTS_ALIQUOTA,
-        ADICIONAL_NOTURNO, ADICIONAL_HORA_EXTRA_50, ADICIONAL_HORA_EXTRA_100,
-    )
+    from utils.constantes_trabalhistas import FGTS_ALIQUOTA
 except ImportError:
     try:
-        from constantes_trabalhistas import (
-            SALARIO_MINIMO, JORNADA_MENSAL, FGTS_ALIQUOTA,
-            ADICIONAL_NOTURNO, ADICIONAL_HORA_EXTRA_50, ADICIONAL_HORA_EXTRA_100,
-        )
+        from constantes_trabalhistas import FGTS_ALIQUOTA
     except ImportError:
-        SALARIO_MINIMO = 1518.00
-        JORNADA_MENSAL = 220.0
         FGTS_ALIQUOTA  = 0.08
-        ADICIONAL_NOTURNO = 0.20
-        ADICIONAL_HORA_EXTRA_50 = 0.50
-        ADICIONAL_HORA_EXTRA_100 = 1.00
 
 from datetime import date
 

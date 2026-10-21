@@ -147,3 +147,29 @@ class TestValidarCpfFormato:
         import utils.funcionarios as funcionarios
         assert funcionarios._validar_cpf_formato is validar_cpf_formato, \
             "Deveria ser o mesmo objeto (alias via import)"
+
+
+def test_cpf_cifrado_com_chave_desconhecida_avisa_no_log(monkeypatch, caplog):
+    """Token Fernet que nenhuma chave abre = chave trocada: precisa aparecer no log."""
+    pytest.importorskip("cryptography")
+    from cryptography.fernet import Fernet
+    import utils.cpf_cripto as cc
+    monkeypatch.setattr(cc, "_obter_fernet", lambda: Fernet(Fernet.generate_key()))
+    monkeypatch.setattr(cc, "_coletar_chaves_alternativas", lambda: [])
+    monkeypatch.setattr(cc, "_aviso_chave_dado", False)
+    token = Fernet(Fernet.generate_key()).encrypt(b"12345678909").decode()
+    with caplog.at_level("WARNING"):
+        assert cc.decifrar_cpf(token) == token
+    assert "chave desconhecida" in caplog.text
+
+
+def test_cpf_em_texto_puro_nao_avisa(monkeypatch, caplog):
+    pytest.importorskip("cryptography")
+    from cryptography.fernet import Fernet
+    import utils.cpf_cripto as cc
+    monkeypatch.setattr(cc, "_obter_fernet", lambda: Fernet(Fernet.generate_key()))
+    monkeypatch.setattr(cc, "_coletar_chaves_alternativas", lambda: [])
+    monkeypatch.setattr(cc, "_aviso_chave_dado", False)
+    with caplog.at_level("WARNING"):
+        assert cc.decifrar_cpf("123.456.789-09") == "123.456.789-09"
+    assert "chave desconhecida" not in caplog.text

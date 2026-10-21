@@ -66,7 +66,7 @@ Em **🎭 Perfis por Usuário** também dá para **Desativar** e, em *Usuários 
 
 Só para usuários de nível **gestor**, abaixo da lista:
 
-- **🔑 Reset de Emergência** — escolha o usuário, digite a nova senha e **🔑 Redefinir**. Se o usuário estava inativo, ele é **reativado** junto. Em **➕ Criar novo usuário de emergência** dá para criar um acesso novo caso todos os gestores estejam bloqueados.
+- **🔑 Reset de Emergência** — escolha o usuário, digite a nova senha e **🔑 Redefinir**. Se o usuário estava inativo, ele é **reativado** junto (se a reativação falhar, aparece o aviso *A senha mudou, mas o usuário continua inativo* — clique em **🔑 Redefinir** de novo). Em **➕ Criar novo usuário de emergência** dá para criar um acesso novo caso todos os gestores estejam bloqueados.
 - **🔐 Tempo de Sessão** — quantas horas sem uso até o sistema pedir login de novo (1 a 72; padrão **8 h**). Clique em **💾 Salvar**; vale depois que o sistema reiniciar.
 
 ---

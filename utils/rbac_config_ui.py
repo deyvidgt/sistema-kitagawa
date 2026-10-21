@@ -157,8 +157,11 @@ def _secao_reset_emergencia() -> None:
                                         "WHERE LOWER(usuario)=LOWER(?)",
                                         (usuario_alvo,),
                                     )
-                            except Exception:
-                                pass
+                            except Exception as e:
+                                logger.warning("reset_emergencia: '%s' não foi reativado: %s",
+                                               usuario_alvo, e)
+                                st.warning("⚠️ A senha mudou, mas o usuário continua inativo. "
+                                           "Tente de novo.")
                             st.success(f"✅ {msg}")
                             logger.info(
                                 "reset_emergencia: senha de '%s' redefinida via UI.",

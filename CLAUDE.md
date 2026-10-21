@@ -185,6 +185,7 @@ def aba_exemplo() -> None:
 | `exportacao_excel.py` | `exportacao_excel_abas.py` (re-export lazy via `__getattr__`) |
 | `launcher.py` | `launcher_janela.py` (HTML/JS; não pode importar `launcher`, que roda como `__main__`) |
 | `abas/escala.py` | `abas/escala_exportar.py` (seções mural + edição via Excel) |
+| `portal_colaborador.py` | `portal_colaborador_ui.py` (telas do colaborador + aba admin) |
 
 **Módulos que NÃO devem ser divididos:**
 

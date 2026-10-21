@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 # Carregamento lazy da chave (evita erro de import se cryptography não instalado)
 # ─────────────────────────────────────────────────────────────────────────────
 _fernet = None
+_aviso_chave_dado = False
 _CRIPTO_DISPONIVEL = False
 
 def _obter_fernet():
@@ -526,6 +527,11 @@ def decifrar_cpf(cpf_enc: str | None) -> str | None:
                 continue
     except Exception:
         pass
+
+    global _aviso_chave_dado
+    if valor.startswith("gAAAAA") and not _aviso_chave_dado:  # token Fernet que nenhuma chave abriu
+        _aviso_chave_dado = True
+        logger.warning("cpf_cripto: CPF cifrado com chave desconhecida — confira KITAGAWA_FERNET_KEY.")
 
     # Pode ser texto puro de antes da criptografia — retorna como está
     return valor

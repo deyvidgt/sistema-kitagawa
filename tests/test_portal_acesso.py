@@ -135,12 +135,12 @@ class TestCiencia:
         from unittest.mock import MagicMock
         st = MagicMock()
         monkeypatch.setitem(sys.modules, "streamlit", st)
-        import portal_colaborador
+        import portal_colaborador_ui
         st.button.return_value = True
-        portal_colaborador._ciencia(NOME, "holerite", "2026-09", "Li e estou ciente")
+        portal_colaborador_ui._ciencia(NOME, "holerite", "2026-09", "Li e estou ciente")
         assert st.rerun.called
         st.reset_mock()
-        portal_colaborador._ciencia(NOME, "holerite", "2026-09", "Li e estou ciente")
+        portal_colaborador_ui._ciencia(NOME, "holerite", "2026-09", "Li e estou ciente")
         assert not st.button.called and "Ciente em" in st.caption.call_args.args[0]
 
 

@@ -710,8 +710,8 @@ async def _disparar_webhooks(evento: str, payload: dict) -> None:
                     "INSERT INTO webhooks_log (webhook_id, evento, payload_json, status_code, resposta) VALUES (?,?,?,?,?)",
                     (wh_id, evento, payload_str, status_code, resposta),
                 )
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning("webhook %s: envio não registrado em webhooks_log: %s", wh_id, e)
 
 
 @app.post("/webhooks/disparar/{evento}", tags=["Webhooks"])

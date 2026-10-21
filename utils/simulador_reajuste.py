@@ -96,8 +96,9 @@ def aplicar_reajuste(df_reajuste: pd.DataFrame, motivo: str, usuario: str) -> in
                             usuario or "sistema",
                         ),
                     )
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.warning("aplicar_reajuste: salário de '%s' alterado sem histórico: %s",
+                                   row["nome"], e)
                 atualizados += 1
     except Exception as e:
         logger.error("aplicar_reajuste: %s", e)
