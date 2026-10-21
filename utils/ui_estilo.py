@@ -384,11 +384,17 @@ _CSS_ABAS_EM_LINHAS = """<style>
     .stApp [data-testid="stTabs"] [role="tablist"] {
         display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; overflow: visible;
     }
-    .stApp [data-testid="stTabs"] [role="tab"] { min-width: 0; padding: 4px 0; height: auto; }
+    /* alvo de toque de 44px (recomendado para dedo) */
+    .stApp [data-testid="stTabs"] [role="tab"] {
+        min-width: 0; min-height: 44px; padding: 6px 2px; height: auto; border-radius: 8px;
+    }
     .stApp [data-testid="stTabs"] [role="tab"] p {
         font-size: .66rem; line-height: 1.15; white-space: normal; text-align: center;
         overflow-wrap: normal !important; word-break: normal !important;  /* quebra entre palavras, nunca no meio */
     }
+    /* aba escolhida bem visível (o risco fino embaixo some na grade) */
+    .stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] { background: rgba(30, 80, 153, .12); }
+    .stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] p { font-weight: 700; }
 }
 </style>"""
 

@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.24 (2026-10-21)
+### Melhorado
+- **Portal do Colaborador no celular**: as abas ganharam área de toque maior (44 px de altura) e a aba aberta fica destacada (fundo e negrito) — mais fácil acertar e saber onde está
+
 ## 2026.10.23 (2026-10-21)
 ### Novo
 - **📶 Portal — mandar fotos com internet fraca**: folha de ponto, atestado e documento pessoal usam o **envio leve** — a foto é compactada no próprio celular (de 3–12 MB para algumas centenas de KB) e fica guardada no aparelho; sem internet aparece *📵 guardado no celular* e o envio sai sozinho quando a conexão voltar (ou na próxima vez que o portal abrir), sem duplicar

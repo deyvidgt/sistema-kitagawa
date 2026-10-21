@@ -34,7 +34,7 @@
 
 Folha de ponto, atestado e documento pessoal usam o **envio leve**: a foto é **compactada no próprio celular** (de 3–12 MB para algumas centenas de KB) e fica **guardada no aparelho** antes de sair. Se a internet cair ou estiver fraca, aparece *📵 Sem internet — guardado no celular* e o envio **sai sozinho** quando a conexão voltar ou na próxima vez que o portal for aberto com internet — não precisa mandar de novo. Ao chegar, aparece *✅ … chegou ao RH*. O portal em si precisa de internet para abrir.
 
-As abas do portal ficam em **duas linhas** no celular (sem rolar de lado).
+As abas do portal ficam em **duas linhas** no celular (sem rolar de lado), com área de toque maior e a aba aberta destacada.
 
 ### 📲 Instalar como app no celular
 
