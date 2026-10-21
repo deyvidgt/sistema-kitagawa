@@ -6,7 +6,8 @@
 
 A foto fica em `imagens_pecas` como JPEG (até 600 px) em base64 — texto funciona igual no SQLite e no Turso.
 Uma peça sem foto encontrada ganha um registro vazio ('Nao encontrada') para a busca automática não
-repetir a cada tela; o botão "🖼️ Foto" continua podendo buscar de novo.
+repetir a cada tela; o botão "🖼️ Foto" continua podendo buscar de novo. Se a BUSCA falha (rede, limite
+do DuckDuckGo), a peça não é marcada: a busca automática pausa alguns minutos e tenta de novo depois.
 """
 import base64
 import io
@@ -35,8 +36,11 @@ NAO_ENCONTRADA = "Nao encontrada"
 TAMANHO_MAX_DOWNLOAD = 5 * 1024 * 1024
 LADO_MAX = 600
 
+PAUSA_APOS_FALHA_S = 600  # busca automática parada depois de uma falha da busca (rede/limite)
+
 _em_busca = set()
 _trava = threading.Lock()
+_ultima_falha = 0.0  # time.time() da última busca que deu erro
 
 
 def busca_web_permitida():
@@ -157,6 +161,8 @@ def buscar_candidatas(termo, quantidade=6):
         with DDGS() as ddgs:
             return list(ddgs.images(termo, region="br-pt", max_results=quantidade))
     except Exception as erro:  # rede, limite de buscas, mudança na biblioteca
+        global _ultima_falha
+        _ultima_falha = time.time()
         logger.warning("imagens_pecas: busca de '%s' falhou: %s", termo, erro)
         return []
 
@@ -176,8 +182,14 @@ def baixar_jpeg(url, timeout=6):
 
 
 def buscar_automatica(codigo, peca, tentativas=3):
-    """Busca e grava a 1ª foto que baixar. Não faz nada se a peça já tem registro. Retorna True se gravou foto."""
+    """Busca e grava a 1ª foto que baixar. Não faz nada se a peça já tem registro. Retorna True se gravou foto.
+
+    Só marca 'Nao encontrada' se a busca funcionou; com a busca falhando, não grava nada e
+    pausa a busca automática por PAUSA_APOS_FALHA_S (a peça é tentada de novo depois)."""
     if not busca_web_permitida() or _ja_tem_registro(codigo):
+        return False
+    inicio = time.time()
+    if inicio < _ultima_falha + PAUSA_APOS_FALHA_S:
         return False
     candidatas = buscar_candidatas(termo_busca(peca))
     if not candidatas and peca.get("Nome"):
@@ -187,6 +199,8 @@ def buscar_automatica(codigo, peca, tentativas=3):
         if jpeg:
             salvar_imagem(codigo, jpeg, WEB, candidata.get("image", ""))
             return True
+    if _ultima_falha >= inicio:
+        return False
     marcar_sem_foto(codigo)
     return False
 
