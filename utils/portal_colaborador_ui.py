@@ -200,8 +200,7 @@ def _painel_colaborador(nome: str) -> None:
             st.session_state["_portal_saiu_agora"] = True  # a tela de PIN apaga o cookie
             st.rerun()
 
-    # Convite para instalar no celular; respostas novas do RH e comunicado em destaque no topo
-    _convite_instalar()
+    # Respostas novas do RH e comunicado em destaque no topo; o convite para instalar fica no fim
     _avisos_respostas(nome)
     _destaque_comunicado()
 
@@ -232,6 +231,8 @@ def _painel_colaborador(nome: str) -> None:
     with abas[9]:
         _tab_meus_dados(nome)
 
+    _convite_instalar()
+
 
 def _convite_instalar() -> None:
     """📲 Instalar o Portal como app no celular.
@@ -240,6 +241,9 @@ def _convite_instalar() -> None:
     próprio com start_url = este link pessoal (com o token), para o ícone abrir direto no Portal.
     Android/Chrome: botão chama o prompt nativo (beforeinstallprompt). iPhone: Safari não tem
     prompt — mostra o passo a passo. Já instalado (display-mode standalone): o convite some.
+    No Streamlit Cloud o app roda num iframe da página do Streamlit e o Chrome só instala a
+    página de cima: manifest e beforeinstallprompt vão nela (mesma origem), no lugar do
+    manifest do Streamlit — senão o "Instalar app" do menu instalaria o Streamlit.
     """
     import json
     import streamlit as st
@@ -264,14 +268,16 @@ def _convite_instalar() -> None:
 </div>
 <script>
 (function() {{
-  var w = window.parent, d = w.document;
+  var w = window.parent;
+  try {{ if (w.top !== w && w.top.document) w = w.top; }} catch (e) {{}}  // Streamlit Cloud: página de cima
+  var d = w.document;
   var caixa = document.getElementById('kit-instalar');
   var passos = document.getElementById('kit-passos');
   if (w.matchMedia('(display-mode: standalone)').matches || w.navigator.standalone) return;
   caixa.style.display = 'block';
   if (!w.__kitPortalPwa) {{
     w.__kitPortalPwa = true;
-    d.querySelectorAll('link[rel="manifest"]').forEach(function(l) {{ l.remove(); }});
+    d.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]').forEach(function(l) {{ l.remove(); }});
     var man = {{
       name: 'Meu Portal · Kitagawa', short_name: 'Meu Portal',
       start_url: w.location.href, scope: w.location.origin + '/',
