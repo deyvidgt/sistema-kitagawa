@@ -56,7 +56,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 | Banco | SQLite com WAL mode |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 5304 passando** (14 skipped — os testes da API pulam sem fastapi) |
+| Testes | pytest — baseline **0 falhas / 5378 passando** (14 skipped — os testes da API pulam sem fastapi) |
 | Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
 | Versão migrations | `4.20` — definida em `config.py` como `MIGRATION_VERSION` |
 
@@ -92,21 +92,9 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 - **Modo demonstração**: `modo_demo.py` / `testar (modo demonstracao).bat` (porta 8502, `admin`/`demo123`) roda numa cópia temporária com dados de exemplo. `KITAGAWA_DEMO=1` faz RH, mecânica, insumos, abastecimento e a planilha do ponto recusarem banco/serviço remoto — novo acesso remoto deve respeitar essa variável.
 - **Backup**: `backup.py` copia só o ARQUIVO LOCAL — inútil na nuvem. Backup real do Turso = `utils/backup_turso.py` (no app: guia ☁️ Nuvem em Gerenciar Backups + automático 1×/dia no Drive `backups_turso/` via `backup_scheduler`) ou `baixar_do_turso.py` na linha de comando. Restaurar = `migrar_para_turso.py --force --db <backup>`.
 
-### Módulos de estoque (`modulos/`, unificados em 2026-10-08; abastecimento em 2026-10-12)
+### Módulos de estoque
 
-Os antigos apps separados viraram abas do RH (categoria **Estoque**), **cada um no seu banco** — nunca misturar com o banco do RH:
-
-| Aba | Pacote | Banco (secrets) | Fallback local |
-| --- | --- | --- | --- |
-| Estoque de Peças | `modulos/mecanica/` | `[turso]` `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` (Turso **próprio** da mecânica, ≠ das chaves Turso de nível superior do RH) | `modulos/mecanica/dados/estoque_local.db` |
-| Insumos Agrícolas | `modulos/insumos/` | `[banco] url` (Supabase/PostgreSQL) ou env `DATABASE_URL` | `modulos/insumos/kitagawa_insumos.db` |
-| Abastecimento | `modulos/abastecimento/` | `[abastecimento]` (ou `[supabase]`) `url`/`key` — cliente REST do Supabase, banco **próprio** | nenhum: sem secrets mostra "não configurado"; `KITAGAWA_DEMO=1` usa `modo_demo.py` (dados em memória) |
-
-- Entrada: `integracao.py` de cada pacote (`aba_estoque_pecas()` / `aba_insumos()` / `aba_abastecimento()`). Login é o do RH; o usuário do RH é ligado ao usuário de mesmo login no banco do módulo (criado na 1ª entrada). Perfil vem do RBAC: `admin`/`gestor` → admin do módulo; perfis RH `almoxarifado`, `mecanico`, `insumos`, `abastecimento`. O abastecimento **não** cria usuário no banco dele (só `st.session_state["usuario"]` com o login do RH); senha/usuários/tema do app antigo foram removidos da tela.
-- Imports internos são **relativos** (`from . import db`) — os nomes `utils`, `auth`, `db`, `importar` colidiriam com os do RH.
-- Navegação interna por `st.session_state` (`_mec_pagina` / `_ins_pagina` / `_abs_pagina`), sem `st.navigation`. O tema é o do RH (o `aplicar_aparencia` da mecânica mudava o tema do servidor inteiro — não chamar).
-- Testes: `tests/test_modulos_estoque.py` (no RH, bancos temporários); suítes próprias ficam em `tests/modulos/` e rodam **separadas**: `pytest tests/modulos/mecanica`, `pytest tests/modulos/abastecimento` (modo demonstração), `python tests/modulos/insumos/testar_banco.py`, `testar_lavoura.py` (chuvas, colheita, voos, granel e a importação do histórico) e `testar_telas.py` (abre todas as janelas, edita/exclui); os dois primeiros aceitam `--postgres` (precisa do `pgserver`). `pytest.ini` exclui `modulos` da coleta recursiva do RH (os conftests da mecânica/insumos registram apelidos como `utils` que esconderiam os do RH).
-- Apps originais (com `.git` e histórico) arquivados em `../_apps_antigos/`.
+Peças, Insumos e Abastecimento ficam em `modulos/`, **cada um no seu banco** (nunca no do RH). Regras completas em `modulos/CLAUDE.md` (carrega ao mexer lá).
 
 ## Regras de imports
 
@@ -141,7 +129,7 @@ O código **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.if
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- Baseline: **0 falhas / 5304 passando** — qualquer saída com falhas é regressão. Os 14 `skipped` (inclui os testes da API, que pulam sem `fastapi`) são pré-existentes.
+- Baseline: **0 falhas / 5378 passando** — qualquer saída com falhas é regressão. Os 14 `skipped` (inclui os testes da API, que pulam sem `fastapi`) são pré-existentes.
 - `_resolve_src()` nos testes busca em `utils/` e `abas/` além da raiz.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat. Monkeypatch: `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca via string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
 
@@ -240,117 +228,6 @@ Tipos: `acidente_trabalho | quase_acidente | comportamental | desempenho | falta
 **Benefícios (`beneficios.py`)** — VT: desconto = `min(salario * 0.06, valor_total_vt)` (Lei 7.418/85). Tabelas: `beneficios_tipos` + `beneficio_funcionario` (UNIQUE funcionario+tipo_id).
 
 **Previsão de Folha (`previsao_folha.py`)** — Ridge Regression, features: `idx, mes_seno, mes_cos, headcount, var_head, folha_lag1, folha_lag2`. IC ±7% hardcoded. Fonte primária: `folha_mensal`; fallback: salários × 1.30.
-
----
-
-## Estrutura de arquivos relevante
-
-```text
-programa/
-├── app.py                      # Entrada principal; _lazy() + _ROTAS (66+ abas)
-├── config.py                   # MIGRATION_VERSION, SCHEMA_VERSION, constantes
-├── api/
-│   ├── main.py                 # FastAPI REST (port 8001, X-API-Key, rate limit 120/60s)
-│   └── run.py                  # uvicorn startup
-├── abas/                       # Telas do Streamlit
-│   ├── home_v2.py              # Tela inicial ativa (KPIs, alertas, atalhos)
-│   ├── dashboard.py / dashboard_graficos.py / dashboard_dados.py
-│   ├── compliance.py           # Dashboard SST
-│   ├── rescisao.py             # Calculadora de rescisão
-│   ├── ferias.py / escala.py / registro.py
-│   └── ...
-├── utils/
-│   ├── db.py                   # get_connection() — única forma de acessar SQLite
-│   ├── db_core.py              # PRAGMA FK + _obter_db_path()
-│   ├── migrations.py           # Schema + migrações (monolítico, versão 4.20)
-│   ├── cache.py                # listar_nomes_funcionarios_ativos(), invalidar()
-│   ├── rbac.py                 # pode_acessar(), eh_admin() — 6 perfis
-│   ├── auth_core.py            # JWT, secret key mín 32 chars, NIVEIS
-│   ├── export_utils.py         # botoes_exportar() — Excel/CSV/PDF
-│   ├── audit.py                # Registro de ações destrutivas
-│   ├── constantes_trabalhistas.py  # SALARIO_MINIMO, FAIXAS_INSS/IRRF, FGTS_ALIQUOTA
-│   ├── calculos_trabalhistas.py    # calcular_inss(), calcular_irrf() (fonte correta)
-│   ├── cpf_cripto.py           # validar_cpf/pis/cnpj, criptografar
-│   ├── pdf_base.py             # _pdf_safe(), _get_logo_path(), base FPDF
-│   │
-│   ├── # — Colaboradores —
-│   ├── funcionarios.py / funcionarios_cadastro.py / funcionarios_listagem.py
-│   ├── ficha_funcionario.py    # UI ficha digital + painel 360°
-│   │                           # "Abrir pasta": st.link_button (Drive) ou os.startfile (local)
-│   ├── onboarding.py           # Checklist auto-trigger no cadastro
-│   ├── aprovacao.py            # Workflow aprovações: ferias/hora_extra/abono_falta/troca_escala/documento/correcao_cadastral/ajuste_ponto/epi/folha_ponto/atestado/documento_pessoal/adiantamento
-│   ├── organograma.py          # Organograma Plotly: treemap/sunburst/gestor; PNG download via kaleido
-│   ├── advertencia.py / afastamentos.py / atestados.py
-│   ├── historico_salarial.py / cnh.py
-│   ├── cracha.py               # Geração PDF crachá (lógica) + facade aba_cracha()
-│   ├── cracha_ui.py            # UI Streamlit aba_cracha()
-│   │
-│   ├── # — Ponto e Jornada —
-│   ├── banco_horas.py          # DB layer + constantes + facade aba_banco_horas()
-│   ├── banco_horas_ui.py       # UI Streamlit (visão geral, extrato, lançamento, excluir)
-│   ├── jornada_12x36.py
-│   ├── sincronizar_funcionarios_ponto.py  # flat module (ver regra monkeypatch)
-│   ├── qrponto.py              # QR code ponto: tokens HMAC, validação, registro + facade aba_qr_ponto()
-│   ├── qrponto_ui.py           # UI Streamlit (_painel_qr_ativo, aba_qr_ponto)
-│   ├── folha_ponto_foto.py     # Folha de ponto por foto/PDF no Portal → RH confere (OCR × ponto) e lança; controle do papel
-│   ├── envio_leve.py           # Componente (st.components.v2): foto compactada no celular + fila no IndexedDB, sai quando a internet voltar; dedup por envio_id
-│   ├── documentos_portal.py    # Atestado e documento pessoal mandados pelo Portal (envio leve) → Atestados / Arquivo Digital
-│   ├── portal_recursos.py      # Portal: Meu dia, Para assinar (gov.br), holerite comparado, 🔊 ouvir, modo fácil, textos/links de WhatsApp
-│   │
-│   ├── # — Folha & Financeiro —
-│   ├── folha_mensal.py / decimo_terceiro.py / beneficios.py
-│   ├── provisoes.py / simulador_reajuste.py / previsao_folha.py
-│   ├── custo_equipe.py         # Coleta/exporta dados de custo por equipe + facade aba_custo_por_equipe()
-│   ├── custo_equipe_ui.py      # UI Streamlit aba_custo_por_equipe() (Plotly, KPIs, exportações)
-│   │
-│   ├── # — Obrigações Legais —
-│   ├── cnab.py                 # CNAB 240 — remessa bancária (BB/CEF/Bradesco/Itaú)
-│   ├── cnab_retorno.py         # CNAB 240 — processa arquivo de retorno do banco
-│   ├── contrato_pdf.py         # Contratos CLT PDF: experiência/determinado/temporário/indeterminado
-│   ├── dirf.py                 # DIRF — informe de rendimentos + IRRF anual
-│   ├── gfip.py                 # GFIP/SEFIP — guia FGTS + INSS patronal + .SEF
-│   ├── esocial.py              # e-Social: S-1200, S-2200, S-2210 CAT, S-2230, S-2240, S-2299
-│   ├── efd_reinf.py            # EFD-Reinf: R-1000 (contribuinte), R-2010 (serv. tomados), R-9001 (fechamento)
-│   ├── rais.py                 # RAIS — GDRAIS Genérico (tab-delimitado) + Excel de revisão
-│   ├── caged.py / cat.py / ppp.py / quota_social.py
-│   │
-│   ├── # — RH Estratégico —
-│   ├── cargos_salarios.py / avaliacao_desempenho.py / pdi.py / nine_box.py
-│   ├── sucessao.py / turnover_risco.py / heatmap_absenteismo.py
-│   ├── relatorio_turnover.py   # DB/cálculos turnover (UI em relatorio_turnover_ui.py)
-│   ├── relatorio_turnover_ui.py # Gráficos Plotly + aba_turnover()
-│   ├── gestao_contratos.py     # Contratos RH: alertas 30/60/90d, renovação automática
-│   ├── pesquisa_clima.py       # Pesquisa de clima + NPS; tabelas pesquisa_clima/questoes/respostas
-│   ├── burnout_detector.py / retencao_proativa.py / analytics_ia.py
-│   ├── chatbot_rh.py           # Tool calling (9 ferramentas) + facade aba_chatbot_rh()
-│   ├── chatbot_rh_ui.py        # UI Streamlit (_painel_cid_analise, aba_chatbot_rh)
-│   ├── llm_local.py            # chamar_groq(), buscar_web()
-│   ├── ocorrencias_nlp.py      # 3 tiers: Claude → Groq → regras
-│   ├── dashboard_alertas.py    # AlertaRH, GeradorAlertasRH, alertas_experiencia_vencendo + facade aba_alertas()
-│   ├── dashboard_alertas_ui.py # UI Streamlit (cards, filtros, export CSV, aba_alertas)
-│   │
-│   ├── # — SST / Compliance —
-│   ├── epi.py / cursos_nr.py / cursos_nr_ui.py
-│   ├── pcmso.py                # DB PGRTR/PCMSO/LTCAT + facade aba_pcmso()
-│   ├── pcmso_ui.py             # UI Streamlit (seções de upload, vigência, funções, aba_pcmso)
-│   ├── ocorrencias.py / ocorrencias_db.py / ocorrencias_pdf.py / ocorrencias_ui.py
-│   ├── nr31.py / wbgt.py / dds.py / ferramentas.py
-│   ├── transporte_nr31.py / agenda_exames.py
-│   │
-│   ├── # — Infraestrutura —
-│   ├── backup.py / gerenciar_backups.py / recuperacao_emergencia.py
-│   ├── storage_drive.py        # Google Drive: backup + pasta digital funcionários
-│   │                           # garantir_pasta_funcionario_drive(nome_san) → folder_id
-│   │                           # url_pasta_funcionario_drive(nome_san) → webViewLink
-│   ├── changelog_ui.py         # Leitor CHANGELOG.md com expanders por versão
-│   ├── pwa.py                  # PWA manifest + service worker; fallback Blob URL no cloud
-│   ├── health.py               # Painel saúde do sistema; _validar_identificador() nas queries
-│   ├── setup_wizard.py         # Wizard 3 passos (empresa → jornada → confirmar); wizard_concluido()
-│   ├── assistente_folha.py     # Assistente folha via ponto: apurar_ponto(), calcular_previa(), lancar_folha()
-│   └── menu_config.py          # ABAS_CATEGORIAS, favoritos, construir_menu_agrupado()
-└── config/
-    └── menu_ordem.json         # 90 itens, UTF-8 puro
-```
 
 ---
 
