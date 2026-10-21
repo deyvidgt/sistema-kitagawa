@@ -104,3 +104,52 @@ def test_mensagem_amigavel_quando_easyocr_ausente(monkeypatch):
 
     warn = [m for tipo, m in fake.mensagens if tipo == "warning"][0]
     assert "easyocr" in warn.lower() and "indisponível" in warn.lower()
+
+
+def _pdf(paginas: int) -> bytes:
+    from fpdf import FPDF
+    pdf = FPDF()
+    for i in range(paginas):
+        pdf.add_page()
+        pdf.set_font("helvetica", size=14)
+        pdf.cell(0, 10, f"Folha de ponto - dia {i + 1}  07:00 11:00 13:00 17:00")
+    return bytes(pdf.output())
+
+
+def test_pdf_vira_uma_imagem_por_pagina():
+    from PIL import Image
+    import io
+    paginas = ri._paginas_pdf(_pdf(3))
+    assert len(paginas) == 3
+    img = Image.open(io.BytesIO(paginas[0]))
+    assert img.format == "PNG" and img.width > 1500   # A4 a 200 dpi ≈ 1654 px
+
+
+def test_fotos_e_pdf_misturados(monkeypatch):
+    spy = []
+    fake = _FakeSt("MARIA", [_FakeUploaded("folhas.pdf", _pdf(2)), _FakeUploaded("foto.jpg")])
+    resultado = {"sucesso": True, "registros_salvos": 1,
+                 "registros_duplicados": 0, "registros_extraidos": 1, "mensagem": "ok"}
+    _instalar(monkeypatch, fake, resultado, spy)
+
+    ri._secao_ocr_foto()
+
+    caminhos = [s[1] for s in spy if isinstance(s, tuple)]
+    assert len(caminhos) == 3                                  # 2 páginas + 1 foto
+    assert [c.endswith(".png") for c in caminhos] == [True, True, False]
+    ok = [m for tipo, m in fake.mensagens if tipo == "success"]
+    assert "folhas.pdf (pág. 1)" in ok[0] and "folhas.pdf (pág. 2)" in ok[1] and "foto.jpg" in ok[2]
+    assert "3" in [m for tipo, m in fake.mensagens if tipo == "info"][-1]
+
+
+def test_pdf_quebrado_avisa_e_le_as_fotos(monkeypatch):
+    spy = []
+    fake = _FakeSt("JOAO", [_FakeUploaded("ruim.pdf", b"nao e pdf"), _FakeUploaded("foto.jpg")])
+    resultado = {"sucesso": True, "registros_salvos": 1,
+                 "registros_duplicados": 0, "registros_extraidos": 1, "mensagem": "ok"}
+    _instalar(monkeypatch, fake, resultado, spy)
+
+    ri._secao_ocr_foto()
+
+    assert len([s for s in spy if s != "inv"]) == 1            # só a foto foi lida
+    assert any(tipo == "warning" and "ruim.pdf" in m for tipo, m in fake.mensagens)

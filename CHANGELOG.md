@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.20 (2026-10-21)
+### Novo
+- **⏱️ Registrar Ponto — importar folha por PDF**: a **📷 Importação por Foto ou PDF (OCR)** aceita PDF além das fotos, e dá para misturar os dois no mesmo envio. Cada página do PDF (folha escaneada, por exemplo) é lida como uma folha, com o resultado por página
+
 ## 2026.10.18 (2026-10-21)
 ### Melhorado
 - **🔧 Estoque de Peças — importar planilha** pronta para a próxima versão da biblioteca de planilhas (pandas 3): com ela, a importação travava com erro quando quantidade, mínimo, máximo, custo ou quantidade por embalagem vinham como texto (ex.: *3,0*). Hoje o sistema usa a versão anterior e não muda nada no uso

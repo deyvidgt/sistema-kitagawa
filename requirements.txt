@@ -51,6 +51,8 @@ requests==2.33.0
 easyocr==1.7.1
 opencv-python-headless==4.9.0.80
 Pillow==10.2.0
+# PDF da folha de ponto → imagem para o OCR (Registrar Ponto → Importação por Foto ou PDF)
+pypdfium2==5.14.0
 pytesseract==0.3.13
 
 # ── Inteligência Artificial (EasyOCR — modelos de reconhecimento) ────────────
