@@ -48,7 +48,7 @@ No fim do portal, depois das abas, aparece **📲 Instale o Portal no celular �
 | 📁 **Documentos** | Baixa sem pedir ao RH: **💰 Informe de rendimentos** (IR), **🎄 13º salário** (demonstrativo) e **🏖️ comprovante de cada férias**; mais os **documentos entregues pelo RH** em pedidos aprovados |
 | 🦺 **Saúde e Segurança** | 🩺 Exames (ASO) previstos e o último feito · 🎓 Cursos NR com vencimento · 🦺 EPIs recebidos e data de troca — cada um com 🟢 em dia / 🟡 vence em X dias / 🔴 vencido |
 | 📢 **Comunicados** | Avisos publicados pelo RH, cada um com **✍️ Li e estou ciente** |
-| 📝 **Solicitar** | Pedidos de **Férias**, **Abono de falta**, **Ajuste de ponto** (corrige os horários de um dia) **Documento** (declaração de vínculo, declaração de horário, comprovante de rendimentos, nada consta/outros) ou **EPI** (qual, tamanho, quantidade e motivo) e o histórico dos pedidos |
+| 📝 **Solicitar** | Pedidos de **Férias**, **Abono de falta**, **Ajuste de ponto** (corrige os horários de um dia), **Folha de ponto** (foto ou PDF da folha do mês para o RH conferir — depois entregue o papel), **Documento** (declaração de vínculo, declaração de horário, comprovante de rendimentos, nada consta/outros) ou **EPI** (qual, tamanho, quantidade e motivo) e o histórico dos pedidos |
 | 👤 **Meus Dados** | Cadastro (CPF mascarado) e **✏️ Solicitar correção de dados** |
 
 Depois de dar ciência, o botão vira **✅ Ciente em dd-mm-aaaa às hh:mm**.

@@ -357,6 +357,9 @@ def _resumo_solicitacao(tipo: str, dados: dict) -> str:
         return dados.get("documento", "")
     if tipo == "ajuste_ponto":
         return _fmt_data(dados.get("data"))
+    if tipo == "folha_ponto":
+        papel = "papel entregue" if dados.get("folha_fisica") == "recebida" else "entregue o papel ao RH"
+        return f"{int(dados.get('mes', 0)):02d}/{dados.get('ano', '')} · {papel}"
     if tipo == "epi":
         return f"{dados.get('quantidade', 1)}x {dados.get('epi', '')} ({dados.get('tamanho', '')})"
     if tipo == "correcao_cadastral":

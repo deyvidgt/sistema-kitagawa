@@ -1,5 +1,11 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.22 (2026-10-21)
+### Novo
+- **📷 Folha de ponto pelo Portal**: em **📝 Solicitar → Folha de ponto** o colaborador tira foto da folha (ou envia o PDF), escolhe o mês e manda para o RH — depois entrega o papel
+- **✅ Aprovações — conferir a folha**: o RH vê a folha, clica **🔎 Ler horários da folha** (leitura automática; se não der, digita) e confere numa tabela dia a dia **folha × ponto do sistema** (✅ igual, ⚠️ diferente, ➕ só na folha, ❓ só no sistema). Nos dias diferentes o RH escolhe o que vale; **Aprovar e lançar** grava no ponto e recalcula as horas
+- **📄 Folhas de papel**: nova aba em Aprovações com quem mandou a foto e ainda não entregou o papel, com o botão **Folha recebida**
+
 ## 2026.10.21 (2026-10-21)
 ### Corrigido
 - **⏱️ Registrar Ponto — importação por foto/PDF gravava no mês errado**: todos os dias lidos da folha iam para **janeiro de 2024**, qualquer que fosse a folha (e, sem mês no cabeçalho, o sistema assumia dezembro de 2025). Agora a tela pede o **Mês da folha** e os dias são gravados nele; dia que não existe no mês (31 de setembro, por exemplo) é ignorado. Quem já importou folhas por foto deve conferir em *Relatórios de Ponto* se há registros soltos em janeiro de 2024
