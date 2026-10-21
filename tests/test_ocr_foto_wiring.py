@@ -30,13 +30,17 @@ class _FakeSt:
     def subheader(self, *a, **k): pass
     def caption(self, *a, **k): pass
     def divider(self, *a, **k): pass
-    def selectbox(self, label, options, **k): return self._func
+    def selectbox(self, label, options, **k):
+        return self._func if k.get("key") == "ocr_foto_func" else options[1]  # mês: o anterior
     def file_uploader(self, *a, **k): return self._fotos
     def button(self, *a, **k): return self._btn
     def spinner(self, *a, **k): return contextlib.nullcontext()
     def info(self, m, **k): self.mensagens.append(("info", m))
     def success(self, m, **k): self.mensagens.append(("success", m))
     def warning(self, m, **k): self.mensagens.append(("warning", m))
+
+
+spy_mes = []
 
 
 def _instalar(monkeypatch, fake_st, resultado, spy):
@@ -47,6 +51,7 @@ def _instalar(monkeypatch, fake_st, resultado, spy):
 
     def fake_motor(image_path, nome_funcionario, **k):
         spy.append((nome_funcionario, image_path))
+        spy_mes.append((k.get("mes"), k.get("ano")))
         return resultado
     monkeypatch.setattr(motor_mod, "processar_folha_ponto", fake_motor)
 
@@ -153,3 +158,19 @@ def test_pdf_quebrado_avisa_e_le_as_fotos(monkeypatch):
 
     assert len([s for s in spy if s != "inv"]) == 1            # só a foto foi lida
     assert any(tipo == "warning" and "ruim.pdf" in m for tipo, m in fake.mensagens)
+
+
+def test_mes_da_folha_vai_para_o_motor(monkeypatch):
+    from datetime import date
+    spy = []
+    spy_mes.clear()
+    fake = _FakeSt("MARIA", [_FakeUploaded("folha.jpg")])
+    _instalar(monkeypatch, fake, {"sucesso": True, "registros_salvos": 1, "registros_duplicados": 0,
+                                  "registros_extraidos": 1, "mensagem": "ok"}, spy)
+    ri._secao_ocr_foto()
+    assert spy_mes == [ri._ultimos_meses(date.today())[1]]
+
+
+def test_ultimos_meses_vira_o_ano():
+    from datetime import date
+    assert ri._ultimos_meses(date(2026, 2, 10), 4) == [(2, 2026), (1, 2026), (12, 2025), (11, 2025)]

@@ -9,7 +9,7 @@ import re
 # salvar_registros foram reescritos para usar get_connection() / inserir_registro()
 # do db.py canônico. sqlite3 não é mais referenciado neste módulo.
 import logging
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import List, Dict, Tuple, Optional
 from PIL import Image
 
@@ -298,11 +298,12 @@ class OCRProcessor:
                 mes_encontrado = int(padrao_data[0][0])
                 ano_encontrado = int(padrao_data[0][1])
 
-        # Padrão: dezembro 2025
+        # Sem mês no cabeçalho: mês atual (a tela pede o mês da folha e passa explícito)
         if not mes_encontrado:
-            mes_encontrado = 12
-            ano_encontrado = 2025
-            logger.warning("Mês/ano não encontrado, usando padrão: 12/2025")
+            hoje = datetime.now()
+            mes_encontrado, ano_encontrado = hoje.month, hoje.year
+            logger.warning("Mês/ano não encontrado, usando o mês atual: %s/%s",
+                           mes_encontrado, ano_encontrado)
 
         logger.info("Mês/Ano extraído: %s/%s", mes_encontrado, ano_encontrado)
         return mes_encontrado, ano_encontrado
@@ -344,10 +345,12 @@ class OCRProcessor:
         return elementos
 
     def parse_horarios(
-        self, elementos: list, nome_funcionario: str, text_bruto: str
+        self, elementos: list, nome_funcionario: str, text_bruto: str,
+        mes: int | None = None, ano: int | None = None,
     ) -> list:
-        # Tenta pegar mês e ano (se falhar, assume o atual)
-        mes, ano = self.extrair_mes_ano_do_cabecalho(text_bruto)
+        # Mês/ano da folha: o escolhido na tela; sem ele, o do cabeçalho (ou o atual)
+        if not (mes and ano):
+            mes, ano = self.extrair_mes_ano_do_cabecalho(text_bruto)
         registros = []
 
         # 1. Agrupar elementos em linhas por proximidade de Y
@@ -379,6 +382,10 @@ class OCRProcessor:
             if not dia_raw or not (1 <= int(dia_raw) <= 31):
                 continue
             dia = int(dia_raw)
+            try:
+                data_iso = date(int(ano), int(mes), dia).isoformat()
+            except ValueError:  # 31 num mês de 30 dias etc.
+                continue
 
             # Processa os demais textos da linha buscando horas
             horarios_encontrados = []
@@ -394,7 +401,7 @@ class OCRProcessor:
 
                 registro = {
                     "nome": nome_funcionario,
-                    "data": f"2024-01-{dia:02d}",  # Ajuste o mês/ano conforme o cabeçalho
+                    "data": data_iso,
                     "entrada": horarios_encontrados[0].strftime("%H:%M"),
                     "saida": horarios_encontrados[-1].strftime("%H:%M"),
                 }
@@ -602,6 +609,8 @@ def processar_folha_ponto(
     nome_funcionario: str,
     db_path: str = None,   # ✅ FIX: era "folha_ponto.db" (banco separado) — agora None → banco principal via Config
     debug: bool = False,
+    mes: int | None = None,
+    ano: int | None = None,
 ) -> Dict:
     resultado = {
         "sucesso": False,
@@ -644,7 +653,7 @@ def processar_folha_ponto(
         text_cabecalho = " ".join([e["texto"] for e in elementos[:15]])
 
         # 3. Extrai registros (passando a lista de elementos, não a string)
-        registros = ocr.parse_horarios(elementos, nome_funcionario, text_cabecalho)
+        registros = ocr.parse_horarios(elementos, nome_funcionario, text_cabecalho, mes=mes, ano=ano)
 
         resultado["registros_extraidos"] = len(registros)
 
