@@ -14,7 +14,7 @@
 |---|---|---|
 | 1. Registro de um dia | Lançamento avulso ou correção | Registrar Ponto › 📝 Registro Individual |
 | 2. Gerar o mês pela escala | Funcionário com horário fixo | Expander 📅 Gerar Registros do Mês |
-| 3. Foto da folha (OCR) | Folha de ponto de papel | 📷 Importação por Foto |
+| 3. Foto ou PDF da folha (OCR) | Folha de ponto de papel ou escaneada | 📷 Importação por Foto ou PDF |
 | 4. Planilha Excel/CSV | Muitos registros de uma vez | 📊 Importação em Massa |
 | 5. App de ponto (planilha) | Funcionários que batem pelo app | Barra lateral › ⚙️ Ações do sistema |
 | 6. QR Code no celular | Batida na hora, sem computador | aba 📱 QR Ponto (veja a seção QR Ponto) |
@@ -43,13 +43,13 @@ O sistema segue a escala do funcionário (5x2, 6x1, 12x36…): gera só os **dia
 
 > ⚠️ Dias que **já tinham registro são sobrescritos** com o horário padrão. Se o mês já tem batidas reais, não use o gerador — lance só os dias que faltam.
 
-## 3. Foto da folha de ponto (OCR)
+## 3. Foto ou PDF da folha de ponto (OCR)
 
-1. Em **📷 Importação por Foto (OCR)**, escolha o **funcionário da folha**.
-2. Envie uma ou mais fotos em **📎 Foto(s) da folha de ponto**.
-3. Clique em **🔎 Ler foto(s) e importar**. Para cada foto aparece quantos registros foram salvos.
+1. Em **📷 Importação por Foto ou PDF (OCR)**, escolha o **funcionário da folha**.
+2. Envie fotos e/ou PDF em **📎 Foto(s) e/ou PDF da folha de ponto** — pode misturar no mesmo envio. No PDF (folha escaneada, por exemplo) **cada página é lida como uma folha** (até 31 páginas por arquivo).
+3. Clique em **🔎 Ler e importar**. Para cada foto ou página aparece quantos registros foram salvos.
 
-Para ler bem: luz uniforme, sem flash; celular paralelo ao papel; folha lisa. Confira os dias em *Relatórios de Ponto* depois.
+Para ler bem: luz uniforme, sem flash; celular paralelo ao papel; folha lisa; no scanner, pelo menos 200 dpi. Confira os dias em *Relatórios de Ponto* depois.
 
 ## 4. Planilha (Excel ou CSV)
 

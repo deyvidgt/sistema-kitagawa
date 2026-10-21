@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.20 (2026-10-21)
+### Novo
+- **⏱️ Registrar Ponto — importar folha por PDF**: a **📷 Importação por Foto ou PDF (OCR)** aceita PDF além das fotos, e dá para misturar os dois no mesmo envio. Cada página do PDF (folha escaneada, por exemplo) é lida como uma folha, com o resultado por página
+
 ## 2026.10.19 (2026-10-21)
 ### Corrigido
 - **📲 Portal do Colaborador — instalar no Android**: no sistema na nuvem o botão **Instalar** não abria a instalação do Chrome (caía sempre no "use os três pontinhos") e o *Instalar app* do menu instalava o sistema inteiro, que abria na tela de login. Agora instala o **Meu Portal**, que abre direto no portal da pessoa — pelo botão ou pelo menu

@@ -303,16 +303,39 @@ def _validar_linha(row: pd.Series, idx: int, nomes_validos: set) -> list[str]:
 
 # ── Interface Streamlit ───────────────────────────────────────────────────────
 
+_PDF_MAX_PAGINAS = 31  # uma folha por dia do mês no máximo
+_PDF_DPI = 200
+
+
+def _paginas_pdf(dados: bytes) -> list[bytes]:
+    """Cada página do PDF vira um PNG (200 dpi) para o mesmo OCR das fotos."""
+    import io
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(dados)
+    try:
+        paginas = []
+        for i in range(min(len(pdf), _PDF_MAX_PAGINAS)):
+            buf = io.BytesIO()
+            pdf[i].render(scale=_PDF_DPI / 72).to_pil().save(buf, format="PNG")
+            paginas.append(buf.getvalue())
+        return paginas
+    finally:
+        pdf.close()
+
+
 def _secao_ocr_foto() -> None:
-    """Seção de importação de ponto por FOTO da folha de papel (OCR).
+    """Seção de importação de ponto por FOTO ou PDF da folha de papel (OCR).
 
     Liga a UI ao motor real em ``utils/ocr_ponto_melhorado.py``. O motor lê os
     horários da imagem, salva os registros do funcionário e retorna um resumo.
+    PDF: cada página é convertida em imagem e lida como uma foto.
     """
-    st.subheader("📷 Importação por Foto (OCR)")
+    st.subheader("📷 Importação por Foto ou PDF (OCR)")
     st.caption(
-        "Envie a foto de uma folha de ponto de papel. O sistema lê os horários "
-        "automaticamente e cria os registros do funcionário selecionado."
+        "Envie fotos e/ou PDF da folha de ponto de papel (pode misturar). O sistema lê os "
+        "horários automaticamente e cria os registros do funcionário selecionado. "
+        "No PDF, cada página é lida como uma folha."
     )
 
     try:
@@ -327,15 +350,15 @@ def _secao_ocr_foto() -> None:
 
     funcionario = st.selectbox("Funcionário da folha", nomes, key="ocr_foto_func")
     fotos = st.file_uploader(
-        "📎 Foto(s) da folha de ponto",
-        type=["png", "jpg", "jpeg", "webp", "bmp"],
+        "📎 Foto(s) e/ou PDF da folha de ponto",
+        type=["png", "jpg", "jpeg", "webp", "bmp", "pdf"],
         accept_multiple_files=True,
         key="ocr_foto_files",
     )
     if not fotos:
         return
 
-    if not st.button("🔎 Ler foto(s) e importar", type="primary",
+    if not st.button("🔎 Ler e importar", type="primary",
                      width="stretch", key="ocr_foto_btn"):
         return
 
@@ -347,12 +370,29 @@ def _secao_ocr_foto() -> None:
     import os
     import tempfile
 
-    total_salvos = total_extraidos = total_dup = 0
+    # (rótulo, bytes, extensão): o PDF entra como uma folha por página
+    folhas = []
     for foto in fotos:
-        with st.spinner(f"Lendo {foto.name}…"):
-            sufixo = os.path.splitext(foto.name)[1] or ".png"
+        sufixo = os.path.splitext(foto.name)[1].lower() or ".png"
+        if sufixo != ".pdf":
+            folhas.append((foto.name, foto.getbuffer(), sufixo))
+            continue
+        try:
+            paginas = _paginas_pdf(bytes(foto.getbuffer()))
+        except Exception as e:
+            st.warning(f"⚠️ {foto.name}: não foi possível abrir o PDF ({e}).")
+            continue
+        if not paginas:
+            st.warning(f"⚠️ {foto.name}: PDF sem páginas.")
+        for n, png in enumerate(paginas, 1):
+            rotulo = f"{foto.name} (pág. {n})" if len(paginas) > 1 else foto.name
+            folhas.append((rotulo, png, ".png"))
+
+    total_salvos = total_extraidos = total_dup = 0
+    for nome_folha, dados, sufixo in folhas:
+        with st.spinner(f"Lendo {nome_folha}…"):
             with tempfile.NamedTemporaryFile(delete=False, suffix=sufixo) as tmp:
-                tmp.write(foto.getbuffer())
+                tmp.write(dados)
                 tmp_path = tmp.name
             try:
                 res = processar_folha_ponto(image_path=tmp_path,
@@ -364,14 +404,14 @@ def _secao_ocr_foto() -> None:
                     pass
 
         if res.get("sucesso"):
-            st.success(f"✅ {foto.name}: {res.get('registros_salvos', 0)} salvo(s), "
+            st.success(f"✅ {nome_folha}: {res.get('registros_salvos', 0)} salvo(s), "
                        f"{res.get('registros_duplicados', 0)} duplicado(s).")
         else:
             msg = res.get("mensagem", "falha na leitura")
             if "easyocr" in msg.lower() or "torch" in msg.lower():
                 msg = ("motor de OCR indisponível — dependência `easyocr` não "
                        "instalada neste ambiente.")
-            st.warning(f"⚠️ {foto.name}: {msg}")
+            st.warning(f"⚠️ {nome_folha}: {msg}")
 
         total_salvos += res.get("registros_salvos", 0)
         total_extraidos += res.get("registros_extraidos", 0)
