@@ -403,6 +403,10 @@ def preparar_importacao(df_bruto, codigos_existentes, nomes_existentes=None):
         if coluna not in df.columns:
             df[coluna] = None
     df = df[COLUNAS_IMPORTACAO].copy()
+    # Os números são convertidos célula a célula abaixo; no pandas 3 uma coluna lida como texto
+    # ("3,0") é do tipo str e recusa receber o número convertido.
+    for coluna in ("Quantidade_Atual", "Quantidade_Minima", "Estoque_Maximo", "Custo_Unitario", "Qtd_Por_Embalagem"):
+        df[coluna] = df[coluna].astype(object)
 
     texto = ["Codigo", "Nome", "Marca", "Modelo_Medidas", "Categoria", "Localizacao", "Unidade", "Fornecedor", "Maquinas",
              "Observacoes", "Embalagem_Compra"]
