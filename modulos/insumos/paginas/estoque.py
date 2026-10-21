@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 
+from .. import bulas
 from .. import db
 from .. import lancamentos
 from .. import ui
@@ -12,6 +13,7 @@ def pagina():
     ui.mensagem_pendente()
     s = db.saldos()
     prods = db.produtos()
+    bulas.buscar_em_segundo_plano(prods)  # link da bula dos produtos que ainda não têm (sem travar a tela)
     # locais ativos + desativados que ainda têm saldo (senão o saldo some da tela)
     com_saldo = set(s.loc[s["saldo"] != 0, "local"])
     locais = [n for n, a in db.locais(False)[["nome", "ativo"]].itertuples(index=False) if a or n in com_saldo]
@@ -25,7 +27,7 @@ def pagina():
     pivo = (s.pivot_table(index="produto_id", columns="local", values="saldo", aggfunc="sum")
             .reindex(columns=locais).fillna(0.0))
     minimos = db.saldo_total_por_produto().set_index("produto_id")["estoque_minimo"]
-    base = prods.set_index("id")[["nome", "principio_ativo", "classe", "unidade", "ativo"]]
+    base = prods.set_index("id")[["nome", "principio_ativo", "classe", "unidade", "ativo", "bula_url"]]
     base["estoque_minimo"] = minimos
     tabela = base.join(pivo, how="left").fillna({c: 0.0 for c in locais})
     colunas_locais = locs or locais
@@ -55,9 +57,11 @@ def pagina():
     if not zerados:
         tabela = tabela[(tabela[colunas_locais] != 0).any(axis=1)]
     tabela = tabela.reset_index().rename(columns={"index": "id"}).sort_values("nome")
-    exibir = ["nome", "classe", "principio_ativo", "unidade"] + colunas_locais + ["Total", "estoque_minimo", "Situação"]
+    exibir = ["nome", "bula_url", "classe", "principio_ativo", "unidade"] + colunas_locais + ["Total", "estoque_minimo",
+                                                                                           "Situação"]
 
-    st.caption(f"{len(tabela)} produto(s). Quantidades na unidade de cada produto (L, KG ou UN).")
+    st.caption(f"{len(tabela)} produto(s). Quantidades na unidade de cada produto (L, KG ou UN). "
+               "A bula é procurada sozinha na internet — confira na ficha do produto.")
     config = {
         "nome": st.column_config.TextColumn("Produto", width="medium"),
         "classe": "Classe",
@@ -67,6 +71,9 @@ def pagina():
         "estoque_minimo": st.column_config.NumberColumn(
             "Mínimo",
             help=f"Digitado no cadastro ou, se vazio, {db.config('minimo_percentual')}% do total que chegou"),
+        "bula_url": st.column_config.LinkColumn(
+            "Bula", display_text="📄 abrir",
+            help="Achada na internet (confira na ficha do produto, abaixo) ou confirmada por alguém"),
     }
     for c in colunas_locais:
         config[c] = st.column_config.NumberColumn(c.title())
@@ -96,6 +103,7 @@ def ficha(pid: int):
     c[1].markdown(f"**Princípio ativo:** {p['principio_ativo'] or '—'}")
     c[2].markdown(f"**Concentração:** {p['concentracao'] or '—'}")
     c[3].markdown(f"**Estoque mínimo:** {fmt_qtd(t['estoque_minimo'], p['unidade'])} ({t['minimo_origem']})")
+    _bula(pid, p)
 
     s = db.saldos().query("produto_id == @pid")
     if s.empty:
@@ -121,3 +129,55 @@ def ficha(pid: int):
     st.caption("“—” no efeito = lançamento histórico da planilha (conta no consumo, não no saldo).")
     ui.botao_excel({"Extrato": mov.drop(columns=[c for c in mov.columns if c.endswith("_id")])},
                    f"extrato_{p['nome'][:20]}", key="xl_extrato")
+
+
+def _bula(pid: int, p):
+    """📄 Link da bula: sugerido pela internet, confirmado, trocado ou tirado."""
+    url, origem = p.get("bula_url"), p.get("bula_origem")
+    url = url if isinstance(url, str) and url else None
+    with st.container(border=True):
+        if url:
+            situacao = "✅ conferida" if origem == bulas.CONFIRMADA else "🔎 achada na internet — confira se é a certa"
+            st.markdown(f"**📄 Bula:** {situacao}")
+            st.link_button("📄 Abrir a bula", url)
+        elif origem == bulas.NAO_ENCONTRADA:
+            st.markdown("**📄 Bula:** não achada na internet — busque as opções ou cole o link.")
+        elif bulas.tem_bula(p.get("classe")):
+            st.markdown("**📄 Bula:** procurando na internet… (aparece aqui em instantes)")
+        else:
+            st.markdown("**📄 Bula:** esta classe de produto normalmente não tem bula — cole o link se tiver.")
+        c1, c2, c3, c4 = st.columns(4)
+        if url and origem != bulas.CONFIRMADA and c1.button("✔️ Está certa", key=f"bula_ok_{pid}", width="stretch"):
+            bulas.salvar(pid, url, bulas.CONFIRMADA, registrar=True)
+            st.rerun()
+        if bulas.busca_permitida() and c2.button("🔎 Ver opções", key=f"bula_busca_{pid}", width="stretch"):
+            with st.spinner("Procurando a bula na internet…"):
+                st.session_state[f"bula_opcoes_{pid}"] = bulas.candidatas(p["nome"], p.get("classe"), 6)
+        colar = c3.toggle("✏️ Colar link", key=f"bula_colar_{pid}")
+        if url and c4.button("🗑️ Tirar", key=f"bula_tirar_{pid}", width="stretch"):
+            bulas.salvar(pid, None, bulas.NAO_ENCONTRADA, registrar=True)
+            st.rerun()
+        opcoes = st.session_state.get(f"bula_opcoes_{pid}")
+        if opcoes is not None:
+            if not opcoes:
+                st.caption("Nada encontrado agora (ou a busca está fora do ar). Cole o link, se tiver.")
+            else:
+                escolha = st.radio("Opções achadas (a primeira é a mais provável)", range(len(opcoes)),
+                                   format_func=lambda i: f"{opcoes[i]['titulo'][:70] or opcoes[i]['url'][:70]} — "
+                                                         f"{opcoes[i]['url'].split('/')[2]}",
+                                   key=f"bula_radio_{pid}")
+                st.link_button("Abrir esta opção", opcoes[escolha]["url"])
+                if st.button("Usar esta", key=f"bula_usar_{pid}", type="primary"):
+                    bulas.salvar(pid, opcoes[escolha]["url"], bulas.CONFIRMADA, registrar=True)
+                    st.session_state.pop(f"bula_opcoes_{pid}", None)
+                    st.rerun()
+        if colar:
+            novo = st.text_input("Link da bula (PDF ou página)", value=url or "", key=f"bula_link_{pid}",
+                                 placeholder="https://…")
+            if st.button("Salvar link", key=f"bula_salvar_{pid}", type="primary"):
+                novo = novo.strip()
+                if not novo.lower().startswith(("http://", "https://")):
+                    st.error("O link precisa começar com http:// ou https://")
+                else:
+                    bulas.salvar(pid, novo, bulas.CONFIRMADA, registrar=True)
+                    st.rerun()

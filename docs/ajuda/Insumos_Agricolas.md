@@ -43,7 +43,7 @@ ao RH também aparece dentro dele. As telas do módulo ficam nas abas logo abaix
 |---|---|
 | 📊 Painel | Cartões coloridos (produtos com saldo, saídas em 30 dias, abaixo do mínimo, vencidos, vencendo em 90 dias — ficam vermelhos/laranja só quando há algo a resolver; passe o mouse para ver o cálculo), consumo mensal por classe, produtos mais usados, alertas de mínimo e validade |
 | 🔔 Avisos | Lista completa dos avisos acima; no fim, *⚙️ Regras dos avisos e do estoque mínimo* (administrador) |
-| 📦 Estoque | Cartões com quantos produtos estão ok, abaixo do mínimo, negativos e zerados (seguem a busca e os filtros); saldo de cada produto em cada local, ficha (saldo por local em cartões) e extrato do produto |
+| 📦 Estoque | Cartões com quantos produtos estão ok, abaixo do mínimo, negativos e zerados (seguem a busca e os filtros); saldo de cada produto em cada local, coluna **📄 Bula** (link da bula achado sozinho na internet), ficha (saldo por local em cartões, bula e extrato do produto) |
 | ⏰ Validades | Cartões por situação, na cor da urgência (vencido, 30, 60 e 90 dias, no prazo, sem data); vencidos e vencendo em 30/90 dias |
 | 🔄 Movimentar | Saída para fazenda (vários produtos de uma vez, com cultura, talhão, área), entrada, transferência, devolução, ajuste com motivo e contagem de inventário |
 | 📜 Histórico | Cartões com o total e a quantidade de cada tipo (entradas, saídas, transferências...) nos filtros escolhidos; todos os lançamentos com filtros, ✏️ Editar / 🗑️ Excluir, exportação para Excel, PDF e Word |
@@ -53,6 +53,18 @@ ao RH também aparece dentro dele. As telas do módulo ficam nas abas logo abaix
 | 💾 Importar / Backup | Só administrador — importar planilha, exportar tudo para Excel, backup e restauração |
 
 ---
+
+### 📄 Bula dos produtos
+
+Ao abrir o **📦 Estoque**, o sistema procura sozinho na internet a bula de cada produto que ainda não tem — herbicidas, inseticidas, fungicidas, acaricidas, nematicidas, biológicos, adjuvantes e reguladores (adubo e calcário não têm bula). Dá preferência ao **PDF oficial da Adapar** e ao **PDF do fabricante**. O link aparece na coluna **📄 Bula** da tabela em poucos instantes.
+
+O link achado é uma **sugestão**: na **🔎 Ficha do produto** aparece *🔎 achada na internet — confira se é a certa*.
+- **✔️ Está certa** — passa a *✅ conferida*.
+- **🔎 Ver opções** — mostra as outras bulas achadas para escolher (**Usar esta**).
+- **✏️ Colar link** — para colocar o link certo à mão.
+- **🗑️ Tirar** — remove o link.
+
+Essas ações ficam na **🛡️ Auditoria**. Se a internet ou o site de busca estiver fora, o sistema tenta de novo depois, sozinho.
 
 ### Registrar uma saída para a fazenda
 

@@ -5,5 +5,5 @@ MAIOR.MENOR.CORREÇÃO
   MENOR    função nova
   CORREÇÃO conserto, sem função nova
 """
-VERSAO = "1.14.0"
-DATA = "15/10/2026"
+VERSAO = "1.15.0"
+DATA = "21/10/2026"
