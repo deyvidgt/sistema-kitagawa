@@ -10,12 +10,13 @@
 
 ## A tela
 
-No topo, três quadros: **⏳ Pendentes**, **✅ Aprovadas** e **❌ Rejeitadas**. Abaixo, três abas:
+No topo, três quadros: **⏳ Pendentes**, **✅ Aprovadas** e **❌ Rejeitadas**. Abaixo, quatro abas:
 
 | Aba | Para que serve |
 |---|---|
 | 📝 **Nova Solicitação** | Abrir um pedido em nome de um funcionário |
 | ⏳ **Pendentes** | Pedidos aguardando decisão |
+| 📄 **Folhas de papel** | Quem mandou a foto da folha de ponto pelo Portal e ainda não entregou o papel — botão **📄 Folha recebida** |
 | 📜 **Histórico** | Pedidos já resolvidos, com filtros por status e tipo |
 
 ---
@@ -30,6 +31,7 @@ No topo, três quadros: **⏳ Pendentes**, **✅ Aprovadas** e **❌ Rejeitadas*
 | 🔄 Troca de Escala | Data original, nova data e substituto (opcional) |
 | 📄 Documento | Vem do Portal (declarações, comprovantes) |
 | ✏️ Correção Cadastral | Vem do Portal (o que corrigir e o valor certo) |
+| 📷 Folha de Ponto | Vem do Portal: foto(s) e/ou PDF da folha de ponto do mês |
 
 ---
 
@@ -66,6 +68,16 @@ Antes do botão, a tela mostra (ℹ️) o efeito da aprovação:
 | 🦺 **Requisição de EPI** | A entrega entra na ficha de EPI do funcionário e sai do estoque. Sem estoque suficiente, a aprovação é recusada e o pedido fica pendente. |
 | ⏰ **Hora extra** | Vale como **autorização**. As horas entram no banco de horas sozinhas quando forem batidas no ponto (lançar na aprovação contaria em dobro). |
 | 🕓 **Ajuste de ponto** / ✏️ **Correção cadastral** / 📄 **Documento** | Grava no ponto / no cadastro / entrega o documento no Portal (como antes). |
+| 📷 **Folha de ponto** | Grava no ponto os dias marcados **Folha** (veja abaixo). A folha de papel continua aguardando até **📄 Folha recebida**. |
+
+### 📷 Conferir uma folha de ponto mandada pelo Portal
+
+1. Abra o pedido em **⏳ Pendentes**: **⬇️ Baixar a folha (PDF)** ou **🖼️ Ver a folha aqui**.
+2. **🔎 Ler horários da folha** — o sistema tenta ler os horários sozinho (pode levar um minuto). Se a leitura não estiver disponível ou errar, digite/corrija os horários na tabela olhando a folha.
+3. A tabela tem **um dia por linha**, com a folha ao lado do que já está no ponto: ✅ **Igual**, ⚠️ **Diferente**, ➕ **Só na folha**, ❓ **Só no sistema**.
+4. Em **Usar**, escolha o que vale: **Folha** grava os horários da folha no ponto; **Sistema** mantém o que já está. Nos dias ⚠️ **Diferente** a escolha é obrigatória.
+5. **✅ Aprovar e lançar** grava os dias e recalcula as horas. Se faltar escolha ou houver horário inválido, nada é aprovado e a tela diz qual dia corrigir.
+6. Quando o papel chegar, marque **📄 Folha recebida** na aba **📄 Folhas de papel**.
 
 ---
 

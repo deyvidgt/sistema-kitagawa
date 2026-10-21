@@ -604,6 +604,20 @@ class OCRProcessor:
         return True
 
 
+def ler_horarios_folha(image_path: str, nome_funcionario: str,
+                       mes: int | None = None, ano: int | None = None) -> List[Dict]:
+    """Só lê a folha (não grava nada): [{nome, data, entrada, saida, alm_ida?, alm_ret?}].
+    Levanta erro se o OCR não estiver disponível (ex.: easyocr não instalado)."""
+    ocr = OCRProcessor()
+    with open(image_path, "rb") as f:
+        preprocessed = ocr.preprocess_image(f)
+    elementos = ocr.extract_text_with_positions(preprocessed)
+    if not elementos:
+        return []
+    text_cabecalho = " ".join([e["texto"] for e in elementos[:15]])
+    return ocr.parse_horarios(elementos, nome_funcionario, text_cabecalho, mes=mes, ano=ano)
+
+
 def processar_folha_ponto(
     image_path: str,
     nome_funcionario: str,

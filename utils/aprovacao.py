@@ -12,6 +12,7 @@ Tipos:
     documento     — Declaração / comprovante (entregue em PDF ao aprovar)
     ajuste_ponto  — Esqueci de bater / horário errado (ao aprovar grava no ponto e recalcula)
     epi           — Requisição de EPI (ao aprovar registra a entrega na ficha de EPI e baixa o estoque)
+    folha_ponto   — Foto/PDF da folha de ponto mandada pelo Portal (utils/folha_ponto_foto.py)
     correcao_cadastral — Correção de dado do cadastro
 
 Ciclo: pendente → aprovado | rejeitado
@@ -102,6 +103,7 @@ _TIPOS: dict[str, str] = {
     "correcao_cadastral": "✏️ Correção Cadastral",
     "ajuste_ponto": "🕓 Ajuste de Ponto",
     "epi":          "🦺 Requisição de EPI",
+    "folha_ponto":  "📷 Folha de Ponto",
 }
 
 _STATUS_LABEL: dict[str, str] = {
@@ -788,7 +790,7 @@ def _secao_nova_solicitacao(usuario: str) -> None:
         with c2:
             tipo_key = st.selectbox(
                 "Tipo de solicitação",
-                list(_TIPOS.keys()),
+                [k for k in _TIPOS if k != "folha_ponto"],  # a folha vem do Portal, com a foto
                 format_func=lambda k: _TIPOS[k],
                 key="aprov_tipo",
             )
@@ -914,6 +916,8 @@ def _secao_pendentes(is_gestor: bool) -> None:
                         st.write(f"{_rot}: {_a} → **{_n}**" if _a != _n else f"{_rot}: {_n}")
                     if dados.get("motivo"):
                         st.write(f"**Motivo:** {dados['motivo']}")
+                elif row["tipo"] == "folha_ponto":
+                    st.write(_folha_ponto().detalhe(dados))
                 elif row["tipo"] == "epi":
                     st.write(f"**EPI:** {dados.get('epi', '—')} · **Tamanho:** {dados.get('tamanho', '—')} · "
                              f"**Quantidade:** {dados.get('quantidade', 1)} · **Motivo:** {dados.get('motivo', '—')}")
@@ -936,6 +940,8 @@ def _secao_pendentes(is_gestor: bool) -> None:
                     _acoes_correcao(row, dados)
                 elif is_gestor and row["tipo"] == "ajuste_ponto" and dados.get("horarios"):
                     _acoes_ajuste_ponto(row, dados)
+                elif is_gestor and row["tipo"] == "folha_ponto":
+                    _folha_ponto().acoes_rh(row, dados)
                 elif is_gestor:
                     _efeito = efeito_da_aprovacao(row["tipo"], dados)
                     if _efeito:
@@ -1192,12 +1198,23 @@ def aba_aprovacoes() -> None:
 
     divisor_secao()
 
-    tab_nova, tab_pend, tab_hist = st.tabs([
-        "📝 Nova Solicitação", "⏳ Pendentes", "📜 Histórico",
+    tab_nova, tab_pend, tab_papel, tab_hist = st.tabs([
+        "📝 Nova Solicitação", "⏳ Pendentes", "📄 Folhas de papel", "📜 Histórico",
     ])
     with tab_nova:
         _secao_nova_solicitacao(usuario)
     with tab_pend:
         _secao_pendentes(is_gestor)
+    with tab_papel:
+        _folha_ponto().secao_folhas_papel(usuario, is_gestor)
     with tab_hist:
         _secao_historico(usuario, is_gestor)
+
+
+def _folha_ponto():
+    """utils/folha_ponto_foto importa daqui: import tardio para não fazer ciclo."""
+    try:
+        from utils import folha_ponto_foto
+    except ImportError:
+        import folha_ponto_foto
+    return folha_ponto_foto

@@ -938,8 +938,17 @@ def _tab_solicitar(nome: str) -> None:
     _historico_solicitacoes(nome)
 
     st.markdown("**Nova solicitação**")
-    tipo_lbl = st.radio("Tipo de solicitação", ["Férias", "Abono de falta", "Ajuste de ponto", "Documento", "EPI"],
+    tipo_lbl = st.radio("Tipo de solicitação",
+                        ["Férias", "Abono de falta", "Ajuste de ponto", "Folha de ponto", "Documento", "EPI"],
                         horizontal=True, key="portal_sol_tipo")
+
+    if tipo_lbl == "Folha de ponto":
+        try:
+            from utils.folha_ponto_foto import formulario_portal
+        except ImportError:
+            from folha_ponto_foto import formulario_portal
+        formulario_portal(nome, (_dados_cadastrais(nome) or {}).get("gestor_direto") or None)
+        return
 
     if tipo_lbl == "EPI":
         try:
