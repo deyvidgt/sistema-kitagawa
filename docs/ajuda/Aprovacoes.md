@@ -34,6 +34,7 @@ No topo, três quadros: **⏳ Pendentes**, **✅ Aprovadas** e **❌ Rejeitadas*
 | 📷 Folha de Ponto | Vem do Portal: foto(s) e/ou PDF da folha de ponto do mês |
 | 🩺 Atestado | Vem do Portal: foto do atestado, primeiro dia, quantos dias e CID (opcional) |
 | 🪪 Documento Pessoal | Vem do Portal: foto de RG, CPF, CNH, CTPS, comprovante de endereço, certificado... |
+| 💵 Adiantamento / Vale | Vem do Portal: valor, tipo (vale ou adiantamento salarial) e motivo |
 
 ---
 
@@ -72,7 +73,12 @@ Antes do botão, a tela mostra (ℹ️) o efeito da aprovação:
 | 🕓 **Ajuste de ponto** / ✏️ **Correção cadastral** / 📄 **Documento** | Grava no ponto / no cadastro / entrega o documento no Portal (como antes). |
 | 📷 **Folha de ponto** | Grava no ponto os dias marcados **Folha** (veja abaixo). A folha de papel continua aguardando até **📄 Folha recebida**. |
 | 🩺 **Atestado** | Entra em *🩺 Atestados* com a foto anexada. Antes de aprovar, confira com a foto e corrija início, fim, CID, médico e CRM se precisar. |
+| 💵 **Adiantamento / vale** | Entra em *💵 Vales* e é descontado na folha do mês (ou do mês seguinte, se a do mês já estiver fechada). |
 | 🪪 **Documento pessoal** | Vai para a pasta digital do funcionário (*📁 Arquivo Digital*), no tipo certo (CNH e "Outro" ficam em *Outros* com a descrição). Validade opcional. |
+
+### 💬 Avisar pelo WhatsApp
+
+Depois de aprovar ou recusar, aparece **💬 Avisar Fulano no WhatsApp** com a mensagem pronta (resultado, observação e o link do portal) — abre o WhatsApp no número do cadastro. Ao publicar um comunicado do portal, aparece a mensagem para colar no grupo da equipe ou mandar para cada um.
 
 ### 📷 Conferir uma folha de ponto mandada pelo Portal
 

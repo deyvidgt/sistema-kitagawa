@@ -30,6 +30,13 @@
 
 > 🔒 O link é assinado — não dá para trocar o nome no endereço e ver outra pessoa. E, mesmo que alguém pegue o link, sem o PIN não entra.
 
+### 📅 No topo do portal
+
+- **🔎 Letras maiores** — liga letras e botões maiores; fica salvo para a pessoa.
+- **📅 Meu dia** — hoje (trabalho/folga e horário), as **batidas de hoje** ("entrada 07:02"), aviso se **ontem ficou faltando** entrada ou saída (com o atalho para pedir o ajuste), quantos **documentos para assinar** e o que está **vencendo** (exame, curso NR, troca de EPI). O botão **🔊 Ouvir** lê tudo em voz alta.
+- **✍️ Para assinar** — documentos que o RH mandou para assinatura gov.br (ficha de EPI, contrato, advertência, OS NR-01): **⬇️ Baixar o PDF** → **✍️ Abrir o assinador gov.br** (assina com a conta gov.br) → baixar o arquivo assinado e **enviar aqui**. O sistema confere a assinatura e o CPF sozinho e arquiva na pasta digital; se algo não bater, aparece o motivo.
+- Comunicados também têm **🔊 Ouvir**.
+
 ### 📶 Mandar fotos com internet fraca
 
 Folha de ponto, atestado e documento pessoal usam o **envio leve**: a foto é **compactada no próprio celular** (de 3–12 MB para algumas centenas de KB) e fica **guardada no aparelho** antes de sair. Se a internet cair ou estiver fraca, aparece *📵 Sem internet — guardado no celular* e o envio **sai sozinho** quando a conexão voltar ou na próxima vez que o portal for aberto com internet — não precisa mandar de novo. Ao chegar, aparece *✅ … chegou ao RH*. O portal em si precisa de internet para abrir.
@@ -46,7 +53,7 @@ No fim do portal, depois das abas, aparece **📲 Instale o Portal no celular �
 
 | Aba | O que tem |
 |---|---|
-| 📄 **Holerite** | Escolhe a competência, clica em **Gerar holerite** e **⬇️ Baixar holerite (PDF)** (disponível quando há ponto no mês). Tem o botão **✍️ Li e estou ciente do holerite** |
+| 📄 **Holerite** | **📊 Comparar com o mês anterior** mostra o que mudou (horas extras, adicional, DSR, descontos). Escolhe a competência, clica em **Gerar holerite** e **⬇️ Baixar holerite (PDF)** (disponível quando há ponto no mês). Tem o botão **✍️ Li e estou ciente do holerite** |
 | 🕓 **Espelho** | Registros de ponto do mês e **📄 Baixar espelho em PDF** |
 | 📅 **Apontamento** | Calendário do mês com folgas, trabalho, férias, atestado, falta e dispensa; **feriados** (🎉) e o **dia de hoje** (contorno azul); total de folgas; **📄 Baixar PDF**, **🖼️ Baixar imagem (PNG)** e **📅 Adicionar à minha agenda (.ics)** para o Google Agenda/celular |
 | 💰 **Benefícios** | Benefícios ativos e **total descontado no mês** |
@@ -54,7 +61,7 @@ No fim do portal, depois das abas, aparece **📲 Instale o Portal no celular �
 | 📁 **Documentos** | Baixa sem pedir ao RH: **💰 Informe de rendimentos** (IR), **🎄 13º salário** (demonstrativo) e **🏖️ comprovante de cada férias**; mais os **documentos entregues pelo RH** em pedidos aprovados |
 | 🦺 **Saúde e Segurança** | 🩺 Exames (ASO) previstos e o último feito · 🎓 Cursos NR com vencimento · 🦺 EPIs recebidos e data de troca — cada um com 🟢 em dia / 🟡 vence em X dias / 🔴 vencido |
 | 📢 **Comunicados** | Avisos publicados pelo RH, cada um com **✍️ Li e estou ciente** |
-| 📝 **Solicitar** | Pedidos de **Férias**, **Abono de falta**, **Ajuste de ponto** (corrige os horários de um dia), **Folha de ponto** (foto ou PDF da folha do mês para o RH conferir — depois entregue o papel), **Atestado médico** (foto do atestado, primeiro dia e quantos dias), **Documento pessoal** (foto de RG, CPF, CNH, CTPS, comprovante de endereço, certificado de curso...), **Documento** (declaração de vínculo, declaração de horário, comprovante de rendimentos, nada consta/outros) ou **EPI** (qual, tamanho, quantidade e motivo) e o histórico dos pedidos |
+| 📝 **Solicitar** | Pedidos de **Férias**, **Abono de falta**, **Ajuste de ponto** (corrige os horários de um dia), **Folha de ponto** (foto ou PDF da folha do mês para o RH conferir — depois entregue o papel), **Atestado médico** (foto do atestado, primeiro dia e quantos dias), **Documento pessoal** (foto de RG, CPF, CNH, CTPS, comprovante de endereço, certificado de curso...), **Adiantamento / vale** (valor e motivo — aprovado, é descontado na folha), **Documento** (declaração de vínculo, declaração de horário, comprovante de rendimentos, nada consta/outros) ou **EPI** (qual, tamanho, quantidade e motivo) e o histórico dos pedidos |
 | 👤 **Meus Dados** | Cadastro (CPF mascarado) e **✏️ Solicitar correção de dados** |
 
 Depois de dar ciência, o botão vira **✅ Ciente em dd-mm-aaaa às hh:mm**.

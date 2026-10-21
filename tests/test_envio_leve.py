@@ -211,5 +211,5 @@ def test_portal_abas_em_linhas():
 
 def test_tipos_do_portal_fora_do_formulario_do_rh():
     import utils.aprovacao as ap
-    assert set(ap._TIPOS_DO_PORTAL) == {"folha_ponto", "atestado", "documento_pessoal"}
+    assert set(ap._TIPOS_DO_PORTAL) == {"folha_ponto", "atestado", "documento_pessoal", "adiantamento"}
     assert ap._TIPOS["atestado"] == "🩺 Atestado" and ap._TIPOS["documento_pessoal"] == "🪪 Documento Pessoal"

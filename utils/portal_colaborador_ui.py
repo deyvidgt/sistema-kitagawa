@@ -202,6 +202,11 @@ def _painel_colaborador(nome: str) -> None:
             st.session_state["_portal_saiu"] = True        # não reentra pelo cookie
             st.session_state["_portal_saiu_agora"] = True  # a tela de PIN apaga o cookie
             st.rerun()
+    try:
+        from utils import portal_recursos as pr
+    except ImportError:
+        import portal_recursos as pr
+    pr.modo_facil_portal(nome)
 
     # Fotos guardadas no celular (internet fraca) saem sozinhas quando o Portal abre
     try:
@@ -219,6 +224,11 @@ def _painel_colaborador(nome: str) -> None:
     # Respostas novas do RH e comunicado em destaque no topo; o convite para instalar fica no fim
     _avisos_respostas(nome)
     _destaque_comunicado()
+    pr.meu_dia(nome)
+    try:
+        _receber_envio(nome, pr.para_assinar(nome))
+    except Exception as e:
+        logger.warning("portal: para assinar indisponível: %s", e)
 
     try:
         from utils.ui_estilo import abas_em_linhas
@@ -270,7 +280,12 @@ def _receber_envio(nome: str, envio: dict | None) -> None:
     if envio_leve.ja_recebido(envio["id"]):
         envio_leve.confirmar(envio["id"])
         st.rerun()
-    recebedores = {fp.TIPO: fp.receber, dp.ATESTADO: dp.receber_atestado, dp.DOCUMENTO: dp.receber_documento}
+    try:
+        from utils.portal_recursos import receber_assinatura
+    except ImportError:
+        from portal_recursos import receber_assinatura
+    recebedores = {fp.TIPO: fp.receber, dp.ATESTADO: dp.receber_atestado, dp.DOCUMENTO: dp.receber_documento,
+                   "assinatura": receber_assinatura}
     try:
         receber = recebedores.get(envio.get("tipo"))
         if not receber:
@@ -420,6 +435,11 @@ def _destaque_comunicado() -> None:
         return
     r = dest.iloc[0]
     st.warning(f"📢 **{r['titulo']}** — {r['mensagem']}")
+    try:
+        from utils.portal_recursos import botao_ouvir
+    except ImportError:
+        from portal_recursos import botao_ouvir
+    botao_ouvir(f"{r['titulo']}. {r['mensagem']}", f"destaque_{r['id']}")
 
 
 _MESES_PT = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -458,6 +478,12 @@ def _tab_holerite(nome: str, hoje: date) -> None:
     comp = st.selectbox("Competência", comps, format_func=_rotulo, key="portal_hol_comp")
     ano, mes = int(comp[:4]), int(comp[5:7])
     _ciencia(nome, "holerite", comp, f"Li e estou ciente do holerite de {_rotulo(comp)}")
+    if st.toggle("📊 Comparar com o mês anterior", key="portal_hol_cmp"):
+        try:
+            from utils.portal_recursos import holerite_comparado
+        except ImportError:
+            from portal_recursos import holerite_comparado
+        holerite_comparado(nome, ano, mes)
 
     if not st.button("Gerar holerite", type="primary", key="portal_hol_btn"):
         return
@@ -842,6 +868,11 @@ def _tab_comunicados(nome: str = "") -> None:
             st.markdown(f"{icone} **{r['titulo']}**")
             st.write(r["mensagem"])
             st.caption(f"Publicado em {_fmt_data(r.get('criado_em', ''))}")
+            try:
+                from utils.portal_recursos import botao_ouvir
+            except ImportError:
+                from portal_recursos import botao_ouvir
+            botao_ouvir(f"{r['titulo']}. {r['mensagem']}", f"comunicado_{r['id']}")
             if nome:
                 _ciencia(nome, "comunicado", str(r["id"]), "Li e estou ciente")
 
@@ -998,7 +1029,7 @@ def _tab_solicitar(nome: str) -> None:
     st.markdown("**Nova solicitação**")
     tipo_lbl = st.radio("Tipo de solicitação",
                         ["Férias", "Abono de falta", "Ajuste de ponto", "Folha de ponto", "Atestado médico",
-                         "Documento pessoal", "Documento", "EPI"],
+                         "Documento pessoal", "Documento", "EPI", "Adiantamento / vale"],
                         horizontal=True, key="portal_sol_tipo")
 
     if tipo_lbl in ("Folha de ponto", "Atestado médico", "Documento pessoal"):
@@ -1010,6 +1041,27 @@ def _tab_solicitar(nome: str) -> None:
         form = {"Folha de ponto": fp.formulario_portal, "Atestado médico": dp.formulario_atestado,
                 "Documento pessoal": dp.formulario_documento}[tipo_lbl]
         _receber_envio(nome, form(nome))
+        return
+
+    if tipo_lbl == "Adiantamento / vale":
+        st.caption("Peça um vale ou adiantamento do salário. Quando o RH aprovar, o valor é "
+                   "descontado na sua folha do mês.")
+        tipo_vale = st.radio("Tipo", ["Vale", "Adiantamento salarial"], horizontal=True, key="portal_vale_tipo")
+        valor = st.number_input("Valor (R$)", min_value=0.0, step=50.0, format="%.2f", key="portal_vale_valor")
+        motivo = st.text_input("Motivo (opcional)", max_chars=200, key="portal_vale_motivo")
+        if st.button("Pedir", type="primary", key="portal_vale_btn"):
+            if valor <= 0:
+                st.error("Informe o valor.")
+                return
+            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            dados = {"valor": round(float(valor), 2), "motivo": motivo.strip(), "origem": "portal_colaborador",
+                     "tipo_vale": "adiantamento" if tipo_vale.startswith("Adiantamento") else "vale"}
+            try:
+                criar_solicitacao("adiantamento", nome, dados, gestor)
+            except Exception as e:
+                st.error(f"Não foi possível enviar. Motivo: {e}")
+                return
+            limpar_formulario(("portal_vale_motivo",), "✅ Pedido enviado! A resposta aparece aqui no Portal.")
         return
 
     if tipo_lbl == "EPI":
@@ -1278,6 +1330,34 @@ def _admin_acesso(nome: str) -> None:
                 st.error(f"Não foi possível resetar o PIN. Motivo: {e}")
 
 
+def _aviso_whatsapp_comunicado() -> None:
+    """Depois de publicar: mensagem pronta para o grupo da equipe e um botão por funcionário."""
+    import streamlit as st
+    aviso = st.session_state.get("_aviso_wa_com")
+    if not aviso:
+        return
+    try:
+        from utils import portal_recursos as pr
+        from utils.cache import listar_nomes_funcionarios_ativos
+    except ImportError:
+        import portal_recursos as pr
+        from cache import listar_nomes_funcionarios_ativos
+    texto = pr.texto_comunicado(*aviso)
+    with st.container(border=True):
+        st.markdown("**💬 Avisar pelo WhatsApp**")
+        st.caption("Copie a mensagem para o grupo da equipe ou mande para cada um.")
+        st.link_button("💬 Abrir o WhatsApp para escolher o grupo", pr.link_whatsapp("", texto))
+        if st.toggle("Mandar para cada funcionário", key="aviso_wa_com_cada"):
+            for nome in listar_nomes_funcionarios_ativos():
+                tel = pr.telefone(nome)
+                if tel:
+                    st.link_button(f"💬 {nome}", pr.link_whatsapp(tel, texto))
+            st.caption("Só aparece quem tem telefone no cadastro.")
+        if st.button("Dispensar", key="aviso_wa_com_ok"):
+            st.session_state.pop("_aviso_wa_com", None)
+            st.rerun()
+
+
 def _admin_comunicados() -> None:
     """Seção admin — RH publica e remove comunicados exibidos no portal."""
     import streamlit as st
@@ -1294,10 +1374,12 @@ def _admin_comunicados() -> None:
             else:
                 try:
                     criar_comunicado(titulo, mensagem, destaque)
+                    st.session_state["_aviso_wa_com"] = (titulo.strip(), mensagem.strip())
                     st.success("✅ Comunicado publicado!")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Não foi possível publicar. Motivo: {e}")
+    _aviso_whatsapp_comunicado()
 
     df = listar_comunicados_ativos()
     if df is None or df.empty:

@@ -1,5 +1,15 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.25 (2026-10-21)
+### Novo
+- **📅 Portal — Meu dia**: no topo, o dia de hoje (trabalho/folga e horário), as batidas de hoje, aviso quando ontem ficou faltando entrada ou saída (com o atalho para pedir ajuste), documentos para assinar e o que está vencendo (exame, curso NR, troca de EPI)
+- **✍️ Portal — assinar pelo celular**: os documentos enviados para assinatura gov.br aparecem em *Para assinar*; o colaborador baixa, assina no gov.br e devolve o PDF assinado pelo portal — o sistema confere a assinatura e o CPF e arquiva sozinho
+- **💬 Avisar pelo WhatsApp**: depois de aprovar/recusar um pedido, botão com a mensagem pronta para o colaborador; ao publicar um comunicado, mensagem para o grupo ou para cada um
+- **🔊 Ouvir**: comunicados e o *Meu dia* podem ser lidos em voz alta pelo próprio celular
+- **🔎 Letras maiores no Portal**: modo fácil salvo para cada colaborador
+- **📊 Holerite comparado**: o que mudou em relação ao mês anterior (horas extras, adicional, DSR, descontos)
+- **💵 Adiantamento / vale pelo Portal**: aprovado, entra em Vales para desconto na folha
+
 ## 2026.10.24 (2026-10-21)
 ### Melhorado
 - **Portal do Colaborador no celular**: as abas ganharam área de toque maior (44 px de altura) e a aba aberta fica destacada (fundo e negrito) — mais fácil acertar e saber onde está

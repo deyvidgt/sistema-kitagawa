@@ -328,9 +328,10 @@ html { font-size: 18px !important; }
 _CHAVE_MODO_FACIL = "modo_facil:{}"
 
 
-def modo_facil_ativo() -> bool:
-    """True se o usuário logado ligou o modo fácil (lido do banco 1x por sessão)."""
-    usuario = (st.session_state.get("usuario_logado") or "").strip().lower()
+def modo_facil_ativo(usuario: str | None = None) -> bool:
+    """True se o usuário (padrão: o logado; no Portal, 'portal:<nome>') ligou o modo fácil.
+    Lido do banco 1x por sessão."""
+    usuario = (usuario if usuario is not None else st.session_state.get("usuario_logado") or "").strip().lower()
     if not usuario:
         return False
     cache = st.session_state.get("_modo_facil")
@@ -345,9 +346,9 @@ def modo_facil_ativo() -> bool:
     return ativo
 
 
-def definir_modo_facil(ativo: bool) -> bool:
-    """Liga/desliga o modo fácil do usuário logado e grava no banco."""
-    usuario = (st.session_state.get("usuario_logado") or "").strip().lower()
+def definir_modo_facil(ativo: bool, usuario: str | None = None) -> bool:
+    """Liga/desliga o modo fácil do usuário (padrão: o logado) e grava no banco."""
+    usuario = (usuario if usuario is not None else st.session_state.get("usuario_logado") or "").strip().lower()
     if not usuario:
         return False
     try:
@@ -358,17 +359,24 @@ def definir_modo_facil(ativo: bool) -> bool:
     return set_configuracao(_CHAVE_MODO_FACIL.format(usuario), "1" if ativo else "0")
 
 
-def alternador_modo_facil(key: str) -> None:
+def alternador_modo_facil(key: str, usuario: str | None = None, rotulo: str = "🔎 Modo fácil") -> None:
     """Toggle do modo fácil. Vários na mesma página ficam sincronizados: o estado
     do widget é reposto pelo valor salvo a cada execução e o callback grava antes
     do rerun (o CSS já sai certo na mesma execução)."""
-    st.session_state[key] = modo_facil_ativo()
+    st.session_state[key] = modo_facil_ativo(usuario)
     st.toggle(
-        "🔎 Modo fácil",
+        rotulo,
         key=key,
-        on_change=lambda: definir_modo_facil(st.session_state[key]),
+        on_change=lambda: definir_modo_facil(st.session_state[key], usuario),
         help="Letras e botões maiores e mais contraste. Fica salvo para o seu usuário.",
     )
+
+
+def aplicar_modo_facil(usuario: str | None = None) -> None:
+    """CSS do modo fácil quando ligado — para telas que não passam pelo aplicar_estilos()
+    (Portal do Colaborador)."""
+    if modo_facil_ativo(usuario):
+        st.markdown(_CSS_MODO_FACIL, unsafe_allow_html=True)
 
 
 def _icone_html(icone: str) -> str:
