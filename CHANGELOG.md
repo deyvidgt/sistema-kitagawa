@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.18 (2026-10-21)
+### Melhorado
+- **🔧 Estoque de Peças — importar planilha** pronta para a próxima versão da biblioteca de planilhas (pandas 3): com ela, a importação travava com erro quando quantidade, mínimo, máximo, custo ou quantidade por embalagem vinham como texto (ex.: *3,0*). Hoje o sistema usa a versão anterior e não muda nada no uso
+
 ## 2026.10.17 (2026-10-21)
 ### Corrigido
 - **🔧 Estoque de Peças — fotos**: quando a busca de fotos na internet falhava (internet caída ou o site de busca limitando os acessos, comum na nuvem), a peça era marcada como *sem foto* e a busca automática nunca mais tentava — numa importação grande, dezenas de peças de uma vez. Agora a falha não marca nada: a busca automática espera 10 minutos e tenta de novo. Peça que a busca realmente não achou continua sem insistir (use **🖼️ Foto** na ficha)
