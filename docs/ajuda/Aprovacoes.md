@@ -32,6 +32,8 @@ No topo, três quadros: **⏳ Pendentes**, **✅ Aprovadas** e **❌ Rejeitadas*
 | 📄 Documento | Vem do Portal (declarações, comprovantes) |
 | ✏️ Correção Cadastral | Vem do Portal (o que corrigir e o valor certo) |
 | 📷 Folha de Ponto | Vem do Portal: foto(s) e/ou PDF da folha de ponto do mês |
+| 🩺 Atestado | Vem do Portal: foto do atestado, primeiro dia, quantos dias e CID (opcional) |
+| 🪪 Documento Pessoal | Vem do Portal: foto de RG, CPF, CNH, CTPS, comprovante de endereço, certificado... |
 
 ---
 
@@ -69,6 +71,8 @@ Antes do botão, a tela mostra (ℹ️) o efeito da aprovação:
 | ⏰ **Hora extra** | Vale como **autorização**. As horas entram no banco de horas sozinhas quando forem batidas no ponto (lançar na aprovação contaria em dobro). |
 | 🕓 **Ajuste de ponto** / ✏️ **Correção cadastral** / 📄 **Documento** | Grava no ponto / no cadastro / entrega o documento no Portal (como antes). |
 | 📷 **Folha de ponto** | Grava no ponto os dias marcados **Folha** (veja abaixo). A folha de papel continua aguardando até **📄 Folha recebida**. |
+| 🩺 **Atestado** | Entra em *🩺 Atestados* com a foto anexada. Antes de aprovar, confira com a foto e corrija início, fim, CID, médico e CRM se precisar. |
+| 🪪 **Documento pessoal** | Vai para a pasta digital do funcionário (*📁 Arquivo Digital*), no tipo certo (CNH e "Outro" ficam em *Outros* com a descrição). Validade opcional. |
 
 ### 📷 Conferir uma folha de ponto mandada pelo Portal
 
