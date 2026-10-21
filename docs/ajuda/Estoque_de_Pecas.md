@@ -115,3 +115,5 @@ inventário com a contagem real.
 **O nome do mecânico não aparece.** Os funcionários **ativos do RH** entram nas listas sozinhos (e os demitidos saem). Confira se a pessoa está **Ativa** em *👥 Funcionários*. Terceiros (prestador, mecânico de concessionária) são cadastrados em *🔧 Oficina → Máquinas e Pessoas*.
 
 **Onde vejo as peças em falta sem abrir o módulo?** No **🏠 Início** do RH aparece um quadro *🔧 Estoque de Peças* com as peças em falta e a repor (para quem tem acesso ao módulo), com o botão **Abrir Estoque de Peças**.
+
+**A peça está sem foto.** O sistema procura uma foto na internet sozinho depois de cadastrar ou importar e na primeira vez que a ficha abre. Se a internet ou o site de busca estiver fora, ele espera uns 10 minutos e tenta de novo depois — a peça não fica marcada como "sem foto". Se a busca funcionou e não achou nada, a busca automática não insiste: abra a ficha e use **🖼️ Foto** para buscar de novo, enviar um arquivo ou tirar com a câmera.

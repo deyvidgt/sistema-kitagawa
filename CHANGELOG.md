@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.17 (2026-10-21)
+### Corrigido
+- **🔧 Estoque de Peças — fotos**: quando a busca de fotos na internet falhava (internet caída ou o site de busca limitando os acessos, comum na nuvem), a peça era marcada como *sem foto* e a busca automática nunca mais tentava — numa importação grande, dezenas de peças de uma vez. Agora a falha não marca nada: a busca automática espera 10 minutos e tenta de novo. Peça que a busca realmente não achou continua sem insistir (use **🖼️ Foto** na ficha)
+
 ## 2026.10.16 (2026-10-21)
 ### Melhorado
 - **Visual padronizado (base da repaginada)**: letra **Inter** em todo o sistema; títulos de tela, números das métricas e cantos arredondados com o mesmo tamanho em todas as telas; avisos (✅ ⚠️ ❌) e cores dos gráficos com os mesmos verde, laranja, vermelho e azul dos cartões. Vale para os 8 temas

@@ -172,3 +172,65 @@ def test_os_nome_sem_cadastro_guarda_foto_no_banco(ip, internet):
     buscas = len(internet)
     _os_com_peca(nome="MANGUEIRA  HIDRÁULICA 3/4")
     assert len(internet) == buscas
+
+
+@pytest.fixture
+def ddgs_real(ip, monkeypatch):
+    """Usa o buscar_candidatas de verdade com um DDGS falso: `estado['falhar']` simula rede caída/limite."""
+    estado = {"falhar": True, "buscas": 0}
+
+    class _DDGS:
+        def __enter__(self):
+            estado["buscas"] += 1
+            if estado["falhar"]:
+                raise RuntimeError("202 Ratelimit")
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def images(self, termo, **kw):
+            return [{"image": "http://boa/y.png", "thumbnail": ""}]
+
+    monkeypatch.delenv("KITAGAWA_SEM_BUSCA_IMAGENS", raising=False)
+    monkeypatch.delenv("KITAGAWA_DEMO", raising=False)
+    monkeypatch.setattr(ip, "DDGS_AVAILABLE", True)
+    monkeypatch.setattr(ip, "DDGS", _DDGS)
+    monkeypatch.setattr(ip, "_ultima_falha", 0.0)
+    monkeypatch.setattr(ip, "baixar_jpeg", lambda url, timeout=6: ip.para_jpeg(_png()) if "boa" in url else None)
+    return estado
+
+
+def test_busca_com_falha_nao_marca_sem_foto_e_pausa(ip, ddgs_real, monkeypatch):
+    assert ip.buscar_automatica("AXE24510", {"Nome": "Filtro", "Marca": "X"}) is False
+    ip._registro.clear()
+    assert ip.obter_registro("AXE24510") is None  # nada gravado: será tentada de novo
+    assert ddgs_real["buscas"] == 2  # termo completo + só o nome
+    # pausada: a próxima peça nem consulta a internet
+    ddgs_real["falhar"] = False
+    assert ip.buscar_automatica("BXE1", {"Nome": "Correia"}) is False
+    assert ddgs_real["buscas"] == 2
+    # passada a pausa, busca e grava
+    monkeypatch.setattr(ip, "_ultima_falha", ip._ultima_falha - ip.PAUSA_APOS_FALHA_S - 1)
+    assert ip.buscar_automatica("AXE24510", {"Nome": "Filtro", "Marca": "X"}) is True
+    assert ip.obter_registro("AXE24510")["Origem"] == ip.WEB
+
+
+def test_busca_ok_sem_foto_que_baixe_continua_marcando(ip, ddgs_real, monkeypatch):
+    ddgs_real["falhar"] = False
+    monkeypatch.setattr(ip, "baixar_jpeg", lambda url, timeout=6: None)
+    assert ip.buscar_automatica("AXE24510", {"Nome": "Filtro"}) is False
+    assert ip.obter_registro("AXE24510")["Origem"] == ip.NAO_ENCONTRADA
+
+
+def test_importacao_com_internet_fora_nao_marca_nenhuma(ip, ddgs_real):
+    import threading
+
+    pecas = [{"Codigo": f"P{i}", "Nome": f"Peça {i}"} for i in range(3)]
+    ip.buscar_em_segundo_plano(pecas)
+    for t in threading.enumerate():
+        if t.name == "fotos_pecas":
+            t.join(timeout=30)
+    ip._registro.clear()
+    assert all(ip.obter_registro(p["Codigo"]) is None for p in pecas)
+    assert ddgs_real["buscas"] == 2  # só a 1ª peça tentou; as outras esperam a pausa
