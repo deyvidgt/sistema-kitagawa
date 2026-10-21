@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.21 (2026-10-21)
+### Corrigido
+- **⏱️ Registrar Ponto — importação por foto/PDF gravava no mês errado**: todos os dias lidos da folha iam para **janeiro de 2024**, qualquer que fosse a folha (e, sem mês no cabeçalho, o sistema assumia dezembro de 2025). Agora a tela pede o **Mês da folha** e os dias são gravados nele; dia que não existe no mês (31 de setembro, por exemplo) é ignorado. Quem já importou folhas por foto deve conferir em *Relatórios de Ponto* se há registros soltos em janeiro de 2024
+
 ## 2026.10.20 (2026-10-21)
 ### Novo
 - **⏱️ Registrar Ponto — importar folha por PDF**: a **📷 Importação por Foto ou PDF (OCR)** aceita PDF além das fotos, e dá para misturar os dois no mesmo envio. Cada página do PDF (folha escaneada, por exemplo) é lida como uma folha, com o resultado por página

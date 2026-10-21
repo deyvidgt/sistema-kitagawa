@@ -307,6 +307,15 @@ _PDF_MAX_PAGINAS = 31  # uma folha por dia do mês no máximo
 _PDF_DPI = 200
 
 
+def _ultimos_meses(hoje: date, quantidade: int = 13) -> list[tuple[int, int]]:
+    """(mês, ano) do mês atual para trás — opções do 'Mês da folha'."""
+    mes, ano, saida = hoje.month, hoje.year, []
+    for _ in range(quantidade):
+        saida.append((mes, ano))
+        mes, ano = (mes - 1, ano) if mes > 1 else (12, ano - 1)
+    return saida
+
+
 def _paginas_pdf(dados: bytes) -> list[bytes]:
     """Cada página do PDF vira um PNG (200 dpi) para o mesmo OCR das fotos."""
     import io
@@ -349,6 +358,8 @@ def _secao_ocr_foto() -> None:
         return
 
     funcionario = st.selectbox("Funcionário da folha", nomes, key="ocr_foto_func")
+    mes, ano = st.selectbox("Mês da folha", _ultimos_meses(date.today()),
+                            format_func=lambda c: f"{c[0]:02d}/{c[1]}", key="ocr_foto_mes")
     fotos = st.file_uploader(
         "📎 Foto(s) e/ou PDF da folha de ponto",
         type=["png", "jpg", "jpeg", "webp", "bmp", "pdf"],
@@ -396,7 +407,7 @@ def _secao_ocr_foto() -> None:
                 tmp_path = tmp.name
             try:
                 res = processar_folha_ponto(image_path=tmp_path,
-                                            nome_funcionario=funcionario)
+                                            nome_funcionario=funcionario, mes=mes, ano=ano)
             finally:
                 try:
                     os.unlink(tmp_path)

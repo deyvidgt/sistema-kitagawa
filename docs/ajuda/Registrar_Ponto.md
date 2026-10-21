@@ -45,7 +45,7 @@ O sistema segue a escala do funcionário (5x2, 6x1, 12x36…): gera só os **dia
 
 ## 3. Foto ou PDF da folha de ponto (OCR)
 
-1. Em **📷 Importação por Foto ou PDF (OCR)**, escolha o **funcionário da folha**.
+1. Em **📷 Importação por Foto ou PDF (OCR)**, escolha o **funcionário da folha** e o **mês da folha** (os dias lidos são gravados nesse mês).
 2. Envie fotos e/ou PDF em **📎 Foto(s) e/ou PDF da folha de ponto** — pode misturar no mesmo envio. No PDF (folha escaneada, por exemplo) **cada página é lida como uma folha** (até 31 páginas por arquivo).
 3. Clique em **🔎 Ler e importar**. Para cada foto ou página aparece quantos registros foram salvos.
 
