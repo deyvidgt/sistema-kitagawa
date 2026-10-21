@@ -182,3 +182,42 @@ class TestKitLastActive:
         from auth_core import SESSION_TIMEOUT_MINUTES
         assert SESSION_TIMEOUT_MINUTES > 0
         assert SESSION_TIMEOUT_MINUTES <= 480  # não mais que 8 horas por padrão
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# pode_acessar_aba — banco do perfil fora do ar
+# ─────────────────────────────────────────────────────────────────────────────
+class TestPerfilIndisponivel:
+
+    def _preparar(self, monkeypatch, nivel="operador"):
+        from types import SimpleNamespace
+        import utils.auth_core as ac
+        monkeypatch.setattr(ac, "st", SimpleNamespace(session_state={
+            "usuario_logado": "joao", "nivel_acesso": nivel,
+        }))
+        chamadas = []
+
+        def _conn_quebrada():
+            chamadas.append(1)
+            raise ValueError("stream do Turso caiu")
+        monkeypatch.setattr(ac, "_conn", _conn_quebrada)
+        return ac, chamadas
+
+    def test_falha_consulta_o_banco_uma_vez_so(self, monkeypatch):
+        ac, chamadas = self._preparar(monkeypatch)
+        for _ in range(90):  # o menu chama ~90x por render
+            ac.pode_acessar_aba("Home")
+        assert len(chamadas) == 1
+
+    def test_falha_usa_o_nivel_legado(self, monkeypatch):
+        ac, _ = self._preparar(monkeypatch, nivel="admin")
+        assert ac.pode_acessar_aba("Qualquer aba") is True
+        ac, _ = self._preparar(monkeypatch, nivel="operador")
+        assert ac.pode_acessar_aba("Aba que não existe") is False
+
+    def test_tenta_de_novo_depois_do_prazo(self, monkeypatch):
+        ac, chamadas = self._preparar(monkeypatch)
+        ac.pode_acessar_aba("Home")
+        ac.st.session_state["_rbac_perfil_cache"]["falhou_em"] -= ac._RBAC_RETENTAR_S + 1
+        ac.pode_acessar_aba("Home")
+        assert len(chamadas) == 2

@@ -270,20 +270,20 @@ class TestAvisos:
 
     def test_portal_mostra_aviso_e_some_ao_confirmar(self, banco):
         import streamlit as st
-        import portal_colaborador
+        import portal_colaborador_ui
         from aprovacao import aprovar_com_documento, criar_solicitacao, respostas_nao_vistas
         sid = criar_solicitacao("documento", "ANA PAULA FERREIRA", {"documento": "Declaração de horário de trabalho"})
         aprovar_com_documento(sid, "decl.pdf", b"%PDF-1.4", observacao="Assinada")
         self._resolvido("ANA PAULA FERREIRA", "rejeitado")
         st.button.return_value = False
-        portal_colaborador._avisos_respostas("ANA PAULA FERREIRA")
+        portal_colaborador_ui._avisos_respostas("ANA PAULA FERREIRA")
         assert "2 respostas novas" in st.markdown.call_args_list[-1].args[0]
         assert "Declaração de horário de trabalho" in st.success.call_args.args[0]
         assert "Assinada" in st.success.call_args.args[0]
         assert "10-11-2026 a 20-11-2026" in st.error.call_args.args[0]
         assert st.download_button.call_args.kwargs["data"] == b"%PDF-1.4"
         st.button.return_value = True                                  # "Ok, entendi"
-        portal_colaborador._avisos_respostas("ANA PAULA FERREIRA")
+        portal_colaborador_ui._avisos_respostas("ANA PAULA FERREIRA")
         assert respostas_nao_vistas("ANA PAULA FERREIRA").empty
 
 
@@ -351,15 +351,15 @@ class TestCorrecao:
 
 def test_portal_espelho_tem_botao_de_pdf(monkeypatch):
     import streamlit as st
-    import portal_colaborador
+    import portal_colaborador_ui
     import abas.tab_holerite as th
     df = pd.DataFrame([{"data": "2026-10-01", "entrada": "07:00", "almoco_ida": "11:00",
                         "almoco_retorno": "12:00", "saida": "16:00", "normal": 8.0, "extra_50": 0.0,
                         "extra_100": 0.0, "adicional_noturno": 0.0, "total_horas": 8.0, "observacao": ""}])
-    monkeypatch.setattr(portal_colaborador, "_seletor_competencia", lambda pref, hoje: (10, 2026))
+    monkeypatch.setattr(portal_colaborador_ui, "_seletor_competencia", lambda pref, hoje: (10, 2026))
     monkeypatch.setattr(th, "_registros_ponto", lambda nome, mes: df)
     monkeypatch.setattr(th, "_dados_cadastrais", lambda nome: {"nome": nome, "funcao": "Auxiliar"})
-    portal_colaborador._tab_espelho("ANA PAULA FERREIRA", date(2026, 10, 12))
+    portal_colaborador_ui._tab_espelho("ANA PAULA FERREIRA", date(2026, 10, 12))
     kw = st.download_button.call_args.kwargs
     assert kw["data"][:4] == b"%PDF" and kw["file_name"] == "espelho_2026_10.pdf"
 
@@ -467,13 +467,13 @@ class TestDocumentosDiretos:
 
     def test_aba_documentos_lista_ferias_para_baixar(self, banco, monkeypatch):
         import streamlit as st
-        import portal_colaborador
-        monkeypatch.setattr(portal_colaborador, "_ferias_do_funcionario", lambda nome: pd.DataFrame([
+        import portal_colaborador_ui
+        monkeypatch.setattr(portal_colaborador_ui, "_ferias_do_funcionario", lambda nome: pd.DataFrame([
             {"id": 1, "data_inicio": "2026-01-05", "data_fim": "2026-02-03", "periodo_numero": 2}]))
-        monkeypatch.setattr(portal_colaborador, "_solicitacoes_do_funcionario", lambda nome: pd.DataFrame())
+        monkeypatch.setattr(portal_colaborador_ui, "_solicitacoes_do_funcionario", lambda nome: pd.DataFrame())
         st.button.return_value = False
         st.selectbox.side_effect = lambda label, opcoes, **kw: opcoes[0]
-        portal_colaborador._tab_documentos("ANA PAULA FERREIRA", date(2026, 10, 12))
+        portal_colaborador_ui._tab_documentos("ANA PAULA FERREIRA", date(2026, 10, 12))
         ferias = [c for c in st.download_button.call_args_list if "ferias" in c.kwargs.get("key", "")]
         assert len(ferias) == 1 and ferias[0].kwargs["data"][:4] == b"%PDF"
 
@@ -493,6 +493,7 @@ def test_prazo():
 def test_aba_saude_mostra_exame_curso_e_epi(banco, monkeypatch):
     import streamlit as st
     import portal_colaborador
+    import portal_colaborador_ui
     banco.executescript("""
         CREATE TABLE agenda_exames (id INTEGER PRIMARY KEY, funcionario TEXT, tipo_exame TEXT,
             data_prevista TEXT, data_realizado TEXT, status TEXT);
@@ -514,7 +515,7 @@ def test_aba_saude_mostra_exame_curso_e_epi(banco, monkeypatch):
         yield banco
     monkeypatch.setattr(portal_colaborador, "get_connection", _fake)
     st.reset_mock()
-    portal_colaborador._tab_saude("ANA PAULA FERREIRA", date(2026, 10, 12))
+    portal_colaborador_ui._tab_saude("ANA PAULA FERREIRA", date(2026, 10, 12))
     escrito = " | ".join(c.args[0] for c in st.write.call_args_list)
     assert "Periódico** — previsto para 22-10-2026 · 🟡 vence em 10 dias" in escrito
     assert "NR-31 — Segurança rural" in escrito and "🔴 vencido" in escrito
@@ -527,6 +528,7 @@ def test_aba_saude_mostra_exame_curso_e_epi(banco, monkeypatch):
 def test_apontamento_marca_hoje_e_feriado_e_baixa_pdf_png(banco, monkeypatch):
     import streamlit as st
     import portal_colaborador as pc
+    import portal_colaborador_ui as pui
     banco.executescript("""
         CREATE TABLE feriados (id INTEGER PRIMARY KEY, data TEXT UNIQUE, descricao TEXT, tipo TEXT);
         INSERT INTO feriados (data, descricao) VALUES ('2026-10-12', 'Nossa Senhora Aparecida'),
@@ -539,12 +541,12 @@ def test_apontamento_marca_hoje_e_feriado_e_baixa_pdf_png(banco, monkeypatch):
     monkeypatch.setattr(pc, "get_connection", _fake)
     assert pc._feriados_do_mes(2026, 10) == {12: "Nossa Senhora Aparecida"}
 
-    monkeypatch.setattr(pc, "_seletor_competencia", lambda pref, hoje: (10, 2026))
-    monkeypatch.setattr(pc, "_escala_do_mes", lambda nome, ano, mes: {d: "Trabalho" for d in range(1, 32)})
-    monkeypatch.setattr(pc, "_gerar_ics_escala", lambda *a: b"ics")
+    monkeypatch.setattr(pui, "_seletor_competencia", lambda pref, hoje: (10, 2026))
+    monkeypatch.setattr(pui, "_escala_do_mes", lambda nome, ano, mes: {d: "Trabalho" for d in range(1, 32)})
+    monkeypatch.setattr(pui, "_gerar_ics_escala", lambda *a: b"ics")
     st.reset_mock()
     st.columns.side_effect = lambda n, **kw: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
-    pc._tab_apontamento("ANA PAULA FERREIRA", date(2026, 10, 12))
+    pui._tab_apontamento("ANA PAULA FERREIRA", date(2026, 10, 12))
     calendario = next(c.args[0] for c in st.markdown.call_args_list if "<table" in c.args[0])
     assert calendario.count("box-shadow:0 0 0 3px") == 1                  # só hoje contornado
     assert "<b>12</b>🎉" in calendario and "Feriado: Nossa Senhora Aparecida" in calendario

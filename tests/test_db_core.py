@@ -142,3 +142,33 @@ class TestObterDbPath:
         from db_core import _obter_db_path
         r = _obter_db_path()
         assert r.endswith(".db")
+
+
+def _secrets_que_falham(mensagem):
+    class _Secrets:
+        def get(self, *_a, **_k):
+            raise RuntimeError(mensagem)
+    return __import__("types").SimpleNamespace(secrets=_Secrets())
+
+
+def test_secrets_ilegivel_avisa_no_log(monkeypatch, caplog):
+    """secrets.toml quebrado na nuvem faria o app cair calado no SQLite local."""
+    import sys
+    import utils.db_core as dc
+    monkeypatch.delenv("KITAGAWA_DEMO", raising=False)
+    monkeypatch.setitem(sys.modules, "streamlit", _secrets_que_falham("Error parsing secrets file"))
+    monkeypatch.setattr(dc, "_aviso_secrets_dado", False)
+    with caplog.at_level("WARNING"):
+        dc._obter_credenciais_turso()
+    assert "secrets do Turso" in caplog.text
+
+
+def test_sem_secrets_nao_avisa(monkeypatch, caplog):
+    import sys
+    import utils.db_core as dc
+    monkeypatch.delenv("KITAGAWA_DEMO", raising=False)
+    monkeypatch.setitem(sys.modules, "streamlit", _secrets_que_falham("No secrets found. Valid paths..."))
+    monkeypatch.setattr(dc, "_aviso_secrets_dado", False)
+    with caplog.at_level("WARNING"):
+        dc._obter_credenciais_turso()
+    assert "secrets do Turso" not in caplog.text

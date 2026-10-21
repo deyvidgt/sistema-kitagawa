@@ -77,8 +77,11 @@ def _streamlit_real_em_todo_modulo(monkeypatch):
 
 
 @pytest.mark.parametrize("modulo,funcao", TELAS, ids=[m.split(".")[-1] for m, _ in TELAS])
-def test_tela_abre_sem_erro(banco, monkeypatch, modulo, funcao):
+def test_tela_abre_sem_erro(banco, monkeypatch, tmp_path, modulo, funcao):
     _streamlit_real_em_todo_modulo(monkeypatch)
+    # Pasta de backup vazia: a dos backups reais do PC faria o alerta mudar com a data
+    from config import Config
+    monkeypatch.setattr(Config.paths, "BACKUP_DIR", tmp_path)
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_string(f"from {modulo} import {funcao}\n{funcao}()\n", default_timeout=90)
     at.session_state["usuario_logado"] = "admin"
