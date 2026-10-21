@@ -237,20 +237,29 @@ def test_tela_do_rh_compara_e_aprova(banco, monkeypatch):
 
 def _app_portal():
     import utils.folha_ponto_foto as fp
-    fp.formulario_portal("MARIA", None)
+    fp.formulario_portal("MARIA")
 
 
-def test_formulario_do_portal_pede_arquivo(banco):
+def test_formulario_do_portal_abre(banco):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_app_portal, default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
     assert at.selectbox(key="portal_fp_mes").value is not None
-    next(b for b in at.button if "Enviar folha" in b.label).click().run()
-    assert any("Tire a foto" in e.value for e in at.error)
+
+
+def test_receber_envio_cria_folha_com_envio_id(banco):
+    from utils import folha_ponto_foto as fp
+    titulo = fp.receber("MARIA", {"mes": 9, "ano": 2026}, [("f.jpg", _jpg())], "env-1", None)
+    assert titulo == "Folha de ponto de 09/2026"
+    sid = banco.execute("SELECT id FROM solicitacoes_aprovacao").fetchone()[0]
+    assert _dados(banco, sid)["envio_id"] == "env-1"
+    with pytest.raises(ValueError, match="mês"):
+        fp.receber("MARIA", {"mes": 13, "ano": 2026}, [("f.jpg", _jpg())], "env-2", None)
 
 
 def test_rh_nao_cria_folha_pela_tela_de_aprovacoes():
     import inspect
     import utils.aprovacao as ap
-    assert '[k for k in _TIPOS if k != "folha_ponto"]' in inspect.getsource(ap._secao_nova_solicitacao)
+    assert "_TIPOS_DO_PORTAL" in inspect.getsource(ap._secao_nova_solicitacao)
+    assert "folha_ponto" in ap._TIPOS_DO_PORTAL
     assert ap._TIPOS["folha_ponto"] == "📷 Folha de Ponto"

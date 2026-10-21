@@ -6,12 +6,15 @@ Lógica (token, consultas, comunicados, calendário) em ``portal_colaborador.py`
 from __future__ import annotations
 
 import calendar
+import logging
 import hashlib
 import os
 from datetime import date
 from html import escape as html_escape
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 try:
     from utils.cpf_cripto import decifrar_cpf
@@ -200,10 +203,28 @@ def _painel_colaborador(nome: str) -> None:
             st.session_state["_portal_saiu_agora"] = True  # a tela de PIN apaga o cookie
             st.rerun()
 
+    # Fotos guardadas no celular (internet fraca) saem sozinhas quando o Portal abre
+    try:
+        try:
+            from utils.envio_leve import fila
+        except ImportError:
+            from envio_leve import fila
+        _receber_envio(nome, fila("portal_fila_envios", nome))
+    except Exception as e:
+        logger.warning("portal: fila de envios indisponível: %s", e)
+    _aviso = st.session_state.pop("_envio_leve_chegou", None)
+    if _aviso:
+        st.success(f"✅ {_aviso} chegou ao RH. A resposta aparece aqui no Portal.")
+
     # Respostas novas do RH e comunicado em destaque no topo; o convite para instalar fica no fim
     _avisos_respostas(nome)
     _destaque_comunicado()
 
+    try:
+        from utils.ui_estilo import abas_em_linhas
+    except ImportError:
+        from ui_estilo import abas_em_linhas
+    abas_em_linhas()  # 10 abas: em linhas, sem rolar de lado no celular
     abas = st.tabs([
         "📄 Holerite", "🕓 Espelho", "📅 Apontamento", "💰 Benefícios",
         "📊 Saldos", "📁 Documentos", "🦺 Saúde e Segurança", "📢 Comunicados", "📝 Solicitar",
@@ -232,6 +253,43 @@ def _painel_colaborador(nome: str) -> None:
         _tab_meus_dados(nome)
 
     _convite_instalar()
+
+
+def _receber_envio(nome: str, envio: dict | None) -> None:
+    """Envio leve (foto guardada no celular) → pedido ao RH. Confirma ao celular só depois de criar;
+    envio inválido é recusado com o motivo; falha passageira não confirma (o celular tenta de novo)."""
+    if not envio:
+        return
+    import streamlit as st
+    try:
+        from utils import envio_leve, documentos_portal as dp, folha_ponto_foto as fp
+    except ImportError:
+        import envio_leve
+        import documentos_portal as dp
+        import folha_ponto_foto as fp
+    if envio_leve.ja_recebido(envio["id"]):
+        envio_leve.confirmar(envio["id"])
+        st.rerun()
+    recebedores = {fp.TIPO: fp.receber, dp.ATESTADO: dp.receber_atestado, dp.DOCUMENTO: dp.receber_documento}
+    try:
+        receber = recebedores.get(envio.get("tipo"))
+        if not receber:
+            raise ValueError("tipo de envio desconhecido")
+        try:
+            from abas.tab_holerite import _dados_cadastrais
+        except ImportError:
+            from tab_holerite import _dados_cadastrais
+        gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+        titulo = receber(nome, envio.get("meta") or {}, envio_leve.arquivos(envio), envio["id"], gestor)
+    except ValueError as e:
+        envio_leve.recusar(envio["id"], str(e))
+        st.rerun()
+    except Exception as e:  # banco fora do ar etc.: sem confirmação, o celular manda de novo depois
+        logger.error("portal: envio %s não processado: %s", envio.get("id"), e)
+        return
+    envio_leve.confirmar(envio["id"])
+    st.session_state["_envio_leve_chegou"] = titulo
+    st.rerun()
 
 
 def _convite_instalar() -> None:
@@ -939,15 +997,19 @@ def _tab_solicitar(nome: str) -> None:
 
     st.markdown("**Nova solicitação**")
     tipo_lbl = st.radio("Tipo de solicitação",
-                        ["Férias", "Abono de falta", "Ajuste de ponto", "Folha de ponto", "Documento", "EPI"],
+                        ["Férias", "Abono de falta", "Ajuste de ponto", "Folha de ponto", "Atestado médico",
+                         "Documento pessoal", "Documento", "EPI"],
                         horizontal=True, key="portal_sol_tipo")
 
-    if tipo_lbl == "Folha de ponto":
+    if tipo_lbl in ("Folha de ponto", "Atestado médico", "Documento pessoal"):
         try:
-            from utils.folha_ponto_foto import formulario_portal
+            from utils import documentos_portal as dp, folha_ponto_foto as fp
         except ImportError:
-            from folha_ponto_foto import formulario_portal
-        formulario_portal(nome, (_dados_cadastrais(nome) or {}).get("gestor_direto") or None)
+            import documentos_portal as dp
+            import folha_ponto_foto as fp
+        form = {"Folha de ponto": fp.formulario_portal, "Atestado médico": dp.formulario_atestado,
+                "Documento pessoal": dp.formulario_documento}[tipo_lbl]
+        _receber_envio(nome, form(nome))
         return
 
     if tipo_lbl == "EPI":

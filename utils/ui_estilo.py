@@ -378,6 +378,28 @@ def _icone_html(icone: str) -> str:
     return icone
 
 
+_CSS_ABAS_EM_LINHAS = """<style>
+.stApp [data-testid="stTabs"] [role="tablist"] { flex-wrap: wrap; row-gap: 4px; }
+@media (max-width: 640px) {
+    .stApp [data-testid="stTabs"] [role="tablist"] {
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; overflow: visible;
+    }
+    .stApp [data-testid="stTabs"] [role="tab"] { min-width: 0; padding: 4px 0; height: auto; }
+    .stApp [data-testid="stTabs"] [role="tab"] p {
+        font-size: .66rem; line-height: 1.15; white-space: normal; text-align: center;
+        overflow-wrap: normal !important; word-break: normal !important;  /* quebra entre palavras, nunca no meio */
+    }
+}
+</style>"""
+
+
+def abas_em_linhas() -> None:
+    """Abas (st.tabs) quebram em linhas em vez de rolar de lado; no celular, 5 por linha.
+    Para telas com muitas abas fora do app.py (ex.: Portal do Colaborador, que não chama
+    aplicar_estilos). Chame antes de st.tabs."""
+    st.markdown(_CSS_ABAS_EM_LINHAS, unsafe_allow_html=True)
+
+
 def cabecalho_pagina(titulo: str, subtitulo: str = "", icone: str = "") -> None:
     """Renderiza cabeçalho de página com título e subtítulo opcional.
 

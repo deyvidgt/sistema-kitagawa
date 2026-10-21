@@ -79,11 +79,14 @@ def montar_pdf(arquivos: list[tuple[str, bytes]]) -> tuple[bytes, int]:
 
 
 def enviar_folha(nome: str, mes: int, ano: int, arquivos: list[tuple[str, bytes]],
-                 gestor: str | None = None) -> int:
+                 gestor: str | None = None, envio_id: str | None = None) -> int:
     """Cria a solicitação com a folha anexada. Devolve o ID."""
     pdf, n = montar_pdf(arquivos)
-    sid = criar_solicitacao(TIPO, nome, {"mes": int(mes), "ano": int(ano), "paginas": n,
-                                         "folha_fisica": "aguardando", "origem": "portal_colaborador"}, gestor)
+    dados = {"mes": int(mes), "ano": int(ano), "paginas": n, "folha_fisica": "aguardando",
+             "origem": "portal_colaborador"}
+    if envio_id:
+        dados["envio_id"] = envio_id  # envio leve: o mesmo envio não vira dois pedidos
+    sid = criar_solicitacao(TIPO, nome, dados, gestor)
     try:
         salvar_anexo(sid, f"folha_ponto_{mes:02d}-{ano}.pdf", pdf, "application/pdf",
                      origem="colaborador", usuario=nome)
@@ -235,36 +238,34 @@ def folhas_aguardando() -> list[dict]:
 
 # ─── Telas ───────────────────────────────────────────────────────────────────
 
-def formulario_portal(nome: str, gestor: str | None) -> None:
-    """Portal → Solicitar → Folha de ponto."""
+def receber(nome: str, meta: dict, arquivos: list[tuple[str, bytes]], envio_id: str, gestor: str | None) -> str:
+    """Envio leve do Portal → pedido. Devolve o título para a confirmação."""
     try:
-        from utils.aprovacao import limpar_formulario
+        mes, ano = int(meta["mes"]), int(meta["ano"])
+        date(ano, mes, 1)
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("mês da folha inválido") from None
+    enviar_folha(nome, mes, ano, arquivos, gestor, envio_id=envio_id)
+    return f"Folha de ponto de {mes:02d}/{ano}"
+
+
+def formulario_portal(nome: str) -> dict | None:
+    """Portal → Solicitar → Folha de ponto. Devolve o envio recebido (o Portal trata)."""
+    try:
+        from utils.envio_leve import formulario
     except ImportError:
-        from aprovacao import limpar_formulario
+        from envio_leve import formulario
     try:
         from abas.registro_importacao import _ultimos_meses
     except ImportError:
         from registro_importacao import _ultimos_meses
-    st.caption("Tire foto da sua folha de ponto (ou envie o PDF) e mande para o RH conferir. "
-               "Depois, entregue a folha de papel ao RH.")
+    st.caption("Tire foto da sua folha de ponto (ou escolha o PDF) e mande para o RH conferir. "
+               "Depois, entregue a folha de papel ao RH. Com internet fraca, a foto fica guardada no "
+               "celular e sai sozinha quando a conexão melhorar.")
     mes, ano = st.selectbox("Mês da folha", _ultimos_meses(date.today(), 3),
                             format_func=lambda c: f"{c[0]:02d}/{c[1]}", key="portal_fp_mes")
-    n = st.session_state.get("_portal_fp_n", 0)  # chave nova a cada envio: esvazia o campo
-    arquivos = st.file_uploader("📎 Foto(s) e/ou PDF da folha — no celular, abre a câmera",
-                                type=["png", "jpg", "jpeg", "webp", "pdf"], accept_multiple_files=True,
-                                key=f"portal_fp_arq_{n}")
-    if st.button("📤 Enviar folha ao RH", type="primary", key="portal_fp_btn"):
-        if not arquivos:
-            st.error("Tire a foto ou escolha o arquivo da folha.")
-            return
-        try:
-            enviar_folha(nome, mes, ano, [(a.name, a.getvalue()) for a in arquivos], gestor)
-        except Exception as e:
-            st.error(f"Não foi possível enviar. Motivo: {e}")
-            return
-        st.session_state["_portal_fp_n"] = n + 1
-        limpar_formulario(("portal_fp_obs",), f"✅ Folha de {mes:02d}/{ano} enviada ao RH! "
-                                              "Agora entregue a folha de papel. A resposta aparece aqui no Portal.")
+    return formulario("portal_fp_envio", tipo=TIPO, dono=nome,
+                      meta={"mes": mes, "ano": ano, "titulo": f"Folha de ponto de {mes:02d}/{ano}"})
 
 
 def detalhe(dados: dict) -> str:

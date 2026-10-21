@@ -1,5 +1,13 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.23 (2026-10-21)
+### Novo
+- **📶 Portal — mandar fotos com internet fraca**: folha de ponto, atestado e documento pessoal usam o **envio leve** — a foto é compactada no próprio celular (de 3–12 MB para algumas centenas de KB) e fica guardada no aparelho; sem internet aparece *📵 guardado no celular* e o envio sai sozinho quando a conexão voltar (ou na próxima vez que o portal abrir), sem duplicar
+- **🩺 Atestado médico pelo Portal**: foto do atestado + primeiro dia e quantos dias (CID opcional). Em Aprovações o RH confere com a foto, corrige se precisar e, ao aprovar, o atestado entra em *🩺 Atestados* com a foto
+- **🪪 Documento pessoal pelo Portal**: foto de RG, CPF, CNH, CTPS, comprovante de endereço, certificado de curso... Ao aprovar, vai para a pasta digital do funcionário (*📁 Arquivo Digital*)
+### Melhorado
+- **Portal do Colaborador**: as 10 abas ficam em duas linhas no celular (sem rolar de lado)
+
 ## 2026.10.22 (2026-10-21)
 ### Novo
 - **📷 Folha de ponto pelo Portal**: em **📝 Solicitar → Folha de ponto** o colaborador tira foto da folha (ou envia o PDF), escolhe o mês e manda para o RH — depois entrega o papel

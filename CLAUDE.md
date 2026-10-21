@@ -278,7 +278,7 @@ programa/
 │   ├── ficha_funcionario.py    # UI ficha digital + painel 360°
 │   │                           # "Abrir pasta": st.link_button (Drive) ou os.startfile (local)
 │   ├── onboarding.py           # Checklist auto-trigger no cadastro
-│   ├── aprovacao.py            # Workflow aprovações: ferias/hora_extra/abono_falta/troca_escala/documento/correcao_cadastral/ajuste_ponto/epi/folha_ponto
+│   ├── aprovacao.py            # Workflow aprovações: ferias/hora_extra/abono_falta/troca_escala/documento/correcao_cadastral/ajuste_ponto/epi/folha_ponto/atestado/documento_pessoal
 │   ├── organograma.py          # Organograma Plotly: treemap/sunburst/gestor; PNG download via kaleido
 │   ├── advertencia.py / afastamentos.py / atestados.py
 │   ├── historico_salarial.py / cnh.py
@@ -293,6 +293,8 @@ programa/
 │   ├── qrponto.py              # QR code ponto: tokens HMAC, validação, registro + facade aba_qr_ponto()
 │   ├── qrponto_ui.py           # UI Streamlit (_painel_qr_ativo, aba_qr_ponto)
 │   ├── folha_ponto_foto.py     # Folha de ponto por foto/PDF no Portal → RH confere (OCR × ponto) e lança; controle do papel
+│   ├── envio_leve.py           # Componente (st.components.v2): foto compactada no celular + fila no IndexedDB, sai quando a internet voltar; dedup por envio_id
+│   ├── documentos_portal.py    # Atestado e documento pessoal mandados pelo Portal (envio leve) → Atestados / Arquivo Digital
 │   │
 │   ├── # — Folha & Financeiro —
 │   ├── folha_mensal.py / decimo_terceiro.py / beneficios.py
