@@ -32,7 +32,7 @@
 
 ### 📲 Instalar como app no celular
 
-No topo do portal aparece **📲 Instale o Portal no celular → Instalar**. No Android/Chrome abre a instalação direto; no iPhone o portal mostra o passo a passo (Safari → **Compartilhar** → **Adicionar à Tela de Início**). O ícone **Meu Portal** abre direto no portal da pessoa.
+No fim do portal, depois das abas, aparece **📲 Instale o Portal no celular → Instalar**. No Android/Chrome abre a instalação direto (se não abrir, use os **três pontinhos ⋮ → Instalar app** — instala o mesmo *Meu Portal*); no iPhone o portal mostra o passo a passo (Safari → **Compartilhar** → **Adicionar à Tela de Início**). O ícone **Meu Portal** abre direto no portal da pessoa.
 
 ---
 

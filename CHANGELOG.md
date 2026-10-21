@@ -1,5 +1,11 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.19 (2026-10-21)
+### Corrigido
+- **📲 Portal do Colaborador — instalar no Android**: no sistema na nuvem o botão **Instalar** não abria a instalação do Chrome (caía sempre no "use os três pontinhos") e o *Instalar app* do menu instalava o sistema inteiro, que abria na tela de login. Agora instala o **Meu Portal**, que abre direto no portal da pessoa — pelo botão ou pelo menu
+### Melhorado
+- O convite **📲 Instale o Portal no celular** desceu para o fim da tela, depois das abas; avisos do RH e comunicados continuam no topo
+
 ## 2026.10.18 (2026-10-21)
 ### Melhorado
 - **🔧 Estoque de Peças — importar planilha** pronta para a próxima versão da biblioteca de planilhas (pandas 3): com ela, a importação travava com erro quando quantidade, mínimo, máximo, custo ou quantidade por embalagem vinham como texto (ex.: *3,0*). Hoje o sistema usa a versão anterior e não muda nada no uso
