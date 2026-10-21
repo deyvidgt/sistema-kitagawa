@@ -32,8 +32,9 @@ def test_auth_core_e_ui_importam():
     ("utils.rbac_config_ui", "_secao_reset_emergencia"),
     ("utils.rbac_config_ui", "_secao_sessao_ttl"),
     ("utils.portal_colaborador", "aba_portal_colaborador"),
-    ("utils.portal_colaborador", "_painel_colaborador"),
-    ("utils.portal_colaborador", "_tab_meus_dados"),
+    ("utils.portal_colaborador_ui", "aba_portal_colaborador"),
+    ("utils.portal_colaborador_ui", "_painel_colaborador"),
+    ("utils.portal_colaborador_ui", "_tab_meus_dados"),
     ("abas.configuracoes", "aba_configuracoes"),
 ])
 def test_telas_importam_e_expoem_funcao(modulo, funcao):

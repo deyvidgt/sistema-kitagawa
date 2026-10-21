@@ -844,6 +844,9 @@ def usuario_logado() -> str:
     return st.session_state.get("usuario_logado", "")
 
 
+_RBAC_RETENTAR_S = 60  # segundos até tentar de novo o perfil após uma falha
+
+
 def pode_acessar_aba(aba: str) -> bool:
     """Retorna True se o nível de acesso atual permite ver a aba.
 
@@ -859,24 +862,35 @@ def pode_acessar_aba(aba: str) -> bool:
     # ~90 idas à rede. Cacheia o perfil na sessão (não muda durante o uso) —
     # 1 consulta por sessão em vez de 90 por render. Invalidado no logout e
     # quando o perfil é alterado (rbac_config_ui / criar_usuario).
-    try:
-        from utils.rbac import pode_acessar as _rbac_pode, perfil_efetivo as _perfil_ef
-        _cache = st.session_state.get("_rbac_perfil_cache")
-        if not isinstance(_cache, dict) or _cache.get("usuario") != _usuario:
-            _perfil = None
-            with _conn() as _c:
-                _row = _c.execute(
-                    "SELECT nivel, perfil FROM usuarios_sistema WHERE LOWER(usuario)=LOWER(?)",
-                    (_usuario,)
-                ).fetchone()
-            if _row:
-                _perfil = _perfil_ef(_row[0], _row[1])
-            _cache = {"usuario": _usuario, "perfil": _perfil}
-            st.session_state["_rbac_perfil_cache"] = _cache
-        if _cache.get("perfil") is not None:
-            return _rbac_pode(aba, _cache["perfil"])
-    except Exception:
-        pass
+    # Se a consulta falha (rede do Turso caiu), a falha também fica no cache por
+    # _RBAC_RETENTAR_S: sem isso cada uma das ~90 chamadas do render tentaria a rede.
+    _cache = st.session_state.get("_rbac_perfil_cache")
+    _falha_recente = (
+        isinstance(_cache, dict) and _cache.get("usuario") == _usuario
+        and time.monotonic() - _cache.get("falhou_em", float("-inf")) < _RBAC_RETENTAR_S
+    )
+    if not _falha_recente:
+        try:
+            from utils.rbac import pode_acessar as _rbac_pode, perfil_efetivo as _perfil_ef
+            if not isinstance(_cache, dict) or _cache.get("usuario") != _usuario or "falhou_em" in _cache:
+                _perfil = None
+                with _conn() as _c:
+                    _row = _c.execute(
+                        "SELECT nivel, perfil FROM usuarios_sistema WHERE LOWER(usuario)=LOWER(?)",
+                        (_usuario,)
+                    ).fetchone()
+                if _row:
+                    _perfil = _perfil_ef(_row[0], _row[1])
+                _cache = {"usuario": _usuario, "perfil": _perfil}
+                st.session_state["_rbac_perfil_cache"] = _cache
+            if _cache.get("perfil") is not None:
+                return _rbac_pode(aba, _cache["perfil"])
+        except Exception as e:
+            logger.warning("auth: perfil RBAC de '%s' indisponível (%s); usando nível '%s' "
+                           "por %ds.", _usuario, e, _nivel, _RBAC_RETENTAR_S)
+            st.session_state["_rbac_perfil_cache"] = {
+                "usuario": _usuario, "perfil": None, "falhou_em": time.monotonic(),
+            }
 
     # Fallback legado
     if _nivel in ("admin", "gestor"):

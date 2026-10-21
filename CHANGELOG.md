@@ -1,5 +1,14 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.15 (2026-10-21)
+### Corrigido
+- **🔑 Reset de Emergência**: se a senha era trocada mas o usuário inativo não conseguia ser reativado, a tela mostrava só o sucesso e ele continuava sem entrar. Agora avisa *A senha mudou, mas o usuário continua inativo* para tentar de novo
+
+### Melhorado
+- **Menu mais rápido com a nuvem instável**: se a consulta do perfil de acesso falha (conexão com o banco caiu), o sistema usa o nível do usuário por 1 minuto antes de tentar de novo, em vez de tentar a rede ~90 vezes a cada tela
+- Falhas que antes passavam em silêncio agora ficam registradas no log: secrets da nuvem ilegíveis (o sistema cairia no banco local sem avisar), CPF cifrado com uma chave desconhecida, reajuste salarial gravado sem o histórico e envio de webhook não registrado
+- Portal do Colaborador reorganizado internamente (lógica separada das telas), sem mudança no uso
+
 ## 2026.10.14 (2026-10-20)
 ### Corrigido
 - **"Reside na Propriedade" = *Própria*** em funcionários cadastrados antes do campo existir ou vindos da importação/recrutamento: era o valor padrão de uma migração antiga, que nenhuma tela oferece, e saía assim na ficha em PDF (o 📝 Editar mostrava *Não*). A migração 4.20 troca por **Não** (também o *Nao* sem acento) e as inserções novas sem o campo passam a gravar **Não**. Quem mora na propriedade precisa estar marcado como **Sim** no Editar

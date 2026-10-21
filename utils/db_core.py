@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 import re as _re
 
 _analyze_done = False
+_aviso_secrets_dado = False
 
 
 def _run_analyze_once(conn) -> None:
@@ -61,8 +62,13 @@ def _obter_credenciais_turso() -> tuple:
             url = raw_url
         if isinstance(raw_token, str) and raw_token:
             token = raw_token
-    except Exception:
-        pass
+    except Exception as e:
+        # Sem secrets.toml (desktop/testes) é normal: segue para as variáveis de ambiente.
+        # Arquivo ilegível não: sem este aviso a produção cairia calada no SQLite local.
+        global _aviso_secrets_dado
+        if not _aviso_secrets_dado and not str(e).startswith("No secrets found"):
+            _aviso_secrets_dado = True
+            logger.warning("db_core: não foi possível ler os secrets do Turso (%s).", e)
     if not url:
         url = os.environ.get("TURSO_DATABASE_URL") or None
         token = os.environ.get("TURSO_AUTH_TOKEN") or None
