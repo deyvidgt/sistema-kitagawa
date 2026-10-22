@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.28 (2026-10-21)
+### Melhorado
+- **📱 Portal do Colaborador bem mais rápido**: cada clique fazia 35 idas ao banco (no sistema na nuvem, cada uma passa pela internet); agora faz 4. As informações do Portal ficam guardadas por 1 minuto enquanto a pessoa navega e são recarregadas na hora depois de um pedido ou envio — o "Li e estou ciente" e as respostas do RH continuam aparecendo na hora
+
 ## 2026.10.27 (2026-10-21)
 ### Novo
 - **🩺 Saúde do Sistema → ☁️ Testar recursos da nuvem**: roda, no próprio servidor, os testes do que só a nuvem mostra — banco (tempo por consulta), memória, leitura de PDF, busca na internet (fotos e bulas), backup no Google Drive e o leitor de folha de ponto — com ✅/❌, detalhe e tempo de cada um

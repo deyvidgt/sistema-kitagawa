@@ -23,9 +23,11 @@ import pandas as pd
 import streamlit as st
 
 try:
-    from utils.portal_colaborador import _consulta, _escala_do_mes, _fmt_data, _prazo, url_portal
+    from utils.portal_colaborador import (_consulta, _escala_do_mes, _fmt_data, _prazo, assinaturas_pendentes,
+                                          batidas, cadastro, registros_ponto, url_portal)
 except ImportError:
-    from portal_colaborador import _consulta, _escala_do_mes, _fmt_data, _prazo, url_portal
+    from portal_colaborador import (_consulta, _escala_do_mes, _fmt_data, _prazo, assinaturas_pendentes,
+                                    batidas, cadastro, registros_ponto, url_portal)
 
 logger = logging.getLogger(__name__)
 
@@ -36,21 +38,13 @@ _ROTULO_BATIDA = {"entrada": "entrada", "almoco_ida": "saída p/ almoço",
 
 def _cadastro(nome: str) -> dict:
     try:
-        from abas.tab_holerite import _dados_cadastrais
-    except ImportError:
-        from tab_holerite import _dados_cadastrais
-    try:
-        return _dados_cadastrais(nome) or {}
+        return cadastro(nome)
     except Exception:
         return {}
 
 
 def _batidas(nome: str, dia: date) -> dict:
-    try:
-        from utils.aprovacao import batidas_do_dia
-    except ImportError:
-        from aprovacao import batidas_do_dia
-    return batidas_do_dia(nome, dia.isoformat())
+    return batidas(nome, dia.isoformat())
 
 
 def _status_escala(nome: str, dia: date) -> str:
@@ -203,11 +197,7 @@ def modo_facil_portal(nome: str) -> None:
 
 def pendentes_assinatura(nome: str) -> list[dict]:
     try:
-        from utils.assinaturas import listar
-    except ImportError:
-        from assinaturas import listar
-    try:
-        return listar(status="pendente", funcionario=nome)
+        return assinaturas_pendentes(nome)
     except Exception:
         return []
 
@@ -288,17 +278,15 @@ _ITENS_HOLERITE = [
 
 def resumo_holerite(nome: str, ano: int, mes: int) -> dict:
     try:
-        from abas.tab_holerite import _registros_ponto
         from utils.calculos_pagamento import calcular_pagamento
     except ImportError:
-        from tab_holerite import _registros_ponto
         from calculos_pagamento import calcular_pagamento
     try:
         from utils.descontos import obter_descontos
     except ImportError:
         from descontos import obter_descontos
     sal = float(_cadastro(nome).get("salario_base") or 0)
-    res = calcular_pagamento(_registros_ponto(nome, f"{ano}-{mes:02d}"), sal)
+    res = calcular_pagamento(registros_ponto(nome, f"{ano}-{mes:02d}"), sal)
     res["descontos"] = round(sum(float(x.get("valor") or 0) for x in obter_descontos(nome, mes, ano)), 2)
     return res
 

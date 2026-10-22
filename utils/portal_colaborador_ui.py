@@ -31,6 +31,7 @@ try:
         desativar_comunicado, _icones_pwa, _resumo_solicitacao, _consulta,
         _prazo, _STATUS_CORES, _feriados_do_mes, _calendario_png,
         _calendario_pdf, _gerar_ics_escala, _telefone_funcionario, links_whatsapp_portal,
+        cadastro, registros_ponto, saldo_banco_horas,
     )
 except ImportError:
     from portal_colaborador import (
@@ -40,6 +41,7 @@ except ImportError:
         desativar_comunicado, _icones_pwa, _resumo_solicitacao, _consulta,
         _prazo, _STATUS_CORES, _feriados_do_mes, _calendario_png,
         _calendario_pdf, _gerar_ics_escala, _telefone_funcionario, links_whatsapp_portal,
+        cadastro, registros_ponto, saldo_banco_horas,
     )
 
 # ── Handler pré-auth (chamado no boot, antes de exigir_login) ────────────────
@@ -177,6 +179,12 @@ def _tela_pin(nome: str) -> None:
 def _painel_colaborador(nome: str) -> None:
     import streamlit as st
 
+    # Leituras do Portal guardadas por 60 s (portal_colaborador._no_portal); depois de uma ação do
+    # colaborador (pedido enviado, foto recebida) a memória é esvaziada para ele ver o resultado.
+    if ("_portal_memo" not in st.session_state or st.session_state.get("_aviso_envio")
+            or st.session_state.get("_envio_leve_chegou")):
+        st.session_state["_portal_memo"] = {}
+
     st.markdown(
         "<meta name='viewport' content='width=device-width,initial-scale=1'>",
         unsafe_allow_html=True,
@@ -290,11 +298,7 @@ def _receber_envio(nome: str, envio: dict | None) -> None:
         receber = recebedores.get(envio.get("tipo"))
         if not receber:
             raise ValueError("tipo de envio desconhecido")
-        try:
-            from abas.tab_holerite import _dados_cadastrais
-        except ImportError:
-            from tab_holerite import _dados_cadastrais
-        gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+        gestor = (cadastro(nome) or {}).get("gestor_direto") or None
         titulo = receber(nome, envio.get("meta") or {}, envio_leve.arquivos(envio), envio["id"], gestor)
     except ValueError as e:
         envio_leve.recusar(envio["id"], str(e))
@@ -489,17 +493,17 @@ def _tab_holerite(nome: str, hoje: date) -> None:
         return
     try:
         try:
-            from abas.tab_holerite import _dados_cadastrais, _registros_ponto, _gerar_pdf
+            from abas.tab_holerite import _gerar_pdf
         except ImportError:
-            from tab_holerite import _dados_cadastrais, _registros_ponto, _gerar_pdf
+            from tab_holerite import _gerar_pdf
         try:
             from utils.descontos import obter_descontos
         except Exception:
             def obter_descontos(*a, **k):
                 return []
 
-        dados = _dados_cadastrais(nome)
-        ponto = _registros_ponto(nome, f"{ano}-{mes:02d}")
+        dados = cadastro(nome)
+        ponto = registros_ponto(nome, f"{ano}-{mes:02d}")
         desc = obter_descontos(nome, mes, ano)
         pdf = _gerar_pdf(dados, ponto, mes, ano, desc)
     except Exception as e:
@@ -516,11 +520,7 @@ def _tab_espelho(nome: str, hoje: date) -> None:
     import streamlit as st
     mes, ano = _seletor_competencia("portal_esp", hoje)
     try:
-        try:
-            from abas.tab_holerite import _registros_ponto
-        except ImportError:
-            from tab_holerite import _registros_ponto
-        df = _registros_ponto(nome, f"{ano}-{mes:02d}")
+        df = registros_ponto(nome, f"{ano}-{mes:02d}")
     except Exception as e:
         st.error(f"Não foi possível carregar o espelho. Motivo: {e}")
         return
@@ -533,11 +533,9 @@ def _tab_espelho(nome: str, hoje: date) -> None:
     try:
         try:
             from utils.pdf_folha import gerar_espelho_ponto
-            from abas.tab_holerite import _dados_cadastrais
         except ImportError:
             from pdf_folha import gerar_espelho_ponto
-            from tab_holerite import _dados_cadastrais
-        pdf = gerar_espelho_ponto(df, _dados_cadastrais(nome) or {"nome": nome}, mes, ano)
+        pdf = gerar_espelho_ponto(df, cadastro(nome) or {"nome": nome}, mes, ano)
         st.download_button("📄 Baixar espelho em PDF", data=pdf,
                            file_name=f"espelho_{ano}_{mes:02d}.pdf", mime="application/pdf",
                            key="portal_esp_pdf", width="stretch")
@@ -698,14 +696,10 @@ def _tab_saldos(nome: str) -> None:
     h_normal = h_extra = 0.0
     try:
         try:
-            from abas.tab_holerite import _registros_ponto
-        except ImportError:
-            from tab_holerite import _registros_ponto
-        try:
             from utils.calculos import calcular_pagamento
         except ImportError:
             from calculos import calcular_pagamento
-        ponto = _registros_ponto(nome, hoje.strftime("%Y-%m"))
+        ponto = registros_ponto(nome, hoje.strftime("%Y-%m"))
         if ponto is not None and not ponto.empty:
             res = calcular_pagamento(ponto, 0.0)  # salário 0: só usamos as horas
             h_normal = float(res.get("total_horas_normais", 0) or 0)
@@ -715,11 +709,7 @@ def _tab_saldos(nome: str) -> None:
 
     # Banco de horas — saldo acumulado (todo o histórico)
     try:
-        try:
-            from utils.banco_horas import obter_saldo
-        except ImportError:
-            from banco_horas import obter_saldo
-        saldo = obter_saldo(nome)
+        saldo = saldo_banco_horas(nome)
     except Exception:
         saldo = 0.0
 
@@ -880,11 +870,7 @@ def _tab_comunicados(nome: str = "") -> None:
 def _tab_meus_dados(nome: str) -> None:
     import streamlit as st
     try:
-        try:
-            from abas.tab_holerite import _dados_cadastrais
-        except ImportError:
-            from tab_holerite import _dados_cadastrais
-        dados = _dados_cadastrais(nome) or {}
+        dados = cadastro(nome) or {}
     except Exception as e:
         st.error(f"Não foi possível carregar seus dados. Motivo: {e}")
         return
@@ -1011,10 +997,6 @@ def _tab_solicitar(nome: str) -> None:
             from utils.aprovacao import criar_solicitacao
         except ImportError:
             from aprovacao import criar_solicitacao
-        try:
-            from abas.tab_holerite import _dados_cadastrais
-        except ImportError:
-            from tab_holerite import _dados_cadastrais
     except Exception as e:
         st.error(f"Solicitações indisponíveis: {e}")
         return
@@ -1053,7 +1035,7 @@ def _tab_solicitar(nome: str) -> None:
             if valor <= 0:
                 st.error("Informe o valor.")
                 return
-            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            gestor = (cadastro(nome) or {}).get("gestor_direto") or None
             dados = {"valor": round(float(valor), 2), "motivo": motivo.strip(), "origem": "portal_colaborador",
                      "tipo_vale": "adiantamento" if tipo_vale.startswith("Adiantamento") else "vale"}
             try:
@@ -1073,7 +1055,7 @@ def _tab_solicitar(nome: str) -> None:
                    "a entrega fica registrada na sua ficha de EPI.")
         dados = formulario_epi("portal_epi")
         if dados and st.button("Pedir EPI", type="primary", key="portal_epi_btn"):
-            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            gestor = (cadastro(nome) or {}).get("gestor_direto") or None
             try:
                 criar_solicitacao("epi", nome, {**dados, "origem": "portal_colaborador"}, gestor)
             except Exception as e:
@@ -1095,7 +1077,7 @@ def _tab_solicitar(nome: str) -> None:
             if erro:
                 st.error(erro)
                 return
-            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            gestor = (cadastro(nome) or {}).get("gestor_direto") or None
             try:
                 criar_solicitacao("ajuste_ponto", nome, {**dados, "origem": "portal_colaborador"}, gestor)
             except Exception as e:
@@ -1113,7 +1095,7 @@ def _tab_solicitar(nome: str) -> None:
         doc = st.selectbox("Documento desejado", _docs, key="portal_sol_doc")
         obs_doc = st.text_area("Observação", key="portal_sol_doc_obs", placeholder="Opcional")
         if st.button("Solicitar documento", type="primary", key="portal_sol_doc_btn"):
-            gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+            gestor = (cadastro(nome) or {}).get("gestor_direto") or None
             dados = {"documento": doc, "motivo": obs_doc.strip(), "origem": "portal_colaborador"}
             try:
                 criar_solicitacao("documento", nome, dados, gestor)
@@ -1137,7 +1119,7 @@ def _tab_solicitar(nome: str) -> None:
         if d_fim < d_ini:
             st.error("A data fim não pode ser anterior à data início.")
             return
-        gestor = (_dados_cadastrais(nome) or {}).get("gestor_direto") or None
+        gestor = (cadastro(nome) or {}).get("gestor_direto") or None
         tipo = "ferias" if tipo_lbl == "Férias" else "abono_falta"
         dados = {
             "data_inicio": d_ini.isoformat(),

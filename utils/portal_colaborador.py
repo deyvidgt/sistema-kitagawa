@@ -23,6 +23,7 @@ import functools
 import hashlib
 import hmac
 import io
+import time
 from datetime import date
 from typing import Optional
 
@@ -138,6 +139,88 @@ def url_portal(nome: str) -> str:
 
 # ── Dados (escopados ao nome validado) ───────────────────────────────────────
 
+# ── Leituras guardadas enquanto o Portal é desenhado ─────────────────────────
+# Cada clique no Portal refaz a tela inteira (as 10 abas) e, no Turso, cada consulta é uma ida pela
+# internet: medido 35 conexões / 222 comandos SQL por clique. Dentro do Portal (só quando
+# _painel_colaborador liga "_portal_memo" na sessão) as leituras valem por _TTL_PORTAL segundos;
+# depois de uma ação do colaborador a memória é esvaziada. Telas do RH e testes leem sempre do banco.
+_TTL_PORTAL = 60
+
+
+def _memo_portal():
+    try:
+        import streamlit as st
+        memo = st.session_state.get("_portal_memo")
+    except Exception:
+        return None
+    return memo if isinstance(memo, dict) else None  # streamlit simulado nos testes devolve outra coisa
+
+
+def _no_portal(fn):
+    @functools.wraps(fn)
+    def _lido(*args, **kw):
+        memo = _memo_portal()
+        if memo is None:
+            return fn(*args, **kw)
+        chave = (fn.__qualname__, repr(args), repr(sorted(kw.items())))
+        agora = time.monotonic()
+        g = memo.get(chave)
+        if g is None or agora - g[0] > _TTL_PORTAL:
+            g = (agora, fn(*args, **kw))
+            memo[chave] = g
+        v = g[1]
+        if isinstance(v, pd.DataFrame):
+            return v.copy()
+        return dict(v) if isinstance(v, dict) else (list(v) if isinstance(v, list) else v)
+    return _lido
+
+
+@_no_portal
+def cadastro(nome: str) -> dict:
+    try:
+        from abas.tab_holerite import _dados_cadastrais
+    except ImportError:
+        from tab_holerite import _dados_cadastrais
+    return _dados_cadastrais(nome) or {}
+
+
+@_no_portal
+def registros_ponto(nome: str, comp: str) -> pd.DataFrame:
+    try:
+        from abas.tab_holerite import _registros_ponto
+    except ImportError:
+        from tab_holerite import _registros_ponto
+    return _registros_ponto(nome, comp)
+
+
+@_no_portal
+def batidas(nome: str, data_iso: str) -> dict:
+    try:
+        from utils.aprovacao import batidas_do_dia
+    except ImportError:
+        from aprovacao import batidas_do_dia
+    return batidas_do_dia(nome, data_iso)
+
+
+@_no_portal
+def assinaturas_pendentes(nome: str) -> list:
+    try:
+        from utils.assinaturas import listar
+    except ImportError:
+        from assinaturas import listar
+    return listar(status="pendente", funcionario=nome)
+
+
+@_no_portal
+def saldo_banco_horas(nome: str):
+    try:
+        from utils.banco_horas import obter_saldo
+    except ImportError:
+        from banco_horas import obter_saldo
+    return obter_saldo(nome)
+
+
+@_no_portal
 def _ferias_do_funcionario(nome: str) -> pd.DataFrame:
     try:
         with get_connection() as conn:
@@ -149,6 +232,7 @@ def _ferias_do_funcionario(nome: str) -> pd.DataFrame:
         return pd.DataFrame()
 
 
+@_no_portal
 def _competencias_disponiveis(nome: str) -> list[str]:
     """Competências (``AAAA-MM``) trabalhadas pelo funcionário, até o mês atual,
     mais recentes primeiro. Base da aba Holerite — nada de meses futuros.
@@ -179,6 +263,7 @@ def _competencias_disponiveis(nome: str) -> list[str]:
     return sorted(comps, reverse=True)
 
 
+@_no_portal
 def _escala_do_mes(nome: str, ano: int, mes: int) -> dict[int, str]:
     """Mapa {dia_do_mês: status} da escala do funcionário.
 
@@ -260,6 +345,7 @@ def _escala_do_mes(nome: str, ano: int, mes: int) -> dict[int, str]:
     return out
 
 
+@_no_portal
 def _beneficios_do_funcionario(nome: str) -> pd.DataFrame:
     """Benefícios ativos do funcionário com valor e desconto no mês corrente."""
     try:
@@ -276,6 +362,7 @@ def _beneficios_do_funcionario(nome: str) -> pd.DataFrame:
               == nome.strip().upper()].copy()
 
 
+@_no_portal
 def _solicitacoes_do_funcionario(nome: str) -> pd.DataFrame:
     """Histórico de solicitações abertas pelo próprio funcionário."""
     try:
@@ -308,6 +395,7 @@ def _garantir_comunicados() -> None:
         pass
 
 
+@_no_portal
 def listar_comunicados_ativos() -> pd.DataFrame:
     _garantir_comunicados()
     try:
@@ -376,6 +464,7 @@ def _resumo_solicitacao(tipo: str, dados: dict) -> str:
     return _fmt_data(ini) if ini else ""
 
 
+@_no_portal
 def _consulta(sql: str, params: list) -> pd.DataFrame:
     """SELECT → DataFrame (via cursor.description: libsql não tem row_factory); vazio se a tabela não existir."""
     try:
