@@ -1,8 +1,11 @@
-"""Lavoura: chuvas por fazenda, colheita, aplicações aéreas e chegadas a granel.
+"""Lavoura: chuvas por fazenda, colheita, aplicações aéreas, chegadas a granel e o prazo do foliar.
 
 Chuva, colheita e aplicação aérea têm tabelas próprias (ligadas às fazendas). A chegada a granel (adubo,
 calcário, gesso entregues direto na área) é uma saída para a fazenda que não passa por depósito: entra no
 consumo da fazenda, mas não mexe no saldo (afeta_estoque = 0, motivo MOTIVO_GRANEL).
+
+O foliar não tem tabela: a aplicação é a aérea com finalidade FINALIDADE_FOLIAR ou a saída de um produto da
+classe CLASSE_FOLIAR para a fazenda (aplicação com bomba). A próxima vence "foliar_intervalo" dias depois.
 """
 from __future__ import annotations
 
@@ -12,6 +15,10 @@ from . import db
 
 MEIOS = ["Drone", "Avião", "Não informado"]
 FINALIDADES = ["Maturador", "Pré-seca", "Inseticida", "Fungicida", "Herbicida", "Fertilizante foliar", "Outra"]
+FINALIDADE_FOLIAR = "Fertilizante foliar"
+CLASSE_FOLIAR = "Fertilizante / Foliar"
+MEIO_BOMBA = "Bomba (saída do estoque)"
+VENCIDA, EM_BREVE, EM_DIA, SEM_REGISTRO = "🔴 Vencida", "🟡 Vence em breve", "🟢 Em dia", "⚪ Sem registro"
 
 _ENTIDADE = {"chuvas": "chuva", "colheitas": "colheita", "aplicacoes_aereas": "aplicação aérea"}
 
@@ -235,3 +242,43 @@ def gravar_granel(con, data, produto_id: int, quantidade: float, fazenda_id: int
 def granel(inicio=None, fim=None) -> pd.DataFrame:
     df = db.movimentos(inicio, fim, tipos=["SAIDA"])
     return df[df["motivo"] == db.MOTIVO_GRANEL].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------- foliar
+
+def aplicacoes_foliar(inicio=None, fim=None, fazenda_ids=None) -> pd.DataFrame:
+    """Aplicações de foliar: aéreas com finalidade foliar e saídas de produto foliar para a fazenda (bomba)."""
+    colunas = ["data", "fazenda_id", "fazenda", "meio", "produtos", "area_ha"]
+    ae = _listar("aplicacoes_aereas", inicio, fim, fazenda_ids)
+    ae = ae[ae["finalidade"] == FINALIDADE_FOLIAR]
+    sa = db.movimentos(inicio, fim, tipos=["SAIDA"])
+    sa = sa[(sa["classe"] == CLASSE_FOLIAR) & sa["fazenda_id"].notna() & (sa["motivo"] != db.MOTIVO_GRANEL)]
+    if fazenda_ids:
+        sa = sa[sa["fazenda_id"].isin([int(i) for i in fazenda_ids])]
+    sa = sa.assign(meio=MEIO_BOMBA, produtos=[f"{p} ({q:g} {u})" for p, q, u in
+                                               zip(sa["produto"], sa["quantidade"], sa["unidade"].fillna(""))])
+    df = pd.concat([ae[colunas], sa[colunas]], ignore_index=True)
+    df["fazenda_id"] = df["fazenda_id"].astype(int)
+    return df.sort_values(["data", "fazenda"], ascending=[False, True], ignore_index=True)
+
+
+def situacao_foliar(hoje=None) -> pd.DataFrame:
+    """Uma linha por fazenda ativa: última aplicação de foliar, quando vence a próxima e a situação."""
+    hoje = pd.Timestamp(hoje or pd.Timestamp.today()).normalize()
+    intervalo, aviso = int(db.config("foliar_intervalo")), int(db.config("foliar_aviso"))
+    faz = db.fazendas(True)[["id", "nome"]].rename(columns={"id": "fazenda_id", "nome": "fazenda"})
+    apl = aplicacoes_foliar(fim=hoje)
+    # a mais recente de cada fazenda (no mesmo dia, junta os meios e produtos)
+    ultima = apl[apl["data"] == apl.groupby("fazenda_id")["data"].transform("max")]
+    ultima = ultima.groupby("fazenda_id", as_index=False).agg(
+        ultima=("data", "max"), meio=("meio", lambda s: " + ".join(dict.fromkeys(s))),
+        produtos=("produtos", lambda s: " + ".join(dict.fromkeys(s.dropna()))))
+    df = faz.merge(ultima, on="fazenda_id", how="left")
+    df["ultima"] = pd.to_datetime(df["ultima"])  # sem nenhuma aplicação a coluna viria vazia
+    df["proxima"] = df["ultima"] + pd.Timedelta(days=intervalo)
+    df["dias"] = (df["proxima"] - hoje).dt.days
+    df["situacao"] = [SEM_REGISTRO if pd.isna(d) else VENCIDA if d < 0 else EM_BREVE if d <= aviso else EM_DIA
+                      for d in df["dias"]]
+    ordem = {VENCIDA: 0, EM_BREVE: 1, EM_DIA: 2, SEM_REGISTRO: 3}
+    return (df.assign(_o=df["situacao"].map(ordem)).sort_values(["_o", "dias", "fazenda"])
+              .drop(columns="_o").reset_index(drop=True))

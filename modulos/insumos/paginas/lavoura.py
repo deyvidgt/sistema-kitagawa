@@ -1,4 +1,4 @@
-"""🌾 Lavoura: chuvas por fazenda, colheita, aplicações aéreas e chegadas a granel."""
+"""🌾 Lavoura: chuvas por fazenda, colheita, aplicações aéreas, chegadas a granel e prazo do foliar."""
 from datetime import date
 
 import pandas as pd
@@ -16,7 +16,7 @@ _br = ui.num_br
 _cartoes = ui.cartoes
 
 SECOES = {"chuvas": "🌧️ Chuvas", "colheita": "🚜 Colheita", "aereas": "🛩️ Aplicações aéreas",
-          "granel": "🚛 Chegadas a granel"}
+          "granel": "🚛 Chegadas a granel", "foliar": "🍃 Foliar"}
 MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 DATA = st.column_config.DateColumn("Data", format="DD/MM/YYYY")
 
@@ -192,7 +192,7 @@ def pagina():
     # Não é st.tabs: ele consultaria o banco de todas as seções a cada clique.
     secao = st.segmented_control("Seção", list(secoes), format_func=secoes.get, required=True,
                                  key="_ins_lavoura", label_visibility="collapsed")
-    {"chuvas": _chuvas, "colheita": _colheita, "aereas": _aereas, "granel": _granel,
+    {"chuvas": _chuvas, "colheita": _colheita, "aereas": _aereas, "granel": _granel, "foliar": _foliar,
      "importar": _importar}[secao]()
 
 
@@ -630,3 +630,61 @@ def _granel():
                                                   "cultura", "funcionario", "nota_fiscal", "fornecedor",
                                                   "observacao"]]},
                    "chegadas_granel_kitagawa", key="exp_granel")
+
+
+# ---------------------------------------------------------------- foliar
+
+def _foliar():
+    st.subheader("🍃 Foliar — quando vence a próxima aplicação")
+    intervalo, aviso = int(db.config("foliar_intervalo")), int(db.config("foliar_aviso"))
+    st.caption(f"Conta como aplicação de foliar a **aplicação aérea** com finalidade *{lavoura.FINALIDADE_FOLIAR}* "
+               f"e a **saída para a fazenda** (🔄 Movimentar) de produto da classe *{lavoura.CLASSE_FOLIAR}* "
+               f"— a aplicação com bomba. A próxima vence **{intervalo} dias** depois da última; faltando até "
+               f"**{aviso} dias**, a fazenda aparece como *vence em breve*.")
+    with st.expander("⚙️ Prazos", expanded=False):
+        admin = auth.eh_admin()
+        if not admin:
+            st.info("Somente administradores alteram os prazos.")
+        with st.form("cfg_foliar"):
+            c1, c2 = st.columns(2)
+            novo_int = c1.number_input("Dias entre aplicações", 1, 365, intervalo, disabled=not admin)
+            novo_av = c2.number_input("Avisar quando faltarem (dias)", 0, 365, aviso, disabled=not admin)
+            if st.form_submit_button("Salvar", type="primary", disabled=not admin):
+                db.salvar_config("foliar_intervalo", novo_int)
+                db.salvar_config("foliar_aviso", novo_av)
+                ui.ok_e_recarregar("Prazos do foliar salvos.")
+
+    df = lavoura.situacao_foliar()
+    if df.empty:
+        st.info("Nenhuma fazenda ativa cadastrada.")
+        return
+    cont = df["situacao"].value_counts()
+    _cartoes([
+        (str(cont.get(lavoura.VENCIDA, 0)), "vencidas", "#c62828"),
+        (str(cont.get(lavoura.EM_BREVE, 0)), f"vencem em até {aviso} dias", "#f9a825"),
+        (str(cont.get(lavoura.EM_DIA, 0)), "em dia", "#2e7d32"),
+        (str(cont.get(lavoura.SEM_REGISTRO, 0)), "sem aplicação registrada", "#9e9e9e"),
+    ])
+    escolha = st.pills("Mostrar", list(dict.fromkeys(df["situacao"])), selection_mode="multi", key="fol_sit")
+    vista = df[df["situacao"].isin(escolha)] if escolha else df
+    colunas = ["situacao", "fazenda", "ultima", "meio", "produtos", "proxima", "dias"]
+    st.dataframe(vista[colunas], hide_index=True, width="stretch",
+                 column_config={"situacao": "Situação", "fazenda": "Fazenda",
+                                "ultima": st.column_config.DateColumn("Última aplicação", format="DD/MM/YYYY"),
+                                "meio": "Meio", "produtos": "Produtos",
+                                "proxima": st.column_config.DateColumn("Próxima", format="DD/MM/YYYY"),
+                                "dias": st.column_config.NumberColumn("Dias restantes", format="%d",
+                                                                      help="Negativo = dias de atraso")})
+
+    st.markdown("**📋 Aplicações de foliar**")
+    inicio, fim, ids = _filtros("fol")
+    hist = lavoura.aplicacoes_foliar(inicio, fim, ids)
+    if hist.empty:
+        st.info("Nenhuma aplicação de foliar no período.")
+        return
+    st.dataframe(hist[["data", "fazenda", "meio", "produtos", "area_ha"]], hide_index=True, width="stretch",
+                 column_config={"data": DATA, "fazenda": "Fazenda", "meio": "Meio", "produtos": "Produtos",
+                                "area_ha": st.column_config.NumberColumn("Área (ha)", format="%.2f")})
+    ui.botao_excel({"Prazo do foliar": df[colunas],
+                    "Aplicações de foliar": hist[["data", "fazenda", "meio", "produtos", "area_ha"]]},
+                   "foliar_kitagawa", key="exp_foliar")

@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.34 (2026-10-22)
+### Novo
+- **🌾 Lavoura → 🍃 Foliar**: mostra, por fazenda, quando foi a última aplicação de foliar, quando vence a próxima e quantos dias faltam (ou de atraso), com cartões **Vencidas / Vencem em breve / Em dia / Sem registro**. Conta a **aplicação aérea** com finalidade *Fertilizante foliar* e a **saída para a fazenda** de produto da classe *Fertilizante / Foliar* (aplicação com bomba) — nada a lançar em dobro. Prazos ajustáveis pelo administrador (padrão: próxima em 60 dias, aviso faltando 15). Substitui a planilha *FOLIAR PRONTA* (Insumos 1.16.0)
+
 ## 2026.10.33 (2026-10-21)
 ### Novo
 - **🖨️ Registrar Ponto → Importação em Massa por Planilha → Modelo em PDF**: a folha de ponto de papel (Nome, Mês, Ano, Propriedade, dias 1 a 31 com ENTRADA, INTER, INTER, SAIDA, SERVIÇO REALIZADO e ASSINATURA), colorida, em uma página A4 para imprimir e preencher à mão

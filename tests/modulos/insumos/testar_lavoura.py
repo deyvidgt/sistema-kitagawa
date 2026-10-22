@@ -94,6 +94,40 @@ checa(saldo == 0, "chegada a granel não mexe no saldo dos depósitos")
 checa(float(db.consumo()["consumo"].sum()) == 47000, "chegada a granel conta no consumo da fazenda")
 checa(P not in set(avisos.produtos_acabando()["produto_id"]), "chegada a granel não gera aviso de estoque")
 
+secao("Prazo do foliar")
+HOJE = date(2026, 10, 20)
+AF = lavoura.salvar_aplicacao(date(2026, 8, 1), F1, "Drone", lavoura.FINALIDADE_FOLIAR, 30)  # vence 30/09
+with db.transacao() as con:
+    F4 = db.obter_ou_criar_fazenda(con, "Sem Foliar")
+    PF = db.obter_ou_criar_produto(con, "BIOMAX FOLIAR", unidade="L", classe=lavoura.CLASSE_FOLIAR)
+    db.registrar(con, data=date(2026, 8, 1), tipo="ENTRADA", produto_id=PF, quantidade=100, local_id=L1)
+    db.registrar(con, data=date(2026, 10, 10), tipo="SAIDA", produto_id=PF, quantidade=20, local_id=L1,
+                 fazenda_id=F2)  # bomba: vence 09/12
+    db.registrar(con, data=date(2026, 8, 25), tipo="SAIDA", produto_id=PF, quantidade=10, local_id=L1,
+                 fazenda_id=F3)  # vence 24/10
+    db.registrar(con, data=date(2026, 10, 15), tipo="SAIDA", produto_id=P, quantidade=5, local_id=L1,
+                 fazenda_id=F4)  # calcário não é foliar
+    lavoura.gravar_granel(con, date(2026, 10, 15), PF, 50, F4)  # granel não é aplicação
+fol = lavoura.aplicacoes_foliar()
+checa(len(fol) == 3 and set(fol["meio"]) == {"Drone", lavoura.MEIO_BOMBA},
+      "foliar: aérea foliar + saídas de produto foliar (maturador, calcário e granel ficam fora)")
+checa(len(lavoura.aplicacoes_foliar(fazenda_ids=[F2])) == 1, "foliar: filtro por fazenda")
+sit = lavoura.situacao_foliar(HOJE).set_index("fazenda_id")
+checa(sit.loc[F1, "situacao"] == lavoura.VENCIDA and sit.loc[F1, "dias"] == -20, "vencida: 20 dias de atraso")
+checa(sit.loc[F3, "situacao"] == lavoura.EM_BREVE and sit.loc[F3, "dias"] == 4, "vence em breve: faltam 4 dias")
+checa(sit.loc[F2, "situacao"] == lavoura.EM_DIA and sit.loc[F2, "meio"] == lavoura.MEIO_BOMBA, "em dia (bomba)")
+checa(sit.loc[F4, "situacao"] == lavoura.SEM_REGISTRO, "fazenda sem foliar")
+checa(list(lavoura.situacao_foliar(HOJE)["fazenda_id"])[:3] == [F1, F3, F2], "ordem: mais urgente primeiro")
+checa(lavoura.situacao_foliar(date(2026, 8, 10)).set_index("fazenda_id").loc[F2, "situacao"]
+      == lavoura.SEM_REGISTRO, "aplicação futura não conta como a última")
+db.salvar_config("foliar_intervalo", 90)
+checa(lavoura.situacao_foliar(HOJE).set_index("fazenda_id").loc[F1, "situacao"] == lavoura.EM_BREVE,
+      "intervalo configurável (90 dias)")
+db.salvar_config("foliar_intervalo", 60)
+db.desativar_cadastros("fazendas", [F4])
+checa(F4 not in set(lavoura.situacao_foliar(HOJE)["fazenda_id"]), "fazenda desativada sai da lista")
+lavoura.excluir("aplicacoes_aereas", AF)  # o backup abaixo conta as aplicações
+
 secao("Fazendas: excluir, mesclar e apagar tudo")
 espera_erro("excluir fazenda com chuva", db.excluir_cadastro, "fazendas", F2)
 db.mesclar("fazendas", F1, [F2])
