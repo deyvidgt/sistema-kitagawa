@@ -38,6 +38,21 @@
 
 ---
 
+## ☁️ Testar recursos da nuvem
+
+No topo da tela, **▶️ Testar agora** roda, no próprio servidor onde o sistema está, os testes do que só a nuvem mostra:
+
+| Teste | O que confere |
+|---|---|
+| 🗄️ Banco de dados | Tempo de 5 consultas (cada uma é uma ida pela internet ao banco) |
+| 🧠 Memória do servidor | Pico de memória usada — a nuvem dá cerca de 1 GB |
+| 📄 Leitura de PDF | Importação de ponto por PDF e folha de ponto mandada pelo Portal |
+| 🌐 Busca na internet | Fotos das peças e bulas dos insumos |
+| ☁️ Backup no Google Drive | Credencial funcionando e o backup mais recente na pasta |
+| 🔎 Leitura de folha de ponto (OCR) | Lê uma imagem com horários — **o mais demorado**: na primeira vez baixa os modelos e pode levar alguns minutos |
+
+Cada linha mostra ✅ ou ❌, o detalhe e quanto tempo levou. Um teste com erro não impede os outros.
+
 ## 🌐 Acesso à Rede
 
 Mostra os dois endereços do sistema instalado: **localhost:8501** (no próprio computador) e **IP:8501** (para outros computadores e celulares do mesmo Wi-Fi). No sistema na nuvem, use o endereço da nuvem de sempre.

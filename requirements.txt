@@ -59,8 +59,7 @@ pytesseract==0.3.13
 # Versões torch DEVEM ser compatíveis entre si.
 # Para GPU: substitua torch por torch+cu118 (ver pytorch.org/get-started)
 torch==2.2.2  # compilado para numpy<2; nao atualizar sem testar
-torchvision==0.17.2
-torchaudio==2.2.2
+torchvision==0.17.2  # o easyocr usa torch + torchvision; torchaudio saiu (nada no sistema usava)
 
 # ── Geração de Documentos PDF ────────────────────────────────────────────────
 # ATENÇÃO: use SEMPRE fpdf2 (não o pacote legado "fpdf" de 2009).

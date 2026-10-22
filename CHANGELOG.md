@@ -1,5 +1,11 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.27 (2026-10-21)
+### Novo
+- **🩺 Saúde do Sistema → ☁️ Testar recursos da nuvem**: roda, no próprio servidor, os testes do que só a nuvem mostra — banco (tempo por consulta), memória, leitura de PDF, busca na internet (fotos e bulas), backup no Google Drive e o leitor de folha de ponto — com ✅/❌, detalhe e tempo de cada um
+### Melhorado
+- Instalação mais leve na nuvem: saiu uma biblioteca de áudio (torchaudio) que nada no sistema usava
+
 ## 2026.10.26 (2026-10-21)
 ### Novo
 - **🌱 Insumos → 📦 Estoque — link da bula**: nova coluna **📄 Bula** na tabela. O sistema procura sozinho na internet a bula de cada defensivo, biológico, adjuvante e regulador (preferindo o PDF oficial da Adapar e o do fabricante). Na ficha do produto dá para confirmar, escolher outra opção, colar o link certo ou tirar
