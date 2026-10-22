@@ -6,6 +6,7 @@ Contém _painel_qr_ativo e aba_qr_ponto.
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 import time
 from datetime import datetime, date, timezone, timedelta
@@ -37,7 +38,7 @@ def _painel_qr_ativo(token: str, nome_exib: str, tipo_exib: str,
             f"<div style='font-size:4rem'>✅</div>"
             f"<h3 style='color:{cor};margin:.5rem 0'>"
             f"{LABELS_BATIDA.get(tipo_exib, tipo_exib)} registrada</h3>"
-            f"<p style='font-size:1.1rem;font-weight:600'>{nome_exib.title()}</p>"
+            f"<p style='font-size:1.1rem;font-weight:600'>{_esc_html(str(nome_exib.title()))}</p>"
             f"<p style='color:#aaa;font-size:.85rem'>QR consumido — pode gerar um novo</p>"
             f"</div>",
             unsafe_allow_html=True,
@@ -62,7 +63,7 @@ def _painel_qr_ativo(token: str, nome_exib: str, tipo_exib: str,
         <div style='padding:1rem;border-radius:10px;border:1.5px solid {cor_exib}44;
                     background:{cor_exib}08;margin-bottom:1rem'>
           <p style='margin:0 0 .25rem;font-size:.8rem;color:#888'>Funcionário</p>
-          <p style='margin:0 0 .75rem;font-weight:700;font-size:1.1rem'>{nome_exib.title()}</p>
+          <p style='margin:0 0 .75rem;font-weight:700;font-size:1.1rem'>{_esc_html(str(nome_exib.title()))}</p>
           <p style='margin:0 0 .25rem;font-size:.8rem;color:#888'>Batida</p>
           <p style='margin:0;font-size:1rem;color:{cor_exib};font-weight:600'>
             {LABELS_BATIDA[tipo_exib]}
@@ -237,7 +238,7 @@ def aba_qr_ponto() -> None:
                     with cols[i % 3]:
                         st.markdown(
                             f"<p style='text-align:center;font-weight:600;"
-                            f"color:{cor_l};margin-bottom:.25rem'>{nome.title()}</p>",
+                            f"color:{cor_l};margin-bottom:.25rem'>{_esc_html(str(nome.title()))}</p>",
                             unsafe_allow_html=True
                         )
                         st.iframe(_qr_html(url, cor=cor_l, tamanho=200), height="content")
@@ -339,7 +340,7 @@ def aba_qr_ponto() -> None:
                 {LABELS_BATIDA[tipo_quiosque]}
               </p>
               <h2 style='color:{cor_q};margin:0 0 1rem;font-size:1.8rem'>
-                {nome_quiosque.title()}
+                {_esc_html(str(nome_quiosque.title()))}
               </h2>
             </div>
             """, unsafe_allow_html=True)

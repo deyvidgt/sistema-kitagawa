@@ -7,6 +7,7 @@ As funções públicas são reexportadas via facade em uploads_manager.py.
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 import sys
 from datetime import date, datetime
@@ -694,9 +695,9 @@ def widget_painel_360(nome: str) -> None:
         border-radius:12px;padding:16px;display:flex;gap:14px;align-items:flex-start;margin-bottom:14px">
       <div class="p360-avatar">{iniciais}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-size:18px;font-weight:600;color:var(--color-text-primary)">{nome}</div>
+        <div style="font-size:18px;font-weight:600;color:var(--color-text-primary)">{_esc_html(str(nome))}</div>
         <div style="font-size:13px;color:var(--color-text-secondary);margin-top:2px">
-          {funcao} &nbsp;·&nbsp; {equipe} &nbsp;·&nbsp; Admitido {data_adm_fmt} ({tempo_str})
+          {_esc_html(str(funcao))} &nbsp;·&nbsp; {_esc_html(str(equipe))} &nbsp;·&nbsp; Admitido {data_adm_fmt} ({tempo_str})
         </div>
         <div style="margin-top:8px">{badges_html}</div>
       </div>
@@ -755,10 +756,10 @@ def widget_painel_360(nome: str) -> None:
                 cls = "err" if dias < 0 else "warn"
                 badge = (f"VENCIDO há {abs(dias)}d" if dias < 0
                          else f"Vence em {dias}d")
-                ca_txt = f" CA:{ca}" if ca else ""
+                ca_txt = f" CA:{_esc_html(str(ca))}" if ca else ""
                 st.markdown(
                     f'<div class="p360-row">'
-                    f'<span style="color:var(--color-text-primary)">{nome_epi}{ca_txt}</span>'
+                    f'<span style="color:var(--color-text-primary)">{_esc_html(str(nome_epi))}{ca_txt}</span>'
                     f'<span class="p360-badge p360-{cls}">{badge}</span>'
                     f'</div>', unsafe_allow_html=True
                 )
@@ -766,10 +767,10 @@ def widget_painel_360(nome: str) -> None:
                 nome_epi = e.get("epi_nome") or "EPI"
                 ca = e.get("ca_numero") or ""
                 val = str(e.get("data_validade", ""))[:10]
-                ca_txt = f" CA:{ca}" if ca else ""
+                ca_txt = f" CA:{_esc_html(str(ca))}" if ca else ""
                 st.markdown(
                     f'<div class="p360-row">'
-                    f'<span style="color:var(--color-text-primary)">{nome_epi}{ca_txt}</span>'
+                    f'<span style="color:var(--color-text-primary)">{_esc_html(str(nome_epi))}{ca_txt}</span>'
                     f'<span class="p360-badge p360-warn">Vence em {dias}d</span>'
                     f'</div>', unsafe_allow_html=True
                 )
@@ -777,11 +778,11 @@ def widget_painel_360(nome: str) -> None:
                 nome_epi = e.get("epi_nome") or "EPI"
                 ca = e.get("ca_numero") or ""
                 val = str(e.get("data_validade", ""))[:10]
-                ca_txt = f" CA:{ca}" if ca else ""
+                ca_txt = f" CA:{_esc_html(str(ca))}" if ca else ""
                 val_txt = val if val else "Sem validade"
                 st.markdown(
                     f'<div class="p360-row">'
-                    f'<span style="color:var(--color-text-primary)">{nome_epi}{ca_txt}</span>'
+                    f'<span style="color:var(--color-text-primary)">{_esc_html(str(nome_epi))}{ca_txt}</span>'
                     f'<span class="p360-badge p360-ok">{val_txt}</span>'
                     f'</div>', unsafe_allow_html=True
                 )
@@ -798,7 +799,7 @@ def widget_painel_360(nome: str) -> None:
                 col_a, col_b = st.columns([3, 1])
                 col_a.markdown(
                     f'<div class="p360-row"><span style="color:var(--color-text-primary)">'
-                    f'{tipo} — {descr[:40] or "—"}</span></div>',
+                    f'{_esc_html(str(tipo))} — {_esc_html(str(descr[:40] or "—"))}</span></div>',
                     unsafe_allow_html=True
                 )
                 col_b.markdown(
@@ -819,7 +820,7 @@ def widget_painel_360(nome: str) -> None:
                 cls_o = "err" if status_o.lower() == "ativo" else "gray"
                 st.markdown(
                     f'<div class="p360-row">'
-                    f'<span style="color:var(--color-text-primary)">{tipo}</span>'
+                    f'<span style="color:var(--color-text-primary)">{_esc_html(str(tipo))}</span>'
                     f'<span style="display:flex;gap:6px;align-items:center">'
                     f'<span style="font-size:12px;color:var(--color-text-secondary)">{data}</span>'
                     f'<span class="p360-badge p360-{cls_o}">{status_o or "—"}</span>'

@@ -460,7 +460,7 @@ def _secao_nova_ocorrencia() -> None:
                     try:
                         _audit.registrar_criacao("ocorrencias", 0, {"funcionario": nome_sel, "tipo": tipo_sel, "data": str(data_oc)})
                     except Exception:
-                        pass
+                        logger.warning("auditoria não registrada (ocorrencias)", exc_info=True)
                 n_adv = _contagem_advertencias(nome_sel)
                 # ── Salvar arquivo de ocorrência na pasta do funcionário ──────
                 if arq_bytes and arq_nome:
@@ -801,7 +801,7 @@ def _secao_consultar() -> None:
                     try:
                         _audit.registrar_edicao("ocorrencias", int(id_status), {"status": status_anterior}, {"status": novo_status})
                     except Exception:
-                        pass
+                        logger.warning("auditoria não registrada (ocorrencias)", exc_info=True)
 
                 # Detecta usuário logado para auditoria
                 try:
@@ -854,7 +854,7 @@ def _secao_consultar() -> None:
                     try:
                         _audit.registrar_exclusao("ocorrencias", int(id_del), {})
                     except Exception:
-                        pass
+                        logger.warning("auditoria não registrada (ocorrencias)", exc_info=True)
                 st.success(f"Ocorrência {id_del} excluída.")
                 # ✅ FIX: invalidar() centralizado
                 invalidar("ocorrencias")

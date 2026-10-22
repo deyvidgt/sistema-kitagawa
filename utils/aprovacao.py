@@ -151,7 +151,7 @@ def criar_solicitacao(
                 {"tipo": tipo, "funcionario": funcionario, "gestor": gestor, **dados},
             )
     except Exception:
-        pass
+        logger.warning("auditoria não registrada (solicitacoes_aprovacao)", exc_info=True)
     return novo_id
 
 
@@ -225,7 +225,7 @@ def resolver_solicitacao(id_: int, novo_status: str, observacao: str = "") -> bo
                     {"status": novo_status, "observacao": observacao},
                 )
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (solicitacoes_aprovacao)", exc_info=True)
         if novo_status == "aprovado":
             _avisar_aprovacao(id_)
         _lembrar_aviso_whatsapp(id_, novo_status, observacao)
@@ -400,7 +400,7 @@ def aplicar_correcoes(funcionario: str, correcoes: list[dict], usuario: str | No
                 usuario,
             )
     except Exception:
-        pass
+        logger.warning("auditoria não registrada (funcionarios)", exc_info=True)
     try:
         from utils.cache import invalidar
     except ImportError:

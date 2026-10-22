@@ -15,6 +15,7 @@ Uso:
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 import urllib.parse
 from datetime import datetime
@@ -295,7 +296,7 @@ def aba_convocacao_urgencia() -> None:
                         f"<button style='width:100%;padding:8px;background:#25D366;"
                         f"color:#fff;border:none;border-radius:6px;cursor:pointer;"
                         f"margin-bottom:6px;font-size:.85rem'>"
-                        f"📱 {item['nome'].split()[0]}</button></a>",
+                        f"📱 {_esc_html(str(item['nome'].split()[0]))}</button></a>",
                         unsafe_allow_html=True,
                     )
 

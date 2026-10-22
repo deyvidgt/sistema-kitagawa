@@ -162,7 +162,7 @@ def registrar_reajuste(
             try:
                 _audit.registrar_criacao("historico_salarial", 0, {"nome": nome, "anterior": salario_anterior, "novo": salario_novo, "motivo": motivo})
             except Exception:
-                pass
+                logger.warning("auditoria não registrada (historico_salarial)", exc_info=True)
         logger.info(
             "historico_salarial: reajuste registrado — %s | R$ %.2f → R$ %.2f | %s",
             nome, salario_anterior, salario_novo, motivo,
@@ -256,7 +256,7 @@ def excluir_registro(id_registro: int) -> bool:
             try:
                 _audit.registrar_exclusao("historico_salarial", id_registro, {})
             except Exception:
-                pass
+                logger.warning("auditoria não registrada (historico_salarial)", exc_info=True)
         return True
     except Exception as e:
         logger.error("historico_salarial.excluir: %s", e)

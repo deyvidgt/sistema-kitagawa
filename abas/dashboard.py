@@ -14,6 +14,7 @@ Uso:
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 from datetime import date, timedelta
 from typing import Optional
@@ -397,7 +398,7 @@ def aba_dashboard() -> None:
                             f"padding:8px 10px;margin-bottom:6px;border:1px solid "
                             f"{'#ffd54f' if _a['hoje'] else '#e8ecf0'};'>"
                             f"<div style='font-weight:600;font-size:.9rem;'>"
-                            f"{'🎂' if _a['hoje'] else '🎁'} {_a['nome']}</div>"
+                            f"{'🎂' if _a['hoje'] else '🎁'} {_esc_html(str(_a['nome']))}</div>"
                             f"<div style='font-size:.78rem;color:#888;margin-top:2px;'>"
                             f"{_destaque} · {_a['idade']} anos</div></div>",
                             unsafe_allow_html=True,

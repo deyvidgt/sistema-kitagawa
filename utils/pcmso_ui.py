@@ -6,6 +6,7 @@ Contém as seções de interface e aba_pcmso().
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import io
 import logging
 from datetime import date, datetime, timedelta
@@ -425,8 +426,8 @@ def _secao_planilha_periodicidade() -> None:
         st.markdown(
             f"<div style='background:#1565C0;color:#fff;padding:7px 12px;"
             f"border-radius:6px 6px 0 0;font-weight:700;font-size:13px'>"
-            f"{f['funcao'].upper()}"
-            f"{(' — ' + f['setor']) if f.get('setor') else ''}"
+            f"{_esc_html(str(f['funcao'].upper()))}"
+            f"{_esc_html(str((' — ' + f['setor']) if f.get('setor') else ''))}"
             f"</div>",
             unsafe_allow_html=True,
         )

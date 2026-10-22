@@ -320,7 +320,7 @@ def secao_listagem() -> None:
                                 unsafe_allow_html=True,
                             )
                             st.markdown(
-                                f"<div {estilo_base}>🛠️ <b>Função:</b> {row.get('funcao', 'N/A') or 'N/A'}</div>",
+                                f"<div {estilo_base}>🛠️ <b>Função:</b> {_html_mod.escape(str(row.get('funcao', 'N/A') or 'N/A'))}</div>",
                                 unsafe_allow_html=True,
                             )
                             st.markdown(
@@ -355,7 +355,7 @@ def secao_listagem() -> None:
                                 )
                             else:
                                 st.markdown(
-                                    f"<div {estilo_base}>👥 <b>Equipe:</b> {row.get('equipe', 'N/A') or 'N/A'}</div>",
+                                    f"<div {estilo_base}>👥 <b>Equipe:</b> {_html_mod.escape(str(row.get('equipe', 'N/A') or 'N/A'))}</div>",
                                     unsafe_allow_html=True,
                                 )
                         with d3:

@@ -131,7 +131,7 @@ def cadastrar(funcionario: str, beneficiario: str, tipo_calculo: str, percentual
             _audit.registrar_criacao("pensoes_alimenticias", novo, {"funcionario": funcionario,
                                                                    "beneficiario": beneficiario, "tipo": tipo_calculo})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (pensoes_alimenticias)", exc_info=True)
     return novo
 
 
@@ -157,7 +157,7 @@ def encerrar(pensao_id: int, fim: date) -> None:
         try:
             _audit.registrar_edicao("pensoes_alimenticias", int(pensao_id), {"ativo": 1}, {"ativo": 0, "fim": str(fim)})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (pensoes_alimenticias)", exc_info=True)
 
 
 def regras_da_competencia(mes: int, ano: int) -> dict[str, list[dict]]:

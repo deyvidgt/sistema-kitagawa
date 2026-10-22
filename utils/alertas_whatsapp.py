@@ -28,6 +28,7 @@ Uso:
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 import re
 import urllib.parse
@@ -527,8 +528,8 @@ def painel_alertas_ferias_whatsapp() -> None:
             st.markdown(
                 f"<div style='background:{bg};border-left:4px solid {brd};"
                 f"border-radius:8px;padding:10px 14px;margin-bottom:8px'>"
-                f"<b>{icone} {alerta.nome}</b> — "
-                f"{alerta.mensagem_gestor.splitlines()[0]}"
+                f"<b>{icone} {_esc_html(str(alerta.nome))}</b> — "
+                f"{_esc_html(str(alerta.mensagem_gestor.splitlines()[0]))}"
                 f"</div>",
                 unsafe_allow_html=True,
             )

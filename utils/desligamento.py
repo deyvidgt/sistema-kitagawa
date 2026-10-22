@@ -140,7 +140,7 @@ def efetivar(nome: str, data_desligamento: date, motivo: str, usuario: str = "",
             _audit.registrar_edicao("funcionarios", 0, {"nome": nome, "status": row[1]},
                                     {"status": "DEMITIDO", "data_demissao": str(data_desligamento), "motivo": motivo})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (funcionarios)", exc_info=True)
     try:
         try:
             from utils.cache import invalidar

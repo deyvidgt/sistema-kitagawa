@@ -10,6 +10,7 @@ Contém:
   • secao_custo_por_setor         — custo de folha por setor com export
   • secao_qr_dashboard_pessoal   — QR Code para acesso pessoal do funcionário
 """
+from html import escape as _esc_html
 import logging
 import streamlit as st
 import pandas as pd
@@ -55,7 +56,7 @@ def pagina_dashboard_pessoal(nome_func: str) -> None:
     st.markdown(f"""
     <div style='background:#1F4E79;color:white;padding:1.25rem;
                 font-family:sans-serif;border-radius:0 0 14px 14px;margin-bottom:1rem'>
-      <h2 style='margin:0;font-size:1.3rem'>👤 {nome_func.title()}</h2>
+      <h2 style='margin:0;font-size:1.3rem'>👤 {_esc_html(str(nome_func.title()))}</h2>
       <p style='margin:.25rem 0 0;font-size:.85rem;opacity:.8'>
         Meu Ponto — {MESES_PT[hoje.month - 1]}/{hoje.year}
       </p>

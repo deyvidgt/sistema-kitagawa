@@ -207,7 +207,7 @@ def _depois_de_contratar(nome: str, vaga: dict, data_admissao: date, usuario: st
             _audit.registrar_criacao("funcionarios", 0, {"nome": nome, "funcao": vaga["funcao"],
                                                          "origem": f"Recrutamento — vaga #{vaga['id']}"})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (funcionarios)", exc_info=True)
     try:
         try:
             from utils.onboarding import criar_checklist

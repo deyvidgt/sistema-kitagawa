@@ -103,7 +103,7 @@ def excluir_cnh(nome_funcionario: str) -> bool:
                 "nome_funcionario": nome_funcionario, "numero_registro": antes[0],
                 "categoria": antes[1], "validade": antes[2]})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (cnh_funcionarios)", exc_info=True)
         return True
     except Exception as e:
         logger.exception("cnh: erro ao excluir CNH de %s: %s", nome_funcionario, e)

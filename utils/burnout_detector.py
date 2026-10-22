@@ -24,6 +24,7 @@ Uso:
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 from datetime import date, timedelta
 from dataclasses import dataclass, field
@@ -477,7 +478,7 @@ def aba_burnout() -> None:
                     <div style="font-size:2.5rem">{r.emoji}</div>
                     <div>
                         <div style="color:#fff;font-weight:800;font-size:1.3rem">
-                            {r.nome} — Score {r.score_total}/100
+                            {_esc_html(str(r.nome))} — Score {r.score_total}/100
                         </div>
                         <div style="color:rgba(255,255,255,.85);font-size:1rem">
                             Nível: {r.nivel}

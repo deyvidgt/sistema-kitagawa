@@ -370,7 +370,7 @@ def secao_cadastro() -> None:
                                             {"nome": nome_cad.upper().strip(), "funcao": func_cad, "status": "Ativo"},
                                         )
                                 except Exception:
-                                    pass
+                                    logger.warning("auditoria não registrada (funcionarios)", exc_info=True)
                                 # Oferecer geração de OS imediata
                                 st.info("📋 **NR-01**: Gere a Ordem de Serviço agora e colha a assinatura antes de iniciar as atividades.", icon="⚠️")
                                 try:
