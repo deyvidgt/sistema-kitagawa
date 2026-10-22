@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.33 (2026-10-21)
+### Novo
+- **🖨️ Registrar Ponto → Importação em Massa por Planilha → Modelo em PDF**: a folha de ponto de papel (Nome, Mês, Ano, Propriedade, dias 1 a 31 com ENTRADA, INTER, INTER, SAIDA, SERVIÇO REALIZADO e ASSINATURA), colorida, em uma página A4 para imprimir e preencher à mão
+
 ## 2026.10.32 (2026-10-21)
 ### Corrigido
 - Nomes, funções, equipes, EPIs e mensagens de alerta com `<`, `>` ou `&` (ex.: "Silva & Filhos") aparecem certinhos nos cartões da ficha 360°, alertas, ponto por QR, aniversariantes, férias, custo por equipe e PCMSO — antes podiam sumir ou bagunçar o cartão

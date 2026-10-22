@@ -54,6 +54,7 @@ Para ler bem: luz uniforme, sem flash; celular paralelo ao papel; folha lisa; no
 ## 4. Planilha (Excel ou CSV)
 
 1. Em **📊 Importação em Massa por Planilha**, clique em **⬇️ Baixar modelo** e veja o formato em **📋 Formato da planilha**.
+   Para preencher **à mão**, use **🖨️ Modelo em PDF**: a mesma folha de papel, colorida, para imprimir (depois mande a foto ou o PDF escaneado em **📷 Importação por Foto ou PDF (OCR)**).
 2. Preencha e envie em **📎 Selecione a planilha**.
 3. O sistema mostra quantas linhas leu e as **linhas com erro** (clique para ver o motivo).
 4. Clique em **💾 Importar N registro(s) válido(s)**. Datas que já tinham registro são **ignoradas** (não sobrescreve).

@@ -77,3 +77,15 @@ def test_hora_txt():
     assert _hora_txt(0.5) == "12:00"
     assert _hora_txt("7.30") == "07:30"
     assert _hora_txt(None) == ""
+
+
+def test_modelo_pdf_e_a_folha_de_papel_em_uma_pagina():
+    import pypdfium2 as pdfium
+    from abas.registro_importacao import _gerar_modelo_pdf
+
+    doc = pdfium.PdfDocument(_gerar_modelo_pdf())
+    assert len(doc) == 1
+    texto = doc[0].get_textpage().get_text_range()
+    for rotulo in ("Nome:", "Mês:", "Ano:", "Propriedade:", "ENTRADA", "INTER", "SAIDA",
+                   "SERVIÇO REALIZADO", "ASSINATURA", "Total Horas Extras:", "31"):
+        assert rotulo in texto, rotulo

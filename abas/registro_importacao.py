@@ -181,6 +181,80 @@ def _gerar_planilha_modelo() -> bytes:
     return buf.getvalue()
 
 
+def _gerar_modelo_pdf() -> bytes:
+    """Folha de ponto em PDF A4, igual à de papel da fazenda, para imprimir e preencher à mão.
+    Mesmo desenho que o "Ler horários" (foto/PDF) já lê."""
+    from fpdf import FPDF
+    try:
+        from utils.pdf_base import get_logo_path, pdf_safe
+    except ImportError:
+        from pdf_base import get_logo_path, pdf_safe
+
+    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf.set_auto_page_break(False)
+    pdf.add_page()
+    esq, dir_ = 15.0, 10.0
+    largura = pdf.w - esq - dir_
+    cinza = (90, 90, 90)
+    verde, verde_claro = (58, 125, 44), (238, 246, 230)  # as cores do modelo .xlsx
+
+    # Topo: logo + Nome / Mês / Ano e Propriedade, com linha para escrever
+    logo = get_logo_path()
+    if logo:
+        try:
+            pdf.image(logo, esq, 10, 16)
+        except Exception:
+            pass
+
+    def _campo(x: float, y: float, rotulo: str, ate: float) -> None:
+        pdf.set_font("Helvetica", "B", 10)
+        pdf.set_text_color(*verde)
+        pdf.set_xy(x, y)
+        pdf.cell(pdf.get_string_width(rotulo) + 1, 6, pdf_safe(rotulo))
+        pdf.set_draw_color(*cinza)
+        pdf.line(pdf.get_x(), y + 5.5, ate, y + 5.5)
+
+    x0, fim = esq + 19, pdf.w - dir_
+    _campo(x0, 13, "Nome:", x0 + 92)
+    _campo(x0 + 93, 13, "Mês:", x0 + 133)
+    _campo(x0 + 135, 13, "Ano:", fim)
+    _campo(x0, 21, "Propriedade:", fim)
+
+    # Tabela: cabeçalho + dias 1–31 + 1 linha em branco (como no papel)
+    colunas = [("Dia", 5.5), ("ENTRADA", 19.5), ("INTER", 19), ("INTER", 18.5), ("SAIDA", 19),
+               ("SERVIÇO REALIZADO", 59), ("ASSINATURA", 44)]
+    escala = largura / sum(w for _, w in colunas)
+    larguras = [w * escala for _, w in colunas]
+    y, h = 30.0, 7.3
+    pdf.set_draw_color(158, 158, 158)
+    pdf.set_line_width(0.2)
+    pdf.set_font("Helvetica", "B", 8.5)
+    pdf.set_fill_color(*verde)
+    pdf.set_text_color(255, 255, 255)
+    x = esq
+    for (titulo, _), w in zip(colunas, larguras):
+        pdf.set_xy(x, y)
+        pdf.cell(w, h, pdf_safe(titulo), border=1, align="C", fill=True)
+        x += w
+    pdf.set_text_color(*verde)
+    pdf.set_font("Helvetica", "B", 7)
+    for linha in range(1, 33):
+        y += h
+        x = esq
+        pdf.set_fill_color(*(verde_claro if linha % 2 == 0 else (255, 255, 255)))
+        for c, w in enumerate(larguras):
+            pdf.set_xy(x, y)
+            texto = str(linha) if c == 0 and linha <= 31 else ""
+            pdf.cell(w, h, texto, border=1, align="R", fill=True)
+            x += w
+
+    # Rodapé
+    y += h + 7
+    _campo(esq + 4, y, "Total Horas Extras:", esq + 70)
+    _campo(esq + 76, y, "Assinatura Empregador (a):", fim)
+    return bytes(pdf.output())
+
+
 def _hora_txt(v) -> str:
     """Hora de uma célula do Excel (time, datetime, fração de dia ou texto '7:30'/'7.30'/'7h30') → 'HH:MM'."""
     if v is None:
@@ -457,6 +531,17 @@ def _secao_importacao_massa() -> None:
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             width="stretch",
         )
+        try:
+            st.download_button(
+                "🖨️ Modelo em PDF",
+                data=_gerar_modelo_pdf(),
+                file_name="modelo_folha_ponto.pdf",
+                mime="application/pdf",
+                width="stretch",
+                help="A mesma folha para imprimir e preencher à mão",
+            )
+        except Exception as e:
+            logger.warning("modelo PDF da folha de ponto: %s", e)
     with col_info:
         with st.expander("📋 Formato da planilha"):
             st.markdown("""
