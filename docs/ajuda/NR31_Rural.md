@@ -68,6 +68,8 @@ Cada inspeção calcula automaticamente:
 
 ### Histórico de Inspeções
 
+<!-- print: NR31_Rural_Historico | 📊 Histórico -->
+
 ```
 🌾 NR-31 → aba "📊 Histórico"
 

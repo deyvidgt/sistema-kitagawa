@@ -10,7 +10,7 @@
 
 ## Antes de tudo
 
-Escolha o **Ambiente** (testes ou produção) e informe **CNPJ da empresa (contratante)** e **Razão social**.
+Escolha o **Ambiente** (testes ou produção) e informe **CNPJ da empresa (contratante)** e **Razão social**. As abas R-1000, R-2010 e R-9001 só aparecem **depois que o CNPJ é informado** (até lá a tela mostra *⚠️ Informe o CNPJ para gerar os XMLs*).
 
 ## As 3 abas
 

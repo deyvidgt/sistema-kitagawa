@@ -39,3 +39,11 @@
 **Um mês aparece zerado.** Não há ponto lançado naquele mês.
 
 **O valor é diferente da folha paga.** Aqui é uma **estimativa** pelo ponto e salário base; a folha oficial do mês está em *💰 Folha Mensal*.
+
+---
+
+### As outras abas da tela
+
+**🏭 Por Equipe**
+
+<!-- print: Comparativo_Folha_Por_Equipe | 🏭 Por Equipe -->

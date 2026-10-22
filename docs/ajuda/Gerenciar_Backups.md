@@ -59,6 +59,14 @@ Antes de restaurar, o sistema **salva sozinho o estado atual** (botão **📥 Ba
 - A tabela **📋 Backups em Disco** lista os arquivos.
 - O sistema faz **1 backup automático por dia, às 02:00**, se estiver aberto nesse horário.
 
+<!-- print: Gerenciar_Backups_Arquivos_em_Disco | 📁 Arquivos em Disco -->
+
+A guia **📜 Histórico** registra cada backup feito: arquivo, tipo, tamanho, situação, quem fez e quando:
+
+<!-- print: Gerenciar_Backups_Historico | 📜 Histórico -->
+
+<!-- print: Gerenciar_Backups_Restaurar | ♻️ Restaurar -->
+
 **Restaurar:** na guia **♻️ Restaurar**, marque *"Confirmo que desejo restaurar um backup"*, escolha o arquivo e clique em **♻️ Restaurar Selecionado**. Depois **feche e abra o sistema**. Se o banco estiver corrompido, prefira **⚙️ Configurações → 🚑 Recuperação de Emergência**.
 
 ---

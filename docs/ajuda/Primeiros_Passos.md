@@ -55,12 +55,29 @@
 
 ## Dicas
 
-- **Buscar uma tela:** use a busca no topo do menu lateral — aceita palavras como "férias", "holerite", "backup".
+- **Buscar uma tela ou um funcionário:** veja *Busca rápida*, abaixo.
 - **⭐ Favoritos:** fixe até 5 telas no topo do menu em **⚙️ Configurações → ⭐ Favoritos**.
 - **🔎 Modo Fácil:** letras e botões maiores — liga no menu lateral, abaixo do seu nome.
 - **🖨️ Imprimir direto:** todo documento que se assina (aviso e recibo de férias, TRCT, advertência, contrato, ficha de EPI, OS, holerite, espelho de ponto...) tem, ao lado do **⬇️ baixar**, o botão **🖨️ Imprimir**, que abre a impressão sem salvar o arquivo.
 - **Errou um lançamento?** As listas de registros (atestados, advertências, afastamentos, CAT, CNH, cursos, DDS, ferramentas, histórico salarial, banco de horas e outras) têm **✏️ editar** e **🗑️ excluir** com confirmação.
 - **Ajuda de cada tela:** nesta Ajuda, cada página tem o botão **➡️ Ir para** que abre a tela correspondente.
+
+---
+
+## Busca rápida (Ctrl+B)
+
+O campo **Busca rápida**, no topo do menu lateral, encontra qualquer tela e qualquer funcionário:
+
+1. Clique no campo ou aperte **Ctrl+B** (no Mac, **⌘+B**). Digite pelo menos 2 letras.
+2. Em **📂 Abas** aparecem até 5 telas: pelo **nome** ("rescisão", "dctf") ou pelo **assunto** ("holerite",
+   "diesel", "aso", "pis", "foliar"). Dá para usar **mais de uma palavra** — "hora extra", "vale transporte",
+   "13 salário", "contrato experiência" — e acento não importa.
+3. Em **👤 Funcionários** aparecem até 4 pessoas ativas, pelo **nome**, **matrícula** ou **função**. Clique para
+   abrir o cadastro.
+4. **Esc** limpa a busca.
+
+Só aparecem as telas que o seu perfil pode abrir. Atalhos que preenchem a busca com a tela: **Alt+H** Início ·
+**Alt+F** Funcionários · **Alt+D** Dashboard · **Alt+R** Registrar Ponto.
 
 ---
 

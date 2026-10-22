@@ -61,3 +61,15 @@ Abra **✏️ Corrigir ou anular uma CAT**, escolha o registro em **Registro**, 
 - **📋 Afastamentos** — registre o afastamento (B91) após a CAT;
 - **🏛️ e-Social XML** — evento S-2210;
 - **🩺 Atestados** — ASO de retorno ao trabalho.
+
+---
+
+### As outras abas da tela
+
+**📋 Histórico**
+
+<!-- print: CAT_Historico | 📋 Histórico -->
+
+**📊 Painel**
+
+<!-- print: CAT_Painel | 📊 Painel -->

@@ -47,6 +47,8 @@ Opção B — Dentro de Pagamentos e Trabalhistas:
 Linha por equipe com todas as dimensões. A coluna **Δ vs Média** mostra em verde quando a equipe está abaixo da média da empresa e em vermelho quando está acima. Inclui ranking de custo total com barra de proporção.
 
 #### 📊 Barras por Equipe
+
+<!-- print: Custo_por_Equipe_Barras_por_Equipe | 📊 Barras por Equipe -->
 Quatro gráficos lado a lado:
 - Folha empilhada (salário base + extras) com linha de média
 - Custo por colaborador comparativo
@@ -54,6 +56,8 @@ Quatro gráficos lado a lado:
 - Ausências empilhadas com taxa de absenteísmo no eixo secundário
 
 #### 🕸️ Radar de Perfil
+
+<!-- print: Custo_por_Equipe_Radar_de_Perfil | 🕸️ Radar de Perfil -->
 Cada equipe como uma área em um gráfico radar com 5 eixos normalizados. Permite ver de forma visual qual equipe tem o maior "peso" em cada dimensão. Equipes com área maior consomem mais recursos proporcionalmente.
 
 **Dimensões do radar:**
@@ -64,6 +68,8 @@ Cada equipe como uma área em um gráfico radar com 5 eixos normalizados. Permit
 - Taxa de absenteísmo
 
 #### 🔵 Custo vs Absenteísmo (Scatter)
+
+<!-- print: Custo_por_Equipe_Custo_vs_Absenteismo | 🔵 Custo vs Absenteísmo -->
 Cada equipe é um ponto — tamanho proporcional ao headcount. Dois eixos dividem o gráfico em 4 quadrantes:
 
 | Quadrante | Interpretação |
@@ -74,6 +80,8 @@ Cada equipe é um ponto — tamanho proporcional ao headcount. Dois eixos divide
 | 🟡 Superior esquerdo | Baixo custo, mas alto absenteísmo — investigar causas |
 
 #### 📈 Evolução Mensal
+
+<!-- print: Custo_por_Equipe_Evolucao_Mensal | 📈 Evolução Mensal -->
 Série temporal por equipe (filtro por equipe e período). Dois gráficos:
 - Custo de extras mês a mês — identifica se uma equipe está melhorando ou piorando
 - Ausências mês a mês — detecta sazonalidade ou surtos de afastamento

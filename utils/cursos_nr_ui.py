@@ -772,8 +772,8 @@ def aba_cursos_nr() -> None:
     cabecalho_pagina(
         "Cursos e Treinamentos",
         subtitulo=(
-            "Controle de **NRs obrigatórias** (NR-01, 06, 07, 11, 12, 17, 23, 26, 31, 35) "
-            "e **outros treinamentos** (Direção Defensiva, MOPP, Primeiros Socorros, etc.)."
+            "Controle de NRs obrigatórias (NR-01, 06, 07, 11, 12, 17, 23, 26, 31, 35) "
+            "e outros treinamentos (Direção Defensiva, MOPP, Primeiros Socorros, etc.)."
         ),
         icone="🎓",
     )

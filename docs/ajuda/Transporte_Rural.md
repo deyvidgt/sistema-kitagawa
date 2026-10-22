@@ -35,6 +35,8 @@ Em **Histórico de Viagens**, escolha o **Período** para ver as viagens registr
 
 ## Compliance
 
+<!-- print: Transporte_Rural_Compliance | ✅ Compliance -->
+
 A aba **✅ Compliance** mostra *"✅ Todas as vistorias estão em dia"* ou a lista de veículos com vistoria **vencida** ou que **vence em até 30 dias**. Esses avisos também entram na **🚨 Central de Alertas**.
 
 ---
@@ -47,3 +49,11 @@ A aba **✅ Compliance** mostra *"✅ Todas as vistorias estão em dia"* ou a li
 - Motorista **habilitado** na categoria certa (confira em *🚗 CNH*).
 
 Consulte o texto vigente da NR-31 para a lista completa.
+
+---
+
+### As outras abas da tela
+
+**📋 Viagens**
+
+<!-- print: Transporte_Rural_Viagens | 📋 Viagens -->

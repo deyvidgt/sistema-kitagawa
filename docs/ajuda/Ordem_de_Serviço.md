@@ -63,3 +63,15 @@ A Ordem de Serviço (OS) de SST é **obrigatória** para todos os funcionários 
 - NR-01 (Disposições Gerais e Gerenciamento de Riscos Ocupacionais), item 1.4.1, alínea "c"
 - CLT, Art. 157 — obrigações do empregador em segurança do trabalho
 - CLT, Art. 462 — descontos por danos causados pelo funcionário
+
+---
+
+### As outras abas da tela
+
+**➕ Registrar OS**
+
+<!-- print: Ordem_de_Serviço_Registrar_OS | ➕ Registrar OS -->
+
+**⚠️ Pendentes**
+
+<!-- print: Ordem_de_Serviço_Pendentes | ⚠️ Pendentes -->

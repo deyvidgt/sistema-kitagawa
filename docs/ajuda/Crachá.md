@@ -35,6 +35,8 @@ Com QR e código de barras juntos, o código de barras fica à esquerda e o QR �
 
 ## Lote por equipe
 
+<!-- print: Crachá_Lote_por_Equipe | 📦 Lote por Equipe -->
+
 1. Aba **📦 Lote por Equipe** → escolha a **Equipe** (ou *Todas*).
 2. O sistema mostra quantos crachás e quantas páginas A4 vão sair (**2×2 por página**, com marcas de corte pontilhadas).
 3. Clique em **📦 Gerar Lote** e baixe o PDF.

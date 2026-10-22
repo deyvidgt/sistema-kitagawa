@@ -40,6 +40,8 @@ Para acertar um lançamento: Abra **✏️ Corrigir ou remover um reajuste**, es
 
 ## Visão geral
 
+<!-- print: Histórico_Salarial_Visao_geral | 📋 Visão geral -->
+
 Escolha o **Ano** no controle deslizante: lista todos os reajustes do ano e o total. **📥 Exportar CSV** baixa a lista.
 
 ---
@@ -49,3 +51,11 @@ Escolha o **Ano** no controle deslizante: lista todos os reajustes do ano e o to
 **Salvei o reajuste e o holerite continua com o salário antigo.** Atualize o *Salário Base* no cadastro (veja o aviso acima).
 
 **Os reajustes aparecem em outro lugar?** Sim, na linha do tempo (*📜 Histórico de Atividades*) e na *Ficha do Funcionário*.
+
+---
+
+### As outras abas da tela
+
+**➕ Registrar reajuste**
+
+<!-- print: Histórico_Salarial_Registrar_reajuste | ➕ Registrar reajuste -->

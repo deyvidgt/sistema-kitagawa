@@ -45,9 +45,10 @@ def render(df_func: pd.DataFrame) -> None:
     func_13 = _df.iloc[0]
 
     admissao_13 = None
-    try:
-        admissao_13 = pd.to_datetime(func_13["data_admissao"]).date()
-    except Exception:
+    _adm = pd.to_datetime(func_13.get("data_admissao"), errors="coerce")  # vazia (NaN) vira NaT
+    if pd.notna(_adm):
+        admissao_13 = _adm.date()
+    else:
         st.error("❌ Data de admissão inválida. Corrija o cadastro do funcionário.")
 
     salario_13 = float(func_13.get("salario_base") or 0)

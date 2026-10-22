@@ -72,6 +72,8 @@ Cada pessoa aparece como ⛔ **Vencido**, 🔴 **Crítico**, 🟡 **Atenção**,
 
 ## Importar em lote
 
+<!-- print: Atestados_Importar_em_Lote | 📦 Importar em Lote -->
+
 Na aba **📦 Importar em Lote** há duas formas:
 
 - **📊 Via Planilha** — baixe o modelo, preencha (colunas obrigatórias: `funcionario`, `tipo`, `data_inicio`) e envie. O sistema mostra quantas linhas leu e só grava quando você confirmar.
@@ -98,3 +100,19 @@ Na aba **📦 Importar em Lote** há duas formas:
 **Onde vejo a taxa de absenteísmo?** Na própria aba 📊 Absenteísmo, ou nos botões *KPI no Dashboard*, *Relatório completo* e *Diagnóstico IA* que ficam no topo dela.
 
 **Lancei com a data errada.** Corrija em **✏️ Corrigir ou excluir um atestado** (aba Consultar). Se foi para o funcionário errado, exclua ali e lance de novo.
+
+---
+
+### As outras abas da tela
+
+**🔍 Consultar / Gerenciar**
+
+<!-- print: Atestados_Consultar_Gerenciar | 🔍 Consultar / Gerenciar -->
+
+**📊 Absenteísmo**
+
+<!-- print: Atestados_Absenteismo | 📊 Absenteísmo -->
+
+**🩺 Vencimentos ASO**
+
+<!-- print: Atestados_Vencimentos_ASO | 🩺 Vencimentos ASO -->

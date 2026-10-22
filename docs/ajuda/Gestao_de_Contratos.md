@@ -46,3 +46,15 @@ Abra **✏️ Corrigir ou excluir um contrato**, escolha o registro em **Registr
 | Estágio | até 2 anos na mesma empresa (Lei 11.788) |
 
 Os contratos de **experiência** também geram alerta na tela de *👥 Funcionários* e na *🚨 Central de Alertas* (7 dias antes).
+
+---
+
+### As outras abas da tela
+
+**🔔 Alertas de Vencimento**
+
+<!-- print: Gestao_de_Contratos_Alertas_de_Vencimento | 🔔 Alertas de Vencimento -->
+
+**➕ Novo Contrato**
+
+<!-- print: Gestao_de_Contratos_Novo_Contrato | ➕ Novo Contrato -->

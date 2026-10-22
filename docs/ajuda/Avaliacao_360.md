@@ -25,9 +25,13 @@
 **➕ Novo Ciclo** → **Nome do ciclo**, **Período** (ex.: *jan–jun/2026*), **Nº de perguntas** e o texto de cada **Pergunta** (ex.: *Cumpre prazos*, *Usa os EPIs corretamente*, *Trabalha bem em equipe*) → **✅ Criar Ciclo**.
 
 ### 2. Avaliar
+
+<!-- print: Avaliacao_360_Avaliar | ✏️ Avaliar -->
 **✏️ Avaliar** → **Ciclo**, **Avaliado**, **Avaliador** e **Tipo** (*gestor*, *auto* ou *par*) → dê a **nota de 1 a 5** em cada pergunta → **Comentários gerais** → **✅ Salvar Avaliação**. Repita para cada avaliador.
 
 ### 3. Ver resultados
+
+<!-- print: Avaliacao_360_Resultados | 📊 Resultados -->
 **📊 Resultados** → **Ciclo** → tabela com a nota geral de cada avaliação; em **Ver detalhes de**, escolha a pessoa para ver notas e comentários.
 
 Em **📄 Resultado em PDF da avaliação de**, escolha a avaliação e clique em **📄 Baixar resultado (PDF)** ou **🖨️ Imprimir** — para dar a devolutiva e colher a ciência.
@@ -45,3 +49,11 @@ A exclusão pede **Confirmar exclusão deste registro** e é permanente.
 - Para ser 360° de verdade, tenha ao menos: **1 avaliação do gestor + 1 autoavaliação + 1–2 de pares** por pessoa.
 - Combine as perguntas com o que importa na função (segurança, qualidade, produtividade, comportamento).
 - Depois do ciclo: defina o potencial no *📦 9-Box* e monte o *📋 PDI* de quem precisa se desenvolver.
+
+---
+
+### As outras abas da tela
+
+**➕ Novo Ciclo**
+
+<!-- print: Avaliacao_360_Novo_Ciclo | ➕ Novo Ciclo -->

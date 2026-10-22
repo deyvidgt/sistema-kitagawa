@@ -2,7 +2,7 @@
 
 > **📌 Em resumo:** o gestor gera um **QR Code** para o funcionário e o tipo de batida (☀️ entrada, 🍽️ saída para almoço, 🔁 retorno do almoço ou 🌙 saída). O funcionário aponta a câmera do celular, a página abre no navegador e o ponto é registrado na hora, **com o horário do servidor** (não do celular). Não precisa instalar nada. Cada QR vale **30 minutos** e **só pode ser usado uma vez**.
 >
-> **Quem usa:** gestor/RH gera; funcionário escaneia. **Onde fica:** **Registrar Ponto › aba 📱 QR Ponto**.
+> **Quem usa:** gestor/RH gera; funcionário escaneia. **Onde fica:** menu **Ponto & Escala → 📱 QR Ponto** (também em *✏️ Registrar Ponto › aba 📱 QR Ponto*).
 
 <!-- print -->
 
@@ -31,11 +31,15 @@
 
 ## Toda a equipe
 
+<!-- print: QR_Ponto_Toda_a_Equipe | 👥 Toda a Equipe -->
+
 1. Em **👥 Toda a Equipe**, escolha o tipo de batida e clique em **📋 Gerar para todos**.
 2. Aparecem os QR de todos os ativos, em 3 colunas, com a validade restante. Use **🏭 Filtrar por equipe** para mostrar só uma turma.
 3. Quando o lote expira, aparece "⌛ Lote expirado — gere novamente."
 
 ## Modo quiosque (tablet na entrada)
+
+<!-- print: QR_Ponto_Quiosque | 📺 Quiosque -->
 
 1. Em **📺 Quiosque**, escolha o funcionário (ou *Rotativo*) e o tipo de batida padrão.
 2. Ligue **🟢 Ativar modo quiosque** e deixe a aba aberta no tablet/TV.
@@ -70,3 +74,11 @@
 **O link do histórico não abre no celular.** Atualize o sistema (corrigido em 10/2026: antes o link usava o endereço interno da rede e não funcionava fora dela).
 
 **O horário está errado?** O horário é sempre o do servidor (Brasília), nunca o do celular.
+
+---
+
+### As outras abas da tela
+
+**📜 Histórico do Dia**
+
+<!-- print: QR_Ponto_Historico_do_Dia | 📜 Histórico do Dia -->

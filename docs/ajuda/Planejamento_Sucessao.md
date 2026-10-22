@@ -34,3 +34,11 @@ Para acertar uma entrada: Abra **✏️ Corrigir uma entrada**, escolha o regist
 - Todo cargo crítico deveria ter **pelo menos um substituto pronto ou em 12 meses**.
 - Substituto "em desenvolvimento" precisa de um **📋 PDI** com prazo.
 - Use o **📦 9-Box** (⭐ e 🚀) para escolher sucessores, e revise o plano a cada ciclo de avaliação.
+
+---
+
+### As outras abas da tela
+
+**➕ Adicionar Entrada**
+
+<!-- print: Planejamento_Sucessao_Adicionar_Entrada | ➕ Adicionar Entrada -->

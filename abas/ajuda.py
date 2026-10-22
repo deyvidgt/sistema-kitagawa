@@ -10,6 +10,7 @@ sem necessidade de reiniciar o servidor ou alterar código Python.
 
 import logging
 import os
+import re
 import streamlit as st
 from datetime import date
 from pathlib import Path
@@ -81,7 +82,7 @@ GRUPOS = {
     ],
     "🕐 Ponto": [
         "✏️ Registrar Ponto",
-        "📱 QR Ponto",           # sub-aba dentro de Registrar Ponto
+        "📱 QR Ponto",
         "📲 Ponto App Móvel",
         "📄 Relatórios de Ponto",
     ],
@@ -89,6 +90,8 @@ GRUPOS = {
         # Funcionários contém sub-abas: Cadastro, Histórico de Atividades, Histórico Salarial
         "👥 Funcionários",
         "📋 Ficha do Funcionário",
+        "☑️ Validação de Cadastro",
+        "✍️ Assinaturas gov.br",
         "🏷️ Crachá",
         "🔗 Portal do Colaborador",
         "📜 Histórico de Atividades",
@@ -139,8 +142,10 @@ GRUPOS = {
         "📋 CAT",
         "📄 PPP",
         "🛡️ Compliance SST",
+        "📅 Vencimentos",
     ],
     "📊 Análise": [
+        "🔔 Alertas",
         "📊 Dashboard e Alertas",
         "📉 Absenteísmo",
         "📈 Produtividade",
@@ -188,6 +193,8 @@ GRUPOS = {
         "📋 RAIS",
         "📋 EFD-Reinf",
         "♿ Cotas Sociais",
+        "🧾 DCTFWeb",
+        "🕓 AFD / AEJ (Portaria 671)",
     ],
     "⚙️ Sistema": [
         # Configurações contém sub-aba: Recuperação de Emergência
@@ -224,6 +231,12 @@ _SECAO_PARA_ARQUIVO = {
     "🔑 Login e Usuários":          "Login_e_Usuários.md",
     "✏️ Registrar Ponto":           "Registrar_Ponto.md",
     "📱 QR Ponto":                  "QR_Ponto.md",
+    "🔔 Alertas":                    "Alertas.md",
+    "📅 Vencimentos":                "Vencimentos.md",
+    "☑️ Validação de Cadastro":      "Validacao_Cadastro.md",
+    "✍️ Assinaturas gov.br":         "Assinaturas_govbr.md",
+    "🧾 DCTFWeb":                    "DCTFWeb.md",
+    "🕓 AFD / AEJ (Portaria 671)":   "AFD_AEJ.md",
     "📄 Relatórios de Ponto":       "Relatórios_de_Ponto.md",
     "👥 Funcionários":              "Funcionários.md",
     "🏷️ Crachá":                    "Crachá.md",
@@ -355,8 +368,11 @@ SECOES: dict[str, str] = {
 
 # Print da tela: docs/ajuda/img/<nome do .md>.jpg (gerado por gerar_prints_ajuda.py
 # no modo demonstração — só dados de exemplo). Aparece onde o .md tem a marca abaixo; sem ela, no fim.
+# Prints extras: <!-- print: Nome | Sub-aba > Botão --> mostra img/Nome.jpg naquele ponto; o gerador
+# abre a aba do artigo e clica, em ordem, nos textos depois do "|" antes de tirar o print.
 _IMG_DIR = _DOCS_DIR / "img"
 _MARCA_PRINT = "<!-- print -->"
+_RE_PRINT_EXTRA = re.compile(r"<!-- print:\s*([^|>]+?)\s*(?:\|\s*(.*?))?\s*-->")
 
 
 def _imagem_da_secao(secao: str) -> Path | None:
@@ -365,6 +381,40 @@ def _imagem_da_secao(secao: str) -> Path | None:
         return None
     img = _IMG_DIR / f"{Path(arquivo).stem}.jpg"
     return img if img.exists() else None
+
+
+def prints_extras(conteudo: str) -> list[tuple[str, list[str]]]:
+    """[(nome da imagem, [textos a clicar])] das marcas <!-- print: ... --> de um artigo."""
+    return [(m.group(1), [c.strip() for c in (m.group(2) or "").split(">") if c.strip()])
+            for m in _RE_PRINT_EXTRA.finditer(conteudo)]
+
+
+_LEGENDA_PRINT = "Como a tela aparece no sistema (dados de exemplo)"
+
+
+def _partes_do_artigo(conteudo: str, secao: str) -> list[tuple[str, object]]:
+    """Texto e imagens do artigo em ordem: [("md", texto) | ("img", (Path, legenda))]. Print que falta é pulado."""
+    partes: list[tuple[str, object]] = []
+    principal = _imagem_da_secao(secao)
+    principal = (principal, _LEGENDA_PRINT) if principal else None
+    antes, achou, depois = conteudo.partition(_MARCA_PRINT)
+    blocos = [(antes, principal), (depois, None)] if achou else [(conteudo, None)]
+    for texto, img_depois in blocos:
+        pos = 0
+        for m in _RE_PRINT_EXTRA.finditer(texto):
+            partes.append(("md", texto[pos:m.start()]))
+            extra = _IMG_DIR / f"{m.group(1)}.jpg"
+            if extra.exists():
+                cliques = [c.strip() for c in (m.group(2) or "").split(">") if c.strip()]
+                legenda = (f"Aba {' › '.join(cliques)} — dados de exemplo" if cliques else _LEGENDA_PRINT)
+                partes.append(("img", (extra, legenda)))
+            pos = m.end()
+        partes.append(("md", texto[pos:]))
+        if img_depois:
+            partes.append(("img", img_depois))
+    if principal and not achou:
+        partes.append(("img", principal))
+    return [(t, v) for t, v in partes if t == "img" or str(v).strip()]
 
 # ─────────────────────────────────────────────────────────────────────────────
 # NAVEGAÇÃO: seção → aba do app
@@ -375,7 +425,13 @@ SECAO_PARA_ABA = {
     "🚀 Primeiros Passos":          "Início",
     "📚 Tutorial Completo":         "Início",
     "✏️ Registrar Ponto":           "Registrar Ponto",
-    "📱 QR Ponto":                  "Registrar Ponto",  # sub-aba
+    "📱 QR Ponto":                  "QR Ponto",
+    "🔔 Alertas":                    "Alertas",
+    "📅 Vencimentos":                "Vencimentos",
+    "☑️ Validação de Cadastro":      "Validação de Cadastro",
+    "✍️ Assinaturas gov.br":         "Assinaturas gov.br",
+    "🧾 DCTFWeb":                    "DCTFWeb",
+    "🕓 AFD / AEJ (Portaria 671)":   "AFD / AEJ (671/2021)",
     "📄 Relatórios de Ponto":       "Relatórios de Ponto",
     "👥 Funcionários":              "Funcionários",
     "📁 Arquivo Digital":           "Ficha do Funcionário",  # mesma tela (Arquivo Digital não está no menu)
@@ -385,7 +441,7 @@ SECAO_PARA_ABA = {
     "📅 Fechamento de Mês":         "Fechamento de Mês",
     "💰 Pagamentos e Trabalhistas": "Pagamentos e Trabalhistas",
     "⏱️ Banco de Horas":            "Banco de Horas",
-    "📊 Comparativo de Folha":      "Pagamentos e Trabalhistas",  # sub-aba
+    "📊 Comparativo de Folha":      "Comparativo de Folha",
     "🏭 Custo por Equipe":          "Custo por Equipe",
     "🎂 Aniversariantes":           "Início",
     "💬 Alertas de Férias (WhatsApp)": "Férias",
@@ -405,7 +461,7 @@ SECAO_PARA_ABA = {
     "🏷️ Crachá":                    "Crachá",
     "🔗 Portal do Colaborador":      "Portal do Colaborador",
     "📜 Histórico de Atividades":   "Funcionários",   # aba 📜 Histórico de Atividades dentro de Funcionários
-    "💰 Histórico Salarial":        "Funcionários",   # aba 💰 Histórico Salarial dentro de Funcionários
+    "💰 Histórico Salarial":        "Histórico Salarial",
 
     # Sub-abas dentro de WhatsApp
     "💬 WhatsApp":                  "WhatsApp",
@@ -501,12 +557,12 @@ _SECAO_HINT = {
     "🔗 Portal do Colaborador":      "Portal do Colaborador (menu principal)",
     "📁 Arquivo Digital":           "Ficha do Funcionário → aba 📤 Upload de Documentos",
     "📜 Histórico de Atividades":   "Funcionários → aba 📜 Histórico de Atividades",
-    "💰 Histórico Salarial":        "Funcionários → aba 💰 Histórico Salarial",
+    "💰 Histórico Salarial":        "Funcionários → 💰 Histórico Salarial (menu)",
     "🚨 Convocação de Urgência":    "WhatsApp → aba 🚨 Convocação de Urgência",
     "🤖 Previsão ML":               "IA Avançada → aba 🤖 Previsão ML",
     "🚑 Recuperação de Emergência": "Configurações → aba 🚑 Recuperação de Emergência",
-    "📱 QR Ponto":                   "Registrar Ponto → aba 📱 QR Ponto",
-    "📊 Comparativo de Folha":        "Pagamentos e Trabalhistas → aba 📊 Comparativo de Folha",
+    "📱 QR Ponto":                   "Ponto & Escala → 📱 QR Ponto (menu)",
+    "📊 Comparativo de Folha":        "Folha & Cálculos → 📊 Comparativo de Folha (menu)",
     "🏭 Custo por Equipe":            "Pagamentos e Trabalhistas → Comparativo de Folha → sub-aba 🏭 Por Equipe",
     "🎂 Aniversariantes":             "🏠 Início → coluna da direita, card 🎂 Aniversários do Mês",
     "💬 Alertas de Férias (WhatsApp)":"🏖️ Férias → seção inferior 💬 Alertas de Férias",
@@ -805,13 +861,10 @@ def aba_ajuda() -> None:
         # painéis alinhados; a página não precisa rolar para ler o artigo.
         with st.container(height=650, border=True):
             if conteudo:
-                antes, _, depois = conteudo.partition(_MARCA_PRINT)
-                st.markdown(antes)
-                img = _imagem_da_secao(secao_atual)
-                if img:
-                    st.image(str(img), caption="Como a tela aparece no sistema (dados de exemplo)",
-                             width="stretch")
-                if depois.strip():
-                    st.markdown(depois)
+                for tipo, valor in _partes_do_artigo(conteudo, secao_atual):
+                    if tipo == "img":
+                        st.image(str(valor[0]), caption=valor[1], width="stretch")
+                    else:
+                        st.markdown(valor)
             else:
                 st.info("Selecione uma seção no menu à esquerda.")

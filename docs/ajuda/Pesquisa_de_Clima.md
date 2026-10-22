@@ -32,6 +32,8 @@
 
 ## Resultados
 
+<!-- print: Pesquisa_de_Clima_Resultados | 📊 Resultados -->
+
 Aba **📊 Resultados** → escolha a pesquisa: quantos responderam, **eNPS**, média de cada pergunta e os comentários.
 
 **eNPS** = % de promotores (notas 9 e 10) − % de detratores (notas 0 a 6).
@@ -49,3 +51,11 @@ Aba **📊 Resultados** → escolha a pesquisa: quantos responderam, **eNPS**, m
 
 - Pesquisas curtas (5 a 7 perguntas) a cada trimestre dão dados mais confiáveis que uma longa por ano.
 - Divulgue que o resultado é anônimo e mostre depois o que foi feito com as respostas.
+
+---
+
+### As outras abas da tela
+
+**📝 Responder**
+
+<!-- print: Pesquisa_de_Clima_Responder | 📝 Responder -->

@@ -50,3 +50,15 @@ Na aba **📋 Lançamentos do mês**, escolha o **Vale**:
 **"A folha de … já foi fechada".** Lance na competência seguinte (o desconto fica para o próximo mês).
 
 **O vale não aparece na folha.** Confira se a competência do vale é a mesma do mês da folha e recalcule a folha (*⚙️ Calcular Folha*).
+
+---
+
+### As outras abas da tela
+
+**📦 Adiantamento em lote**
+
+<!-- print: Adiantamentos_e_Vales_Adiantamento_em_lote | 📦 Adiantamento em lote -->
+
+**📋 Lançamentos do mês**
+
+<!-- print: Adiantamentos_e_Vales_Lancamentos_do_mes | 📋 Lançamentos do mês -->

@@ -44,3 +44,19 @@ No **📦 Inventário**, Abra **✏️ Corrigir, mudar status ou excluir uma fer
 - Em caso de acidente, se sabe **quem estava com qual ferramenta** e em que condição ela foi entregue;
 - Mostra quem devolve ferramentas danificadas ou perde com frequência;
 - A NR-31 exige ferramentas adequadas, em bom estado e com treinamento para uso — o registro é a prova da entrega.
+
+---
+
+### As outras abas da tela
+
+**🔄 Entrega / Devolução**
+
+<!-- print: Ferramentas_Rastreaveis_Entrega_Devolucao | 🔄 Entrega / Devolução -->
+
+**📦 Inventário**
+
+<!-- print: Ferramentas_Rastreaveis_Inventario | 📦 Inventário -->
+
+**📋 Histórico**
+
+<!-- print: Ferramentas_Rastreaveis_Historico | 📋 Histórico -->

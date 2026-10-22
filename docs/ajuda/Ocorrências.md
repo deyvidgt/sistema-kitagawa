@@ -76,6 +76,8 @@ Na aba **🔍 Consultar / Gerenciar**, filtre por funcionário, tipo, ano, mês,
 
 ## Boletinho de Acidente
 
+<!-- print: Ocorrências_Boletinho_de_Acidente | 📋 Boletinho de Acidente -->
+
 1. Abra **📋 Boletinho de Acidente**.
 2. Preencha **data** (obrigatória), horário, setor, local, equipamento e o funcionário responsável pelo equipamento.
 3. Em **causador**, selecione da lista ou digite **nome** (obrigatório), matrícula e função.
@@ -108,3 +110,19 @@ Para imprimir de novo um boletinho antigo: em **📁 Boletinhos registrados**, s
 **Registrei errado.** Use *✏️ Atualizar Status → Cancelado* (fica no histórico) ou exclua pelo ID.
 
 **Elogio conta como advertência?** Não. Só advertências verbais/escritas, suspensões e faltas injustificadas contam para o limite de 3.
+
+---
+
+### As outras abas da tela
+
+**🔍 Consultar / Gerenciar**
+
+<!-- print: Ocorrências_Consultar_Gerenciar | 🔍 Consultar / Gerenciar -->
+
+**📅 Timeline por Funcionário**
+
+<!-- print: Ocorrências_Timeline_por_Funcionario | 📅 Timeline por Funcionário -->
+
+**📊 Relatório Analítico**
+
+<!-- print: Ocorrências_Relatorio_Analitico | 📊 Relatório Analítico -->

@@ -41,11 +41,17 @@
 
 ## Ficha Detalhada (passo a passo para anexar)
 
-1. Abra **🗂️ Ficha Detalhada**. No topo ficam o nome e o botão **📂 Abrir no Drive** (sistema na nuvem) ou **📂 Abrir pasta** (sistema instalado no computador).
-2. Se a pasta ainda não existe, clique em **📁 Criar pasta**.
-3. Para um ASO: sub-aba **🏥 ASO & Saúde › ➕ Adicionar ASO em disco** — escolha o tipo, envie o PDF e clique em **💾 Salvar ASO**. O nome do arquivo é padronizado sozinho.
-4. Para outro documento: sub-aba **💾 Arquivos em Disco › ➕ Enviar documento para a pasta em disco** — escolha a categoria, envie e clique em **💾 Salvar na pasta**.
-5. Para baixar: clique no botão **💾 (nome do arquivo)**.
+<!-- print: Ficha_do_Funcionario_Ficha_Detalhada | 🗂️ Ficha Detalhada -->
+
+1. Abra **🗂️ Ficha Detalhada**. No topo ficam o nome, onde os arquivos ficam guardados (☁️ Google Drive ou 📂 pasta
+   no computador) com quantos arquivos há, e o botão:
+   - **🔎 Ver no Drive** — no sistema na nuvem, abre o Google Drive buscando os arquivos com o nome do funcionário;
+   - **📂 Abrir pasta** — no sistema instalado num computador Windows, abre a pasta no Explorer.
+   Se aparecer *☁️ Google Drive não configurado*, o administrador precisa configurar o Drive (ver
+   **⚙️ Configurações e Backup**). A pasta é criada sozinha no primeiro arquivo — não há o que criar à mão.
+2. Para um ASO: sub-aba **🏥 ASO & Saúde › ➕ Adicionar ASO em disco** — escolha o tipo, envie o PDF e clique em **💾 Salvar ASO**. O nome do arquivo é padronizado sozinho.
+3. Para outro documento: sub-aba **💾 Arquivos em Disco › ➕ Enviar documento para a pasta em disco** — escolha a categoria, envie e clique em **💾 Salvar na pasta**.
+4. Para baixar: clique no botão **💾 (nome do arquivo)**.
 
 ---
 
@@ -64,3 +70,23 @@
 **"Abrir pasta" não faz nada.** Na nuvem a pasta abre pelo **📂 Abrir no Drive**; "Abrir pasta" só funciona no computador onde o sistema está instalado.
 
 **O documento não aparece.** Arquivos colocados direto na pasta (sem passar pelo sistema) aparecem em *Arquivos em Disco*, mas não entram nos alertas de validade — envie pelo **📤 Upload de Documentos** para ter o controle completo.
+
+---
+
+### As outras abas da tela
+
+**📤 Upload de Documentos**
+
+<!-- print: Ficha_do_Funcionario_Upload_de_Documentos | 📤 Upload de Documentos -->
+
+**⚠️ Validade Próxima**
+
+<!-- print: Ficha_do_Funcionario_Validade_Proxima | ⚠️ Validade Próxima -->
+
+**📂 Pastas por Categoria**
+
+<!-- print: Ficha_do_Funcionario_Pastas_por_Categoria | 📂 Pastas por Categoria -->
+
+**🗄️ Pastas Globais**
+
+<!-- print: Ficha_do_Funcionario_Pastas_Globais | 🗄️ Pastas Globais -->

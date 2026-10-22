@@ -42,3 +42,11 @@ Nota (desempenho ou potencial) **4 ou mais = Alto**, **2,5 a 3,9 = Médio**, **a
 
 - A matriz é uma **conversa de calibração** entre gestores, não um rótulo definitivo.
 - Estrelas e 🚀 alimentam o *🔮 Planejamento de Sucessão*; ⚠️ e 🔧 pedem um *📋 PDI*.
+
+---
+
+### As outras abas da tela
+
+**✏️ Notas de Potencial**
+
+<!-- print: Nine_Box_Notas_de_Potencial | ✏️ Notas de Potencial -->

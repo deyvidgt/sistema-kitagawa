@@ -50,8 +50,8 @@ Em **🤖 Gerar Escala Automaticamente**, escolha os funcionários e clique em *
 |---|---|
 | **📅 Gerar Mural (Excel)** | Planilha do mês com todos |
 | **📕 Gerar Mural (PDF)** | Calendário por funcionário — de um ou de todos (ZIP) |
-| **🖨️ PDF Consolidado** | Uma folha A4 deitada com **todos × todos os dias**, para o quadro de avisos |
-| **🖼️ Exportar como Imagem (PNG)** | Imagem colorida do mês, para mandar no WhatsApp ou imprimir |
+| **🖨️ PDF Consolidado para Imprimir** → **🖨️ Gerar PDF Consolidado** | Uma folha A4 deitada com **todos × todos os dias**, para o quadro de avisos |
+| **🖼️ Exportar Escala como Imagem (PNG para Mural)** → escolha a **Resolução** (150, 200 ou 300 dpi — use 300 para imprimir) → **🖼️ Gerar PNG do Mural** | Imagem colorida do mês com todos os funcionários ativos e a legenda de cores; aparece na tela e tem o botão de baixar. Boa para mandar no WhatsApp |
 
 ## Editar por planilha
 

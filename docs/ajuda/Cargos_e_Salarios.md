@@ -32,6 +32,8 @@ Para remover: **Cargo a remover** → **Confirmar remoção** → **🗑️ Remo
 
 ## Análise de posição
 
+<!-- print: Cargos_e_Salarios_Analise_de_Posicao | 📊 Análise de Posição -->
+
 | Situação | Significado |
 |---|---|
 | 🔴 **Abaixo** | Salário menor que o mínimo da faixa |
@@ -48,3 +50,11 @@ Para remover: **Cargo a remover** → **Confirmar remoção** → **🗑️ Remo
 
 - Use junto com o *📊 Simulador de Reajuste* e o *📦 9-Box* (desempenho × posição na faixa).
 - Muita gente "Sem faixa"? Os nomes de cargo do plano não batem com a função no cadastro.
+
+---
+
+### As outras abas da tela
+
+**➕ Cadastrar / Editar**
+
+<!-- print: Cargos_e_Salarios_Cadastrar_Editar | ➕ Cadastrar / Editar -->

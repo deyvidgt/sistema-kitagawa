@@ -53,3 +53,15 @@ Atalho em qualquer tela: barra lateral › **⚙️ Ações do sistema** › **�
 **Posso trocar a planilha do app?** O endereço da planilha é fixo no sistema; a troca precisa ser feita pelo suporte.
 
 > ⚠️ No **modo demonstração** nada é enviado nem recebido da planilha real.
+
+---
+
+### As outras abas da tela
+
+**⏱️ Horímetro por Máquina**
+
+<!-- print: Ponto_App_Movel_Horimetro_por_Maquina | ⏱️ Horímetro por Máquina -->
+
+**📊 Google Sheets**
+
+<!-- print: Ponto_App_Movel_Google_Sheets | 📊 Google Sheets -->

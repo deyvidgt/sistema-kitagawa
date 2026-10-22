@@ -42,6 +42,8 @@ Painéis:
 
 ### 📉 Aba 2 — Risco de Turnover
 
+<!-- print: IA_Avançada_Risco_de_Turnover | 📉 Risco de Turnover -->
+
 Calcula um **score de 0 a 100** para cada colaborador com base em múltiplos indicadores:
 
 | Indicador | Peso |
@@ -68,6 +70,8 @@ Calcula um **score de 0 a 100** para cada colaborador com base em múltiplos ind
 
 ### 📅 Aba 3 — Sazonalidade
 
+<!-- print: IA_Avançada_Sazonalidade | 📅 Sazonalidade -->
+
 Analisa o histórico de horas por mês/ano e correlaciona com os **períodos operacionais** (safra, entressafra, manutenção) cadastrados em **🌾 Período Operacional**.
 
 **O que é gerado:**
@@ -79,6 +83,8 @@ Analisa o histórico de horas por mês/ano e correlaciona com os **períodos ope
 ---
 
 ### 🩺 Aba 4 — Absenteísmo por CID
+
+<!-- print: IA_Avançada_Absenteismo_por_CID | 🩺 Absenteísmo por CID -->
 
 Cruza atestados médicos com códigos **CID-10** para gestão de saúde ocupacional:
 
@@ -127,3 +133,11 @@ Gráficos, tabelas e a Previsão ML, sim. O texto analítico da IA precisa de co
 
 **Com quantos meses de histórico a previsão é confiável?**  
 Recomendamos mínimo de 3 meses. Com 6+ meses o modelo de turnover e sazonalidade tem precisão muito maior.
+
+---
+
+### As outras abas da tela
+
+**🤖 Previsão ML**
+
+<!-- print: IA_Avançada_Previsao_ML | 🤖 Previsão ML -->

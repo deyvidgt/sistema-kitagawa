@@ -64,6 +64,8 @@ Na **📋 Listagem**, escolha o funcionário e abra **🗑️ Excluir a CNH de (
 
 ## Importação em lote
 
+<!-- print: CNH_Importacao_em_lote | 📦 Importação em lote -->
+
 1. Aba **📦 Importação em lote** → **📎 Selecione os arquivos de CNH** (vários PDFs/fotos).
 2. Para cada arquivo, escolha o **👤 Funcionário**, a **🏷️ Categoria**, a **📅 Validade** e, se quiser, o nº de registro.
 3. **💾 Salvar N CNH(s)**.
@@ -75,3 +77,11 @@ Na **📋 Listagem**, escolha o funcionário e abra **🗑️ Excluir a CNH de (
 - Fotografar a CNH no ato da contratação e renovar o arquivo a cada emissão
 - Verificar a listagem **mensalmente** — CNH vencida impede o exercício legal da função
 - Motoristas de ônibus (cat. D) devem realizar reciclagem periódica obrigatória pelo DETRAN
+
+---
+
+### As outras abas da tela
+
+**➕ Cadastrar / Atualizar**
+
+<!-- print: CNH_Cadastrar_Atualizar | ➕ Cadastrar / Atualizar -->

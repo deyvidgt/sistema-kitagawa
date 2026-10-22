@@ -1,5 +1,18 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.35 (2026-10-22)
+### Novo
+- **📖 Ajuda com imagens de cada aba**: os artigos das telas com abas (Ocorrências, Atestados, EPI, Cursos NR, Pagamentos, IA Avançada e mais 48) mostram agora um print de **cada aba**, no ponto do texto que fala dela, com a legenda da aba. Todos os prints foram refeitos na aparência nova, só com a área da tela (sem a barra lateral)
+- **📖 Ajuda — 6 artigos novos**: 🔔 Alertas (todos os tipos de alerta, gravidade e para onde leva o botão *Resolver*), 📅 Vencimentos, ☑️ Validação de Cadastro, ✍️ Assinaturas gov.br, 🧾 DCTFWeb e 🕓 AFD / AEJ. Agora toda tela do menu tem artigo de ajuda
+### Melhorado
+- **🔍 Busca rápida (Ctrl+B)**: acha todas as 100 telas do menu pelo assunto (antes ~60 tinham palavras-chave — DCTFWeb, AFD, CNAB, Validação de Cadastro… só eram achadas pelo nome exato), com ícone em todas; aceita **mais de uma palavra** ("hora extra", "vale transporte", "13 salário", "contrato experiência" não achavam nada) e ignora espaço sobrando no fim
+### Corrigido
+- **💰 Pagamentos e Trabalhistas** não abre mais com erro (`Unknown format code 'd'`) quando algum funcionário está sem data de demissão no cadastro — a tela inteira caía, em todas as abas. Admissão vazia nas abas **Rescisão**, **13º Salário** e **Férias Proporcionais** agora mostra *Data de admissão inválida* em vez de quebrar
+- Ordem de Serviço e CNH: o campo de anexo mostrava `{ano}` literal no caminho da pasta; EPI e Cursos NR: o subtítulo mostrava os asteriscos de `**NR-6**`
+- **📖 Ajuda → ➡️ Ir para**: QR Ponto, Histórico Salarial e Comparativo de Folha levavam à tela antiga (Registrar Ponto, Funcionários, Pagamentos) em vez da tela própria do menu
+- **📖 Ajuda**: textos que tinham ficado para trás — Escala (botão **🖼️ Gerar PNG do Mural**), Ficha do Funcionário (**🔎 Ver no Drive**; não existe mais "Criar pasta"), Insumos (quadro de avisos do dia), Cursos NR (corrigir/inativar pela lista, não pelo ID) e onde fica o QR Ponto
+- Busca rápida: nome, função e equipe do funcionário nos resultados agora são escapados (um nome com `<` ou `&` não bagunça mais o cartão); "Arquivo Digital" saiu dos resultados (a tela é a 🗂️ Ficha do Funcionário)
+
 ## 2026.10.34 (2026-10-22)
 ### Novo
 - **🌾 Lavoura → 🍃 Foliar**: mostra, por fazenda, quando foi a última aplicação de foliar, quando vence a próxima e quantos dias faltam (ou de atraso), com cartões **Vencidas / Vencem em breve / Em dia / Sem registro**. Conta a **aplicação aérea** com finalidade *Fertilizante foliar* e a **saída para a fazenda** de produto da classe *Fertilizante / Foliar* (aplicação com bomba) — nada a lançar em dobro. Prazos ajustáveis pelo administrador (padrão: próxima em 60 dias, aviso faltando 15). Substitui a planilha *FOLIAR PRONTA* (Insumos 1.16.0)

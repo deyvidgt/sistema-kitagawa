@@ -75,7 +75,7 @@ Depois de dar ciência, o botão vira **✅ Ciente em dd-mm-aaaa às hh:mm**.
    - **Ajuste de ponto** → o ponto do dia é corrigido e recalculado.
    - **Correção de dados** → o cadastro é atualizado.
    - **Documento** → o sistema gera o PDF já preenchido (declaração de vínculo, declaração de horário, comprovante de rendimentos). Dá para conferir a prévia ou anexar uma versão assinada; **Nada consta / Outros** exigem anexo.
-3. No próximo acesso, o funcionário vê no topo **🔔 resposta nova do RH** (aprovada ou negada, com a observação do gestor e o botão de baixar o documento). O aviso some quando ele clica em **Ok, entendi**.
+3. No próximo acesso, o funcionário vê no topo **🔔 N resposta(s) nova(s) do RH** (aprovada ou negada, com a observação do gestor e o botão de baixar o documento). O aviso some quando ele clica em **Ok, entendi**.
 
 ---
 

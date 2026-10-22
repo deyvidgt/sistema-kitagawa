@@ -42,6 +42,8 @@ Em **📋 Extrato Individual**: **Saldo Atual** e todos os lançamentos (data, t
 
 ## Lançamento manual (passo a passo)
 
+<!-- print: Banco_de_Horas_Lancamento_Manual | ➕ Lançamento Manual -->
+
 1. Aba **➕ Lançamento Manual** → escolha **👤 Funcionário**.
 2. **Tipo**: *✅ Crédito (horas ganhas)* ou *🔴 Débito (horas compensadas)*.
 3. **⏱️ Horas** (ex.: 2,5 = 2h30) e **📅 Data de Referência**.
@@ -68,3 +70,11 @@ Na aba **📋 Extrato Individual**, escolha o funcionário e, embaixo do extrato
 **O saldo não mudou depois do ponto.** As extras só entram quando você importa (fechamento do mês ou ⬇️ Importar).
 
 **O funcionário folgou para compensar.** Lance um **Débito** com origem COMPENSACAO.
+
+---
+
+### As outras abas da tela
+
+**📋 Extrato Individual**
+
+<!-- print: Banco_de_Horas_Extrato_Individual | 📋 Extrato Individual -->

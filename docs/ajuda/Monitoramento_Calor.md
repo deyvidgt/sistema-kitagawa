@@ -46,6 +46,8 @@
 
 ## Histórico
 
+<!-- print: Monitoramento_Calor_Historico | 📊 Histórico -->
+
 Ajuste o **Período (dias)** para ver as medições, com WBGT, regime e status de cada uma.
 
 - **📄 Baixar registro das leituras (PDF)** ou **🖨️ Imprimir** — as leituras do período, para o PGRTR e a fiscalização.
@@ -58,3 +60,11 @@ Ajuste o **Período (dias)** para ver as medições, com WBGT, regime e status d
 - Meça nos **horários mais quentes** e quando o tempo mudar.
 - Com ⚠️ ALERTA: organize as pausas, reforce **água** e sombra, e fale do assunto no **💬 DDS** do dia.
 - Registre no **🌾 NR-31 Rural** a disponibilidade de água e pausas.
+
+---
+
+### As outras abas da tela
+
+**📖 Tabela NR-15**
+
+<!-- print: Monitoramento_Calor_Tabela_NR_15 | 📖 Tabela NR-15 -->

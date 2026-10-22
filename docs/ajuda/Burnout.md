@@ -37,6 +37,8 @@ O sistema calcula um **score de 0 a 100** para cada funcionário com base em 7 i
 3. Filtre por nível (Crítico, Risco, Atenção, Normal)
 
 ### Análise Individual
+
+<!-- print: Burnout_Analise_Individual | 🔍 Análise Individual -->
 1. Na aba **Análise Individual**, selecione o funcionário
 2. Clique em **Analisar**
 3. Veja o detalhamento de cada indicador e a recomendação
