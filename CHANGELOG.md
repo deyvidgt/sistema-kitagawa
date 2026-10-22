@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.31 (2026-10-21)
+### Interno
+- Arquivos grandes divididos sem mudar nada na tela: as telas de Aprovações saíram para `aprovacao_ui.py`; o assistente de RH separou as respostas por regra (`chatbot_rh_regras.py`) e as ferramentas de consulta (`chatbot_rh_ferramentas.py`). Os nomes antigos continuam funcionando
+
 ## 2026.10.30 (2026-10-21)
 ### Interno
 - O CSS das telas (menu lateral, busca, tela inicial, login, ficha 360°, cadastro, escala, período operacional e as abas maiores de Atestados, Banco de Horas, 13º, EPI, Ocorrências e WhatsApp) foi centralizado em `utils/ui_estilo.py` — **sem mudança visual**: cada tela injeta o mesmo texto de antes, no mesmo ponto

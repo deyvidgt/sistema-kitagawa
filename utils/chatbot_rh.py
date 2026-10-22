@@ -47,9 +47,9 @@ except ImportError:
 
 
 try:
-    from utils.formatadores import formatar_moeda
+    from utils.formatadores import formatar_moeda  # noqa: F401 — usado por chatbot_rh_regras/_ferramentas (via _cr)
 except ImportError:
-    from formatadores import formatar_moeda
+    from formatadores import formatar_moeda  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
@@ -554,686 +554,19 @@ def _montar_contexto(nome: str, nivel: str = "funcionario",
 # RESPOSTAS BASEADAS EM REGRAS (fallback sem API)
 # ─────────────────────────────────────────────────────────────────────────────
 
-_PALAVRAS = {
-    "banco_horas":       ["banco de horas", "saldo de horas", "horas extras", "banco hora",
-                          "horas acumuladas", "compensar"],
-    "ferias":            ["férias", "ferias", "descanso", "tirar folga", "dias de férias",
-                          "próximas férias"],
-    "escala":            ["escala", "minha escala", "folga", "trabalho quando", "meu turno",
-                          "dias de trabalho"],
-    "ponto":             ["ponto", "registros", "horas do mês", "batidas", "espelho de ponto",
-                          "horas trabalhadas"],
-    "dados":             ["meu cargo", "minha função", "equipe", "matrícula", "meu turno",
-                          "admissão", "quando entrei"],
-    "salario":           ["salário", "salario", "quanto ganho", "meu salário", "remuneração",
-                          "histórico salarial", "aumento", "último reajuste"],
-    "atestado":          ["atestado", "médico", "consulta", "licença médica", "afastamento",
-                          "doença", "meu cid", "meus atestados"],
-    "cid_analise":       ["padrão de cid", "análise de cid", "cid por setor", "cid por equipe",
-                          "cid mais comum", "cid frequente", "doenças mais comuns",
-                          "afastamentos por cid", "cid da equipe", "cid do setor",
-                          "setor com mais atestados", "equipe com mais afastamentos",
-                          "quais cid", "ranking de cid", "distribuição de cid",
-                          "tendência de atestados", "analise cid", "analise de cid"],
-    "ocorrencia":        ["ocorrência", "ocorrencia", "advertência", "advertencia", "suspensão",
-                          "suspensao", "falta", "punição"],
-    "aprovacao":         ["pedido", "solicitação", "solicitacao", "aprovação", "aprovacao",
-                          "aprovações", "aprovacoes"],
-    "saude":             ["exame", "aso", "curso", "treinamento", "nr-", "epi"],
-    "alertas":           ["alerta", "urgente", "pendência", "pendencia", "vencid", "vencendo"],
-    "ajuda":             ["ajuda", "help", "o que você sabe", "o que pode", "o que responde",
-                          "menu", "opções"],
-}
 
 # Tela do menu sugerida como atalho depois da resposta, por assunto da pergunta
-ATALHO_POR_INTENCAO: dict[str, str] = {
-    "banco_horas": "Banco de Horas",
-    "ferias":      "Férias",
-    "escala":      "Escala",
-    "ponto":       "Relatórios de Ponto",
-    "dados":       "Ficha do Funcionário",
-    "salario":     "Histórico Salarial",
-    "atestado":    "Atestados",
-    "cid_analise": "Atestados",
-    "ocorrencia":  "Ocorrências",
-    "aprovacao":   "Aprovações",
-    "saude":       "Agenda de Exames",
-    "alertas":     "Alertas",
-}
-
-def _detectar_intencao(pergunta: str) -> str:
-    p = pergunta.lower()
-    # Verifica cid_analise primeiro — frases compostas têm prioridade sobre "cid" simples
-    # para evitar que "meu cid" (atestado pessoal) seja tratado como análise de setor
-    for palavra in _PALAVRAS["cid_analise"]:
-        if palavra in p:
-            return "cid_analise"
-    for intencao, palavras in _PALAVRAS.items():
-        if intencao == "cid_analise":
-            continue  # já verificado acima
-        if any(w in p for w in palavras):
-            return intencao
-    return "geral"
 
 
-def _resposta_regra(intencao: str, nome: str, nivel: str = "funcionario") -> str:
-    hoje = date.today()
 
-    if intencao == "banco_horas":
-        saldo = _saldo_banco_horas(nome)
-        sinal = "+" if saldo >= 0 else ""
-        sit   = "crédito" if saldo >= 0 else "débito"
-        return (
-            f"Seu **saldo atual de banco de horas** é de **{sinal}{saldo:.1f}h** ({sit}).\n\n"
-            + (
-                "Você tem horas para compensar como folga. Combine com seu gestor o melhor período."
-                if saldo > 0 else
-                "Você está com banco negativo — horas que precisarão ser repostas ou descontadas."
-                if saldo < 0 else
-                "Seu banco de horas está zerado."
-            )
-        )
-
-    if intencao == "ferias":
-        info = _ferias_info(nome)
-        if info["proximas"]:
-            proxima = info["proximas"][0]
-            ini = proxima["inicio"]
-            fim = proxima["fim"]
-            # Dias até o início
-            try:
-                dias_ate = (date.fromisoformat(ini) - hoje).days
-            except Exception:
-                dias_ate = None
-            resposta = f"Suas próximas **férias agendadas** são de **{ini}** até **{fim}**."
-            if dias_ate is not None and dias_ate >= 0:
-                resposta += f"\n\nFaltam **{dias_ate} dias** para o início das suas férias."
-            elif dias_ate is not None:
-                resposta += "\n\nEssas férias já começaram!"
-            return resposta
-        else:
-            return (
-                "Não há férias agendadas para você no momento.\n\n"
-                "Para agendar férias, fale com o RH ou com seu gestor."
-            )
-
-    if intencao == "escala":
-        escala = _escala_semana(nome)
-        if not escala:
-            return "Não encontrei registros de escala para esta semana. Consulte seu gestor."
-        linhas = []
-        dias_semana = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
-        for e in escala:
-            try:
-                d = date.fromisoformat(e["data"])
-                nome_dia = dias_semana[d.weekday()]
-                status   = e["status"]
-                obs      = f" ({e['obs']})" if e.get("obs") else ""
-                linhas.append(f"- **{nome_dia} {d.strftime('%d/%m')}**: {status}{obs}")
-            except Exception:
-                linhas.append(f"- {e['data']}: {e['status']}")
-        return "Sua **escala desta semana**:\n\n" + "\n".join(linhas)
-
-    if intencao == "ponto":
-        df = _ponto_mes(nome)
-        hoje_mes = f"{_MESES_PT[hoje.month - 1]}/{hoje.year}"
-        if df.empty:
-            return f"Não encontrei registros de ponto para **{hoje_mes}** ainda."
-        total_h = round(df["total_horas"].sum(), 2)
-        dias = len(df)
-        return (
-            f"Em **{hoje_mes}** você tem **{dias} dias** registrados "
-            f"com um total de **{total_h:.1f} horas** trabalhadas."
-        )
-
-    if intencao == "dados":
-        d = _dados_funcionario(nome)
-        linhas = [
-            f"- **Função:** {d.get('funcao') or d.get('cargo') or 'não informada'}",
-            f"- **Equipe:** {d.get('equipe') or 'não informada'}",
-            f"- **Turno:** {d.get('turno') or 'não informado'}",
-            f"- **Tipo de escala:** {d.get('tipo_escala') or 'não informado'}",
-            f"- **Admissão:** {d.get('data_admissao') or 'não informada'}",
-            f"- **Matrícula:** {d.get('matricula') or 'não informada'}",
-        ]
-        return "Seus **dados cadastrais**:\n\n" + "\n".join(linhas)
-
-    if intencao == "cid_analise":
-        if nivel not in ("gestor", "admin"):
-            # Colaborador redireciona para seus próprios atestados
-            meus = _meus_cids(nome)
-            if not meus:
-                return "Não há atestados com CID registrados para você."
-            linhas = []
-            for a in meus[:5]:
-                desc = f" — {a['descricao']}" if a["descricao"] else ""
-                linhas.append(
-                    f"- **{a['data_inicio']}**: {a['dias']} dia(s), "
-                    f"CID **{a['cid']}**{desc}"
-                )
-            return (
-                "Seus **atestados com CID** registrados:\n\n"
-                + "\n".join(linhas)
-                + "\n\n_Para análise por setor, acesse com perfil de gestor._"
-            )
-
-        # Gestor: análise agregada
-        dados = _cid_agregado(meses=12)
-        if dados["total_atestados"] == 0:
-            return "Nenhum atestado registrado nos últimos 12 meses."
-
-        linhas = [
-            f"📊 **Análise de CID — últimos 12 meses**\n",
-            f"- Total de atestados: **{dados['total_atestados']}**",
-            f"- Total de dias de afastamento: **{dados['total_dias']}**",
-            f"- Funcionários afetados: **{dados['funcionarios_afetados']}**\n",
-            "**🏆 CIDs mais frequentes:**",
-        ]
-        for i, c in enumerate(dados["top_cids"][:5], 1):
-            desc = f" — {c['descricao']}" if c["descricao"] else ""
-            linhas.append(
-                f"{i}. **{c['cid']}**{desc}: "
-                f"{c['ocorrencias']} ocorrência(s), {c['dias']} dia(s) ({c['pct']}%)"
-            )
-
-        if dados["por_equipe"]:
-            linhas.append("\n**📍 Por equipe (top 3):**")
-            for eq in dados["por_equipe"][:3]:
-                linhas.append(
-                    f"- **{eq['equipe']}**: {eq['atestados']} atestado(s), "
-                    f"{eq['dias']} dia(s), {eq['func_afetados']} funcionário(s)"
-                )
-
-        linhas.append(
-            "\n_Use o painel **📊 Análise de CID** acima para filtros detalhados "
-            "por equipe e período._"
-        )
-        return "\n".join(linhas)
-
-    if intencao == "atestado":
-        try:
-            with get_connection() as conn:
-                rows = conn.execute(
-                    """SELECT data_inicio, data_fim, dias, tipo, cid
-                    FROM atestados
-                    WHERE nome_funcionario = ?
-                    ORDER BY data_inicio DESC LIMIT 5""",
-                    (nome,),
-                ).fetchall()
-            if not rows:
-                return "Não encontrei atestados registrados para você nos últimos meses."
-            total_dias = sum(r[2] or 0 for r in rows)
-            linhas = []
-            for r in rows:
-                periodo = f"{r[0]}" + (f" a {r[1]}" if r[1] and r[1] != r[0] else "")
-                cid_txt = f" (CID: {r[4]})" if r[4] else ""
-                linhas.append(f"- **{periodo}**: {r[2] or '?'} dia(s) — {r[3] or 'Médico'}{cid_txt}")
-            return (
-                f"Seus **atestados registrados** ({total_dias} dia(s) no total):\n\n"
-                + "\n".join(linhas)
-                + "\n\n_Para entregar novos atestados, fale com o RH._"
-            )
-        except Exception as e:
-            logger.warning("chatbot atestado: %s", e)
-            return "Não consegui acessar os atestados agora. Tente mais tarde."
-
-    if intencao == "salario":
-        try:
-            with get_connection() as conn:
-                # Colunas corretas do historico_salarial:
-                # salario_novo (valor após reajuste), data_reajuste, motivo
-                rows = conn.execute(
-                    """SELECT salario_novo, data_reajuste, motivo
-                    FROM historico_salarial
-                    WHERE nome_funcionario = ?
-                    ORDER BY data_reajuste DESC LIMIT 3""",
-                    (nome,),
-                ).fetchall()
-            if rows:
-                atual = rows[0]
-                linhas = [
-                    f"- **{r[1]}**: {formatar_moeda(r[0])}" + (f" — _{r[2]}_" if r[2] else "")
-                    for r in rows
-                ]
-                return (
-                    f"Seu **salário atual** é de **{formatar_moeda(atual[0])}** "
-                    f"(vigência: {atual[1]}).\n\n"
-                    + ("**Histórico recente:**\n" + "\n".join(linhas) if len(rows) > 1 else "")
-                )
-            else:
-                d = _dados_funcionario(nome)
-                sal = d.get("salario_base")
-                if sal:
-                    return f"Seu **salário base cadastrado** é de **{formatar_moeda(float(sal))}**."
-                return "Não encontrei informações de salário. Consulte o RH."
-        except Exception as e:
-            logger.warning("chatbot salario: %s", e)
-            return "Não consegui acessar os dados de salário agora. Tente mais tarde."
-
-    if intencao == "ocorrencia":
-        try:
-            with get_connection() as conn:
-                rows = conn.execute(
-                    """SELECT tipo, data_ocorrencia, status, descricao
-                    FROM ocorrencias
-                    WHERE nome_funcionario = ?
-                    ORDER BY data_ocorrencia DESC LIMIT 5""",
-                    (nome,),
-                ).fetchall()
-            if not rows:
-                return "✅ Não há ocorrências registradas para você."
-            ativas = [r for r in rows if (r[2] or "").upper() == "ATIVO"]
-            linhas = []
-            for r in rows:
-                status_emoji = "🔴" if (r[2] or "").upper() == "ATIVO" else "✅"
-                linhas.append(
-                    f"- {status_emoji} **{r[1]}** — {r[0]} "
-                    f"({r[2] or 'sem status'})"
-                )
-            aviso = ""
-            if ativas:
-                aviso = f"\n\n⚠️ Você tem **{len(ativas)} ocorrência(s) ativa(s)**. Consulte seu gestor."
-            return (
-                f"Suas **ocorrências registradas** (últimas {len(rows)}):\n\n"
-                + "\n".join(linhas) + aviso
-            )
-        except Exception as e:
-            logger.warning("chatbot ocorrencia: %s", e)
-            return "Não consegui acessar as ocorrências agora. Tente mais tarde."
-
-    if intencao == "aprovacao":
-        pedidos = _pedidos_do_funcionario(nome)
-        if not pedidos:
-            return f"**{nome}** não tem pedidos registrados."
-        rotulo = {"pendente": "⏳ pendente", "aprovado": "✅ aprovado", "rejeitado": "❌ negado"}
-        linhas = [f"- {p['tipo'].replace('_', ' ')} — {rotulo.get(p['status'], p['status'])} "
-                  f"(pedido em {str(p['criado_em'])[:10]})" for p in pedidos]
-        return "Pedidos de **" + nome + "**:\n\n" + "\n".join(linhas)
-
-    if intencao == "saude":
-        s = _saude_do_funcionario(nome)
-        partes = []
-        if s["exames_pendentes"]:
-            partes.append("**Exames a fazer:**\n" + "\n".join(
-                f"- {e['tipo_exame']} — previsto para {e['data_prevista']}" for e in s["exames_pendentes"]))
-        if s["cursos_nr"]:
-            partes.append("**Cursos NR:**\n" + "\n".join(
-                f"- {c['nr_codigo']} {c['nr_nome'] or ''} — vence {c['data_vencimento'] or 'sem vencimento'}"
-                for c in s["cursos_nr"]))
-        if s["epis_em_uso"]:
-            partes.append("**EPIs em uso:**\n" + "\n".join(
-                f"- {e['epi']} — troca em {e['data_validade'] or 'sem validade'}" for e in s["epis_em_uso"]))
-        return "\n\n".join(partes) if partes else f"Não há exames, cursos NR ou EPIs registrados para **{nome}**."
-
-    if intencao == "alertas":
-        meus = _alertas_do_funcionario(nome)
-        if not meus:
-            return f"Nenhum alerta para **{nome}** no momento. A lista completa fica na tela **Alertas**."
-        return f"Alertas de **{nome}**:\n\n" + "\n".join(
-            f"- **{a['gravidade']}** · {a['mensagem']}" + (f" — 💡 {a['acao']}" if a["acao"] else "")
-            for a in meus)
-
-    if intencao == "ajuda":
-        return (
-            "Posso responder perguntas sobre:\n\n"
-            "- 🕐 **Banco de horas** — saldo atual e situação\n"
-            "- 🏖️ **Férias** — agendadas e próximas\n"
-            "- 📋 **Escala** — sua escala desta semana\n"
-            "- ✏️ **Ponto** — registros do mês atual\n"
-            "- 👤 **Dados cadastrais** — cargo, equipe, admissão\n"
-            "- 💰 **Salário** — valor atual e histórico de reajustes\n"
-            "- 🏥 **Atestados** — atestados médicos registrados\n"
-            "- ⚠️ **Ocorrências** — advertências e suspensões\n"
-            "- 📨 **Pedidos** — férias, abono, documentos e a situação de cada um\n"
-            "- 🦺 **Saúde e segurança** — exames, cursos NR e EPIs\n"
-            "- 🔔 **Alertas** — o que está pendente ou vencendo\n\n"
-            "Exemplos: *\"Qual meu saldo de banco de horas?\"*, "
-            "*\"Tenho férias agendadas?\"*, *\"Meu último aumento foi quando?\"*"
-        )
-
-    return (
-        "Não entendi completamente sua pergunta. Posso ajudar com:\n\n"
-        "- Banco de horas, férias, escala, ponto e dados cadastrais.\n\n"
-        "Tente reformular ou pergunte *\"ajuda\"* para ver o que posso responder."
-    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # TOOL CALLING — definições das ferramentas para a API Claude
 # ─────────────────────────────────────────────────────────────────────────────
 
-_TOOLS: list[dict] = [
-    {
-        "name": "query_funcionarios",
-        "description": (
-            "Retorna dados cadastrais de um funcionário: cargo, função, equipe, turno, "
-            "tipo de escala, data de admissão, matrícula e salário base."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome": {"type": "string", "description": "Nome completo do funcionário."}
-            },
-            "required": ["nome"],
-        },
-    },
-    {
-        "name": "query_ponto",
-        "description": (
-            "Retorna resumo dos registros de ponto de um funcionário num mês. "
-            "Informe mes (1-12) e ano (ex: 2026). Retorna total de dias e horas."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome": {"type": "string"},
-                "mes":  {"type": "integer", "description": "Mês (1-12). Padrão: mês atual."},
-                "ano":  {"type": "integer", "description": "Ano ex: 2026. Padrão: ano atual."},
-            },
-            "required": ["nome"],
-        },
-    },
-    {
-        "name": "query_banco_horas",
-        "description": "Retorna saldo atual de banco de horas de um funcionário (em horas).",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome": {"type": "string"}
-            },
-            "required": ["nome"],
-        },
-    },
-    {
-        "name": "query_ferias",
-        "description": (
-            "Retorna férias agendadas (futuras) e data de admissão de um funcionário. "
-            "Útil para perguntas sobre período aquisitivo e próximas férias."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome": {"type": "string"}
-            },
-            "required": ["nome"],
-        },
-    },
-    {
-        "name": "query_holerite",
-        "description": (
-            "Retorna dados do holerite/folha de pagamento de um funcionário num mês: "
-            "salário bruto, descontos INSS, IRRF, VT, VA, líquido a receber e benefícios. "
-            "Use quando o funcionário perguntar sobre salário, holerite, contracheque, "
-            "pagamento, descontos ou vale."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome": {"type": "string"},
-                "mes":  {"type": "integer", "description": "Mês (1-12). Padrão: mês atual."},
-                "ano":  {"type": "integer", "description": "Ano ex: 2026. Padrão: ano atual."},
-            },
-            "required": ["nome"],
-        },
-    },
-    {
-        "name": "query_beneficios",
-        "description": (
-            "Retorna os benefícios ativos de um funcionário: Vale Transporte, Vale Alimentação/Refeição. "
-            "Mostra valor e desconto aplicado. Use quando perguntarem sobre VT, VA, VR, vale, benefício."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome": {"type": "string"},
-            },
-            "required": ["nome"],
-        },
-    },
-    {
-        "name": "query_alertas",
-        "description": (
-            "Retorna alertas de compliance do funcionário: CNH vencida, cursos NR vencidos, "
-            "EPIs vencidos e férias com período aquisitivo vencido."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome": {"type": "string"}
-            },
-            "required": ["nome"],
-        },
-    },
-    {
-        "name": "query_ocorrencias",
-        "description": (
-            "Retorna ocorrências/advertências recentes de um funcionário: tipo, gravidade, "
-            "data e status. Use quando perguntarem sobre advertências, ocorrências, disciplina."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome":  {"type": "string"},
-                "limit": {"type": "integer", "description": "Máximo de registros (padrão 5)."},
-            },
-            "required": ["nome"],
-        },
-    },
-    {
-        "name": "query_epi",
-        "description": (
-            "Retorna EPIs entregues e ativos de um funcionário: tipo, CA, data de entrega e validade. "
-            "Use quando perguntarem sobre equipamento de proteção, EPI, capacete, bota, luva etc."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "nome": {"type": "string"},
-            },
-            "required": ["nome"],
-        },
-    },
-]
 
 
-def _executar_ferramenta(tool_name: str, tool_input: dict, nome_ctx: str, nivel: str) -> str:
-    """Executa a ferramenta solicitada pela API e retorna resultado como JSON string."""
-    nome = tool_input.get("nome", nome_ctx)
-    hoje = date.today()
-
-    if tool_name == "query_funcionarios":
-        d = _dados_funcionario(nome)
-        if nivel not in ("gestor", "admin") and nome != nome_ctx:
-            d.pop("salario_base", None)
-        return json.dumps(d or {"erro": "Funcionário não encontrado."}, ensure_ascii=False)
-
-    if tool_name == "query_ponto":
-        mes = tool_input.get("mes") or hoje.month
-        ano = tool_input.get("ano") or hoje.year
-        df  = _ponto_mes(nome, mes=mes, ano=ano)
-        if df.empty:
-            return json.dumps({"dias": 0, "total_horas": 0.0, "mes": f"{ano:04d}-{mes:02d}"})
-        total_h = round(df["total_horas"].sum(), 2) if "total_horas" in df.columns else 0.0
-        return json.dumps({
-            "mes": f"{ano:04d}-{mes:02d}",
-            "dias_registrados": len(df),
-            "total_horas": total_h,
-        })
-
-    if tool_name == "query_banco_horas":
-        saldo = _saldo_banco_horas(nome)
-        return json.dumps({
-            "saldo_horas": saldo,
-            "situacao": "crédito" if saldo >= 0 else "débito",
-        })
-
-    if tool_name == "query_ferias":
-        info = _ferias_info(nome)
-        return json.dumps(info, ensure_ascii=False)
-
-    if tool_name == "query_alertas":
-        alertas: list[dict] = []
-        try:
-            with get_connection() as conn:
-                # CNH vencida
-                row = conn.execute(
-                    "SELECT validade FROM cnh_funcionarios WHERE nome_funcionario=? ORDER BY validade DESC LIMIT 1",
-                    (nome,),
-                ).fetchone()
-                if row and row[0] and row[0] < str(hoje):
-                    alertas.append({"tipo": "CNH vencida", "data": row[0]})
-
-                # NR vencidos
-                nrs = conn.execute(
-                    "SELECT nr_nome, data_vencimento FROM cursos_nr WHERE nome_funcionario=? AND ativo=1 AND data_vencimento < ?",
-                    (nome, str(hoje)),
-                ).fetchall()
-                for nr in nrs:
-                    alertas.append({"tipo": f"Curso NR vencido: {nr[0]}", "data": nr[1]})
-
-                # Férias: período aquisitivo vencido (admissão + 12 meses sem férias tiradas)
-                row_adm = conn.execute(
-                    "SELECT data_admissao FROM funcionarios WHERE nome=?", (nome,)
-                ).fetchone()
-                if row_adm and row_adm[0]:
-                    try:
-                        from datetime import datetime as _dt
-                        adm = _dt.strptime(row_adm[0][:10], "%Y-%m-%d").date()
-                        anos = (hoje - adm).days // 365
-                        if anos >= 1:
-                            # verifica última férias tirada
-                            ult = conn.execute(
-                                "SELECT MAX(data_fim) FROM ferias WHERE nome_funcionario=?", (nome,)
-                            ).fetchone()
-                            ult_fim = ult[0] if ult and ult[0] else None
-                            if not ult_fim or (hoje - date.fromisoformat(ult_fim)).days > 365:
-                                alertas.append({"tipo": "Férias — período aquisitivo vencido"})
-                    except Exception:
-                        pass
-        except Exception as e:
-            logger.warning("query_alertas: %s", e)
-
-        return json.dumps({"alertas": alertas, "total": len(alertas)}, ensure_ascii=False)
-
-    if tool_name == "query_holerite":
-        mes = tool_input.get("mes") or hoje.month
-        ano = tool_input.get("ano") or hoje.year
-        periodo = f"{ano:04d}-{mes:02d}"
-        resultado: dict = {"mes": periodo, "funcionario": nome}
-        try:
-            with get_connection() as conn:
-                # Tenta folha_mensal fechada
-                row_fm = conn.execute(
-                    "SELECT salario_base, proventos_json, descontos_json, liquido FROM folha_mensal WHERE funcionario=? AND mes=? AND ano=? LIMIT 1",
-                    (nome, int(mes), int(ano)),
-                ).fetchone()
-                if row_fm:
-                    import json as _json_fm
-                    _prov = _json_fm.loads(row_fm[1] or "{}")
-                    _desc = _json_fm.loads(row_fm[2] or "{}")
-                    resultado.update({
-                        "bruto":    round(_prov.get("total_proventos", row_fm[0]) or 0, 2),
-                        "desconto": round(_desc.get("total_descontos", 0) or 0, 2),
-                        "liquido":  round(row_fm[3] or 0, 2),
-                        "inss":     round(_desc.get("inss", 0) or 0, 2),
-                        "irrf":     round(_desc.get("irrf", 0) or 0, 2),
-                        "fonte":    "folha_fechada",
-                    })
-                else:
-                    # Fallback: salário cadastrado + estimativas
-                    row_sal = conn.execute(
-                        "SELECT COALESCE(salario_base,0), cargo FROM funcionarios WHERE nome=?", (nome,)
-                    ).fetchone()
-                    sal = float(row_sal[0] if row_sal else 0)
-                    inss = _calcular_inss(sal)
-                    _irrf_r = _calcular_irrf(sal, deducao_inss=inss)
-                    irrf = _irrf_r["irrf"] if isinstance(_irrf_r, dict) else float(_irrf_r)
-                    resultado.update({
-                        "bruto":    round(sal, 2),
-                        "inss":     round(inss, 2),
-                        "irrf":     round(max(irrf, 0), 2),
-                        "desconto": round(inss + max(irrf, 0), 2),
-                        "liquido":  round(sal - inss - max(irrf, 0), 2),
-                        "fonte":    "estimativa_salario",
-                    })
-        except Exception as e:
-            logger.warning("query_holerite: %s", e)
-        return json.dumps(resultado, ensure_ascii=False)
-
-    if tool_name == "query_beneficios":
-        try:
-            with get_connection() as conn:
-                rows = conn.execute(
-                    """SELECT bt.nome, bt.tipo, bt.valor_dia, bf.dias_uteis_mes, bf.percentual_desc
-                       FROM beneficio_funcionario bf
-                       JOIN beneficios_tipos bt ON bt.id = bf.tipo_id
-                       WHERE bf.funcionario=? AND bf.ativo=1 AND bt.ativo=1""",
-                    (nome,),
-                ).fetchall()
-            if not rows:
-                return json.dumps({"beneficios": [], "aviso": "Nenhum benefício cadastrado."})
-            lista = []
-            for r in rows:
-                valor_total = round(r[2] * r[3], 2)
-                lista.append({
-                    "beneficio":   r[0],
-                    "tipo":        r[1],
-                    "valor_mes":   valor_total,
-                    "dias":        r[3],
-                })
-            return json.dumps({"beneficios": lista}, ensure_ascii=False)
-        except Exception as e:
-            return json.dumps({"erro": str(e)})
-
-    if tool_name == "query_ocorrencias":
-        limit = int(tool_input.get("limit") or 5)
-        try:
-            with get_connection() as conn:
-                rows = conn.execute(
-                    """SELECT tipo, gravidade, data_ocorrencia, status, descricao
-                    FROM ocorrencias WHERE nome_funcionario = ?
-                    ORDER BY data_ocorrencia DESC LIMIT ?""",
-                    (nome, limit),
-                ).fetchall()
-            if not rows:
-                return json.dumps({"ocorrencias": [], "aviso": "Nenhuma ocorrência registrada."})
-            lista = [
-                {"tipo": r[0], "gravidade": r[1], "data": r[2],
-                 "status": r[3], "descricao": (r[4] or "")[:120]}
-                for r in rows
-            ]
-            return json.dumps({"ocorrencias": lista, "total": len(lista)}, ensure_ascii=False)
-        except Exception as e:
-            return json.dumps({"erro": str(e)})
-
-    if tool_name == "query_epi":
-        try:
-            with get_connection() as conn:
-                rows = conn.execute(
-                    """SELECT ep.nome, ep.ca_numero, ee.data_entrega,
-                              ee.data_validade, ee.quantidade
-                    FROM entrega_epi ee
-                    JOIN epis ep ON ep.id = ee.epi_id
-                    WHERE ee.funcionario = ? AND ee.devolvido = 0
-                    ORDER BY ee.data_entrega DESC""",
-                    (nome,),
-                ).fetchall()
-            if not rows:
-                return json.dumps({"epis": [], "aviso": "Nenhum EPI ativo registrado."})
-            lista = [
-                {"tipo": r[0], "ca": r[1], "entrega": r[2],
-                 "vencimento": r[3], "qtd": r[4]}
-                for r in rows
-            ]
-            vencidos = [e for e in lista if e["vencimento"] and e["vencimento"] < str(hoje)]
-            return json.dumps({
-                "epis": lista, "total": len(lista),
-                "vencidos": len(vencidos),
-            }, ensure_ascii=False)
-        except Exception as e:
-            return json.dumps({"erro": str(e)})
-
-    return json.dumps({"erro": f"Ferramenta desconhecida: {tool_name}"})
 
 
 def _chamar_api_tools(pergunta: str, nome: str, nivel: str, historico: list[dict]) -> str:
@@ -1285,7 +618,7 @@ def _chamar_api_tools(pergunta: str, nome: str, nivel: str, historico: list[dict
                     "model": "claude-haiku-4-5-20251001",
                     "max_tokens": 900,
                     "system": system,
-                    "tools": _TOOLS,
+                    "tools": _chatbot_rh_ferramentas()._TOOLS,
                     "messages": msgs,
                 },
                 timeout=20,
@@ -1313,7 +646,7 @@ def _chamar_api_tools(pergunta: str, nome: str, nivel: str, historico: list[dict
                 tool_results = []
                 for block in content:
                     if isinstance(block, dict) and block.get("type") == "tool_use":
-                        resultado = _executar_ferramenta(
+                        resultado = _chatbot_rh_ferramentas()._executar_ferramenta(
                             block["name"], block.get("input", {}), nome, nivel
                         )
                         tool_results.append({
@@ -1450,7 +783,7 @@ def _chamar_groq_rh(pergunta: str, nome: str, nivel: str, historico: list[dict])
     contexto = _montar_contexto(alvo, nivel, meses_ponto=meses, empatados=empatados)
 
     # Perguntas gerais (fora do escopo de dados pessoais) buscam na web
-    intencao = _detectar_intencao(pergunta)
+    intencao = _chatbot_rh_regras()._detectar_intencao(pergunta)
     web_ctx = ""
     if intencao == "geral":
         resultados = buscar_web(
@@ -1482,3 +815,38 @@ def aba_chatbot_rh() -> None:
     except ImportError:
         from chatbot_rh_ui import aba_chatbot_rh as _fn
     _fn()
+
+
+# ─── Movido para utils/chatbot_rh_regras.py ─────────────────────────────────────
+
+def _chatbot_rh_regras():
+    try:
+        from utils import chatbot_rh_regras as _m
+    except ImportError:
+        import chatbot_rh_regras as _m
+    return _m
+
+
+_NOMES_CHATBOT_RH_REGRAS = frozenset({'_PALAVRAS', 'ATALHO_POR_INTENCAO', '_detectar_intencao', '_resposta_regra'})
+
+
+def __getattr__(nome: str):
+    """Nomes antigos que agora moram em outros módulos (divisão do arquivo)."""
+    if nome in _NOMES_CHATBOT_RH_REGRAS:
+        return getattr(_chatbot_rh_regras(), nome)
+    if nome in _NOMES_CHATBOT_RH_FERRAMENTAS:
+        return getattr(_chatbot_rh_ferramentas(), nome)
+    raise AttributeError(nome)
+
+
+# ─── Movido para utils/chatbot_rh_ferramentas.py ─────────────────────────────────────
+
+def _chatbot_rh_ferramentas():
+    try:
+        from utils import chatbot_rh_ferramentas as _m
+    except ImportError:
+        import chatbot_rh_ferramentas as _m
+    return _m
+
+
+_NOMES_CHATBOT_RH_FERRAMENTAS = frozenset({'_TOOLS', '_executar_ferramenta'})

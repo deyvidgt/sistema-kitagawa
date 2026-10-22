@@ -163,7 +163,7 @@ def aba_exemplo() -> None:
 | `cursos_nr.py` | `cursos_nr_ui.py` |
 | `ocorrencias.py` | `ocorrencias_ui.py` |
 | `banco_horas.py` | `banco_horas_ui.py` |
-| `chatbot_rh.py` | `chatbot_rh_ui.py` |
+| `chatbot_rh.py` | `chatbot_rh_ui.py` + `chatbot_rh_regras.py` (intenções/respostas por regra) + `chatbot_rh_ferramentas.py` (`_TOOLS`, `_executar_ferramenta`) |
 | `dashboard_alertas.py` | `dashboard_alertas_ui.py` |
 | `custo_equipe.py` | `custo_equipe_ui.py` |
 | `cracha.py` | `cracha_ui.py` |
@@ -175,6 +175,7 @@ def aba_exemplo() -> None:
 | `launcher.py` | `launcher_janela.py` (HTML/JS; não pode importar `launcher`, que roda como `__main__`) |
 | `abas/escala.py` | `abas/escala_exportar.py` (seções mural + edição via Excel) |
 | `portal_colaborador.py` | `portal_colaborador_ui.py` (telas do colaborador + aba admin) |
+| `aprovacao.py` | `aprovacao_ui.py` (seções de `aba_aprovacoes`; os formulários usados pelo Portal ficam no `aprovacao.py`) |
 
 **Módulos que NÃO devem ser divididos:**
 
