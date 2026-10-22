@@ -224,6 +224,8 @@ CONFIG_PADRAO = {
     "dias_alerta": "30",       # avisa quando o estoque cobre menos que isso
     "minimo_percentual": "5",  # mínimo automático: % do total que chegou (inventário + entradas)
     "critico_percentual": "50",  # crítico: saldo abaixo deste % do estoque mínimo
+    "foliar_intervalo": "60",  # dias entre uma aplicação de foliar e a próxima
+    "foliar_aviso": "15",      # "vence em breve" quando faltam até estes dias
 }
 
 # Efeito de cada movimentação no saldo de um local (uma linha por local afetado).

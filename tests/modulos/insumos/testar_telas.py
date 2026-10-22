@@ -74,6 +74,16 @@ for p, aba in [(p, None) for p in PAGINAS] + [("cadastros", a) for a in ABAS_CAD
         botoes[i].click().run()
         sem_erro(at, f"{p}: clicar '{rotulo}'")
 
+secao("Lavoura › Foliar")
+at = AppTest.from_function(roda_pagina, args=("lavoura", str(base.PROGRAMA)), default_timeout=90)
+at.session_state["usuario"] = ADMIN
+at.session_state["_ins_lavoura"] = "foliar"
+at.run()
+sem_erro(at, "abrir lavoura › foliar")
+checa(any("Foliar" in h.value for h in at.subheader) and len(at.dataframe) >= 1, "prazo do foliar por fazenda")
+widget(at.button, "Salvar").click().run()
+sem_erro(at, "salvar os prazos do foliar")
+
 L1 = int(db.escalar("SELECT id FROM locais ORDER BY id"))
 L2 = int(db.escalar("SELECT id FROM locais ORDER BY id DESC"))
 P = int(db.escalar("SELECT id FROM produtos WHERE nome = 'PREMIO'"))

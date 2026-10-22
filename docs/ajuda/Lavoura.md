@@ -1,12 +1,12 @@
-# 🌾 Lavoura — Chuvas, Colheita, Aplicações Aéreas e Granel
+# 🌾 Lavoura — Chuvas, Colheita, Aplicações Aéreas, Granel e Foliar
 
-> **📌 Em resumo:** registra as **chuvas** de cada fazenda (mm por dia, resumo por mês), a **colheita** (toneladas, ATR e AR por fazenda e frente), as **aplicações aéreas** de drone e avião e as **chegadas a granel** de adubo, calcário e gesso descarregados direto na área. Também importa o histórico dessas abas da planilha.
+> **📌 Em resumo:** registra as **chuvas** de cada fazenda (mm por dia, resumo por mês), a **colheita** (toneladas, ATR e AR por fazenda e frente), as **aplicações aéreas** de drone e avião e as **chegadas a granel** de adubo, calcário e gesso descarregados direto na área e o **prazo do foliar** de cada fazenda. Também importa o histórico dessas abas da planilha.
 >
 > **Quem usa:** responsável pelos insumos, encarregados e gestores. **Onde fica:** menu **🌾 Lavoura** (seção Operacional, ao lado de 🌱 Insumos Agrícolas).
 
 <!-- print -->
 
-Chuvas, colheita, aplicações aéreas e chegadas a granel das fazendas.
+Chuvas, colheita, aplicações aéreas, chegadas a granel e prazo do foliar das fazendas.
 
 > A Lavoura usa o **mesmo banco e as mesmas fazendas** do 🌱 Insumos Agrícolas. Quem tem acesso ao Insumos
 > (perfil 🌱 Insumos, gestor ou administrador) também lança na Lavoura; só administrador importa o histórico.
@@ -15,7 +15,7 @@ Chuvas, colheita, aplicações aéreas e chegadas a granel das fazendas.
 
 ### As seções
 
-Quatro seções no topo da tela. Em todas: filtro de **período** (padrão: ano atual) e **fazendas**, lista dos
+Cinco seções no topo da tela. Em quase todas: filtro de **período** (padrão: ano atual) e **fazendas**, lista dos
 registros e exportação para Excel, PDF e Word.
 
 **Corrigir ou excluir:** clique na linha da lista e use **✏️ Editar** (abre os campos do registro para corrigir)
@@ -69,6 +69,24 @@ quantidade recebida, produtos e fazendas atendidas), **gráfico** da quantidade 
 t) **não são somadas**: aparecem lado a lado, e o gráfico tem a opção *Unidade do gráfico*.
 
 > Produto que chegou num **depósito** (ex.: Barracão) não é granel: lance como **Entrada** em *🔄 Movimentar*.
+
+**🍃 Foliar** — quando cada fazenda precisa da próxima aplicação de adubo foliar (era a planilha *FOLIAR
+PRONTA*). Não tem lançamento próprio: conta como aplicação de foliar
+
+- a **aplicação aérea** (drone ou avião) com finalidade **Fertilizante foliar**; e
+- a **saída para a fazenda** (*🔄 Movimentar*) de produto da classe **Fertilizante / Foliar** — a aplicação com
+  bomba. Chegada a granel não conta.
+
+A próxima vence **60 dias** depois da última e, faltando até **15 dias**, a fazenda fica como *vence em breve*
+(o administrador muda os dois em **⚙️ Prazos**). Os **cartões** contam as fazendas **🔴 Vencidas**,
+**🟡 Vence em breve**, **🟢 Em dia** e **⚪ Sem registro** (nenhuma aplicação de foliar); a tabela mostra a última
+aplicação (meio e produtos), a próxima e os **dias restantes** — negativo é atraso — com a mais urgente no topo.
+Use **Mostrar** para ver só uma situação. Embaixo, a lista das **aplicações de foliar** do período e das fazendas
+escolhidas, e a exportação (Excel, PDF e Word) com o prazo e a lista.
+
+> A fazenda aparece como *Sem registro* se o produto foliar não está com a classe **Fertilizante / Foliar** no
+> cadastro (*🌱 Insumos Agrícolas → 📦 Estoque*, ficha do produto) ou se a aplicação aérea foi lançada com outra
+> finalidade.
 
 ### Importar o histórico da planilha
 
