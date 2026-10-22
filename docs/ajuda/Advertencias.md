@@ -33,6 +33,8 @@
 
 ## Histórico e status
 
+<!-- print: Advertencias_Historico | 📋 Histórico -->
+
 Na aba **📋 Histórico**, escolha o registro em **Selecionar ID para ações**:
 - **📄 Reemitir PDF** (com **🖨️ Imprimir** ao lado);
 - **✏️ Alterar status**: ✅ *Ativa* · 🔒 *Cumprida* (suspensão já cumprida) · 🚫 *Cancelada* (registro indevido).
@@ -67,3 +69,11 @@ Use as duas de forma combinada conforme a rotina da empresa.
 ## Perguntas comuns
 
 **Registrei para a pessoa errada.** O funcionário não muda na correção: anule em **✏️ Corrigir ou anular uma advertência** (ou mude o status para **🚫 Cancelada**) e registre de novo.
+
+---
+
+### As outras abas da tela
+
+**📊 Painel**
+
+<!-- print: Advertencias_Painel | 📊 Painel -->

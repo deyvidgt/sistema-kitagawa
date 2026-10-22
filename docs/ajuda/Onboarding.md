@@ -51,6 +51,8 @@ Para acertar uma tarefa: Abra **✏️ Corrigir ou excluir uma tarefa**, escolha
 
 ## Painel
 
+<!-- print: Onboarding_Painel | 📊 Painel -->
+
 Mostra o andamento de todos os checklists. Para apagar o checklist de alguém (ex.: desistiu antes de começar): marque **Confirmar exclusão do checklist**, escolha a pessoa em **Excluir checklist de:** e clique em **🗑️ Excluir Checklist**.
 
 ---
@@ -60,3 +62,11 @@ Mostra o andamento de todos os checklists. Para apagar o checklist de alguém (e
 **Uma tarefa não se aplica (ex.: e-mail corporativo).** Exclua em **✏️ Corrigir ou excluir uma tarefa**, marque como concluída com uma observação, ou ignore — ela não trava nada.
 
 **Onde emito o ASO, o EPI e o crachá?** Em *🩺 Atestados*, *🦺 EPI* e *🏷️ Crachá*; o checklist só controla que foram feitos.
+
+---
+
+### As outras abas da tela
+
+**➕ Novo Onboarding**
+
+<!-- print: Onboarding_Novo_Onboarding | ➕ Novo Onboarding -->

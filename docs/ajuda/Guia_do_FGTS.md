@@ -54,3 +54,15 @@ Status: 🟢 **Pago** · 🟡 **vence em breve** · 🔴 **vencida**.
 **Registrei com valor errado.** Registre a mesma competência de novo com o valor correto.
 
 **Onde vejo o FGTS de cada funcionário?** Na folha (*💰 Folha Mensal*, coluna FGTS) e no *🏦 GFIP/SEFIP*. Para a rescisão, informe o saldo do extrato da Caixa em *📋 Rescisão Contratual*.
+
+---
+
+### As outras abas da tela
+
+**➕ Registrar Guia**
+
+<!-- print: Guia_do_FGTS_Registrar_Guia | ➕ Registrar Guia -->
+
+**📊 Dashboard**
+
+<!-- print: Guia_do_FGTS_Dashboard | 📊 Dashboard -->

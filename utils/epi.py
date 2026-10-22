@@ -816,7 +816,7 @@ def aba_epi() -> None:
     cabecalho_pagina(
         "Gestão de EPI — Equipamentos de Proteção Individual",
         subtitulo=(
-            "Controle completo de EPIs conforme **NR-6** (Portaria MTE 3.214/78). "
+            "Controle completo de EPIs conforme NR-6 (Portaria MTE 3.214/78). "
             "Registro de entrega, validade de CA, estoque e ficha de assinatura por colaborador."
         ),
         icone="🦺",

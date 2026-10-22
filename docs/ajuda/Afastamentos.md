@@ -79,3 +79,15 @@ Afastamentos **indeferidos** não contam. A *📋 Calculadora de Rescisão* usa 
 - No **retorno** de afastamento de 30 dias ou mais por doença/acidente, faça o **ASO de Retorno ao Trabalho** (*🩺 Atestados*).
 - Atestados de até 15 dias vão em *🩺 Atestados*; aqui ficam os afastamentos que envolvem o INSS ou licenças.
 - O afastamento **não marca sozinho** a escala/ponto: ajuste os dias na *📋 Escala* se precisar.
+
+---
+
+### As outras abas da tela
+
+**📋 Histórico**
+
+<!-- print: Afastamentos_Historico | 📋 Histórico -->
+
+**📊 Painel**
+
+<!-- print: Afastamentos_Painel | 📊 Painel -->

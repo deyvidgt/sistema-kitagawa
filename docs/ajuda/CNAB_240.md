@@ -30,3 +30,11 @@ O arquivo usa **banco, agência e conta** de cada funcionário.
 ## Depois de enviar
 
 O banco devolve um **arquivo de retorno** (.ret/.txt) com o resultado de cada crédito — confira na aba **📥 Retorno** desta mesma tela.
+
+---
+
+### As outras abas da tela
+
+**📥 Retorno — resultado do banco**
+
+<!-- print: CNAB_240_Retorno_resultado_do_banco | 📥 Retorno — resultado do banco -->

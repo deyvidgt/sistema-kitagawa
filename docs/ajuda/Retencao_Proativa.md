@@ -35,3 +35,11 @@ Se ninguém está em risco: *"✅ Nenhum funcionário com risco crítico ou alto
 
 - Comece por uma **conversa individual** — o motivo real da insatisfação muda a ação certa.
 - Combine com o **📋 PDI** e o **🏆 Cargos e Salários** (para não oferecer algo fora da faixa do cargo).
+
+---
+
+### As outras abas da tela
+
+**📋 Acompanhamento**
+
+<!-- print: Retencao_Proativa_Acompanhamento | 📋 Acompanhamento -->

@@ -25,15 +25,18 @@ saídas para as fazendas, validades, carência e relatórios de consumo.
 
 ### Avisos importantes
 
-No topo da tela fica um único bloco **🔔 Avisos**, com o resumo no título (ex.: *4 produto(s) acabando ou abaixo do mínimo · 2 vencidos/vencendo*). Na primeira entrada do dia ele abre sozinho com os detalhes:
+Na **primeira entrada do dia**, abre sozinho no topo o quadro de **avisos importantes**, com quatro contadores —
+**🔴 Estoque crítico / acabou**, **⛔ Vencidos com saldo**, **⏰ Vencem em 30 dias** e **🚷 Carência / reentrada** — e
+os detalhes de cada grupo:
 
-- **Estoque:** acabou, crítico, abaixo do mínimo ou acabando (com previsão e sugestão de compra)
-- **Validade:** produtos vencidos ainda em estoque e vencendo em 30/60/90 dias
-- **Aplicação:** fora da carência, reentrada em andamento e dose acima da recomendada
+- **Estoque crítico ou acabou** — produto, saldo e a **sugestão de compra**;
+- **Produtos vencidos ainda em estoque** — produto, depósito, quantidade e quando venceu;
+- **Vencem nos próximos 30 dias** — produto, depósito, data e quantidade;
+- **Aplicações com restrição** — aplicações ainda dentro da carência ou da reentrada.
 
-Use **Ver todos os avisos** para abrir a tela completa ou **Fechar** para seguir. Depois o bloco fica recolhido:
-clique nele e em **🔔 Ver alertas importantes** para ver os detalhes de novo. O aviso de ligar os funcionários
-ao RH também aparece dentro dele. As telas do módulo ficam nas abas logo abaixo do bloco.
+Clique em **Ver todos os avisos** para abrir a aba completa ou em **Fechar** para seguir. Depois disso o quadro não
+aparece mais naquele dia: os avisos ficam sempre na aba **🔔 Avisos**, que mostra o total no nome (ex.:
+*🔔 Avisos (6)*). As telas do módulo ficam nas abas logo abaixo.
 
 ---
 

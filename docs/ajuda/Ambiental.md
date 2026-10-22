@@ -80,3 +80,15 @@ As fotos ficam em `exports/AMBIENTAL/KIT - MITIGAÇÃO AMBIENTAL (FOTOS)/`
 - Decreto 4.074/2002 — regulamenta a logística reversa de embalagens
 - IN IBAMA 13/2012 — procedimentos para devolução de embalagens vazias
 - NR-31 — Segurança e Saúde no Trabalho na Agricultura
+
+---
+
+### As outras abas da tela
+
+**📸 Kit Mitigação Ambiental**
+
+<!-- print: Ambiental_Kit_Mitigacao_Ambiental | 📸 Kit Mitigação Ambiental -->
+
+**🌿 Visão Geral**
+
+<!-- print: Ambiental_Visao_Geral | 🌿 Visão Geral -->

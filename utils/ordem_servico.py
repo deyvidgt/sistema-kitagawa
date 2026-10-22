@@ -426,7 +426,7 @@ def aba_ordem_servico() -> None:
                     epis_txt = c_e.text_area("EPIs (um por linha)",
                                              "\n".join(OS_EPIS_PADRAO), height=180, key="os_epis")
                 arq  = st.file_uploader(
-                    "📎 PDF da OS assinada — salvo em uploads/ORDEM DE SERVIÇO/{ano}/",
+                    "📎 PDF da OS assinada — salvo em uploads/ORDEM DE SERVIÇO/(ano)/",
                     type=["pdf", "jpg", "jpeg", "png"], key="os_arq"
                 )
 

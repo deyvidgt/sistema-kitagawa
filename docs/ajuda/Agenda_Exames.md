@@ -64,3 +64,15 @@ Clique em **⚙️ Gerar Agendamentos**: cria o periódico de quem não tem exam
 | Retorno ao trabalho | Antes de voltar de afastamento de 30 dias ou mais por doença/acidente |
 | Mudança de função | Antes de mudar para função com risco diferente |
 | Demissional | Até 10 dias após o término do contrato |
+
+---
+
+### As outras abas da tela
+
+**➕ Agendar Exame**
+
+<!-- print: Agenda_Exames_Agendar_Exame | ➕ Agendar Exame -->
+
+**⚙️ Automático**
+
+<!-- print: Agenda_Exames_Automatico | ⚙️ Automático -->

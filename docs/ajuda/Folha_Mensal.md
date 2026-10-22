@@ -36,6 +36,8 @@
 
 ## Visualizar, fechar e pagar (passo a passo)
 
+<!-- print: Folha_Mensal_Visualizar | 📊 Visualizar -->
+
 1. Aba **📊 Visualizar** → escolha **Mês** e **Ano**.
 2. Confira a tabela e os totais: **Total Bruto**, **Total Líquido** e **Total FGTS**.
 3. **📄 Gerar Resumo PDF** → **⬇️ Baixar PDF**.
@@ -71,3 +73,11 @@
 **O salário está desatualizado.** A folha usa o *Salário Base* do cadastro; atualize em *👥 Funcionários › Editar* e recalcule.
 
 **Onde fica o holerite individual?** Em *💰 Pagamentos e Trabalhistas* e no *🔗 Portal do Colaborador*.
+
+---
+
+### As outras abas da tela
+
+**📋 Histórico**
+
+<!-- print: Folha_Mensal_Historico | 📋 Histórico -->

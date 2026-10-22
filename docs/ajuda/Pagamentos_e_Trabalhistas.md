@@ -29,9 +29,13 @@
 4. **📄 Gerar PDF do 13º** — baixe ou clique em **🖨️ Imprimir**.
 
 ## 🏖️ Férias Proporcionais
+
+<!-- print: Pagamentos_e_Trabalhistas_Ferias_Proporcionais | 🏖️ Férias Proporcionais -->
 Escolha funcionário e **Data de Referência**. O sistema conta **2,5 dias por mês** do período aquisitivo (máx. 30), calcula férias + **1/3** e os descontos. Se a pessoa já tem **períodos aquisitivos completos** sem férias, aparece um aviso.
 
 ## 📋 Rescisão Contratual
+
+<!-- print: Pagamentos_e_Trabalhistas_Rescisao_Contratual | 📋 Rescisão Contratual -->
 1. Escolha o **👤 Funcionário** e o **Tipo de Desligamento**:
 
 | Tipo | Principais diferenças |
@@ -51,15 +55,21 @@ Escolha funcionário e **Data de Referência**. O sistema conta **2,5 dias por m
 > Para simular sem escolher um funcionário cadastrado, ou para ver o **aviso de estabilidade** (gestante, maternidade, acidente), use *📋 Calculadora de Rescisão*.
 
 ## 📊 Provisões da Equipe
+
+<!-- print: Pagamentos_e_Trabalhistas_Provisoes_da_Equipe | 📊 Provisões da Equipe -->
 Mostra, por funcionário e no total, quanto a empresa precisa **reservar todo mês**: 1/12 de 13º, 1/12 de férias + 1/3, FGTS, multa do FGTS provisionada, INSS patronal e RAT/terceiros — e avisa quem tem encargos acima da média. Escolha **Mês de competência**, **Ano**, nome da empresa e **📊 Gerar Excel Contábil (DRE)** (3 abas contábeis). Há também uma **exportação simplificada**.
 
 ## 💸 Descontos do Holerite
+
+<!-- print: Pagamentos_e_Trabalhistas_Descontos_do_Holerite | 💸 Descontos do Holerite -->
 - **📊 Resumo da equipe**: todos os descontos lançados no mês, total e **📥 Exportar Excel**.
 - **✏️ Editar por funcionário**: escolha a pessoa e adicione linhas com **Tipo** (*Unimed/Plano de Saúde, Vale-Transporte, Adiantamento de Salário, Pensão Alimentícia, Empréstimo/Desconto Especial, Outro*), descrição e **Valor R$**; **➕ Adicionar linha**, **✕** remove, **💾 Salvar**.
 
 São os mesmos descontos de *Relatórios de Ponto › Descontos do Mês* e entram no holerite.
 
 ## 🧾 Gerar Holerite PDF
+
+<!-- print: Pagamentos_e_Trabalhistas_Gerar_Holerite_PDF | 🧾 Gerar Holerite PDF -->
 1. Escolha **👤 Funcionário** (ou **Todos**), **📅 Mês** e **Ano**.
 2. Um funcionário: **🧾 Gerar Holerite PDF** e baixe (ou **🖨️ Imprimir**, direto). Se faltar dado no cadastro (CPF, PIS, função…), aparece *"Cadastro incompleto"*.
 3. Todos: **🗂️ Gerar ZIP — Holerites (mês/ano)** (erros, se houver, ficam listados; **🔄 Regenerar ZIP** refaz).
@@ -79,3 +89,11 @@ INSS progressivo e IRRF vigentes (com a isenção até R$ 5.000 da Lei 15.270/20
 **Holerite sem horas extras.** O holerite usa o ponto do mês; confira em *Relatórios de Ponto* se há registros.
 
 **FGTS acumulado vem preenchido?** Vem uma estimativa; troque pelo valor real do extrato antes de gerar o termo.
+
+---
+
+### As outras abas da tela
+
+**📊 Comparativo de Folha**
+
+<!-- print: Pagamentos_e_Trabalhistas_Comparativo_de_Folha | 📊 Comparativo de Folha -->

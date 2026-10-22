@@ -33,6 +33,8 @@
 Cada parte do salário paga a alíquota da sua faixa (cálculo progressivo).
 
 ### IRRF mensal — tabela base (Lei 15.191/2025)
+
+<!-- print: Tabelas_Legais_IRRF | 📊 IRRF -->
 | Base de cálculo | Alíquota | Parcela a deduzir |
 |---|---|---|
 | Até R$ 2.428,80 | isento | — |
@@ -51,6 +53,8 @@ Antes de aplicar a tabela, desconta-se o **INSS** e **R$ 189,59 por dependente**
 | Acima de R$ 7.350,00 | Sem redutor |
 
 ### Outros
+
+<!-- print: Tabelas_Legais_Outros | 📋 Outros -->
 | Item | Valor |
 |---|---|
 | Salário mínimo (Decreto 12.302/2025) | **R$ 1.621,00** |

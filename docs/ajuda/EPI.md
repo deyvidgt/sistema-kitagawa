@@ -46,6 +46,8 @@ Cadastrar novo EPI:
 
 ### Registrar Entrega de EPI
 
+<!-- print: EPI_Registrar_Entrega | 📋 Registrar Entrega -->
+
 ```
 🦺 EPI → aba "📋 Registrar Entrega"
 
@@ -100,6 +102,8 @@ O funcionário pede o EPI pelo **Portal do Colaborador → 📝 Solicitar → EP
 
 ### Painel de Alertas
 
+<!-- print: EPI_Alertas | ⚠️ Alertas -->
+
 ```
 🦺 EPI → aba "⚠️ Alertas"
 
@@ -140,6 +144,8 @@ Para ver todos os EPIs de um colaborador junto com os demais documentos, abra **
 
 ### Importar em Lote
 
+<!-- print: EPI_Importar_em_Lote | 📦 Importar em Lote -->
+
 ```
 🦺 EPI → aba "📦 Importar em Lote"
 
@@ -175,3 +181,11 @@ Capacete · Luva · Óculos · Protetor Auricular · Máscara / PFF · Bota · C
 ### Exportar
 
 O catálogo pode ser baixado em Excel; a ficha de cada funcionário sai em PDF.
+
+---
+
+### As outras abas da tela
+
+**👤 Ficha por Funcionário**
+
+<!-- print: EPI_Ficha_por_Funcionario | 👤 Ficha por Funcionário -->

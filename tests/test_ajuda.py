@@ -244,3 +244,61 @@ class TestBuscar:
         resultados, modo = secoes_teste._buscar("BACKUP")
         assert modo == "exato"
         assert len(resultados) > 0
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Prints no meio do artigo — <!-- print --> e <!-- print: Nome | Aba > Botão -->
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class TestPrintsDoArtigo:
+    def _ajuda(self):
+        import importlib
+        return importlib.import_module("ajuda")
+
+    def test_prints_extras_le_nome_e_cliques(self):
+        A = self._ajuda()
+        texto = "a <!-- print: Lav_F | 🍃 Foliar > ⚙️ Prazos --> b <!-- print: So_Nome --> c <!-- print -->"
+        assert A.prints_extras(texto) == [("Lav_F", ["🍃 Foliar", "⚙️ Prazos"]), ("So_Nome", [])]
+
+    def test_partes_em_ordem_com_legenda_da_aba(self, tmp_path, monkeypatch):
+        A = self._ajuda()
+        (tmp_path / "Teste.jpg").write_bytes(b"x")
+        (tmp_path / "Teste_Aba.jpg").write_bytes(b"x")
+        monkeypatch.setattr(A, "_IMG_DIR", tmp_path)
+        monkeypatch.setitem(A._SECAO_PARA_ARQUIVO, "🧪 Teste", "Teste.md")
+        texto = "Intro\n<!-- print -->\nMeio\n<!-- print: Teste_Aba | 🔍 Consultar -->\nFim <!-- print: Falta | X -->"
+        partes = A._partes_do_artigo(texto, "🧪 Teste")
+        assert [t for t, _ in partes] == ["md", "img", "md", "img", "md"]
+        assert partes[1][1] == (tmp_path / "Teste.jpg", A._LEGENDA_PRINT)
+        assert partes[3][1] == (tmp_path / "Teste_Aba.jpg", "Aba 🔍 Consultar — dados de exemplo")
+        assert "Falta" not in str(partes)  # print que não existe é pulado, sem quebrar o texto
+
+    def test_sem_marca_o_print_principal_vai_no_fim(self, tmp_path, monkeypatch):
+        A = self._ajuda()
+        (tmp_path / "Teste.jpg").write_bytes(b"x")
+        monkeypatch.setattr(A, "_IMG_DIR", tmp_path)
+        monkeypatch.setitem(A._SECAO_PARA_ARQUIVO, "🧪 Teste", "Teste.md")
+        assert [t for t, _ in A._partes_do_artigo("Só texto", "🧪 Teste")] == ["md", "img"]
+
+    def test_todo_print_marcado_nos_artigos_existe_e_tem_nome_unico(self):
+        A = self._ajuda()
+        nomes = [n for txt in A.SECOES.values() for n, _ in A.prints_extras(txt)]
+        assert len(nomes) == len(set(nomes))
+        faltando = [n for n in nomes if not (A._IMG_DIR / f"{n}.jpg").exists()]
+        assert faltando == [], f"rode gerar_prints_ajuda.py --extras (faltam {faltando})"
+
+
+def test_toda_aba_do_menu_tem_artigo_na_ajuda():
+    import importlib
+    A = importlib.import_module("ajuda")
+    from utils.menu_config import ABAS_MENU
+    sem = [n for n, _ in ABAS_MENU if n != "Ajuda" and n not in set(A.SECAO_PARA_ABA.values())]
+    assert sem == []
+
+
+def test_ir_para_aponta_para_abas_do_menu():
+    import importlib
+    A = importlib.import_module("ajuda")
+    from utils.menu_config import ABAS_CATEGORIAS
+    fora = {s: a for s, a in A.SECAO_PARA_ABA.items() if a not in ABAS_CATEGORIAS}
+    assert set(fora.values()) <= {"Configuração Inicial"}  # o assistente abre fora do menu

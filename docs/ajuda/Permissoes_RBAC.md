@@ -78,3 +78,15 @@ Peça para ela **sair e entrar de novo** no sistema.
 
 **Esqueci a senha do administrador.**
 Outro gestor redefine pelo **🔑 Reset de Emergência**. Se ninguém conseguir entrar, chame o suporte: **Deyvid Gustavo — (34) 99774-8166**.
+
+---
+
+### As outras abas da tela
+
+**🎭 Perfis por Usuário**
+
+<!-- print: Permissoes_RBAC_Perfis_por_Usuario | 🎭 Perfis por Usuário -->
+
+**📋 Mapa de Acesso**
+
+<!-- print: Permissoes_RBAC_Mapa_de_Acesso | 📋 Mapa de Acesso -->

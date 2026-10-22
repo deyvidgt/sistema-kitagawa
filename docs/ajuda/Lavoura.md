@@ -77,6 +77,8 @@ PRONTA*). Não tem lançamento próprio: conta como aplicação de foliar
 - a **saída para a fazenda** (*🔄 Movimentar*) de produto da classe **Fertilizante / Foliar** — a aplicação com
   bomba. Chegada a granel não conta.
 
+<!-- print: Lavoura_Foliar | 🍃 Foliar -->
+
 A próxima vence **60 dias** depois da última e, faltando até **15 dias**, a fazenda fica como *vence em breve*
 (o administrador muda os dois em **⚙️ Prazos**). Os **cartões** contam as fazendas **🔴 Vencidas**,
 **🟡 Vence em breve**, **🟢 Em dia** e **⚪ Sem registro** (nenhuma aplicação de foliar); a tabela mostra a última

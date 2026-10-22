@@ -31,6 +31,8 @@ No topo, atalhos: **📊 Ver KPI no Dashboard**, **🩺 Ver por Atestados / CID*
 
 ## Por atestados
 
+<!-- print: Absenteísmo_Por_Atestados_CID_mes_e_tipo | 📊 Por Atestados — CID, mês e tipo -->
+
 1. Escolha o **Ano** e como **Agrupar por**: *Funcionário*, *CID*, *Mês* ou *Tipo*.
 2. Veja o resumo do ano, o gráfico e a tabela; exporte se quiser.
 
@@ -51,3 +53,11 @@ Só entram atestados com CID preenchido nas análises por CID.
 **A taxa de alguém está alta, mas ele estava de férias.** Confira se as férias estão lançadas em *🏖️ Férias* — sem elas, os dias contam como falta.
 
 **Quero ver o mapa de faltas por dia.** Use o *🗺️ Heatmap de Absenteísmo*.
+
+---
+
+### As outras abas da tela
+
+**🔥 Mapa de calor — dia × semana**
+
+<!-- print: Absenteísmo_Mapa_de_calor_dia_semana | 🔥 Mapa de calor — dia × semana -->

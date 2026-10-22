@@ -44,3 +44,31 @@ Em cada aba: escolha o funcionário/registro e clique em **⚙️ Gerar S-xxxx**
 - O sistema **gera** o arquivo; o **envio** ao eSocial exige **assinatura com certificado digital** (e-CNPJ/e-CPF) — feito pelo contador ou por programa de transmissão.
 - Gere primeiro em **ambiente de testes** para validar, e só então em produção.
 - Para a parte de retenções em serviços tomados, veja *📋 EFD-Reinf*; para a guia de contribuições, *DCTFWeb*.
+
+---
+
+### As outras abas da tela
+
+**📥 S-2200 Admissão**
+
+<!-- print: eSocial_XML_S_2200_Admissao | 📥 S-2200 Admissão -->
+
+**📤 S-2299 Desligamento**
+
+<!-- print: eSocial_XML_S_2299_Desligamento | 📤 S-2299 Desligamento -->
+
+**🚨 S-2210 CAT**
+
+<!-- print: eSocial_XML_S_2210_CAT | 🚨 S-2210 CAT -->
+
+**🩺 S-2220 ASO**
+
+<!-- print: eSocial_XML_S_2220_ASO | 🩺 S-2220 ASO -->
+
+**🏥 S-2230 Afastamento**
+
+<!-- print: eSocial_XML_S_2230_Afastamento | 🏥 S-2230 Afastamento -->
+
+**🌡️ S-2240 Condições Ambientais**
+
+<!-- print: eSocial_XML_S_2240_Condicoes_Ambientais | 🌡️ S-2240 Condições Ambientais -->

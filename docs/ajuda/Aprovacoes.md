@@ -98,3 +98,19 @@ Depois de aprovar ou recusar, aparece **💬 Avisar Fulano no WhatsApp** com a m
 **Aprovei por engano.** A decisão fica registrada. Desfaça na tela de destino: exclua ou edite as férias em *🏖️ Férias* e ajuste a escala.
 
 **"Não foi possível aprovar: Conflita com férias já registradas".** Já existem férias no período. Edite as existentes em *🏖️ Férias* ou rejeite o pedido.
+
+---
+
+### As outras abas da tela
+
+**⏳ Pendentes**
+
+<!-- print: Aprovacoes_Pendentes | ⏳ Pendentes -->
+
+**📄 Folhas de papel**
+
+<!-- print: Aprovacoes_Folhas_de_papel | 📄 Folhas de papel -->
+
+**📜 Histórico**
+
+<!-- print: Aprovacoes_Historico | 📜 Histórico -->

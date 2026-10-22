@@ -31,9 +31,13 @@ Um funcionário pode ter mais de uma pensão: cada uma é calculada e aparece se
 
 ## Pensões ativas
 
+<!-- print: Pensao_Alimenticia_Pensoes_ativas | 📋 Pensões ativas -->
+
 Lista as pensões com uma **simulação** do valor pela folha de hoje (sobre o salário-base, sem horas extras). Para **encerrar** (exoneração, maioridade, acordo), escolha a pensão, o **último mês descontado**, marque a confirmação e clique em **⏹️ Encerrar**. O histórico e os comprovantes continuam.
 
 ## Comprovantes
+
+<!-- print: Pensao_Alimenticia_Comprovantes | 🧾 Comprovantes -->
 
 Aba **🧾 Comprovantes** → escolha a pensão e o **Ano**: aparece o valor de cada mês (das folhas lançadas) e o botão **⬇️ Comprovante anual para o beneficiário (PDF)** — ele usa para declarar o Imposto de Renda.
 

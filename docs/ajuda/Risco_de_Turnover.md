@@ -45,3 +45,15 @@
 4. Depois de concluir planos, veja em **📈 Tracking de Efetividade** se a nota caiu.
 
 > É um **indicador**, não uma certeza. Use para iniciar uma conversa — nunca para punir. O módulo *🎯 Retenção Proativa* traz o mesmo grupo (nota 50+) com ações detalhadas.
+
+---
+
+### As outras abas da tela
+
+**📝 Planos de Retenção**
+
+<!-- print: Risco_de_Turnover_Planos_de_Retencao | 📝 Planos de Retenção -->
+
+**📈 Tracking de Efetividade**
+
+<!-- print: Risco_de_Turnover_Tracking_de_Efetividade | 📈 Tracking de Efetividade -->

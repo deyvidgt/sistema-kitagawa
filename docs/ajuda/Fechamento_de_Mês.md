@@ -52,9 +52,13 @@
 
 ## Exportação avulsa
 
+<!-- print: Fechamento_de_Mês_Exportacao_Avulsa | 📦 Exportação Avulsa -->
+
 Para conferir um mês sem rodar o fechamento: escolha **📅 Mês** e **Ano**, marque se quer **uma aba por funcionário** e clique em **📊 Gerar Excel Consolidado** ou **📕 Gerar PDF Consolidado**.
 
 ## CNAB 240 (pagamento de salários)
+
+<!-- print: Fechamento_de_Mês_CNAB_240 | 🏦 CNAB 240 -->
 
 1. Aba **🏦 CNAB 240** → **Mês de competência** e **Ano** (já vem o mês anterior).
 2. Escolha o **Banco** e preencha **CNPJ**, **nome da empresa**, **agência** e **conta corrente** da empresa.

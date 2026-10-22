@@ -30,6 +30,8 @@ Uso correto de EPIs · Calor: hidratação e pausas · Transporte seguro no ôni
 
 ## Histórico
 
+<!-- print: DDS_Historico | 📋 Histórico -->
+
 Busque por **tema / condutor**, defina **Últimos (dias)**, escolha um **DDS** e veja a lista de participantes. Dali também sai a **lista de presença em PDF** (baixar ou **🖨️ Imprimir**) de um DDS antigo.
 
 Abra **✏️ Corrigir ou excluir um DDS**, escolha o registro em **Registro**, corrija data, turno, frente/equipe, condutor, tema, participantes ou observações e clique em **💾 Salvar alterações**. Para apagar, marque **Confirmar exclusão deste registro** e clique em **🗑️ Excluir** — é permanente. O funcionário não muda na correção: se lançou para a pessoa errada, exclua e lance de novo. Toda alteração e exclusão fica na *🔍 Auditoria*, com o valor de antes e o de depois.

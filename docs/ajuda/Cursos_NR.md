@@ -62,11 +62,13 @@ Ao anexar um certificado durante o registro, o arquivo vai sozinho para a pasta 
 
 Treinamentos **sem vencimento** (ex.: integração) mostram *"Sem vencimento — treinamento permanente"*.
 
-Para tirar um registro lançado errado: **🔍 Consultar → 🗑️ Inativar Registro**, informe o **ID** e clique em **🗑️ Inativar**.
+Para corrigir ou tirar um registro lançado errado: **🔍 Consultar** → embaixo da tabela, **✏️ Corrigir ou inativar um treinamento** (passo a passo em *Corrigir ou inativar*, abaixo).
 
 ---
 
 ## Consultar Treinamentos
+
+<!-- print: Cursos_NR_Consultar | 🔍 Consultar -->
 
 ```
 🎓 Cursos NR → "🔍 Consultar"
@@ -92,6 +94,8 @@ Embaixo da tabela, Abra **✏️ Corrigir ou inativar um treinamento**, escolha 
 
 ## Alertas na Página Inicial
 
+<!-- print: Cursos_NR_Alertas | 🚨 Alertas -->
+
 O sistema monitora automaticamente todos os treinamentos e exibe alertas proativos na **🏠 Página Inicial** e no **📊 Dashboard → Alertas**:
 
 | Situação | Severidade | Ação sugerida |
@@ -107,6 +111,8 @@ Não é necessário abrir a aba de Cursos NR para saber quem está com treinamen
 ---
 
 ## Histórico por Funcionário
+
+<!-- print: Cursos_NR_Por_Funcionario | 👤 Por Funcionário -->
 
 ```
 🎓 Cursos NR → "👤 Por Funcionário"
@@ -129,6 +135,8 @@ Não é necessário abrir a aba de Cursos NR para saber quem está com treinamen
 
 ## Importar em lote (treinamento coletivo)
 
+<!-- print: Cursos_NR_Importar_em_Lote | 📦 Importar em Lote -->
+
 - **📊 Via Planilha**: **⬇️ Baixar modelo Excel** → preencha uma linha por participante → **📎 Upload da planilha** → **💾 Importar N curso(s)**.
 - **📎 Arquivo por Arquivo**: envie vários certificados; para cada um informe funcionário, código da NR, nome do curso, data, validade e carga horária → **💾 Salvar**.
 
@@ -140,3 +148,11 @@ Não é necessário abrir a aba de Cursos NR para saber quem está com treinamen
 - **📋 PGRTR / PCMSO / LTCAT**: os treinamentos exigidos pelo PGRTR (NR-31) são os mesmos registrados aqui.
 
 Para ver a matriz completa de treinamentos exigidos pelo PGRTR vigente, acesse **📋 PGRTR / PCMSO / LTCAT**.
+
+---
+
+### As outras abas da tela
+
+**📊 Conformidade**
+
+<!-- print: Cursos_NR_Conformidade | 📊 Conformidade -->

@@ -59,6 +59,8 @@ Para cada programa (PGRTR, PCMSO, LTCAT):
 
 ### Tab 2 — Dados do PCMSO
 
+<!-- print: PGRTR_PCMSO_LTCAT_Dados_do_PCMSO | 🩺 Dados do PCMSO -->
+
 Registra as informações estruturadas do PCMSO sem depender do PDF:
 
 **Médico Responsável**
@@ -78,6 +80,8 @@ Exame Clínico · Acuidade Visual · Audiometria · Espirometria · ECG · EEG �
 ---
 
 ### Tab 3 — Planilha de Periodicidade
+
+<!-- print: PGRTR_PCMSO_LTCAT_Planilha_de_Periodicidade | 📋 Planilha de Periodicidade -->
 
 Exibe e exporta a tabela de periodicidade de exames no formato do PCMSO oficial:
 

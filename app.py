@@ -1041,7 +1041,9 @@ def main():
                 .decode()
             )
 
-        _q = _norm(_termo_busca)
+        _q = " ".join(_norm(_termo_busca).split())
+        # várias palavras ("vale transporte", "hora extra"): cada uma tem de aparecer no nome ou nas palavras-chave
+        _tokens = [_t for _t in _q.split() if _t not in {"de", "da", "do", "das", "dos", "e", "a", "o"}] or [_q]
 
         # ── ícones por aba ─────────────────────────────────────────────────
         _ABA_ICO = {
@@ -1071,6 +1073,23 @@ def main():
             "Desligamento": "🚪",
             "PPP": "📜",
             "Tabelas Legais": "📑",
+            "Ficha do Funcionário": "🗂️", "Aprovações": "✅", "Organograma": "🏢",
+            "Portal do Colaborador": "🔗", "Guia do FGTS": "🏦", "CAGED": "📤", "EPI": "🦺", "CNH": "🪪",
+            "Ordem de Serviço": "📝", "NR-31 Rural": "🌾", "Ferramentas Rastreáveis": "🔧",
+            "Monitoramento de Calor": "🌡️", "DDS": "🗣️", "Transporte Rural": "🚌", "Ambiental": "♻️",
+            "IA Avançada": "🤖", "Chatbot RH": "💬", "Burnout": "🔥", "Simulador de Reajuste": "📈",
+            "Provisões Automáticas": "🧾", "Cargos e Salários": "💼", "Pesquisa de Clima": "🌤️",
+            "Avaliação 360°": "🎯", "PDI": "🚀", "9-Box Matrix": "🔲", "Gestão de Contratos": "📃",
+            "Risco de Turnover": "🚪", "Planejamento de Sucessão": "🧬", "Jornada 12x36": "⏰",
+            "Agenda de Exames": "🩺", "Contrato PDF": "📄", "Validação de Cadastro": "☑️",
+            "e-Social XML": "🏛️", "DIRF": "🧾", "GFIP/SEFIP": "🏦", "CNAB": "🏧", "RAIS": "📊",
+            "AFD / AEJ (671/2021)": "🕓", "EFD-Reinf": "🧾", "DCTFWeb": "🧾", "Cotas Sociais": "♿",
+            "Benefícios VT/VA": "🎁", "Relatório Executivo": "📑", "Previsão de Folha": "🔮",
+            "Comparativo de Folha": "📊", "Usuários & Permissões": "🔐", "Ponto App Móvel": "📲",
+            "Retenção Proativa": "🤝", "Custo por Equipe": "🏭", "KPIs de RH": "📊", "Crachá": "🏷️",
+            "Importar Funcionários": "📥", "Gerenciar Backups": "💾", "Histórico Salarial": "💰",
+            "Estoque de Peças": "🔩", "Insumos Agrícolas": "🌱", "Lavoura": "🌾", "Abastecimento": "⛽",
+            "Saúde do Sistema": "🩺", "Changelog": "📰",
         }
 
         # ── Mapa de abas com palavras-chave ───────────────────────────────
@@ -1085,8 +1104,7 @@ def main():
             "Relatórios de Ponto":      "relatorio espelho horas historico exportar",
             "Absenteísmo":              "absenteismo falta ausencia atraso taxa",
             "IA Avançada":              "ia inteligencia artificial previsao faltas atrasos padrao turnover rotatividade sazonalidade cid ocupacional risco desligamento analytics",
-            "Arquivo Digital":           "arquivo digital documento funcionario pdf rg cpf ctps aso atestado contrato epi certidao",
-            "Ficha do Funcionário":      "ficha funcionario pasta digital documentos aso epi cursos ocorrencias historico arquivo disco",
+            "Ficha do Funcionário":      "ficha funcionario pasta arquivo digital documentos pdf rg cpf ctps certidao aso atestado contrato epi cursos ocorrencias historico disco",
             "Burnout":                   "burnout esgotamento fadiga risco saude mental stress sobrecarga indicador alerta score",
             "Pagamentos e Trabalhistas":"holerite pagamento salario decimo 13 ferias rescisao inss irrf fgts trabalhista",
             "Fechamento de Mês":        "fechamento mes exportar excel contabil dre consolidado",
@@ -1126,7 +1144,7 @@ def main():
             "Tabelas Legais":           "tabelas legais inss irrf aliquota faixa salario minimo teto competencia vigencia legislacao 2026",
             "Estoque de Peças":         "pecas peca estoque oficina mecanica maquina os ordem servico pneu filtro almoxarifado compra fornecedor",
             "Insumos Agrícolas":        "insumos insumo adubo fertilizante defensivo agrotoxico semente estoque aplicacao talhao fazenda validade",
-            "Lavoura":                  "lavoura chuva chuvas pluviometro milimetro colheita atr tonelada frente drone aviao aerea maturador pre seca calcario gesso granel",
+            "Lavoura":                  "lavoura chuva chuvas pluviometro milimetro colheita atr tonelada frente drone aviao aerea maturador pre seca calcario gesso granel foliar adubo foliar bomba",
             "Abastecimento":            "abastecimento combustivel diesel gasolina etanol arla litros frota veiculo placa condutor motorista consumo km horimetro",
             "Transporte Rural":         "transporte rural onibus van viagem passageiros vistoria nr31 veiculo placa motorista",
             "Aprovações":               "aprovacao aprovar pedido solicitacao pendente portal ferias hora extra abono",
@@ -1135,6 +1153,47 @@ def main():
             "Gerenciar Backups":        "backup copia seguranca restaurar drive nuvem turso",
             "Usuários & Permissões":    "usuario usuarios permissao perfil acesso login senha rbac",
             "Benefícios VT/VA":         "beneficio vale transporte alimentacao refeicao vt va vr cesta",
+            "Organograma":              "organograma hierarquia estrutura equipe gestor chefe lider setor departamento arvore",
+            "CAGED":                    "caged admissao demissao movimentacao mensal ministerio trabalho esocial",
+            "NR-31 Rural":              "nr31 nr 31 rural campo trabalhador agricola seguranca alojamento checklist inspecao",
+            "Ferramentas Rastreáveis":  "ferramenta ferramentas emprestimo devolucao rastreio patrimonio enxada faca equipamento cautela",
+            "Monitoramento de Calor":   "calor wbgt ibutg temperatura sol pausa hidratacao clima nr15 sobrecarga termica",
+            "DDS":                      "dds dialogo diario seguranca palestra tema reuniao presenca assinatura",
+            "Chatbot RH":               "chatbot assistente ia pergunta duvida conversa bot robo perguntar",
+            "Simulador de Reajuste":    "simulador reajuste aumento salarial dissidio percentual impacto folha",
+            "Provisões Automáticas":    "provisao provisoes ferias 13 decimo terceiro encargos contabil mensal",
+            "Cargos e Salários":        "cargo cargos salario faixa tabela funcao plano carreira nivel",
+            "Pesquisa de Clima":        "pesquisa clima satisfacao nps enps questionario anonimo engajamento",
+            "Avaliação 360°":           "avaliacao 360 desempenho feedback competencia gestor colega nota",
+            "PDI":                      "pdi plano desenvolvimento individual meta carreira capacitacao",
+            "9-Box Matrix":             "9box nine box matriz potencial desempenho talento",
+            "Gestão de Contratos":      "contrato experiencia prazo determinado renovacao vencimento 45 90 dias",
+            "Risco de Turnover":        "turnover rotatividade risco saida desligamento previsao pedido demissao",
+            "Planejamento de Sucessão": "sucessao sucessor substituto cargo chave lideranca",
+            "Jornada 12x36":            "12x36 jornada plantao escala vigia turno",
+            "Agenda de Exames":         "agenda exame aso periodico admissional demissional retorno clinica medico agendamento",
+            "Contrato PDF":             "contrato pdf trabalho clt experiencia determinado indeterminado temporario gerar imprimir",
+            "Validação de Cadastro":    "validacao cadastro conferir dados faltando cpf pis inconsistencia completo pendencia",
+            "e-Social XML":             "esocial xml s1200 s2200 s2210 s2230 s2240 s2299 evento governo",
+            "DIRF":                     "dirf informe rendimentos irrf anual imposto renda declaracao",
+            "GFIP/SEFIP":               "gfip sefip fgts inss guia recolhimento sef",
+            "CNAB":                     "cnab 240 remessa retorno banco pagamento arquivo bancario salario pix",
+            "RAIS":                     "rais anual relacao informacoes sociais declaracao gdrais",
+            "AFD / AEJ (671/2021)":     "afd aej portaria 671 arquivo fonte dados ponto fiscalizacao rep jornada",
+            "EFD-Reinf":                "efd reinf r1000 r2010 r4010 retencao servico tomado fechamento",
+            "DCTFWeb":                  "dctfweb dctf darf debito contribuicao previdenciaria receita federal guia",
+            "Cotas Sociais":            "cota cotas pcd deficiencia aprendiz jovem aprendiz lei 8213 percentual",
+            "Relatório Executivo":      "relatorio executivo diretoria resumo gerencial pdf mensal indicadores",
+            "Previsão de Folha":        "previsao folha projecao custo futuro tendencia orcamento",
+            "Comparativo de Folha":     "comparativo folha mes anterior variacao diferenca custo equipe",
+            "Ponto App Móvel":          "app aplicativo celular ponto movel planilha google sincronizar batida",
+            "Retenção Proativa":        "retencao proativa risco saida plano acao engajamento talento",
+            "Custo por Equipe":         "custo equipe setor departamento folha encargos rateio centro custo",
+            "KPIs de RH":               "kpi indicadores rh headcount turnover absenteismo metricas painel",
+            "Crachá":                   "cracha identificacao foto qr cartao imprimir funcionario",
+            "Importar Funcionários":    "importar importacao planilha excel csv funcionarios cadastro massa lote",
+            "Histórico Salarial":       "historico salarial aumento reajuste promocao salario evolucao",
+            "Changelog":                "changelog novidades versao atualizacao mudancas o que mudou",
         }
 
         # Pontua abas — todas as do menu (as sem palavras-chave acima são achadas pelo nome)
@@ -1155,10 +1214,9 @@ def main():
             elif _q in _aba_n:
                 _score = 70
             else:
-                for _w in _kw.split():
-                    if _q in _norm(_w):
-                        _score = max(_score, 50)
-                        break
+                _palavras = _aba_n.split() + _norm(_kw).split()
+                if all(any(_t in _w for _w in _palavras) for _t in _tokens):
+                    _score = 50
             if _score > 0 and pode_acessar_aba(_aba):
                 _res_abas.append((_score, _aba))
         _res_abas.sort(reverse=True)
@@ -1233,12 +1291,13 @@ def main():
                     for _, _fn, _ff, _fe in _res_funcs[:4]:
                         _sub_parts = [p for p in [_ff[:20] if _ff else "", _fe[:12] if _fe else ""] if p]
                         _sub = " · ".join(_sub_parts) if _sub_parts else "Ativo"
+                        _esc = __import__('html').escape  # nome/função/equipe vêm do cadastro
                         st.markdown(
                             f"<div class='bs-card'>"
                             f"<span class='bs-ico'>👤</span>"
                             f"<span class='bs-txt'>"
-                            f"<div class='bs-nome'>{_fn}</div>"
-                            f"<div class='bs-sub'>{_sub}</div>"
+                            f"<div class='bs-nome'>{_esc(_fn)}</div>"
+                            f"<div class='bs-sub'>{_esc(_sub)}</div>"
                             f"</span>"
                             f"<span class='bs-arr'>›</span>"
                             f"</div>",

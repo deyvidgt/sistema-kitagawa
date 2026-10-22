@@ -47,6 +47,8 @@ Salário R$ 2.000, VT R$ 10/dia, 22 dias → total R$ 220; 6% do salário = R$ 1
 ---
 
 ## 🧮 Simulador VT
+
+<!-- print: Beneficios_VT_VA_Simulador_VT | 🧮 Simulador VT -->
 Informe **Salário base**, **Valor do VT/dia** e **Dias úteis**: mostra **💳 VT Total**, **💸 Desconto Func.** e **🏢 Custo Empresa**.
 
 ---
@@ -56,3 +58,15 @@ Informe **Salário base**, **Valor do VT/dia** e **Dias úteis**: mostra **💳 
 **O desconto do VT apareceu menor que 6%.** Quando o VT do mês custa menos que 6% do salário, o desconto é o próprio valor do VT.
 
 **O desconto vai para o holerite?** Lance o desconto do mês em *💸 Descontos do Holerite* (Pagamentos e Trabalhistas) ou em *Relatórios de Ponto › Descontos do Mês*.
+
+---
+
+### As outras abas da tela
+
+**⚙️ Tipos de Benefício**
+
+<!-- print: Beneficios_VT_VA_Tipos_de_Beneficio | ⚙️ Tipos de Benefício -->
+
+**👤 Vincular Funcionário**
+
+<!-- print: Beneficios_VT_VA_Vincular_Funcionario | 👤 Vincular Funcionário -->

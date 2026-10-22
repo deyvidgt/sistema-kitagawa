@@ -52,18 +52,18 @@ def render(df_func: pd.DataFrame) -> None:
         return
     func_res = _df.iloc[0]
 
+    # Data vazia chega como NaN/None: vira NaT, que o st.date_input e as comparações não aceitam
     admissao_res = None
-    try:
-        admissao_res = pd.to_datetime(func_res["data_admissao"]).date()
-    except Exception:
+    _adm = pd.to_datetime(func_res.get("data_admissao"), errors="coerce")
+    if pd.notna(_adm):
+        admissao_res = _adm.date()
+    else:
         st.error("❌ Data de admissão inválida.")
 
     data_dem_default = date.today()
-    try:
-        if func_res.get("data_demissao"):
-            data_dem_default = pd.to_datetime(func_res["data_demissao"]).date()
-    except Exception:
-        pass
+    _dem = pd.to_datetime(func_res.get("data_demissao"), errors="coerce")
+    if pd.notna(_dem):
+        data_dem_default = _dem.date()
 
     col_dr, col_sr, col_bh, col_fg = st.columns(4)
     with col_dr:
