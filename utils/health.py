@@ -548,6 +548,14 @@ def renderizar_painel_saude() -> None:
     st.subheader("🩺 Saúde do Sistema")
     st.caption("Verificações automáticas de banco, backups, disco, performance "
                "e conexão dos módulos de estoque (Peças, Insumos, Abastecimento).")
+    try:
+        try:
+            from utils.diagnostico_nuvem import secao_recursos_nuvem
+        except ImportError:
+            from diagnostico_nuvem import secao_recursos_nuvem
+        secao_recursos_nuvem()
+    except Exception as e:
+        logger.warning("health: diagnóstico da nuvem indisponível: %s", e)
 
     col_btn, col_ts = st.columns([1, 3])
     with col_btn:
