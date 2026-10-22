@@ -245,19 +245,11 @@ def _card_periodo_ativo(ativo: Optional[dict]) -> None:
             st.caption(f"💬 {_obs}")
 
     # Faixa colorida de fundo via CSS aplicado ao container acima
-    st.markdown(
-        f"""<style>
-        [data-testid="stVerticalBlockBorderWrapper"]:has(
-            p[style*="{cor}"]
-        ) {{
-            background: {cor}1f !important;
-            border-color: {borda} !important;
-            border-width: 2px !important;
-            border-radius: 12px !important;
-        }}
-        </style>""",
-        unsafe_allow_html=True,
-    )
+    try:
+        from utils.ui_estilo import aplicar_css_periodo_ativo
+    except ImportError:
+        from ui_estilo import aplicar_css_periodo_ativo
+    aplicar_css_periodo_ativo(cor, borda)
 
 
 def _form_ativar(periodo_destino: str, periodo_atual: Optional[str]) -> None:
@@ -277,20 +269,11 @@ def _form_ativar(periodo_destino: str, periodo_atual: Optional[str]) -> None:
         f"<p style='margin:0;font-size:.84rem;color:var(--text-primary,#555);opacity:.8;'>{cfg['dica']}</p>",
         unsafe_allow_html=True,
     )
-    st.markdown(
-        f"""<style>
-        [data-testid="stVerticalBlock"] > [data-testid="stMarkdownContainer"]:has(
-            p[style*="{cfg['cor']}"]
-        ) {{
-            background: {cfg['cor']}1f;
-            border-left: 4px solid {cfg['cor_borda']};
-            border-radius: 8px;
-            padding: .85rem 1.1rem;
-            margin-bottom: .5rem;
-        }}
-        </style>""",
-        unsafe_allow_html=True,
-    )
+    try:
+        from utils.ui_estilo import aplicar_css_periodo_destino
+    except ImportError:
+        from ui_estilo import aplicar_css_periodo_destino
+    aplicar_css_periodo_destino(cfg)
 
     with st.form(f"form_ativar_{periodo_destino}", clear_on_submit=True):
         obs  = st.text_area(

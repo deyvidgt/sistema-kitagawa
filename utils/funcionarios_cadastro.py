@@ -55,26 +55,11 @@ def secao_cadastro() -> None:
     # ─────────────────────────────────────────────────────────
     with st.expander("➕ Adicionar Novo Funcionário manualmente"):
         # ── CSS para o layout de ficha ────────────────────────────────────
-        st.markdown("""
-        <style>
-        .ficha-section {
-            background: var(--background-color,#f8f9fb);
-            border: 1px solid rgba(30,90,180,0.18);
-            border-left: 4px solid #1d74e7;
-            border-radius: 0 8px 8px 0;
-            padding: 8px 14px 4px;
-            margin: 6px 0 10px;
-        }
-        .ficha-section-title {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: .8px;
-            text-transform: uppercase;
-            color: #1d74e7;
-            margin-bottom: 6px;
-        }
-        </style>
-        """, unsafe_allow_html=True)
+        try:
+            from utils.ui_estilo import aplicar_css
+        except ImportError:
+            from ui_estilo import aplicar_css
+        aplicar_css("cadastro_ficha")
 
         st.markdown(
             "<div style='border:1px solid rgba(30,90,180,.2);border-radius:10px;"

@@ -466,39 +466,11 @@ def _p360_css() -> None:
     """Injeta CSS do painel 360° (chamado uma vez por sessão)."""
     if st.session_state.get("_p360_css_ok"):
         return
-    st.markdown("""
-    <style>
-    .p360-avatar{width:52px;height:52px;border-radius:50%;background:#E1F5EE;
-        display:flex;align-items:center;justify-content:center;
-        font-weight:600;font-size:16px;color:#0F6E56;flex-shrink:0}
-    .p360-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;
-        font-weight:500;padding:2px 9px;border-radius:20px;margin:2px 3px 2px 0}
-    /* .p360-badge.x + !important: o tema força a cor de todo span (texto claro
-       no tema escuro), e o selo tem fundo claro próprio */
-    .p360-badge.p360-ok  {background:#E1F5EE;color:#0F6E56 !important}
-    .p360-badge.p360-warn{background:#FAEEDA;color:#854F0B !important}
-    .p360-badge.p360-err {background:#FCEBEB;color:#A32D2D !important}
-    .p360-badge.p360-info{background:#E6F1FB;color:#185FA5 !important}
-    .p360-badge.p360-gray{background:#F1EFE8;color:#5F5E5A !important}
-    .p360-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);
-        border-radius:12px;padding:14px 16px;height:100%}
-    .p360-metric-val{font-size:24px;font-weight:600;color:var(--color-text-primary);line-height:1.2}
-    .p360-metric-lbl{font-size:12px;color:var(--color-text-secondary);margin-top:3px}
-    .p360-section{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
-        color:var(--color-text-secondary);margin:16px 0 6px}
-    .p360-row{display:flex;justify-content:space-between;align-items:center;
-        padding:7px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:13px}
-    .p360-row:last-child{border-bottom:none}
-    .p360-tl{display:flex;gap:10px;padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
-    .p360-tl:last-child{border-bottom:none}
-    .p360-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
-    .p360-alert-bar{border-left:3px solid;padding:8px 12px;border-radius:0 8px 8px 0;
-        margin-bottom:6px;font-size:13px}
-    .p360-alert-err{border-color:#E24B4A;background:#FCEBEB;color:#A32D2D}
-    .p360-alert-warn{border-color:#EF9F27;background:#FAEEDA;color:#854F0B}
-    .p360-alert-ok{border-color:#1D9E75;background:#E1F5EE;color:#0F6E56}
-    </style>
-    """, unsafe_allow_html=True)
+    try:
+        from utils.ui_estilo import aplicar_css
+    except ImportError:
+        from ui_estilo import aplicar_css
+    aplicar_css("ficha_p360")
     st.session_state["_p360_css_ok"] = True
 
 
