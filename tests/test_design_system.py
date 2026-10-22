@@ -120,3 +120,58 @@ def test_caixa_renderiza_no_streamlit_real():
     at = AppTest.from_function(_app).run()
     assert not at.exception
     assert [m.value for m in at.markdown] == ["**Resumo**", "dentro", "neutra"]
+
+
+# ── CSS das telas centralizado em ui_estilo (2026.10.30) ─────────────────────
+_TELAS_SEM_STYLE = [
+    "app.py", "abas/home_v2.py", "abas/escala.py", "abas/whatsapp.py",
+    "utils/atestados.py", "utils/auth_ui.py", "utils/banco_horas_ui.py",
+    "utils/decimo_terceiro.py", "utils/epi.py", "utils/ficha_funcionario.py",
+    "utils/funcionarios_cadastro.py", "utils/ocorrencias_ui.py", "utils/periodo_empresa.py",
+]
+
+
+@pytest.mark.parametrize("arquivo", _TELAS_SEM_STYLE)
+def test_telas_migradas_nao_injetam_style_proprio(arquivo):
+    """O CSS dessas telas mora em ui_estilo; a única <style> do app.py é a do balão (st.iframe)."""
+    texto = (_RAIZ / arquivo).read_text(encoding="utf-8")
+    esperado = 1 if arquivo == "app.py" else 0
+    assert texto.count("<style") == esperado, arquivo
+
+
+def test_menu_ordem_saiu_de_configuracoes_tema():
+    texto = (_RAIZ / "abas" / "configuracoes_tema.py").read_text(encoding="utf-8")
+    assert "_CSS_MENU_ORDEM" not in texto
+    assert 'aplicar_css("menu_ordem")' in texto
+
+
+def test_blocos_css_das_telas_existem():
+    from utils import ui_estilo as m
+    assert set(m._CSS_TELAS) == {
+        "app_layout", "busca_sidebar", "menu_lateral", "home_v2", "menu_ordem", "escala_tabela",
+        "abas_grandes", "abas_grandes_epi", "ficha_p360", "cadastro_ficha",
+    }
+    for nome, css in m._CSS_TELAS.items():
+        assert css.strip().startswith("<style>") and css.strip().endswith("</style>"), nome
+
+
+def test_aplicar_css_injeta_o_bloco_na_pagina_ou_no_container(ue):
+    ue.m.aplicar_css("abas_grandes")
+    assert ue.markdowns == [ue.m._CSS_TELAS["abas_grandes"]]
+    lateral = []
+    ue.m.aplicar_css("busca_sidebar", types.SimpleNamespace(markdown=lambda h, **kw: lateral.append(h)))
+    assert lateral == [ue.m._CSS_TELAS["busca_sidebar"]]
+
+
+def test_css_com_valores_da_hora(ue):
+    ue.m.aplicar_css_periodo_ativo("#1d74e7", "#0d4fa8")
+    ue.m.aplicar_css_periodo_destino({"cor": "#e67e22", "cor_borda": "#a85a12"})
+    ue.m.aplicar_css_login_fundo("", "")
+    ue.m.aplicar_css_login_botao_tema(True)
+    ue.m.aplicar_css_login_botao_tema(False)
+    ativo, destino, fundo, claro, escuro = ue.markdowns
+    assert 'p[style*="#1d74e7"]' in ativo and "background: #1d74e71f !important;" in ativo
+    assert "border-left: 4px solid #a85a12;" in destino
+    assert "100% 100% !important;" in fundo
+    assert claro == ue.m._CSS_TELA_LOGIN_BTN_TEMA + ue.m._CSS_TELA_LOGIN_CLARO
+    assert escuro == ue.m._CSS_TELA_LOGIN_BTN_TEMA

@@ -791,58 +791,6 @@ _EMOJI_MENU: dict[str, str] = {
     "Auditoria": "🛡️", "Ajuda": "📖",
 }
 
-_CSS_MENU_ORDEM = """
-<style>
-.mord-row { display:flex; align-items:center; gap:10px; padding:9px 14px;
-    border-radius:10px; margin-bottom:4px; border:1px solid rgba(128,128,128,0.15);
-    background:var(--background-color,#fff); transition:box-shadow 0.15s; }
-.mord-row:hover { box-shadow:0 2px 10px rgba(0,0,0,0.08); }
-.mord-row-fixed { background:rgba(128,128,128,0.06)!important; border-style:dashed!important; }
-.mord-pos { min-width:26px; height:26px; border-radius:6px;
-    background:linear-gradient(135deg,#1d74e7,#0c52b8); color:#fff;
-    font-size:11px; font-weight:700; display:flex; align-items:center;
-    justify-content:center; flex-shrink:0; }
-.mord-pos-fixed { background:linear-gradient(135deg,#94a3b8,#64748b)!important; }
-.mord-emoji { font-size:1.15rem; width:26px; text-align:center; flex-shrink:0; }
-.mord-nome { flex:1; font-size:0.88rem; font-weight:500;
-    color:var(--text-color,#31333f); white-space:nowrap;
-    overflow:hidden; text-overflow:ellipsis; }
-.mord-nome-fixed { color:#94a3b8!important; }
-.mord-handle { color:#cbd5e1; font-size:0.9rem; flex-shrink:0; cursor:default; letter-spacing:-2px; }
-.mord-lock { font-size:0.8rem; color:#94a3b8; flex-shrink:0; }
-.mord-sep { display:flex; align-items:center; gap:8px; margin:10px 0 6px; }
-.mord-sep-line { flex:1; height:1px; background:rgba(128,128,128,0.18); }
-.mord-sep-label { font-size:10px; font-weight:700; letter-spacing:0.8px;
-    text-transform:uppercase; color:#94a3b8; white-space:nowrap; }
-.mord-action-bar { margin-top:14px; padding:12px 14px; border-radius:10px;
-    background:rgba(29,116,231,0.06); border:1px solid rgba(29,116,231,0.15);
-    display:flex; align-items:center; gap:8px; font-size:0.82rem; color:#64748b; }
-
-/* ── Barra lateral do Streamlit — scrollbar sempre visível e grossa ── */
-section[data-testid="stSidebar"] > div:first-child {
-    overflow-y: scroll !important;
-    scrollbar-width: thick;          /* Firefox */
-    scrollbar-color: #94a3b8 transparent;
-}
-section[data-testid="stSidebar"] > div:first-child::-webkit-scrollbar {
-    width: 8px;
-    display: block !important;
-}
-section[data-testid="stSidebar"] > div:first-child::-webkit-scrollbar-track {
-    background: rgba(0,0,0,0.05);
-    border-radius: 4px;
-}
-section[data-testid="stSidebar"] > div:first-child::-webkit-scrollbar-thumb {
-    background: #94a3b8;
-    border-radius: 4px;
-    min-height: 40px;
-}
-section[data-testid="stSidebar"] > div:first-child::-webkit-scrollbar-thumb:hover {
-    background: #64748b;
-}
-</style>
-"""
-
 
 def _secao_ordem_menu() -> None:
     """Permite ao gestor reordenar as abas do menu lateral com botões ↑/↓."""
@@ -875,7 +823,11 @@ def _secao_ordem_menu() -> None:
             st.warning("⚠️ Módulo menu_config não encontrado.")
             return
 
-        st.markdown(_CSS_MENU_ORDEM, unsafe_allow_html=True)
+        try:
+            from utils.ui_estilo import aplicar_css
+        except ImportError:
+            from ui_estilo import aplicar_css
+        aplicar_css("menu_ordem")
 
         if "menu_ordem_edicao" not in st.session_state:
             st.session_state.menu_ordem_edicao = carregar_ordem_menu()

@@ -663,140 +663,11 @@ def main():
         _pwa()
 
     # ── CSS global de layout ──────────────────────────────────────────────
-    st.markdown("""
-    <style>
-    /* ── Sidebar: largura inicial configurável via CSS var ── */
-    :root { --sidebar-w: 260px; }
-
-    /* Sidebar aberta */
-    section[data-testid="stSidebar"][aria-expanded="true"],
-    section[data-testid="stSidebar"]:not([aria-expanded="false"]) {
-        min-width: var(--sidebar-w) !important;
-        max-width: var(--sidebar-w) !important;
-        width:     var(--sidebar-w) !important;
-        position: relative !important;
-        overflow: visible !important;
-        transition: width .18s, min-width .18s, max-width .18s;
-    }
-
-    /* ── SIDEBAR COLAPSADA — remove do fluxo e main preenche a tela ── */
-    section[data-testid="stSidebar"][aria-expanded="false"] {
-        min-width: 0 !important;
-        max-width: 0 !important;
-        width:     0 !important;
-        overflow:  hidden !important;
-        transition: width .18s, min-width .18s, max-width .18s;
-    }
-
-    /* CSS :has() — Chrome 105+, Edge 105+, Firefox 121+, Safari 15.4+ */
-    .stApp:has(section[data-testid="stSidebar"][aria-expanded="false"])
-        section[data-testid="stMain"] {
-        margin-left: 0 !important;
-        width: 100vw !important;
-        max-width: 100vw !important;
-        flex: 1 1 100vw !important;
-    }
-
-    /* ── Alça de resize (borda direita da sidebar) ── */
-    #kit-resize-handle {
-        position: fixed;
-        top: 0;
-        width: 6px;
-        height: 100vh;
-        cursor: col-resize;
-        z-index: 9999;
-        background: transparent;
-        transition: background .2s;
-    }
-    #kit-resize-handle:hover,
-    #kit-resize-handle.dragging {
-        background: rgba(77,166,255,.4);
-    }
-
-    /* ── Header e decorações nativas do Streamlit — ocultos ──
-       O header fica transparente e sem altura, mas NÃO display:none: na 1.65 o botão que
-       reabre o menu lateral (stExpandSidebarButton) mora dentro dele — escondido, o
-       celular (menu começa fechado) não tinha como navegar. */
-    header[data-testid="stHeader"] {
-        background: transparent !important;
-        height: 0 !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-        pointer-events: none !important;
-    }
-    header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"] {
-        pointer-events: auto !important;
-        position: fixed !important;
-        top: 10px; left: 10px; z-index: 999991;
-        background: var(--secondary-background-color, #f0f2f6) !important;
-        border-radius: 8px !important;
-        box-shadow: 0 1px 4px rgba(0,0,0,.18) !important;
-    }
-    [data-testid="stDecoration"] {
-        display: none !important;
-    }
-    /* Barra de ferramentas: some tudo (Deploy, menu ⋮...) menos o caminho até o botão do menu */
-    [data-testid="stToolbar"] {
-        background: transparent !important;
-        pointer-events: none !important;
-    }
-    [data-testid="stToolbar"] *:not([data-testid="stExpandSidebarButton"]):not(:has([data-testid="stExpandSidebarButton"])):not([data-testid="stExpandSidebarButton"] *) {
-        display: none !important;
-    }
-
-    /* ── Celular: menu lateral mais curto (sem a logo grande) para chegar logo às telas ── */
-    @media (max-width: 767px) {
-        section[data-testid="stSidebar"] [data-testid="stImage"] { display: none !important; }
-    }
-
-    /* ── Colapsa iframes invisíveis de script: st.iframe(..., alt="kit-script") ── */
-    .stApp [data-testid="stElementContainer"]:has(iframe[title="kit-script"]) {
-        position: absolute !important;
-        height: 0 !important;
-        width: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-        pointer-events: none !important;
-    }
-    .stApp iframe[title="kit-script"] {
-        height: 0 !important;
-        min-height: 0 !important;
-        border: 0 !important;
-    }
-
-    /* ── Botão de colapso do Streamlit — sempre visível ── */
-    [data-testid="collapsedControl"] {
-        display: flex !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        z-index: 9998 !important;
-    }
-
-    /* ── Container principal ── */
-    .block-container,
-    [data-testid="stMainBlockContainer"] {
-        max-width: 100% !important;
-        width: 100% !important;
-        padding-left: 1.2rem !important;
-        padding-right: 1.2rem !important;
-        padding-top: 0.8rem !important;
-        padding-bottom: 1rem !important;
-    }
-    section[data-testid="stMain"] {
-        flex: 1 1 0% !important;
-        min-width: 0 !important;
-        overflow-x: hidden !important;
-        transition: width .18s, margin-left .18s;
-    }
-    .stApp > div:first-child {
-        display: flex !important;
-        flex-direction: row !important;
-        min-height: 100vh !important;
-        width: 100vw !important;
-    }
-    </style>
-    """, unsafe_allow_html=True)
+    try:
+        from utils.ui_estilo import aplicar_css
+    except ImportError:
+        from ui_estilo import aplicar_css
+    aplicar_css("app_layout")
 
     # ── JS: resize handle + preenche tela quando sidebar colapsa ──────────
     st.iframe("""
@@ -954,58 +825,11 @@ def main():
 
     # ── Busca rápida — sidebar ────────────────────────────────────────────
     # CSS para estilizar o campo e os resultados da busca
-    st.sidebar.markdown("""
-    <style>
-    /* ── campo de busca ── */
-    div[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
-        border-radius: 20px !important;
-        border: 1.5px solid rgba(100,130,180,0.30) !important;
-        padding-left: 14px !important;
-        font-size: 13px !important;
-        transition: border-color .2s, box-shadow .2s !important;
-    }
-    div[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
-        border-color: #1d74e7 !important;
-        box-shadow: 0 0 0 3px rgba(29,116,231,.15) !important;
-    }
-    /* ── cabeçalho de seção dos resultados ── */
-    .bs-sec {
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: .2px;
-        color: #6b8aaa;
-        margin: 8px 0 4px;
-        padding: 0 2px;
-    }
-    /* ── card de resultado ── */
-    .bs-card {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 7px 10px;
-        border-radius: 9px;
-        border: 0.5px solid rgba(100,130,180,0.18);
-        background: var(--background-color, #fff);
-        margin-bottom: 4px;
-        cursor: pointer;
-    }
-    .bs-card:hover { border-color: #1d74e7; background: rgba(29,116,231,.05); }
-    .bs-ico { font-size: 14px; flex-shrink: 0; }
-    .bs-txt { flex: 1; min-width: 0; }
-    .bs-nome { font-size: 12px; font-weight: 600;
-                color: var(--text-color,#1a2a3a);
-                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bs-sub  { font-size: 10px; color: #7a90a8; margin-top: 1px; }
-    .bs-arr  { font-size: 11px; color: #1d74e7; flex-shrink: 0; }
-    /* ── sem resultado ── */
-    .bs-empty {
-        text-align: center; font-size: 12px; color: #94a3b8;
-        padding: 10px 0 6px;
-    }
-    /* ── esconde o label do input ── */
-    div[data-testid="stSidebar"] div[data-testid="stTextInput"] label { display: none !important; }
-    </style>
-    """, unsafe_allow_html=True)
+    try:
+        from utils.ui_estilo import aplicar_css
+    except ImportError:
+        from ui_estilo import aplicar_css
+    aplicar_css("busca_sidebar", st.sidebar)
 
     # Campo de busca
     st.sidebar.markdown(
@@ -1544,92 +1368,11 @@ def main():
 
     with st.sidebar:
         # CSS: navegação do menu lateral — Title Case, ícones Material, respiro
-        st.markdown(
-            """<style>
-            /* ── Títulos de seção (Pessoas & RH, Gestão & Estratégia...) ── */
-            /* altura própria: sem isso o texto vaza para cima do botão seguinte */
-            section[data-testid="stSidebar"] [class*="st-key-_sec_"] {
-                margin-top: 10px; min-height: 20px; flex-shrink: 0;
-            }
-            section[data-testid="stSidebar"] [class*="st-key-_sec_"] [data-testid="stCaptionContainer"],
-            section[data-testid="stSidebar"] [class*="st-key-_sec_"] p {
-                font-size: 11.5px !important; font-weight: 600 !important; line-height: 20px !important;
-                opacity: .62; letter-spacing: .2px; margin: 0 0 0 4px !important;
-            }
-            /* ── Itens: telas (_nav_*), recentes (_rec_*) e favoritos (_fav_*) ── */
-            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button,
-            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button,
-            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button {
-                height: auto !important; min-height: 0 !important;
-                justify-content: flex-start !important; text-align: left !important;
-                padding: 5px 10px 5px 38px !important; line-height: 1.35 !important;
-                font-size: 13.5px !important; font-weight: 400 !important;
-                border-radius: 8px !important;
-            }
-            /* Início, Alertas, recentes e favoritos têm ícone próprio: sem recuo extra */
-            section[data-testid="stSidebar"] .st-key-_nav_inicio button,
-            section[data-testid="stSidebar"] .st-key-_nav_alertas button,
-            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button,
-            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button {
-                padding-left: 10px !important;
-            }
-            /* Streamlit 1.65 envolve o rótulo num div centralizado */
-            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button > div,
-            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button > div,
-            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button > div,
-            section[data-testid="stSidebar"] [class*="st-key-_cat_"] button > div {
-                justify-content: flex-start !important;
-            }
-            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"],
-            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button,
-            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button {
-                background: transparent !important; border: none !important;
-                box-shadow: none !important; color: var(--text-primary, inherit) !important;
-            }
-            /* cinza translúcido: escurece fundo claro e clareia fundo escuro */
-            section[data-testid="stSidebar"] [class*="st-key-_nav_"] button[data-testid="stBaseButton-secondary"]:hover,
-            section[data-testid="stSidebar"] [class*="st-key-_rec_"] button:hover,
-            section[data-testid="stSidebar"] [class*="st-key-_fav_"] button:hover {
-                background: rgba(128,128,128,0.14) !important; border: none !important;
-            }
-            /* ── Categoria (cabeçalho do acordeão): Title Case, ícone + seta ── */
-            section[data-testid="stSidebar"] [class*="st-key-_cat_"] button {
-                height: auto !important; min-height: 0 !important;
-                background: transparent !important; border: none !important;
-                box-shadow: none !important; justify-content: flex-start !important;
-                padding: 6px 10px !important; border-radius: 8px !important;
-                font-size: 14px !important; font-weight: 600 !important;
-                color: var(--text-primary, inherit) !important;
-            }
-            section[data-testid="stSidebar"] [class*="st-key-_cat_"] button:hover {
-                background: rgba(128,128,128,0.14) !important;
-            }
-            /* Itens do menu mais próximos entre si (o gap padrão é 1rem) */
-            section[data-testid="stSidebar"] .st-key-_menu_lateral {
-                gap: 2px !important;
-            }
-            /* Sub-itens entram em cascata ao abrir a categoria (só existem quando aberta) */
-            @keyframes kit-menu-entra {
-                from { opacity: 0; transform: translateX(-10px); }
-                to   { opacity: 1; transform: none; }
-            }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] { gap: 2px !important; }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > * {
-                animation: kit-menu-entra .28s ease-out backwards;
-            }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(2) { animation-delay: .04s; }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(3) { animation-delay: .08s; }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(4) { animation-delay: .12s; }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(5) { animation-delay: .16s; }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(6) { animation-delay: .20s; }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(7) { animation-delay: .24s; }
-            section[data-testid="stSidebar"] [class*="st-key-_sub_"] > :nth-child(n+8) { animation-delay: .28s; }
-            @media (prefers-reduced-motion: reduce) {
-                section[data-testid="stSidebar"] [class*="st-key-_sub_"] > * { animation: none; }
-            }
-            </style>""",
-            unsafe_allow_html=True,
-        )
+        try:
+            from utils.ui_estilo import aplicar_css
+        except ImportError:
+            from ui_estilo import aplicar_css
+        aplicar_css("menu_lateral")
         # ── Cabeçalho ─────────────────────────────────────────────────────
         if img_logo is not None:
             st.image(img_logo, width=290)

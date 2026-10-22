@@ -87,55 +87,6 @@ _GRUPOS_ATALHOS: list[tuple[str, list[tuple[str, str, str]]]] = [
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# CSS INJETADO UMA VEZ
-# ─────────────────────────────────────────────────────────────────────────────
-
-_CSS = """
-<style>
-/* ── Botões de acesso rápido (só eles: o resto da página usa o botão padrão) ── */
-.st-key-hv2_atalhos div[data-testid="stButton"] > button {
-    height: 64px !important;
-    font-size: .92rem !important;
-    font-weight: 500 !important;
-    border-radius: 10px !important;
-    border: 1.5px solid var(--border, #d0dce8) !important;
-    background: var(--card-bg, #f7fafd) !important;
-    color: var(--text-primary, #1a3550) !important;
-    transition: background .15s, border-color .15s, box-shadow .15s !important;
-    white-space: normal !important;
-    line-height: 1.25 !important;
-    padding: 0.4rem .8rem !important;
-}
-.st-key-hv2_atalhos div[data-testid="stButton"] > button:hover {
-    background: var(--bg-secondary, #e6f0fa) !important;
-    border-color: var(--accent, #2E75B6) !important;
-    box-shadow: 0 2px 8px rgba(0,0,0,.18) !important;
-}
-/* ── Faixa de alerta crítico ─────────────────────────────────────────── */
-.alerta-card {
-    border-radius: 9px;
-    padding: 10px 13px;
-    margin-bottom: 7px;
-    border-left: 4px solid;
-    font-size: .84rem;
-    min-height: 112px;
-    box-sizing: border-box;
-}
-/* ── KPI bar ─────────────────────────────────────────────────────────── */
-.kpi-box {
-    border-radius: 10px;
-    padding: 12px 16px;
-    text-align: center;
-    border: 1px solid var(--border, #dde3ec);
-    background: var(--card-bg, #f8fafd);
-}
-.kpi-num  { font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
-.kpi-lbl  { font-size: .75rem; color: var(--text-primary, #555); opacity: .78; margin-top: 2px; }
-</style>
-"""
-
-
-# ─────────────────────────────────────────────────────────────────────────────
 # [1] HEADER SLIM
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -884,7 +835,11 @@ def aba_home_v2() -> None:
     """Página inicial v2 — layout limpo e hierarquizado."""
 
     # Injetar CSS uma vez
-    st.markdown(_CSS, unsafe_allow_html=True)
+    try:
+        from utils.ui_estilo import aplicar_css
+    except ImportError:
+        from ui_estilo import aplicar_css
+    aplicar_css("home_v2")
 
     # Auth context
     try:

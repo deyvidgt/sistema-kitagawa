@@ -123,7 +123,7 @@ O código **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.if
 ### Design system (desde 2026-10-21)
 
 - **Tema nativo primeiro**: fonte Inter, tamanhos de título (`headingFontSizes`), valor do `st.metric`, cantos, cores de status (`greenColor`…) e de gráfico ficam no `.streamlit/config.toml`. O "Salvar como padrão" regrava esse arquivo pelo `_CONFIG_TOML_TEMPLATE` + `_STATUS_NATIVO` de `abas/configuracoes_tema.py` — chave nova de tema vai nos **dois** lugares (`tests/test_design_system.py` confere). Os 8 temas por sessão continuam via CSS vars.
-- **CSS só em `utils/ui_estilo.py`** (tokens `--kit-*`, componentes). Telas usam `cabecalho_pagina`, `card_metrica`, `divisor_secao` e `with caixa(titulo, variante=...)` — não injetar `<style>` novo nas telas.
+- **CSS só em `utils/ui_estilo.py`** (tokens `--kit-*`, componentes). Telas usam `cabecalho_pagina`, `card_metrica`, `divisor_secao` e `with caixa(titulo, variante=...)` — não injetar `<style>` novo nas telas. CSS próprio de uma tela vira bloco em `_CSS_TELAS` e a tela chama `aplicar_css("nome")` (com valores da hora: `aplicar_css_*()`); `tests/test_design_system.py` confere.
 - **Ícones**: Material Symbols (`":material/nome:"`, estilo Rounded) em código novo; os helpers aceitam também emoji.
 
 ## Regras de testes

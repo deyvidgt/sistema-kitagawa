@@ -822,16 +822,11 @@ def aba_epi() -> None:
         icone="🦺",
     )
 
-    st.markdown("""
-        <style>
-        div[data-testid="stTabs"] [role="tab"] p {
-            font-size: 1.05rem !important; font-weight: 600 !important;
-        }
-        div[data-testid="stTabs"] [role="tab"] {
-            padding: 10px 20px !important;
-        }
-        </style>
-    """, unsafe_allow_html=True)
+    try:
+        from utils.ui_estilo import aplicar_css
+    except ImportError:
+        from ui_estilo import aplicar_css
+    aplicar_css("abas_grandes_epi")
 
     st.info(
         "**🛡️ Catálogo** — cadastre EPIs e defina estoque mínimo.  "

@@ -1,5 +1,9 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.30 (2026-10-21)
+### Interno
+- O CSS das telas (menu lateral, busca, tela inicial, login, ficha 360°, cadastro, escala, período operacional e as abas maiores de Atestados, Banco de Horas, 13º, EPI, Ocorrências e WhatsApp) foi centralizado em `utils/ui_estilo.py` — **sem mudança visual**: cada tela injeta o mesmo texto de antes, no mesmo ponto
+
 ## 2026.10.28 (2026-10-21)
 ### Melhorado
 - **📱 Portal do Colaborador bem mais rápido**: cada clique fazia 35 idas ao banco (no sistema na nuvem, cada uma passa pela internet); agora faz 4. As informações do Portal ficam guardadas por 1 minuto enquanto a pessoa navega e são recarregadas na hora depois de um pedido ou envio — o "Li e estou ciente" e as respostas do RH continuam aparecendo na hora

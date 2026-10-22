@@ -794,17 +794,11 @@ def aba_whatsapp():
     st.divider()
 
     # ── CSS: aumenta fonte e padding das abas ────────────────────────────────
-    st.markdown("""
-        <style>
-        div[data-testid="stTabs"] [role="tab"] p {
-            font-size: 1.05rem !important;
-            font-weight: 600 !important;
-        }
-        div[data-testid="stTabs"] [role="tab"] {
-            padding: 10px 20px !important;
-        }
-        </style>
-    """, unsafe_allow_html=True)
+    try:
+        from utils.ui_estilo import aplicar_css
+    except ImportError:
+        from ui_estilo import aplicar_css
+    aplicar_css("abas_grandes")
 
     # Sub-abas
     tab1, tab2, tab3, tab4, tab5, tab_conv = st.tabs([

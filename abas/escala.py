@@ -456,12 +456,11 @@ def aba_escala():
             st.html(html_scrollavel)
 
         else:
-            st.markdown("""
-                <style>
-                .block-container { padding-left: 1rem !important; padding-right: 1rem !important; max-width: 95% !important; }
-                [data-testid="stDataFrame"] { height: auto; max-height: 800px; }
-                </style>
-            """, unsafe_allow_html=True)
+            try:
+                from utils.ui_estilo import aplicar_css
+            except ImportError:
+                from ui_estilo import aplicar_css
+            aplicar_css("escala_tabela")
 
             leg = st.columns([1, 1, 1, 1, 1, 1, 1])
             legends = [
