@@ -1,5 +1,11 @@
 # Changelog — Sistema Kitagawa
 
+## 2026.10.32 (2026-10-21)
+### Corrigido
+- Nomes, funções, equipes, EPIs e mensagens de alerta com `<`, `>` ou `&` (ex.: "Silva & Filhos") aparecem certinhos nos cartões da ficha 360°, alertas, ponto por QR, aniversariantes, férias, custo por equipe e PCMSO — antes podiam sumir ou bagunçar o cartão
+### Interno
+- Quando a trilha de auditoria não consegue registrar uma alteração (aprovações, EPI, férias, ocorrências, vales, pensão, histórico salarial, cadastro, CNH, desligamento, recrutamento), o motivo agora fica no log em vez de sumir calado
+
 ## 2026.10.31 (2026-10-21)
 ### Interno
 - Arquivos grandes divididos sem mudar nada na tela: as telas de Aprovações saíram para `aprovacao_ui.py`; o assistente de RH separou as respostas por regra (`chatbot_rh_regras.py`) e as ferramentas de consulta (`chatbot_rh_ferramentas.py`). Os nomes antigos continuam funcionando

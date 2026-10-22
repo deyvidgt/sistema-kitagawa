@@ -77,7 +77,7 @@ def lancar_vale(funcionario: str, valor: float, data: date, comp: str,
             _audit.registrar_criacao("vales", int(novo_id or 0),
                                      {"funcionario": funcionario, "valor": valor, "competencia": comp})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (vales)", exc_info=True)
     return int(novo_id or 0)
 
 
@@ -141,7 +141,7 @@ def excluir_vale(vale_id: int) -> None:
             _audit.registrar_exclusao("vales", int(vale_id),
                                       {"funcionario": row[0], "competencia": row[1], "valor": row[2]})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (vales)", exc_info=True)
 
 
 def adiantamento_em_lote(percentual: float, data: date, comp: str, usuario: str = "") -> int:

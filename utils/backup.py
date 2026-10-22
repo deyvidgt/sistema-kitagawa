@@ -452,7 +452,7 @@ class BackupManager:
                     velho.unlink()
                     logger.debug("drive: removido backup antigo %s", velho.name)
                 except Exception:
-                    pass
+                    logger.debug("drive: não removeu backup antigo %s", velho.name, exc_info=True)
             return True
         except Exception as e:
             logger.warning("drive: falha ao copiar backup para Drive: %s", e)

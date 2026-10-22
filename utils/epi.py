@@ -107,7 +107,7 @@ def _secao_catalogo() -> None:
                             if _audit:
                                 _audit.registrar_criacao("epis", 0, {"nome": nome_epi, "tipo": tipo_epi, "ca_numero": ca_num})
                         except Exception:
-                            pass
+                            logger.warning("auditoria não registrada (epis)", exc_info=True)
                         st.rerun()
                     except Exception as e:
                         _exibir_erro(e, "EPI")
@@ -282,7 +282,7 @@ def _secao_catalogo() -> None:
                             _audit.registrar_exclusao("epis", int(sel_id), {"nome": row_sel["nome"],
                                                                              "ca_numero": row_sel["ca_numero"]})
                     except Exception:
-                        pass
+                        logger.warning("auditoria não registrada (epis)", exc_info=True)
                     st.success(f"✅ EPI **{row_sel['nome']}** excluído.")
                     st.rerun()
                 except Exception as e:
@@ -414,7 +414,7 @@ def _secao_entrega() -> None:
                         "responsavel": responsavel.strip(),
                     })
             except Exception:
-                pass
+                logger.warning("auditoria não registrada (entrega_epi)", exc_info=True)
             st.info("💡 Acesse a aba **Ficha por Funcionário** para gerar o PDF de assinatura.")
             st.session_state.pop("_ent_ficha_pdf", None)  # ficha gerada antes ficou desatualizada
             st.rerun()

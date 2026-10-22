@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from html import escape as _esc_html
 import logging
 import streamlit as st
 
@@ -323,7 +324,7 @@ def aba_ferias():
                                     try:
                                         _audit.registrar_criacao("ferias", 0, {"funcionario": func_sel, "inicio": str(d_ini), "fim": str(d_fim), "dias": _dias_periodo})
                                     except Exception:
-                                        pass
+                                        logger.warning("auditoria não registrada (ferias)", exc_info=True)
                                 for i in range((d_fim - d_ini).days + 1):
                                     cursor.execute(
                                         "INSERT INTO escala (nome, data, status) VALUES (?, ?, ?) "
@@ -359,7 +360,7 @@ def aba_ferias():
                     _total = int(_grp["dias"].sum())
                     _cor = "#2e7d32" if _total >= 30 else "#e65100"
                     st.markdown(
-                        f"**{_nome_f}** — ciclo {_ciclo_f} · "
+                        f"**{_esc_html(str(_nome_f))}** — ciclo {_ciclo_f} · "
                         f"<span style='color:{_cor};font-weight:600;'>"
                         f"{_total}/30 dias · {len(_grp)}/3 período(s)</span>",
                         unsafe_allow_html=True,
@@ -676,7 +677,7 @@ def lancar_ferias_coletivas(nomes: list[str], inicio: date, fim: date,
                 _audit.registrar_criacao("ferias", 0, {"coletivas": gravados, "inicio": str(inicio),
                                                        "fim": str(fim)})
             except Exception:
-                pass
+                logger.warning("auditoria não registrada (ferias)", exc_info=True)
         _invalidar_ferias()
     return gravados, pulados
 
@@ -696,7 +697,7 @@ def excluir_ferias(ferias_id: int) -> None:
             _audit.registrar_exclusao("ferias", int(ferias_id),
                                       {"funcionario": row[0], "inicio": row[1], "fim": row[2]})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (ferias)", exc_info=True)
     _invalidar_ferias()
 
 
@@ -734,7 +735,7 @@ def editar_ferias(ferias_id: int, inicio: date, fim: date, observacao: str = "")
                                     {"inicio": row[1], "fim": row[2]},
                                     {"inicio": str(inicio), "fim": str(fim)})
         except Exception:
-            pass
+            logger.warning("auditoria não registrada (ferias)", exc_info=True)
     _invalidar_ferias()
 
 

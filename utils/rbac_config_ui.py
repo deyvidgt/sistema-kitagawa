@@ -8,6 +8,7 @@ Acesso restrito a nível gestor.
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 
 import streamlit as st
@@ -300,7 +301,7 @@ def _secao_usuarios() -> None:
         perfil_atual = u["perfil"] if u["perfil"] in PERFIS else u["nivel"]
         c1, c2, c3, c4 = st.columns([2, 3, 1, 1])
         criado = u["created_at"][:10] if u["created_at"] else ""
-        c1.markdown(f"**{u['usuario']}**  \n`{u['nivel']}`" + (f"  \n<sub>{criado}</sub>" if criado else ""), unsafe_allow_html=True)
+        c1.markdown(f"**{_esc_html(str(u['usuario']))}**  \n`{u['nivel']}`" + (f"  \n<sub>{criado}</sub>" if criado else ""), unsafe_allow_html=True)
         idx = perfis_opts.index(perfil_atual) if perfil_atual in perfis_opts else 0
         novo = c2.selectbox(
             "Perfil",

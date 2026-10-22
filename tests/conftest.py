@@ -168,3 +168,8 @@ def _install():
     sys.meta_path.insert(0, _FlatAliasFinder())
 
 _install()
+
+# O ui_estilo guarda o `st` do primeiro import. Testes que trocam sys.modules["streamlit"]
+# por um MagicMock e importam uma tela que puxa o ui_estilo pela 1ª vez deixavam o CSS
+# de todos os testes seguintes do mesmo processo indo para o mock (falha conforme a ordem).
+import utils.ui_estilo  # noqa: E402,F401

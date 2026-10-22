@@ -5,6 +5,7 @@ Camada de apresentação Streamlit — Central de Alertas.
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 from datetime import date
 
@@ -240,7 +241,7 @@ def mostrar_dashboard_alertas():
                 icone = '🔵'
 
             acao_html = (
-                f'<div style="margin-top:8px; color:#1976D2; font-size:0.82em;">💡 <i>{alerta.acao_sugerida}</i></div>'
+                f'<div style="margin-top:8px; color:#1976D2; font-size:0.82em;">💡 <i>{_esc_html(str(alerta.acao_sugerida))}</i></div>'
                 if alerta.acao_sugerida else ''
             )
 
@@ -258,10 +259,10 @@ def mostrar_dashboard_alertas():
                         </div>
                         <div style="padding:12px 14px; background:#fff;">
                             <div style="font-size:1.0em; font-weight:600; margin-bottom:6px; color:#222;">
-                                {alerta.funcionario}
+                                {_esc_html(str(alerta.funcionario))}
                             </div>
                             <div style="font-size:0.9em; color:#444; line-height:1.4;">
-                                {alerta.mensagem}
+                                {_esc_html(str(alerta.mensagem))}
                             </div>
                             {acao_html}
                         </div>

@@ -5,6 +5,7 @@ Camada de apresentação Streamlit — Relatório de Custo por Equipe.
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 from datetime import date, timedelta
 
@@ -196,7 +197,7 @@ def aba_custo_por_equipe() -> None:
             st.markdown(
                 f"<div style='margin-bottom:6px'>"
                 f"<div style='display:flex;justify-content:space-between;font-size:13px'>"
-                f"<b>{i+1}. {r['equipe']}</b>"
+                f"<b>{i+1}. {_esc_html(str(r['equipe']))}</b>"
                 f"<span>{formatar_moeda(r['custo_total'])} · {num_br(delta_s, '.1f')}% da folha</span></div>"
                 f"<div style='background:#e0e0e0;border-radius:4px;height:8px;overflow:hidden'>"
                 f"<div style='background:{cor};width:{pct_barra:.0f}%;height:100%;border-radius:4px'></div>"

@@ -24,6 +24,7 @@ SEGURANÇA
 
 from __future__ import annotations
 
+from html import escape as _esc_html
 import hashlib
 import hmac
 import logging
@@ -673,7 +674,7 @@ def _pagina_historico_publico(nome_func: str, token: str = "") -> None:
     st.markdown(f"""
     <div style='background:#1F4E79;color:white;padding:1rem;text-align:center;
                 font-family:sans-serif;border-radius:0 0 12px 12px;margin-bottom:1rem'>
-      <h3 style='margin:0;font-size:1.1rem'>📋 Meu Ponto — {nome_func.title()}</h3>
+      <h3 style='margin:0;font-size:1.1rem'>📋 Meu Ponto — {_esc_html(str(nome_func.title()))}</h3>
       <p style='margin:.25rem 0 0;font-size:.8rem;opacity:.8'>
         {MESES_PT[date.today().month - 1]} {date.today().year}
       </p>

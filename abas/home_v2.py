@@ -10,6 +10,7 @@ Ative substituindo aba_home por aba_home_v2 em app.py.
 """
 from __future__ import annotations
 
+from html import escape as _esc_html
 import logging
 from datetime import datetime, date, timedelta
 from typing import Optional
@@ -133,7 +134,7 @@ def _header_slim(usuario: str) -> None:
         <div>
             <span style="font-size:1.4rem;font-weight:800;
                          color:var(--text-primary,#1a3550)">
-                {_saudacao()}, {usuario.capitalize()}
+                {_saudacao()}, {_esc_html(str(usuario.capitalize()))}
             </span>
             <span style="font-size:.82rem;color:#888;margin-left:10px">
                 📅 {data_s}{clima_txt}
@@ -357,8 +358,8 @@ def _faixa_alertas(pode_acessar_fn=None) -> None:
             f"color:#1a2035'>"  # cartão claro em qualquer tema
             f"<div style='font-size:.72rem;font-weight:700;color:{borda};"
             f"letter-spacing:.4px'>{emoji} {a.severidade} · {a.tipo.replace('_', ' ')}</div>"
-            f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>{titulo}</div>"
-            f"<div style='font-size:.8rem;color:#444'>{texto}</div>"
+            f"<div style='font-size:.87rem;font-weight:700;margin:2px 0'>{_esc_html(str(titulo))}</div>"
+            f"<div style='font-size:.8rem;color:#444'>{_esc_html(str(texto))}</div>"
             f"{'<div style=font-size:.75rem;color:' + borda + ';margin-top:4px>💡 ' + acao + '</div>' if acao else ''}"
             f"</div>",
             unsafe_allow_html=True,
