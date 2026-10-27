@@ -52,12 +52,12 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
 
 | Item | Valor |
 | ------ | ------- |
-| Framework UI | Streamlit **1.65.0** (no `main` desde 2026-10-09; o executável desktop em `_internal/` ainda leva a 1.40 — precisa ser regerado) |
-| Banco | SQLite com WAL mode |
+| Framework UI | Streamlit **1.65.0** (no `main` desde 2026-10-09) |
+| Banco | SQLite com WAL mode (só local: dev, testes e demonstração) |
 | Conexão DB | `get_connection()` de `utils/db.py` (context manager) |
 | Python | 3.11+ |
-| Testes | pytest — baseline **0 falhas / 5429 passando** (14 skipped — os testes da API pulam sem fastapi) |
-| Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/desktop |
+| Testes | pytest — baseline **0 falhas / 5440 passando** (14 skipped — os testes da API pulam sem fastapi) |
+| Banco em produção | **Turso** (libSQL remoto) na nuvem; SQLite local só em dev/testes/demonstração |
 | Versão migrations | `4.20` — definida em `config.py` como `MIGRATION_VERSION` |
 
 ---
@@ -86,7 +86,7 @@ Após cada mudança significativa: `pytest tests/ --tb=short -q`.
   - O cursor do libsql **não é iterável**: `for r in conn.execute(...)` dá `TypeError` → sempre `.fetchall()`. (As migrações 4.10/4.12 gravaram a versão sem criar nada por isso; a 4.14 refaz.)
   - Violação de `UNIQUE` **não** levanta `sqlite3.IntegrityError` — detectar pela mensagem (`"unique"`/`"constraint failed"`). Ver `criar_usuario`.
   - Streams HTTP do Turso caem em operações longas → migração/backup usam INSERT multi-linha + reconexão; `migrar_banco()` nunca interrompe o boot.
-- **Auth no Turso (Opção B)**: `auth_core._conn()` usa Turso quando há credenciais (usuários persistentes), senão o arquivo dedicado `kitagawa_usuarios.db`. **NÃO** fazer `git rm --cached ponto_funcionarios.db` — ele é a semente de login no ramo local/desktop.
+- **Auth no Turso (Opção B)**: `auth_core._conn()` usa Turso quando há credenciais (usuários persistentes), senão o arquivo dedicado `kitagawa_usuarios.db`. **NÃO** fazer `git rm --cached ponto_funcionarios.db` — ele é a semente de login do SQLite local.
 - **Performance**: cada `get_connection()` é uma ida à rede. `pode_acessar_aba` (chamada ~90x/render pelo menu) cacheia o perfil em `st.session_state["_rbac_perfil_cache"]` (invalidado no logout / troca de perfil). Ao adicionar queries em hot paths, cachear.
 - **Planilha do app de ponto**: `registros_app.py` tem a URL do Google Apps Script FIXA no código e o app.py sincroniza em segundo plano. O envio da lista de funcionários só sai com Turso ativo; ainda assim, ao rodar o app em cópias/testes, bloqueie a rede de saída e confira os logs por "enviados".
 - **Modo demonstração**: `modo_demo.py` / `testar (modo demonstracao).bat` (porta 8502, `admin`/`demo123`) roda numa cópia temporária com dados de exemplo. `KITAGAWA_DEMO=1` faz RH, mecânica, insumos, abastecimento e a planilha do ponto recusarem banco/serviço remoto — novo acesso remoto deve respeitar essa variável.
@@ -130,9 +130,10 @@ O código **exige a 1.65** (não roda mais na 1.40: `width=` em botões e `st.if
 ## Regras de testes
 
 - **Nunca quebre testes que já passavam.** Se uma mudança quebrar um teste, corrija antes de prosseguir.
-- Baseline: **0 falhas / 5429 passando** — qualquer saída com falhas é regressão. Os 14 `skipped` (inclui os testes da API, que pulam sem `fastapi`) são pré-existentes.
+- Baseline: **0 falhas / 5440 passando** — qualquer saída com falhas é regressão. Os 14 `skipped` (inclui os testes da API, que pulam sem `fastapi`) são pré-existentes.
 - **Ambiente igual ao da nuvem/CI**: venv fora do repositório em `..\venv-kitagawa` (pandas 2.2.3, Streamlit 1.65, torch 2.2.2 — o Python do sistema tem pandas 3 e esconde/inventa diferenças). Recriar: `python -m venv ..\venv-kitagawa` e `..\venv-kitagawa\Scripts\python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt` (o mesmo que o CI). Rodar: `..\venv-kitagawa\Scripts\python -m pytest tests/ -n 4 -q`.
 - `_resolve_src()` nos testes busca em `utils/` e `abas/` além da raiz.
+- Teste que troca `sys.modules["streamlit"]` por `MagicMock`: o módulo que for importado pela 1ª vez ali guarda o mock para sempre naquele processo e quebra os testes seguintes conforme a ordem. O `conftest.py` já importa o `ui_estilo` real antes; se aparecer falha que só ocorre com `-n 4`, procurar outro módulo nesse caso.
 - `sincronizar_funcionarios_ponto` só existe no `sys.modules` com nome flat. Monkeypatch: `import sincronizar_funcionarios_ponto as _m; monkeypatch.setattr(_m, "get_connection", ...)` — nunca via string `"utils.sincronizar_funcionarios_ponto.get_connection"`.
 
 ---
@@ -234,12 +235,21 @@ Tipos: `acidente_trabalho | quase_acidente | comportamental | desempenho | falta
 
 ---
 
-## Modos de execução
+## Onde roda
 
-| Modo | Como iniciar | Bind | Caso de uso |
-| ------ | ------------- | ------ | ------------- |
-| Desktop | `KITAGAWA.exe` | 127.0.0.1 | 1 PC, janela nativa pywebview |
-| Servidor | `KITAGAWA.exe --servidor` | 0.0.0.0 | Múltiplos PCs via navegador |
-| Servidor + boot | `KITAGAWA.exe --servidor --startup` | 0.0.0.0 | Auto-inicia com Windows |
+| Ambiente | Como | Banco |
+| --- | --- | --- |
+| Produção | Streamlit Cloud — deploy automático do `main` (`app.py`) | Turso |
+| Local / dev | `streamlit run app.py` (porta 8501) | SQLite local |
+| Demonstração | `testar (modo demonstracao).bat` (porta 8502, `admin`/`demo123`) | cópia temporária com dados de exemplo |
 
-Porta: **8501** (fixa). `iniciar_streamlit_thread()` roda Streamlit in-process via `streamlit.web.bootstrap.run()`. `_internal/` contém Python runtime completo — nenhuma instalação no cliente.
+O executável desktop (`KITAGAWA.exe`, pywebview) foi **abandonado em 2026-10-21** — não regerar nem sugerir. `launcher.py`/`launcher_janela.py` continuam no repositório sem uso (removê-los é decisão pendente do usuário).
+
+Vários merges seguidos fazem o Streamlit Cloud reinstalar com o app aberto: traceback com linhas que não batem com o código é essa troca de versão (recarregar a página / **Reboot app**), não bug.
+
+## Fluxo de PR
+
+- Trabalhar em worktree/branch próprio (outras sessões mexem na mesma pasta); nunca push na `main` nem force-push.
+- PR com mudança visível atualiza junto `CHANGELOG.md`, `docs/ajuda/*.md` e `VERSION` (`AAAA.MM.N`, sempre acima do último do `main`).
+- Auto-merge está desligado: `gh pr merge N --merge` **só** depois de `gh pr checks N` mostrar `pass` (o `--watch` já saiu antes da hora).
+- Prints da Ajuda: marca `<!-- print: Nome | Aba > Botão -->` no `.md` + `gerar_prints_ajuda.py [--extras] [--so X.md]` contra o modo demonstração. Demo + Playwright estoura 8 GB de RAM — rodar em lotes.

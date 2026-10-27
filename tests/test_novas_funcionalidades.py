@@ -386,13 +386,14 @@ class TestRecuperacaoEmergencia:
         assert backups == []
 
     def test_lista_backups_ordenado_mais_recente(self, tmp_path, banco_valido):
-        import shutil, time
+        import os, shutil, time
         from utils.recuperacao_emergencia import listar_backups_validos
         bk_dir = tmp_path / "backups"
         bk_dir.mkdir()
-        for nome in ["bk_antigo.db", "bk_novo.db"]:
+        for i, nome in enumerate(["bk_antigo.db", "bk_novo.db"]):
             shutil.copy2(banco_valido, bk_dir / nome)
-            time.sleep(0.01)
+            # copy2 copia o mtime da origem: sem isto os dois empatam e a ordem é sorte
+            os.utime(bk_dir / nome, (time.time() - 100 + i * 50,) * 2)
         backups = listar_backups_validos(bk_dir)
         if len(backups) == 2:
             assert backups[0].name == "bk_novo.db"
