@@ -42,6 +42,25 @@ def _run_analyze_once(conn) -> None:
     except Exception:
         pass
 
+
+def _executar_com_retry(func, max_tentativas=3, espera_base=0.5):
+
+    """Executa uma função de banco de dados com retry exponencial para falhas transientes de rede (Turso)."""
+    import time
+    for tentativa in range(1, max_tentativas + 1):
+        try:
+            return func()
+        except Exception as e:
+            msg = str(e).lower()
+            transiente = "stream not found" in msg or "connection" in msg or "timeout" in msg
+            if transiente and tentativa < max_tentativas:
+                tempo = espera_base * (2 ** (tentativa - 1))
+                logger.warning("db_core: falha transiente no banco (tentativa %d/%d): %s. Re-tentando em %.1fs...", tentativa, max_tentativas, e, tempo)
+                time.sleep(tempo)
+            else:
+                raise
+
+
 _REGEX_HORA = _re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 
 
