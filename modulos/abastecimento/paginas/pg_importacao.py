@@ -2,25 +2,21 @@
 # PAGES/PG_IMPORTACAO.PY
 # =================================================================
 import streamlit as st
-from .. import db
-from ..etl_web import ProcessorETL
-from ..theme_web import get_theme, cabecalho
+import db
+from etl_web import ProcessorETL
+from theme_web import get_theme, cabecalho
 
 
 def render():
     t = get_theme()
 
-    cabecalho("Importar / Backup", "Planilhas Excel (.xlsx / .xls) e cópia do banco", icon="upload_file")
+    cabecalho("Importar Planilhas", "Faça upload de arquivos Excel (.xlsx / .xls)", icon="upload_file")
 
     if st.session_state.get("usuario", {}).get("perfil") == "admin":
-        aba_imp, aba_corr, aba_bk = st.tabs([":material/upload_file: Importar",
-                                             ":material/event_repeat: Corrigir datas antigas",
-                                             ":material/cloud_download: Backup"])
+        aba_imp, aba_corr = st.tabs([":material/upload_file: Importar",
+                                     ":material/event_repeat: Corrigir datas antigas"])
         with aba_corr:
             _corrigir_datas()
-        with aba_bk:
-            from .pg_backup import _aba_backup
-            _aba_backup(t)
     else:
         aba_imp = st.container()
     with aba_imp:

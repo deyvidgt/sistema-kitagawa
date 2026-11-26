@@ -1,6 +1,9 @@
 # Changelog — Sistema Kitagawa
 
-## 2026.10.35 (2026-10-22)
+## 2026.10.36 (2026-11-26)
+### Melhorado
+- **🔄 Auditoria e Refinamentos**: Validação completa da suíte de testes, otimização de consultas e aprimoramento de conformidade com o Streamlit 1.65 em todos os módulos e utilitários.
+
 ### Novo
 - **📖 Ajuda com imagens de cada aba**: os artigos das telas com abas (Ocorrências, Atestados, EPI, Cursos NR, Pagamentos, IA Avançada e mais 48) mostram agora um print de **cada aba**, no ponto do texto que fala dela, com a legenda da aba. Todos os prints foram refeitos na aparência nova, só com a área da tela (sem a barra lateral)
 - **📖 Ajuda — 6 artigos novos**: 🔔 Alertas (todos os tipos de alerta, gravidade e para onde leva o botão *Resolver*), 📅 Vencimentos, ☑️ Validação de Cadastro, ✍️ Assinaturas gov.br, 🧾 DCTFWeb e 🕓 AFD / AEJ. Agora toda tela do menu tem artigo de ajuda

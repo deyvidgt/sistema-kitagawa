@@ -8,7 +8,7 @@ from datetime import datetime
 
 import pandas as pd
 
-from .versao import VERSAO
+from versao import VERSAO
 
 MANIFESTO = "backup_kitagawa.json"
 

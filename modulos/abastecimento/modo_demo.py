@@ -1,14 +1,19 @@
 # =================================================================
-# MODO_DEMO.PY — Dados de exemplo no lugar do Supabase (KITAGAWA_DEMO=1).
-# Importar este módulo troca as funções de db por versões em memória:
-# nada do que for salvo vai para o banco de verdade.
+# MODO_DEMO.PY — Abre o sistema com dados de exemplo, sem o Supabase.
+# Use pelo "testar (modo demonstracao).bat". Login: qualquer usuário,
+# senha "demo". Nada do que for salvo aqui vai para o banco de verdade.
 # =================================================================
+import sys
+import runpy
 from datetime import date, timedelta
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from . import db
+APP = Path(__file__).parent
+sys.path.insert(0, str(APP))
+import db
 
 PLACAS = [("ABC1234", "VOLVO FH 540", "Caminhão"), ("XYZ9876", "HILUX SRV", "Caminhonete"),
           ("QWE4567", "SCANIA R450", "Caminhão"), ("TRT0001", "JOHN DEERE 6125", "Trator"),
@@ -55,9 +60,9 @@ USUARIOS = [dict(id=1, usuario="admin", perfil="admin", ativo=True, criado_em="2
 
 db.get_registros = _registros
 db.get_todos_registros = lambda: _registros(limit=10000)
-db.get_veiculos = lambda: pd.DataFrame([dict(placa=p, modelo=m, tipo=t, status="Ativo")
-                                        for p, m, t in PLACAS])
-db.get_condutores = lambda: pd.DataFrame([dict(nome=n) for n in CONDUTORES + ["OFICINA"]])
+db.get_veiculos = lambda: db._tabela([dict(placa=p, modelo=m, tipo=t, status="Ativo", frota=f"F{i+1:02d}")
+                                        for i, (p, m, t) in enumerate(PLACAS)], ("placa", "modelo", "tipo", "status", "combustivel", "frota"))
+db.get_condutores = lambda: db._tabela([dict(nome=n, status="Ativo") for n in CONDUTORES + ["OFICINA"]], ("nome", "status"))
 db.get_import_log = lambda: pd.DataFrame([dict(id=1, arquivo="planilha_exemplo.xlsx",
     data_import=f"{date.today()}T09:30:00", inseridos=58, duplicados=2, erros=0,
     detalhes="[OK] 'Plan1' → mapeado")])
@@ -170,3 +175,5 @@ db.atualizar_condutor = lambda antigo, novo: _registrar(
 db.excluir_condutor = lambda nome: _registrar("excluiu", "condutores", nome,
                                               antes={"nome": nome}) or True
 
+st.session_state["modo_demo"] = True
+runpy.run_path(str(APP / "app.py"), run_name="__main__")

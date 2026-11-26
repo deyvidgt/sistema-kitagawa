@@ -4,10 +4,10 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime
-from .. import db
-from .. import avisos
-from ..theme_web import get_theme, cabecalho, kpis
-from ..export_utils import botoes_download, fmt_brl, numero_br, tabela_br
+import db
+import avisos
+from theme_web import get_theme, cabecalho, kpis
+from export_utils import botoes_download, fmt_brl, numero_br, tabela_br
 
 PRODUTOS = ["DIESEL S10","DIESEL S500","GASOLINA","ETANOL",
             "ARLA 32","ÓLEO","FILTRO","PNEU","OUTRO"]
@@ -68,13 +68,23 @@ def render():
         "REGISTROS — KITAGAWA",
         colunas_pdf=["Data","Placa","Produto","Valor R$","Litros","Categoria"],
         sheets_excel={"Registros": df_exp})
-    _tabela_e_edicao(df)
 
+    from export_utils import botao_whatsapp
+    detalhes_itens = ""
+    for _, row in df.head(15).iterrows():
+        detalhes_itens += f"• {row['data_fmt']} | *{row['placa']}* | {row['produto']} | {fmt_brl(row['valor'])}" + (f" | {numero_br(row['quantidade'], 2)}L" if row['quantidade'] > 0 else "") + "\n"
+    if len(df) > 15:
+        detalhes_itens += f"... e mais {len(df) - 15} registro(s).\n"
 
-# Fragmento: clicar numa linha, marcar "Confirmo" ou trocar de aba roda só a tabela e a edição — não recarrega
-# a tela inteira nem refaz a busca dos lançamentos no Supabase. Salvar/excluir chamam st.rerun() (tudo).
-@st.fragment
-def _tabela_e_edicao(df):
+    msg_reg = (
+        f"📋 *KITAGAWA — Relatório Filtrado*\n"
+        f"Filtros: Placa [{placa_f or 'Todas'}] | Produto [{produto_f or 'Todos'}]\n"
+        f"Lançamentos: {len(df)} | Valor: {fmt_brl(df['valor'].sum())} | Litros: {numero_br(litros, 2)} L\n\n"
+        f"*Lançamentos Recentes:*\n"
+        f"{detalhes_itens}"
+    )
+    st.markdown(botao_whatsapp(msg_reg, "Enviar Lançamentos Filtrados no WhatsApp"), unsafe_allow_html=True)
+
     # ── Tabela (clique numa linha para editar/excluir) ────────────
     df_tab = df[["id","data","placa","produto","responsavel",
                  "valor","quantidade","horimetro","categoria"]].copy()
@@ -183,8 +193,6 @@ def _tabela_e_edicao(df):
                     st.session_state["msg_registros_aviso"] = (
                         f"Registro #{reg_id} salvo com aviso: {aviso_hor}")
                 st.session_state["msg_registros"] = f":material/check_circle: Registro #{reg_id} atualizado!"
-                # a marcação é pela posição: com a data mudada a lista reordena e marcaria outro lançamento
-                st.session_state.pop("tab_registros", None)
                 st.rerun()
             else:
                 st.error("Não foi possível salvar.")
@@ -197,7 +205,6 @@ def _tabela_e_edicao(df):
                      key=f"btn_del_{reg_id}"):
             if db.excluir_registro(reg_id):
                 st.session_state["msg_registros"] = f":material/delete: Registro #{reg_id} excluído."
-                st.session_state.pop("tab_registros", None)  # senão o lançamento seguinte ficaria marcado
                 st.rerun()
             else:
                 st.error("Não foi possível excluir.")

@@ -3,8 +3,8 @@
 # =================================================================
 import pandas as pd
 
-from . import db
-from .export_utils import numero_compacto
+import db
+from export_utils import numero_compacto
 
 
 def _descricao(ant: dict) -> str:

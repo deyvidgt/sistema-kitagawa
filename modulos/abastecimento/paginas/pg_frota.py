@@ -5,12 +5,12 @@ import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
 from datetime import datetime
-from .. import db
-from ..theme_web import get_theme, cabecalho, kpis, layout_grafico
-from ..export_utils import (botoes_download, fmt_brl, numero_br, tabela_br,
+import db
+from theme_web import get_theme, cabecalho, kpis, layout_grafico
+from export_utils import (botoes_download, fmt_brl, numero_br, tabela_br,
                           df_to_pdf, df_to_excel_multi)
-from ..etl_web import km_por_litro
-from ..periodo import filtro_periodo
+from etl_web import km_por_litro
+from periodo import filtro_periodo
 
 COLS_RESUMO = {
     "Último": st.column_config.DateColumn("Último", format="DD/MM/YYYY"),
@@ -53,9 +53,9 @@ def render():
 
     cabecalho("Gestão de Frota", "Custos, consumo e histórico por veículo", icon="local_shipping")
 
-    data_ini, data_fim, barra = filtro_periodo(
+    data_ini, data_fim = filtro_periodo(
         "frota", {"30d": 30, "90d": 90, "1ano": 365, "Tudo": None},
-        [1.3,1.3,.55,.55,.6,.6], exportar=True)
+        [1.4,1.4,.6,.6,.6,.8])
 
     # Dados cadastrais dos veículos
     df_veic = db.get_veiculos()
@@ -72,6 +72,19 @@ def render():
     if df.empty:
         st.warning("Nenhum registro no período selecionado."); return
     df = df.dropna(subset=["data"])
+
+    # Filtro por Frota / Centro de Custo (Opção 2)
+    frotas_disp = sorted(df_veic["frota"].dropna().unique().tolist()) if not df_veic.empty and "frota" in df_veic.columns else []
+    frotas_disp = [f for f in frotas_disp if f and f not in ("S/F", "")]
+    if frotas_disp:
+        c_f1, _ = st.columns([2, 4])
+        with c_f1:
+            frota_sel = st.selectbox(":material/domain: Filtrar por Frota", ["Todas as frotas"] + frotas_disp, key="frota_frota_sel")
+        if frota_sel != "Todas as frotas":
+            placas_frota = df_veic[df_veic["frota"] == frota_sel]["placa"].tolist()
+            df = df[df["placa"].isin(placas_frota)]
+            if df.empty:
+                st.warning("Nenhum registro para esta frota no período."); return
 
     def label_veiculo(placa):
         modelo = veic_info.get(placa, {}).get("modelo", "")
@@ -132,7 +145,7 @@ def render():
     det.columns = ["Data","Placa","Produto","Condutor",
                    "Valor R$","Litros","Horímetro","Categoria"]
     sheets = {"Resumo": df_res, "Detalhes": det}
-    botoes_download(barra, df_res, "frota", compacto=True, titulo_pdf=
+    botoes_download(st, df_res, "frota",
         f"GESTÃO DE FROTA — {data_ini.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}",
         colunas_pdf=["Placa","Modelo","Registros","Custo Total","Litros","R$ / Litro","km/L"],
         sheets_excel=sheets)
@@ -164,6 +177,15 @@ def render():
         fig.update_layout(barmode="stack")
         fig.update_xaxes(tickprefix="R$ ")
         st.plotly_chart(fig, width="stretch", theme=None)
+
+        # Gráfico de Eficiência (km/L ou Horas/L) — Opção 1
+        df_ef = df_res[df_res["km/L"] > 0].sort_values("km/L", ascending=True)
+        if not df_ef.empty:
+            fig_ef = go.Figure(go.Bar(y=df_ef["Placa"], x=df_ef["km/L"], orientation="h",
+                                      marker_color=t["C_SUCCESS"],
+                                      hovertemplate="%{y}<br>%{x:,.2f} km/L<extra>Eficiência</extra>"))
+            layout_grafico(fig_ef, t, "Eficiência da Frota (km/L ou Horas/L)")
+            st.plotly_chart(fig_ef, width="stretch", theme=None)
 
         mensal = df.groupby(df["data"].dt.to_period("M")).agg(
             valor=("valor", "sum"), litros=("quantidade", "sum")).reset_index()
@@ -232,3 +254,12 @@ def render():
                     "Excel do veículo",
                     lambda v=v: _excel_veiculo(v), f"{nome_arq}.xlsx", key=f"dl_{placa}",
                     icon=":material/table_view:", width="stretch", on_click="ignore")
+
+                from export_utils import botao_whatsapp
+                msg_v = (
+                    f"🚗 *Veículo: {placa}* ({r['Modelo']})\n"
+                    f"💰 Custo Total: {fmt_brl(r['Custo Total'])}\n"
+                    f"⛽ Litros: {numero_br(r['Litros'], 2)} L\n"
+                    f"🔧 Manutenção: {fmt_brl(r['Manutenção'])}"
+                )
+                st.markdown(botao_whatsapp(msg_v, f"Enviar Prontuário no WhatsApp"), unsafe_allow_html=True)

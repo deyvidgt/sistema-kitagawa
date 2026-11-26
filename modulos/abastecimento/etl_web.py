@@ -259,3 +259,40 @@ def km_por_litro(v: pd.DataFrame) -> float:
     litros = v["quantidade"].iloc[1:].sum()
     rodado = v["horimetro"].max() - v["horimetro"].min()
     return rodado / litros if litros > 0 and rodado > 0 else 0.0
+
+
+def detectar_anomalias_consumo(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Identifica lançamentos de abastecimento com valores muito acima da média
+    histórica do veículo (desvio > 40%), útil para auditoria e prevenção de fraudes.
+    """
+    if df.empty or "valor" not in df.columns or "placa" not in df.columns:
+        return pd.DataFrame()
+    abast = df[df["categoria"] == "ABASTECIMENTO"].copy()
+    if abast.empty:
+        return pd.DataFrame()
+    media_placa = abast.groupby("placa")["valor"].transform("mean")
+    desvio = (abast["valor"] - media_placa).abs() / media_placa.replace(0, 1)
+    return abast[desvio > 0.40]
+
+
+def detectar_anomalias_horimetro(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Identifica leituras de horímetro regressivas (menores que a anterior)
+    ou saltos irreais (> 5.000 unidades de diferença).
+    """
+    if df.empty or "horimetro" not in df.columns or "placa" not in df.columns:
+        return pd.DataFrame()
+    df_val = df[df["horimetro"] > 0].copy()
+    if df_val.empty:
+        return pd.DataFrame()
+    df_val["data"] = pd.to_datetime(df_val["data"], errors="coerce")
+    anomalias = []
+    for placa, grupo in df_val.groupby("placa"):
+        grupo = grupo.sort_values("data")
+        h = grupo["horimetro"].values
+        for i in range(1, len(h)):
+            diff = h[i] - h[i-1]
+            if diff < 0 or diff > 5000:
+                anomalias.append(grupo.iloc[i])
+    return pd.DataFrame(anomalias) if anomalias else pd.DataFrame()

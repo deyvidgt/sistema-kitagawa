@@ -1,5 +1,5 @@
 # =================================================================
-# VERSAO.PY — Versão do sistema (atualize junto com o CHANGELOG.md da raiz)
+# VERSAO.PY — Versão do sistema (atualize junto com o CHANGELOG.md)
 # =================================================================
-VERSAO = "12.5.2"
-DATA_VERSAO = "06/10/2026"
+VERSAO = "12.7.0"
+DATA_VERSAO = "26/11/2026"

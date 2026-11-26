@@ -4,7 +4,6 @@
 import base64
 import hashlib
 import hmac
-import os
 from datetime import datetime, timezone
 
 import bcrypt
@@ -45,27 +44,11 @@ def _senha_confere(senha: str, guardado: str) -> bool:
         return False
 
 
-def credenciais() -> dict | None:
-    """Supabase do abastecimento: [abastecimento] (ou [supabase], o nome usado no app
-    separado) url/key nos Secrets do RH. É um banco próprio, diferente do [banco] dos
-    Insumos. None se faltar."""
-    if os.environ.get("KITAGAWA_DEMO") == "1":
-        return None   # modo demonstração: nunca o banco de verdade
-    try:
-        sec = st.secrets.get("abastecimento") or st.secrets.get("supabase") or {}
-        url, key = sec.get("url"), sec.get("key")
-    except Exception:
-        return None
-    return {"url": url, "key": key} if url and key else None
-
-
 @st.cache_resource
 def get_client() -> Client:
-    cred = credenciais()
-    if not cred:
-        raise RuntimeError("Banco de abastecimento não configurado: faltam url e key "
-                           "na seção [abastecimento] dos Secrets.")
-    return create_client(cred["url"], cred["key"])
+    url = st.secrets["supabase"]["url"]
+    key = st.secrets["supabase"]["key"]
+    return create_client(url, key)
 
 
 def _tabela(dados, colunas_texto=()) -> pd.DataFrame:
@@ -75,6 +58,8 @@ def _tabela(dados, colunas_texto=()) -> pd.DataFrame:
     for c in colunas_texto:
         if c in df.columns:
             df[c] = df[c].fillna("").astype(str)
+        else:
+            df[c] = ""
     return df
 
 
@@ -116,7 +101,7 @@ DIAS_LEMBRAR = 30
 
 
 def _segredo_token() -> bytes:
-    sec = st.secrets.get("auth", {}).get("cookie_secret") or (credenciais() or {})["key"]
+    sec = st.secrets.get("auth", {}).get("cookie_secret") or st.secrets["supabase"]["key"]
     return str(sec).encode()
 
 
@@ -254,14 +239,14 @@ def get_preferencia_usuario(usuario: str, chave: str,
 def get_veiculos() -> pd.DataFrame:
     sb = get_client()
     res = sb.table("veiculos").select("*").order("placa").execute()
-    return _tabela(res.data, ("placa", "modelo", "tipo", "status", "combustivel"))
+    return _tabela(res.data, ("placa", "modelo", "tipo", "status", "combustivel", "frota"))
 
 
-def inserir_veiculo(placa, modelo, tipo, status="Ativo") -> bool:
+def inserir_veiculo(placa, modelo, tipo, status="Ativo", frota="") -> bool:
     sb = get_client()
     try:
         novo = {"placa": placa.upper().strip(), "modelo": modelo.upper().strip(),
-                "tipo": tipo, "status": status}
+                "tipo": tipo, "status": status, "frota": frota.upper().strip()}
         sb.table("veiculos").insert(novo).execute()
         registrar_historico("criou", "veiculos", novo["placa"], depois=novo)
         return True
@@ -269,11 +254,11 @@ def inserir_veiculo(placa, modelo, tipo, status="Ativo") -> bool:
         return False
 
 
-def atualizar_veiculo(placa_antiga, placa_nova, modelo, tipo, status) -> bool:
+def atualizar_veiculo(placa_antiga, placa_nova, modelo, tipo, status, frota="") -> bool:
     sb = get_client()
     try:
         antes = _buscar("veiculos", "placa", placa_antiga)
-        depois = {"placa": placa_nova, "modelo": modelo, "tipo": tipo, "status": status}
+        depois = {"placa": placa_nova, "modelo": modelo, "tipo": tipo, "status": status, "frota": frota.upper().strip()}
         # Atualiza o veículo primeiro: se a placa nova já existir, falha aqui
         # sem mover os registros para outra placa
         sb.table("veiculos").update(depois).eq("placa", placa_antiga).execute()
@@ -301,15 +286,27 @@ def excluir_veiculo(placa: str) -> bool:
 def get_condutores() -> pd.DataFrame:
     sb = get_client()
     res = sb.table("condutores").select("*").order("nome").execute()
-    return _tabela(res.data, ("nome",))
+    return _tabela(res.data, ("nome", "status"))
 
 
-def inserir_condutor(nome: str) -> bool:
+def inserir_condutor(nome: str, status: str = "Ativo") -> bool:
     sb = get_client()
     try:
-        sb.table("condutores").insert({"nome": nome.upper().strip()}).execute()
-        registrar_historico("criou", "condutores", nome.upper().strip())
+        novo = {"nome": nome.upper().strip(), "status": status}
+        sb.table("condutores").insert(novo).execute()
+        registrar_historico("criou", "condutores", novo["nome"], depois=novo)
         return True
+    except Exception:
+        return False
+
+
+def atualizar_status_condutor(nome: str, status: str) -> bool:
+    sb = get_client()
+    try:
+        antes = _buscar("condutores", "nome", nome)
+        res = sb.table("condutores").update({"status": status}).eq("nome", nome).execute()
+        registrar_historico("editou", "condutores", nome, antes=antes, depois={"status": status})
+        return bool(res.data)
     except Exception:
         return False
 
@@ -445,7 +442,7 @@ def excluir_registro(reg_id: int) -> bool:
         return False
 
 
-# ── Import log (gravado a cada importação; vai no backup; o RH mostra em Auditoria) ──
+# ── Import log ────────────────────────────────────────────────────
 def get_import_log() -> pd.DataFrame:
     sb = get_client()
     res = sb.table("import_log").select("*").order(
@@ -536,6 +533,46 @@ def _limpo(dados):
     if not dados:
         return None
     return {k: v for k, v in dict(dados).items() if k != "senha_hash"}
+
+
+def gerar_notificacoes() -> list:
+    """Gera lista de notificações ativas do sistema (manutenção, anomalias, etc.)."""
+    notifs = []
+    try:
+        df_v = get_veiculos()
+        if not df_v.empty and "horimetro_atual" in df_v.columns:
+            alt = df_v[df_v["horimetro_atual"] > 1000]
+            for _, r in alt.iterrows():
+                notifs.append({
+                    "tipo": "manutencao",
+                    "prioridade": "alta",
+                    "titulo": f"Manutenção Preventiva — {r['placa']}",
+                    "mensagem": f"Veículo atingiu horímetro/km elevado ({r['horimetro_atual']}). Requer inspeção."
+                })
+        
+        df_r = get_registros(limit=200)
+        if not df_r.empty:
+            from etl_web import detectar_anomalias_consumo, detectar_anomalias_horimetro
+            anom_c = detectar_anomalias_consumo(df_r)
+            for _, r in anom_c.head(5).iterrows():
+                notifs.append({
+                    "tipo": "consumo",
+                    "prioridade": "media",
+                    "titulo": f"Anomalia de Custo — {r['placa']}",
+                    "mensagem": f"Lançamento em {r.get('data_fmt', '')} de R$ {r['valor']:,.2f} acima da média."
+                })
+            
+            anom_h = detectar_anomalias_horimetro(df_r)
+            for _, r in anom_h.head(5).iterrows():
+                notifs.append({
+                    "tipo": "horimetro",
+                    "prioridade": "alta",
+                    "titulo": f"Horímetro Inconsistente — {r['placa']}",
+                    "mensagem": f"Leitura de horímetro regressiva ou salto irreal em {r.get('data_fmt', '')}."
+                })
+    except Exception:
+        pass
+    return notifs
 
 
 # Campos internos que mudam sozinhos numa edição e não contam como alteração

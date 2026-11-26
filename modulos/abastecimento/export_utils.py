@@ -2,12 +2,13 @@
 # EXPORT_UTILS.PY — Exportação PDF e Excel com logo Kitagawa
 # =================================================================
 import io
+import urllib.parse
 import pandas as pd
 from datetime import datetime
 from pathlib import Path
-from .versao import VERSAO
+from versao import VERSAO
 
-_LOGO = Path(__file__).resolve().parents[2] / "logo.png"  # logo única na raiz do RH
+_LOGO = Path(__file__).parent / "logo.png"
 
 # Colunas com estas palavras no nome são valores em dinheiro
 _PALAVRAS_MONETARIAS = ("r$", "custo", "valor", "total", "preço", "preco",
@@ -340,13 +341,30 @@ def df_to_pdf(df: pd.DataFrame, titulo: str,
     return buf.getvalue()
 
 
+def botao_whatsapp(texto: str, label: str = "Enviar Resumo via WhatsApp"):
+    """Gera um link estilizado para abrir o WhatsApp Web / App com o texto pré-preenchido."""
+    texto_encoded = urllib.parse.quote(texto)
+    url = f"https://api.whatsapp.com/send?text={texto_encoded}"
+    return f'''
+    <a href="{url}" target="_blank" style="
+        display: inline-flex; align-items: center; gap: 8px;
+        background-color: #25D366; color: white; padding: 10px 18px;
+        border-radius: 10px; text-decoration: none; font-weight: 700;
+        font-size: 14px; box-shadow: 0 4px 12px rgba(37,211,102,0.3);
+        margin: 6px 0;
+    ">
+        💬 {label}
+    </a>
+    '''
+    return buf.getvalue()
+
+
 # ── Botões de download ────────────────────────────────────────────
 def botoes_download(st, df: pd.DataFrame, nome_base: str,
                     titulo_pdf: str, colunas_pdf: list = None,
-                    sheets_excel: dict = None, compacto: bool = False):
-    """compacto=True: só os dois botões lado a lado (dentro da barra do filtro de período)."""
+                    sheets_excel: dict = None):
     data_str = datetime.now().strftime("%Y%m%d")
-    c1, c2 = st.columns(2) if compacto else st.columns([1, 1, 6])[:2]
+    c1, c2, _ = st.columns([1, 1, 6])
     df_pdf = df[colunas_pdf] if colunas_pdf else df
 
     # Os arquivos só são gerados no clique; antes eram montados a cada

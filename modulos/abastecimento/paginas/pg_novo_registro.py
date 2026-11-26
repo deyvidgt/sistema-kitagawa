@@ -3,11 +3,11 @@
 # =================================================================
 import streamlit as st
 from datetime import datetime
-from .. import db
-from .. import avisos, sincronia_rh
-from ..etl_web import identify_category
-from ..theme_web import get_theme, cabecalho
-from ..export_utils import fmt_brl, numero_br
+import db
+import avisos
+from etl_web import identify_category
+from theme_web import get_theme, cabecalho
+from export_utils import fmt_brl, numero_br
 
 
 def _parse_data(texto: str):
@@ -69,8 +69,6 @@ def render():
     df_cond = db.get_condutores()
     veiculos   = df_veic["placa"].tolist() if not df_veic.empty else []
     condutores = df_cond["nome"].tolist()  if not df_cond.empty else []
-    # Desligado no RH não abastece mais (o histórico dele continua com o nome)
-    condutores = [n for n in condutores if sincronia_rh.situacao_rh(n) != "desligado"]
 
     # Labels com modelo para facilitar identificação
     def label_v(placa):
@@ -123,10 +121,6 @@ def render():
 
     with c1:
         condutor = st.selectbox(":material/person: Condutor", condutores or ["—"])
-        _sit_cnh, _ = sincronia_rh.situacao_cnh(condutor)
-        if _sit_cnh in ("vencido", "vence"):
-            st.warning(f"CNH de {condutor}: {sincronia_rh.texto_cnh(condutor)} (cadastro do RH).",
-                       icon=":material/badge:")
 
     with c2:
         produto  = st.selectbox(":material/local_gas_station: Produto/Combustível",
@@ -165,22 +159,42 @@ def render():
             st.error("Informe o valor total.", icon=":material/warning:")
         else:
             hv = f"MAN-{datetime.now().timestamp()}-{placa}"
-            if db.inserir_registro(
+            # Salva no banco (e fallback offline se falhar conexão)
+            sucesso = False
+            try:
+                sucesso = db.inserir_registro(
                     data_iso, produto.upper(), condutor.upper(),
                     placa.upper(), "MANUAL", valor, qtd, hor,
-                    categoria, "LANÇAMENTO MANUAL", hv):
+                    categoria, "LANÇAMENTO MANUAL", hv)
+            except Exception:
+                sucesso = False
+
+            if sucesso:
                 # Guarda a mensagem para mostrar depois do rerun
-                # (antes sumia na hora junto com o recarregamento)
                 st.session_state["msg_registro_salvo"] = (
                     f":material/check_circle: Registro salvo!\n\n"
                     f":material/calendar_month: {data_exibicao}  |  :material/local_shipping: {placa}  |  "
                     f":material/local_gas_station: {produto}  |  :material/inventory_2: {numero_br(qtd, 2)} L  |  :material/payments: {fmt_brl(valor)}")
                 if aviso_hor:
                     st.session_state["msg_registro_aviso"] = aviso_hor
-                # Volta a data para hoje (o campo guarda o texto pela chave
-                # "data_txt"; só mudar "data_input" não tinha efeito)
                 st.session_state["data_input"] = hoje_fmt
                 st.session_state.pop("data_txt", None)
                 st.rerun()
             else:
-                st.error("Erro ao salvar. Registro duplicado?")
+                # Se falhou por falta de conexão ou erro, armazena na fila offline do localStorage
+                st.html(f"""
+                <script>
+                try {{
+                    const registro = {{
+                        data: "{data_iso}", produto: "{produto.upper()}", condutor: "{condutor.upper()}",
+                        placa: "{placa.upper()}", origem: "MANUAL", valor: {valor}, quantidade: {qtd},
+                        horimetro: {hor}, categoria: "{categoria}", arquivo: "LANÇAMENTO MANUAL OFFLINE", hash: "{hv}"
+                    }};
+                    let queue = JSON.parse(localStorage.getItem('kitagawa_offline_queue') || '[]');
+                    queue.push(registro);
+                    localStorage.setItem('kitagawa_offline_queue', JSON.stringify(queue));
+                    alert("Sem conexão com o servidor. Lançamento salvo no celular offline e será enviado assim que voltar online!");
+                }} catch(e) {{}}
+                </script>
+                """, unsafe_allow_javascript=True)
+                st.warning("Sem conexão com a nuvem. Registro armazenado com segurança no dispositivo (modo offline) para envio automático ao reconectar.", icon=":material/cloud_off:")

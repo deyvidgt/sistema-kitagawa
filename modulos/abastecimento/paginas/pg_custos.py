@@ -3,10 +3,10 @@
 # =================================================================
 import streamlit as st
 import pandas as pd
-from .. import db
-from ..theme_web import get_theme, cabecalho, kpis
-from ..periodo import filtro_periodo
-from ..export_utils import botoes_download, fmt_brl, tabela_br
+import db
+from theme_web import get_theme, cabecalho, kpis
+from periodo import filtro_periodo
+from export_utils import botoes_download, fmt_brl, tabela_br
 
 
 def render():
@@ -14,9 +14,9 @@ def render():
 
     cabecalho("Centro de Custos", "Manutenção e despesas por veículo", icon="payments")
 
-    data_ini, data_fim, barra = filtro_periodo(
+    data_ini, data_fim = filtro_periodo(
         "cust", {"30d": 30, "90d": 90, "1ano": 365, "Tudo": None},
-        [1.3,1.3,.55,.55,.6,.6], exportar=True)
+        [1.4,1.4,.6,.6,.6,.8])
 
     df = db.get_registros(data_ini=str(data_ini), data_fim=str(data_fim), limit=db.LIMITE_RELATORIOS)
     df = df.dropna(subset=["data"]) if not df.empty else df
@@ -49,10 +49,19 @@ def render():
     df2["mes"] = df2["data"].dt.to_period("M").astype(str)
     mensal = df2.groupby(["mes","categoria"])["valor"].sum().unstack(fill_value=0).reset_index()
 
-    botoes_download(barra, resumo_cat, "custos", compacto=True, titulo_pdf=
+    botoes_download(st, resumo_cat, "custos",
         f"CENTRO DE CUSTOS — {data_ini.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}",
         colunas_pdf=["Categoria","Total R$","Registros","Média R$"],
         sheets_excel={"Resumo":resumo_cat,"Por Veículo":por_placa,"Detalhes":det,"Mensal":mensal})
+
+    from export_utils import botao_whatsapp
+    msg_cust = (
+        f"💳 *KITAGAWA — Centro de Custos*\n"
+        f"Período: {data_ini.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}\n"
+        f"💰 Total Geral: {fmt_brl(df['valor'].sum())}\n"
+        f"📊 Lançamentos: {len(df)}"
+    )
+    st.markdown(botao_whatsapp(msg_cust, "Enviar Centro de Custos no WhatsApp"), unsafe_allow_html=True)
 
     st.divider()
 
