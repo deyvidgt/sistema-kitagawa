@@ -21,7 +21,10 @@ import streamlit as st
 
 # Silencia FutureWarning de downcasting implícito no fillna/ffill/bfill
 # (comportamento já correto — aviso removido no pandas 3.0)
-pd.set_option('future.no_silent_downcasting', True)
+try:
+    pd.set_option('future.no_silent_downcasting', True)
+except Exception:
+    pass
 
 from utils.db import get_connection
 from utils.formatadores import formatar_moeda, MESES_PT
@@ -51,7 +54,7 @@ def coletar_folha_mensal(meses: int = 12) -> pd.DataFrame:
     """
     from datetime import timedelta
 
-    corte = (date.today().replace(day=1) - pd.DateOffset(months=meses - 1)).strftime("%Y-%m-%d")
+    corte = (pd.Timestamp(date.today().replace(day=1)) - pd.DateOffset(months=meses - 1)).strftime("%Y-%m-%d")
 
     try:
         with get_connection() as conn:

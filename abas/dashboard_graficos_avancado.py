@@ -42,7 +42,7 @@ def _adv_agrupar_temporal(df: pd.DataFrame, agrupamento: str) -> pd.DataFrame:
             if c in df.columns}
     if not cols:
         return pd.DataFrame()
-    freq = {"Semanal": "W-MON", "Mensal": "ME"}.get(agrupamento, "D")
+    freq = {"Semanal": "W-MON", "Mensal": "M"}.get(agrupamento, "D")
     return df.set_index("data").resample(freq).agg(cols).reset_index()
 
 
